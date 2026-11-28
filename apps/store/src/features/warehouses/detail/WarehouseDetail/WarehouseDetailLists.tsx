@@ -9,14 +9,14 @@ import {
 } from '@/lib/domain/warehouses/constants';
 import { DEFAULT_PAGE } from '@/lib/utils/url';
 import type { WarehouseDetailListsProps } from './types';
-import { WarehouseDetailMovements } from './WarehouseDetailMovements';
 import { WarehouseDetailProducts } from './WarehouseDetailProducts';
 import { WarehouseDetailSupplies } from './WarehouseDetailSupplies';
+import { WarehouseDetailTransfers } from './WarehouseDetailTransfers';
 
 const listComponents = {
   [WAREHOUSE_LIST_MODE.products]: WarehouseDetailProducts,
   [WAREHOUSE_LIST_MODE.supplies]: WarehouseDetailSupplies,
-  [WAREHOUSE_LIST_MODE.movements]: WarehouseDetailMovements,
+  [WAREHOUSE_LIST_MODE.transfers]: WarehouseDetailTransfers,
 } as const;
 
 export const WarehouseDetailLists = ({
@@ -37,7 +37,7 @@ export const WarehouseDetailLists = ({
     const nextSearchParams = new URLSearchParams(searchParams.toString());
     nextSearchParams.set(WAREHOUSE_LIST_MODE_SEARCH_PARAM, nextListMode);
     nextSearchParams.set('page', String(DEFAULT_PAGE.page));
-    // Stock, movements and supplies have different sortable fields.
+    // Stock, transfers and supplies have different sortable fields.
     nextSearchParams.delete('sort');
     router.push(`${pathname}?${nextSearchParams.toString()}`, {
       scroll: false,
@@ -58,8 +58,8 @@ export const WarehouseDetailLists = ({
       <ToggleButton.Item value={WAREHOUSE_LIST_MODE.supplies}>
         Supplies
       </ToggleButton.Item>
-      <ToggleButton.Item value={WAREHOUSE_LIST_MODE.movements}>
-        Movements
+      <ToggleButton.Item value={WAREHOUSE_LIST_MODE.transfers}>
+        Transfers
       </ToggleButton.Item>
     </ToggleButton.Group>
   );

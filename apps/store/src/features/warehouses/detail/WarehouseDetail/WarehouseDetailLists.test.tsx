@@ -282,11 +282,11 @@ describe('WarehouseDetailLists', () => {
     );
   });
 
-  it('renders warehouse movements and links to transfer details', async () => {
-    navigation.searchParams = new URLSearchParams('view=movements');
+  it('renders warehouse transfers and links to transfer details', async () => {
+    navigation.searchParams = new URLSearchParams('view=transfers');
     setup();
     const table = await screen.findByRole('table', {
-      name: 'Warehouse movements',
+      name: 'Warehouse transfers',
     });
     expect(
       within(table).getByRole('link', { name: 'TR-0031' })
@@ -301,28 +301,28 @@ describe('WarehouseDetailLists', () => {
       page: 1,
       size: 10,
     });
-    expect(screen.getByRole('heading', { name: 'Movements' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Transfers' })).toBeVisible();
     expect(screen.getByText('4', { exact: true })).toBeVisible();
     expect(
-      screen.getByRole('button', { name: 'Movements', pressed: true })
+      screen.getByRole('button', { name: 'Transfers', pressed: true })
     ).toBeVisible();
     expect(getWarehouseStock).not.toHaveBeenCalled();
     expect(getWarehouseSupplies).not.toHaveBeenCalled();
   });
 
-  it('switches to movements via the URL', async () => {
+  it('switches to transfers via the URL', async () => {
     const user = userEvent.setup();
     setup();
     await screen.findByRole('table', { name: 'Warehouse products' });
-    await user.click(screen.getByRole('button', { name: 'Movements' }));
+    await user.click(screen.getByRole('button', { name: 'Transfers' }));
     expect(navigation.push).toHaveBeenCalledExactlyOnceWith(
-      '/warehouse/7?view=movements&page=1',
+      '/warehouse/7?view=transfers&page=1',
       { scroll: false }
     );
   });
 
-  it('retries movements after a failure', async () => {
-    navigation.searchParams = new URLSearchParams('view=movements');
+  it('retries transfers after a failure', async () => {
+    navigation.searchParams = new URLSearchParams('view=transfers');
     vi.mocked(getWarehouseTransfers).mockResolvedValueOnce({
       ok: false,
       error: { status: 503, message: 'Unavailable' },
@@ -331,7 +331,7 @@ describe('WarehouseDetailLists', () => {
     setup();
     expect(
       await screen.findByText(
-        "We couldn't load this warehouse's movements right now."
+        "We couldn't load this warehouse's transfers right now."
       )
     ).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Retry' }));

@@ -124,7 +124,7 @@ describe('WarehouseDetailPage', () => {
     ).toEqual(data);
   });
 
-  it('prefetches transfers instead of stock when the movements view is requested', async () => {
+  it('prefetches transfers instead of stock when the transfers view is requested', async () => {
     const data = {
       content: [],
       page: { number: 1, size: 25, totalElements: 0, totalPages: 0 },
@@ -142,7 +142,7 @@ describe('WarehouseDetailPage', () => {
       await WarehouseDetailPage({
         params: Promise.resolve({ id: '7' }),
         searchParams: Promise.resolve({
-          view: 'movements',
+          view: 'transfers',
           page: '2',
           size: '25',
         }),

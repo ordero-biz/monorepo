@@ -5,14 +5,14 @@ import { useMemo } from 'react';
 import { useTablePagination } from '@/lib/hooks/useTablePagination';
 import { useWarehouseTransfersQuery } from '@/lib/hooks/warehouses/useWarehouseTransfersQuery';
 import { createWarehouseTransferColumns } from './transferColumns';
-import type { WarehouseDetailMovementsProps } from './types';
+import type { WarehouseDetailTransfersProps } from './types';
 import { WarehouseDetailListHeader } from './WarehouseDetailListHeader';
 
-export const WarehouseDetailMovements = ({
+export const WarehouseDetailTransfers = ({
   warehouseId,
   paginationInput,
   headerActions,
-}: WarehouseDetailMovementsProps) => {
+}: WarehouseDetailTransfersProps) => {
   const transfersQuery = useWarehouseTransfersQuery(
     warehouseId,
     paginationInput
@@ -28,7 +28,7 @@ export const WarehouseDetailMovements = ({
 
   const header = (
     <WarehouseDetailListHeader
-      title="Movements"
+      title="Transfers"
       total={transfersQuery.data?.page.totalElements}
       actions={headerActions}
     />
@@ -41,12 +41,12 @@ export const WarehouseDetailMovements = ({
         <Card.Content>
           {transfersQuery.isPending ? (
             <Typography color="text-secondary" variant="body2">
-              Loading warehouse movements...
+              Loading warehouse transfers...
             </Typography>
           ) : (
             <div className="flex flex-col gap-[var(--space-2)]">
               <Typography variant="body2">
-                We couldn&apos;t load this warehouse&apos;s movements right now.
+                We couldn&apos;t load this warehouse&apos;s transfers right now.
               </Typography>
               <div>
                 <Button
@@ -67,10 +67,10 @@ export const WarehouseDetailMovements = ({
 
   return (
     <DataTable
-      ariaLabel="Warehouse movements"
+      ariaLabel="Warehouse transfers"
       columns={columns}
       data={transfersQuery.data.content}
-      emptyMessage="No movements for this warehouse yet."
+      emptyMessage="No transfers for this warehouse yet."
       getRowId={(transfer) => String(transfer.id)}
       header={header}
       manualPagination

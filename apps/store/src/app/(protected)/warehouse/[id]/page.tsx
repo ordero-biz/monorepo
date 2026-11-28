@@ -66,7 +66,7 @@ const listPrefetchers = {
         input,
       })
     ),
-  [WAREHOUSE_LIST_MODE.movements]: ({
+  [WAREHOUSE_LIST_MODE.transfers]: ({
     queryClient,
     warehouseId,
     input,

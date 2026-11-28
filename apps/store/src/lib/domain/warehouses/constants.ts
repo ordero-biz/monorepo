@@ -6,7 +6,7 @@ export const WAREHOUSE_STATUS = {
 export const WAREHOUSE_LIST_MODE = {
   products: 'products',
   supplies: 'supplies',
-  movements: 'movements',
+  transfers: 'transfers',
 } as const;
 
 export const WAREHOUSE_LIST_MODE_SEARCH_PARAM = 'view';
