@@ -14,5 +14,6 @@ export const getTransferSourceWarehouseId = (
 export const TRANSFER_STATUS = {
   DRAFT: 'DRAFT',
   IN_TRANSIT: 'IN_TRANSIT',
+  REJECTED: 'REJECTED',
   COMPLETED: 'COMPLETED',
 } as const;

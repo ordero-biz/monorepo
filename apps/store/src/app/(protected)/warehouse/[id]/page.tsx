@@ -8,6 +8,7 @@ import {
   getWarehouseListMode,
   WAREHOUSE_LIST_MODE,
   WAREHOUSE_LIST_MODE_SEARCH_PARAM,
+  WAREHOUSE_TRANSFER_SUMMARY_STATUSES,
 } from '@/lib/domain/warehouses/constants';
 import { makeQueryClient } from '@/lib/query/queryClient';
 import {
@@ -15,12 +16,14 @@ import {
   warehouseStockQueryOptions,
   warehouseSuppliesQueryOptions,
   warehouseTransfersQueryOptions,
+  warehouseTransfersSummaryQueryOptions,
 } from '@/lib/query/warehouses/warehousesQueryOptions';
 import {
   getServerWarehouse,
   getServerWarehouseStock,
   getServerWarehouseSupplies,
   getServerWarehouseTransfers,
+  getServerWarehouseTransfersSummary,
 } from '@/lib/server/api/warehouses';
 import {
   getPaginationSearchInput,
@@ -94,6 +97,13 @@ export default async function WarehouseDetailPage({
 
   await Promise.all([
     queryClient.prefetchQuery(warehouseQueryOptions(id, getServerWarehouse)),
+    queryClient.prefetchQuery(
+      warehouseTransfersSummaryQueryOptions({
+        warehouseId: id,
+        fetchWarehouseTransfersSummary: getServerWarehouseTransfersSummary,
+        statuses: WAREHOUSE_TRANSFER_SUMMARY_STATUSES,
+      })
+    ),
     listPrefetchers[listMode]({
       queryClient,
       warehouseId: id,

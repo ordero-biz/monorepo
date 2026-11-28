@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import {
   getWarehouse,
   getWarehouseStock,
+  getWarehouseTransfersSummary,
   updateWarehouse,
 } from '@/lib/client/api/warehouses';
 import { WAREHOUSE_STATUS } from '@/lib/domain/warehouses/constants';
@@ -22,6 +23,7 @@ vi.mock('@/lib/client/api/warehouses', async () => ({
   )),
   getWarehouse: vi.fn(),
   getWarehouseStock: vi.fn(),
+  getWarehouseTransfersSummary: vi.fn(),
   updateWarehouse: vi.fn(),
 }));
 
@@ -55,6 +57,10 @@ describe('WarehouseDetail', () => {
         content: [],
         page: { number: 0, size: 10, totalElements: 0, totalPages: 0 },
       },
+    });
+    vi.mocked(getWarehouseTransfersSummary).mockResolvedValue({
+      ok: true,
+      data: { incoming: [], outgoing: [] },
     });
     updateWarehouseMock.mockReset();
   });

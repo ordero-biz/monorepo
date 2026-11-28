@@ -4,11 +4,13 @@ import {
   parseBackendResponseData,
 } from '@ordero/next-api/server';
 import { cookies } from 'next/headers';
-import type { Transfer } from '@/lib/domain/transfers/types';
+import type { Transfer, TransferStatus } from '@/lib/domain/transfers/types';
+import { getWarehouseTransfersSummarySearch } from '@/lib/domain/warehouses/constants';
 import type {
   Warehouse,
   WarehouseStockItem,
   WarehouseSupply,
+  WarehouseTransferSummary,
 } from '@/lib/domain/warehouses/types';
 import { BACKEND_WAREHOUSE_PATHS } from '@/lib/server/api/path';
 import { fetchBackendResponse } from '@/lib/server/fetch';
@@ -97,4 +99,15 @@ export const getServerWarehouseTransfers = (
       id: warehouseId,
     }),
     getPaginationSearch(input)
+  );
+
+export const getServerWarehouseTransfersSummary = (
+  warehouseId: string | number,
+  statuses: readonly TransferStatus[]
+) =>
+  fetchWarehouseResource<WarehouseTransferSummary>(
+    tokenizePath(BACKEND_WAREHOUSE_PATHS.warehouseTransfersSummary, {
+      id: warehouseId,
+    }),
+    getWarehouseTransfersSummarySearch(statuses)
   );

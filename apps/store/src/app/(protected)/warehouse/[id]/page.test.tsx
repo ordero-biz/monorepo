@@ -29,6 +29,10 @@ vi.mock('@/lib/server/api/warehouses', () => ({
   getServerWarehouseStock: vi.fn(),
   getServerWarehouseSupplies: vi.fn(),
   getServerWarehouseTransfers: vi.fn(),
+  getServerWarehouseTransfersSummary: vi.fn().mockResolvedValue({
+    ok: true,
+    data: { incoming: [], outgoing: [] },
+  }),
 }));
 
 const getServerWarehouseMock = vi.mocked(getServerWarehouse);
