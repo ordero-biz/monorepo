@@ -48,6 +48,7 @@ describe('WarehouseDetailTransfersSummary', () => {
       ok: true,
       data: {
         incoming: [
+          { status: 'DRAFT', count: 5 },
           { status: 'REJECTED', count: 1 },
           { status: 'IN_TRANSIT', count: 2 },
         ],
@@ -73,9 +74,10 @@ describe('WarehouseDetailTransfersSummary', () => {
     expect(terms).toEqual([
       'IncomingIn transit',
       'IncomingRejected',
+      'IncomingDraft',
       'OutgoingDraft',
     ]);
-    expect(counts).toEqual(['2', '1', '3']);
+    expect(counts).toEqual(['2', '1', '5', '3']);
   });
 
   it('ignores a direction missing from the response', async () => {

@@ -57,10 +57,10 @@ const statusAppearance: Record<
   },
 };
 
-// Incoming drafts are not visible to the destination warehouse.
 const summaryItems: { direction: SummaryDirection; status: SummaryStatus }[] = [
   { direction: 'incoming', status: TRANSFER_STATUS.IN_TRANSIT },
   { direction: 'incoming', status: TRANSFER_STATUS.REJECTED },
+  { direction: 'incoming', status: TRANSFER_STATUS.DRAFT },
   { direction: 'outgoing', status: TRANSFER_STATUS.IN_TRANSIT },
   { direction: 'outgoing', status: TRANSFER_STATUS.REJECTED },
   { direction: 'outgoing', status: TRANSFER_STATUS.DRAFT },
