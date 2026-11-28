@@ -91,7 +91,7 @@ export const WarehouseDetailTransfersSummary = ({
 
   return (
     <section aria-label="Transfers summary" className="grid min-w-0">
-      <Card.Root>
+      <Card.Root variant="outlined">
         <dl className="flex flex-wrap">
           {visibleItems.map(({ direction, status, count }, index) => {
             const { label: directionLabel, Icon: DirectionIcon } =

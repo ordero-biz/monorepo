@@ -4,6 +4,7 @@ import {
   getWarehouseStock,
   getWarehouseSupplies,
   getWarehouseTransfers,
+  getWarehouseTransfersSummary,
 } from '@/lib/client/api/warehouses';
 import type { Transfer } from '@/lib/domain/transfers/types';
 import type { WarehouseSupply } from '@/lib/domain/warehouses/types';
@@ -28,6 +29,7 @@ vi.mock('@/lib/client/api/warehouses', async () => ({
   getWarehouseStock: vi.fn(),
   getWarehouseSupplies: vi.fn(),
   getWarehouseTransfers: vi.fn(),
+  getWarehouseTransfersSummary: vi.fn(),
 }));
 
 const supply: WarehouseSupply = {
@@ -91,6 +93,12 @@ describe('WarehouseDetailLists', () => {
     vi.mocked(getWarehouseTransfers)
       .mockReset()
       .mockResolvedValue({ ok: true, data: transfers });
+    vi.mocked(getWarehouseTransfersSummary)
+      .mockReset()
+      .mockResolvedValue({
+        ok: true,
+        data: { incoming: [{ status: 'IN_TRANSIT', count: 1 }], outgoing: [] },
+      });
   });
 
   it.each([
@@ -308,6 +316,23 @@ describe('WarehouseDetailLists', () => {
     ).toBeVisible();
     expect(getWarehouseStock).not.toHaveBeenCalled();
     expect(getWarehouseSupplies).not.toHaveBeenCalled();
+  });
+
+  it('shows the transfers summary in the transfers list header', async () => {
+    navigation.searchParams = new URLSearchParams('view=transfers');
+    setup();
+
+    await screen.findByRole('table', { name: 'Warehouse transfers' });
+    expect(
+      await screen.findByRole('region', { name: 'Transfers summary' })
+    ).toBeVisible();
+  });
+
+  it('does not request the transfers summary outside the transfers view', async () => {
+    setup();
+
+    await screen.findByRole('table', { name: 'Warehouse products' });
+    expect(getWarehouseTransfersSummary).not.toHaveBeenCalled();
   });
 
   it('switches to transfers via the URL', async () => {

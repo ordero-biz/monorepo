@@ -74,13 +74,22 @@ const listPrefetchers = {
     warehouseId,
     input,
   }: PrefetchListArgs) =>
-    queryClient.prefetchQuery(
-      warehouseTransfersQueryOptions({
-        warehouseId,
-        fetchWarehouseTransfers: getServerWarehouseTransfers,
-        input,
-      })
-    ),
+    Promise.all([
+      queryClient.prefetchQuery(
+        warehouseTransfersQueryOptions({
+          warehouseId,
+          fetchWarehouseTransfers: getServerWarehouseTransfers,
+          input,
+        })
+      ),
+      queryClient.prefetchQuery(
+        warehouseTransfersSummaryQueryOptions({
+          warehouseId,
+          fetchWarehouseTransfersSummary: getServerWarehouseTransfersSummary,
+          statuses: WAREHOUSE_TRANSFER_SUMMARY_STATUSES,
+        })
+      ),
+    ]),
 } as const;
 
 export default async function WarehouseDetailPage({
@@ -97,13 +106,6 @@ export default async function WarehouseDetailPage({
 
   await Promise.all([
     queryClient.prefetchQuery(warehouseQueryOptions(id, getServerWarehouse)),
-    queryClient.prefetchQuery(
-      warehouseTransfersSummaryQueryOptions({
-        warehouseId: id,
-        fetchWarehouseTransfersSummary: getServerWarehouseTransfersSummary,
-        statuses: WAREHOUSE_TRANSFER_SUMMARY_STATUSES,
-      })
-    ),
     listPrefetchers[listMode]({
       queryClient,
       warehouseId: id,
