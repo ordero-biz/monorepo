@@ -1,11 +1,11 @@
 # Warehouse Detail Business Rules and UX Decisions
 
-Status: accepted for the current implementation. Updated: 2026-10-28.
+Status: accepted for the current implementation. Updated: 2026-11-29.
 
 The warehouse detail page helps store operators see the value of stock held in
 one warehouse and inspect the products contributing to that value. It shows
 warehouse identity and status, an inventory value summary, warehouse details,
-and a switchable, paginated Products / Supplies list.
+and a switchable, paginated Products / Supplies / Transfers list.
 
 ## Inventory value
 
@@ -37,6 +37,7 @@ product pages. Changing the table page or page size must not change its scope.
 | Quantity and unit | `content[].quantity` and `content[].unitOfMeasurement` | Keep the quantity associated with its unit. |
 | List totals | Selected response → `page.totalElements` | Pagination shows the total number of matching records across pages. |
 | Supply value for a row | `GET /api/v1/warehouses/{id}/supplies` → `content[].totalPrice` | Show the supply document value, labelled **Supply value**. This is not current stock value. |
+| Warehouse transfers | `GET /api/v1/warehouses/{id}/transfers` → `content[]` | Show transfers involving this warehouse with an **In** / **Out** direction chip and the counterpart warehouse name. |
 | Currency | Existing app money formatter | Display dollar-formatted amounts and an explicit `USD` code in the summary. |
 
 Stock rows are identified by product variant and unit of measurement together.
@@ -61,26 +62,28 @@ provide a currency field. Currency selection or conversion is not implemented.
 | Show the warehouse total only in the summary card. | Repeating the same total in the table footer adds no information. |
 | Do not show a combined quantity total. | Quantities with different units, such as grams and boxes, cannot be meaningfully added together. |
 | Right-align product quantities and stock values; left-align Supply value in both supply lists. Use tabular numerals. | Keep alignment consistent within each list type. |
-| Keep the active list title and total record count on the left of the DataTable header, with the Products / Supplies ToggleButton group on the right. | Preserve collection context and show its size while keeping the switcher separate and outside horizontal scrolling. |
+| Keep the active list title and total record count on the left of the DataTable header, with the Products / Supplies / Transfers ToggleButton group on the right. | Preserve collection context and show its size while keeping the switcher separate and outside horizontal scrolling. |
 | Stack inventory value, warehouse details, and products on narrow screens. | Preserve the reading order when the summary and details cannot fit side by side. |
 
 The responsive warehouse content is implemented. Mobile app navigation remains
 a separate task; the existing desktop sidebar still limits the full page's
 usability on phone screens.
 
-## Products / Supplies switching
+## Products / Supplies / Transfers switching
 
-- The header displays **Products** or **Supplies** with the active response’s
-  `page.totalElements`. This is the total record count across all pages.
-  Show zero for an empty list; omit the count until a response is available.
+- The header displays **Products**, **Supplies**, or **Transfers** with the
+  active response’s `page.totalElements`. This is the total record count across
+  all pages. Show zero for an empty list; omit the count until a response is
+  available.
 - Products is the default view. The existing `ToggleButton.Group` provides
   single selection; pressing the selected item does not clear the selection.
-- Store the selection in `view=products` or `view=supplies`. Missing or invalid
-  values resolve to Products. Reload and browser history restore the URL view.
+- Store the selection in `view=products`, `view=supplies`, or `view=transfers`.
+  Missing or invalid values resolve to Products. Reload and browser history
+  restore the URL view.
 - Switching resets the page to 1, preserves page size, and clears sorting
-  because the two lists have different fields. This follows ProductsList's
+  because the lists have different fields. This follows ProductsList's
   reset-on-switch behavior; independent remembered pages are not implemented.
-- Only the selected list is fetched and prefetched on the server. Both lists
+- Only the selected list is fetched and prefetched on the server. All lists
   use the existing same-origin authenticated proxy and pagination conventions.
 - The supplies endpoint defines warehouse membership. Do not filter a global
   supplies page in the browser or repeat the Warehouse column.
@@ -91,13 +94,20 @@ usability on phone screens.
   `(USD)` to its heading. Supply number and created date are required strings.
   A nullable invoice number displays a dash. Response fields are required,
   with explicit nulls for nullable values; `totalQuantity` is no longer returned.
+- The transfers endpoint defines warehouse membership. Transfer numbers link to
+  transfer details. The warehouse transfers table displays: Transfer number,
+  Warehouse, Status, Created at. Instead of repeating the current warehouse, the
+  Warehouse column shows an **In** or **Out** chip beside the counterpart
+  warehouse name.
 - Inventory value and warehouse details remain visible with the same meaning
-  in both views. Do not replace inventory value with a sum of supply values.
-- The switcher stays available while either list loads, fails, or is empty.
+  in all views. Do not replace inventory value with a sum of supply values.
+- The switcher stays available while any list loads, fails, or is empty.
   An empty supplies response displays **No supplies for this warehouse yet.**
-- Warehouse supply query keys include warehouse id and pagination under the
-  existing supply-list prefix. Supply creation and updates therefore invalidate
-  these lists along with the global list, including when a supply moves warehouse.
+  An empty transfers response displays **No transfers for this warehouse yet.**
+- Warehouse supply and transfer query keys include warehouse id and pagination
+  under their respective list prefixes (`suppliesQueryKeys.list` and
+  `transfersQueryKeys.list`). Supply and transfer writes therefore invalidate
+  these warehouse lists along with the global lists.
 
 ## Empty and error states
 

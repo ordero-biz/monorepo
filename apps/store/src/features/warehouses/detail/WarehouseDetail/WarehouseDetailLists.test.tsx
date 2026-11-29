@@ -108,6 +108,7 @@ describe('WarehouseDetailLists', () => {
     expect(screen.getByRole('heading', { name: 'Products' })).toBeVisible();
     expect(screen.getByText('0', { exact: true })).toBeVisible();
     expect(getWarehouseSupplies).not.toHaveBeenCalled();
+    expect(getWarehouseTransfers).not.toHaveBeenCalled();
   });
 
   it('switches via the URL, resets pagination and sorting, and keeps unrelated parameters', async () => {
@@ -186,6 +187,7 @@ describe('WarehouseDetailLists', () => {
       'Created at',
     ]);
     expect(getWarehouseStock).not.toHaveBeenCalled();
+    expect(getWarehouseTransfers).not.toHaveBeenCalled();
   });
 
   it('shows a nullable invoice fallback and zero supply value', async () => {
@@ -306,8 +308,66 @@ describe('WarehouseDetailLists', () => {
     expect(
       screen.getByRole('button', { name: 'Transfers', pressed: true })
     ).toBeVisible();
+    expect(
+      within(table)
+        .getAllByRole('columnheader')
+        .map((header) => header.textContent)
+    ).toEqual(['Transfer number', 'Warehouse', 'Status', 'Created at']);
     expect(getWarehouseStock).not.toHaveBeenCalled();
     expect(getWarehouseSupplies).not.toHaveBeenCalled();
+  });
+
+  it('keeps the switcher available while transfers load', () => {
+    navigation.searchParams = new URLSearchParams('view=transfers');
+    vi.mocked(getWarehouseTransfers).mockReturnValue(new Promise(() => {}));
+    setup();
+    expect(screen.getByText('Loading warehouse transfers...')).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Transfers' })).toBeVisible();
+    expect(screen.queryByText('0', { exact: true })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Products' })).toBeEnabled();
+  });
+
+  it('keeps the switcher available for empty transfers', async () => {
+    navigation.searchParams = new URLSearchParams('view=transfers');
+    vi.mocked(getWarehouseTransfers).mockResolvedValue({
+      ok: true,
+      data: {
+        content: [],
+        page: { number: 0, size: 10, totalElements: 0, totalPages: 0 },
+      },
+    });
+    setup();
+    expect(
+      await screen.findByText('No transfers for this warehouse yet.')
+    ).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Transfers' })).toBeVisible();
+    expect(screen.getByText('0', { exact: true })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Products' })).toBeEnabled();
+  });
+
+  it('renders the server page without slicing it and preserves transfers mode during pagination', async () => {
+    navigation.searchParams = new URLSearchParams(
+      'view=transfers&page=2&size=10'
+    );
+    vi.mocked(getWarehouseTransfers).mockResolvedValue({
+      ok: true,
+      data: {
+        ...transfers,
+        page: { number: 1, size: 10, totalElements: 21, totalPages: 3 },
+      },
+    });
+    const user = userEvent.setup();
+    const { paginationInput } = setup({
+      paginationInput: { page: 2, size: 10 },
+    });
+    expect(await screen.findByRole('link', { name: 'TR-0031' })).toBeVisible();
+    expect(screen.getByText('11-20 of 21')).toBeVisible();
+    expect(getWarehouseTransfers).toHaveBeenCalledWith('7', paginationInput);
+    await user.click(screen.getByRole('button', { name: 'Go to next page' }));
+    expect(navigation.push).toHaveBeenCalledWith(
+      '/warehouse/7?view=transfers&page=3&size=10',
+      { scroll: false }
+    );
   });
 
   it('switches to transfers via the URL', async () => {
