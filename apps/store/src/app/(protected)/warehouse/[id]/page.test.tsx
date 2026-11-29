@@ -25,7 +25,10 @@ vi.mock('@/features/warehouses', async () => ({
   ),
 }));
 
-vi.mock('@/lib/server/api/warehouses', () => ({
+vi.mock('@/lib/server/api/warehouses', async () => ({
+  ...(await vi.importActual<typeof import('@/lib/server/api/warehouses')>(
+    '@/lib/server/api/warehouses'
+  )),
   getServerWarehouse: vi.fn(),
   getServerWarehouseStock: vi.fn(),
   getServerWarehouseSupplies: vi.fn(),
