@@ -3,9 +3,9 @@ import {
   type DataTableColumnDef,
   DataTableColumnHeader,
 } from '@ordero/ui';
+import { CurrencyValue } from '@/lib/components/CurrencyValue';
 import { ProductExtendedTableCell } from '@/lib/components/TableCell';
 import type { SupplyEntry } from '@/lib/domain/supplies/types';
-import { formatMoney } from '@/lib/utils/formatMoney';
 
 export const columns: DataTableColumnDef<SupplyEntry>[] = [
   {
@@ -47,7 +47,9 @@ export const columns: DataTableColumnDef<SupplyEntry>[] = [
       <DataTableColumnHeader column={column} title="Unit price" />
     ),
     cell: ({ row }) => (
-      <DataTableCell>{formatMoney(row.original.unitPrice)}</DataTableCell>
+      <DataTableCell>
+        <CurrencyValue currency="USD" value={row.original.unitPrice} />
+      </DataTableCell>
     ),
   },
   {
@@ -57,7 +59,10 @@ export const columns: DataTableColumnDef<SupplyEntry>[] = [
     ),
     cell: ({ row }) => (
       <DataTableCell>
-        {formatMoney(row.original.quantity * row.original.unitPrice)}
+        <CurrencyValue
+          currency="USD"
+          value={row.original.quantity * row.original.unitPrice}
+        />
       </DataTableCell>
     ),
   },

@@ -1,5 +1,5 @@
 import { Card, Typography } from '@ordero/ui';
-import { formatMoney } from '@/lib/utils/formatMoney';
+import { CurrencyValue } from '@/lib/components/CurrencyValue';
 import type { WarehouseDetailInventoryValueProps } from './types';
 
 export const WarehouseDetailInventoryValue = ({
@@ -17,7 +17,7 @@ export const WarehouseDetailInventoryValue = ({
             </dt>
             <dd className="flex flex-wrap items-baseline gap-x-[var(--space-1)]">
               <span className="min-w-0 break-words text-[length:var(--h2-size-mobile)] leading-[var(--h2-line-height-mobile)] font-[var(--h2-weight)] tabular-nums [font-family:var(--h2-family)] md:text-[length:var(--h2-size-desktop)] md:leading-[var(--h2-line-height-desktop)]">
-                {formatMoney(totalPrice)}
+                <CurrencyValue currency="USD" value={totalPrice} />
               </span>
             </dd>
           </dl>

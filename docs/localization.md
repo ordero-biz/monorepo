@@ -57,8 +57,13 @@ The switcher should handle pending and failure states. No switcher UI is added
 in this foundation change.
 
 Reading cookies in the root layout makes store rendering request-dependent.
-Existing hardcoded formatters are not automatically intercepted by context;
-they can be migrated as their consumers adopt the shared formatting API.
+Existing hardcoded formatters are not automatically intercepted by context.
+Store money displays use `CurrencyValue` from `src/lib/components/CurrencyValue`,
+which reads `formatCurrency` from context. Each caller explicitly passes
+`currency="USD"`. The component returns formatted text without adding layout or
+styling. Table columns can remain hoisted or memoized because their currency
+cells subscribe to locale changes directly. The old `formatMoney` helper has
+been removed.
 
 ## NumericFieldV2
 

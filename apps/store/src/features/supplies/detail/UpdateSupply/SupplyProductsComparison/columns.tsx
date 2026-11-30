@@ -1,5 +1,5 @@
 import type { DataTableColumnDef } from '@ordero/ui';
-import { formatMoney } from '@/lib/utils/formatMoney';
+import { CurrencyValue } from '@/lib/components/CurrencyValue';
 import type { SupplyProductPreviewRow } from './types';
 
 export const columns: DataTableColumnDef<SupplyProductPreviewRow>[] = [
@@ -56,11 +56,13 @@ export const columns: DataTableColumnDef<SupplyProductPreviewRow>[] = [
       const price = row.original.unitPrice.trim();
       return (
         <div className="p-[var(--space-1)] tabular-nums">
-          {price === ''
-            ? 'Not entered'
-            : Number.isFinite(Number(price))
-              ? formatMoney(Number(price))
-              : price}
+          {price === '' ? (
+            'Not entered'
+          ) : Number.isFinite(Number(price)) ? (
+            <CurrencyValue currency="USD" value={Number(price)} />
+          ) : (
+            price
+          )}
         </div>
       );
     },

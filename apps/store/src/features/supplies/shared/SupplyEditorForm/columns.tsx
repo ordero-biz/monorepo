@@ -7,9 +7,9 @@ import {
   Typography,
 } from '@ordero/ui';
 import { EllipsisVertical, Trash2 } from 'lucide-react';
+import { CurrencyValue } from '@/lib/components/CurrencyValue';
 import { ProductImagePlaceholder } from '@/lib/components/TableCell';
 import { getFieldSubmitChangeErrorText } from '@/lib/utils/form/error/field';
-import { formatMoney } from '@/lib/utils/formatMoney';
 import {
   ProductVariantsAsyncCombobox,
   UnitsOfMeasurementAsyncCombobox,
@@ -284,7 +284,10 @@ export const getColumns = ({
         return (
           <DataTableCell>
             <Typography variant="body2">
-              {formatMoney(valid ? Number(quantity) * Number(unitPrice) : 0)}
+              <CurrencyValue
+                currency="USD"
+                value={valid ? Number(quantity) * Number(unitPrice) : 0}
+              />
             </Typography>
           </DataTableCell>
         );
