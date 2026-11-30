@@ -117,10 +117,10 @@ Whitespace must match the locale's exact grouping symbol (including NBSP).
 Exponent notation, currency/unit symbols, arbitrary whitespace, unknown digits,
 malformed grouping, and non-finite results are rejected.
 
-Pastes must contain a complete valid number, and must produce a complete valid
-number at the current selection. Unsupported clipboard content is rejected as a
-whole, preserving the field value. For ambiguous text such as `1,234`, only the
-configured locale determines its meaning.
+Pastes must contain a complete valid number. The resulting text at the current
+selection may remain a valid partial draft. Unsupported clipboard content is
+rejected as a whole, preserving the field value. For ambiguous text such as
+`1,234`, only the configured locale determines its meaning.
 
 ## Shared field styles
 

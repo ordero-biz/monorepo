@@ -137,7 +137,7 @@ export const NumericField = (props: NumericFieldProps) => {
           input.value.slice(input.selectionEnd ?? input.value.length);
         if (
           numberInput.parse(pasted).status !== 'valid' ||
-          numberInput.parse(nextText).status !== 'valid'
+          numberInput.parse(nextText).status === 'invalid'
         ) {
           event.preventDefault();
         }

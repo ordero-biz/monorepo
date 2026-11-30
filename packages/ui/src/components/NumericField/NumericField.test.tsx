@@ -97,6 +97,21 @@ describe('NumericField', () => {
     expect(input).toHaveDisplayValue('12.56');
   });
 
+  it('allows pasting a digit into a partial decimal draft', async () => {
+    const user = userEvent.setup();
+    const { label, onValueChange } = setup({ locale: 'uk-UA' });
+    const input = screen.getByRole<HTMLInputElement>('textbox', {
+      name: label,
+    });
+    await user.type(input, '12,');
+    input.setSelectionRange(1, 2);
+    await user.paste('5');
+    expect(input).toHaveDisplayValue('15,');
+    expect(onValueChange).toHaveBeenLastCalledWith(15, expect.any(Object));
+    await user.tab();
+    expect(input).toHaveDisplayValue('15');
+  });
+
   it('supports negative drafts and emits undefined when cleared', async () => {
     const user = userEvent.setup();
     const { label, onValueChange } = setup({ allowNegative: true });
