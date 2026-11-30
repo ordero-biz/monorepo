@@ -158,6 +158,10 @@ export type {
 export { Menu } from './components/Menu';
 export type { NumericFieldProps } from './components/NumericField';
 export { NumericField } from './components/NumericField';
+export {
+  NumericFieldV2,
+  type NumericFieldV2Props,
+} from './components/NumericFieldV2';
 export type {
   PageHeaderLeftProps,
   PageHeaderProps,

@@ -1,6 +1,8 @@
+import { createNumberInput } from './createNumberInput';
 import type {
   CurrencyFormatOptions,
   LocalizationOptions,
+  NumberInputOptions,
   UnitFormatOptions,
 } from './types';
 
@@ -66,6 +68,12 @@ export const createLocalization = ({
     locale: canonicalLocale,
     timeZone,
     numberingSystem,
+    createNumberInput: (options: NumberInputOptions = {}) =>
+      createNumberInput({
+        ...options,
+        locale: canonicalLocale,
+        numberingSystem,
+      }),
     formatNumber,
     formatDateTime,
     formatCurrency: (value: number, options: CurrencyFormatOptions) =>

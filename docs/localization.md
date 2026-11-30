@@ -60,14 +60,62 @@ Reading cookies in the root layout makes store rendering request-dependent.
 Existing hardcoded formatters are not automatically intercepted by context;
 they can be migrated as their consumers adopt the shared formatting API.
 
-## Next stage: numeric input
+## NumericFieldV2
 
-NumericFieldV2 and its strict locale-only input parser are intentionally deferred.
-The existing NumericField is unchanged. The new input must preserve a numeric
-application value, remove grouping while focused, and reject unsupported pasted
-content without stripping characters or guessing a different locale.
+`NumericFieldV2` from `@ordero/ui` consumes the localization provider and composes
+TextField. Its public values and callbacks use `number | undefined` (`undefined`
+means empty). It supports controlled `value` and uncontrolled `defaultValue`,
+plus the existing field label, helper/error, icon, adornment, size, and variant
+props. NumericField remains available with its existing behavior.
 
-Before implementing it, review the existing Combobox, Select, TextField, and
-Input styles and extract or reuse shared field chrome for borders, focus,
-invalid/disabled states, and sizing. NumericFieldV2 must not duplicate those
-styles.
+```tsx
+<NumericFieldV2
+  label="Amount"
+  value={amount}
+  onValueChange={setAmount}
+  maxFractionDigits={2}
+/>
+```
+
+The input shows locale-formatted grouping when unfocused and removes grouping
+while focused. It preserves intermediate decimal separators and trailing zeros
+while editing, then formats the numeric value on blur. A sign or decimal-only
+draft restores the last numeric value on blur. Locale/configuration changes
+reformat that value directly, including while focused, without parsing the old
+draft using new separators. External controlled updates replace the draft.
+
+`maxFractionDigits` and `allowNegative` constrain new entry. They never round,
+truncate, clamp, or otherwise mutate populated application values. Extra
+fractional digits are rejected, rather than truncated. Native form serialization
+still reads the text input; application forms should use the numeric callback
+value for API payloads.
+
+The package root exports `createNumberInput({ locale, numberingSystem,
+allowNegative, maxFractionDigits })`. A localization instance also exposes a
+locale-bound `createNumberInput(options)`. React consumers can call
+`useNumberInput(options)` to obtain a stable instance from context.
+
+The input service exposes `format(value, focused?)` and `parse(text)`. Parsing
+returns `empty`, `partial`, `valid`, or `invalid`; accepted results include an
+ungrouped editing string, and numeric drafts include their JS number value.
+Symbols and digits come from Intl; the parser does not detect another locale.
+It accepts ungrouped input and canonical grouping emitted by Intl for the
+configured locale. Grouped integers are validated before separators are removed.
+Whitespace must match the locale's exact grouping symbol (including NBSP).
+Exponent notation, currency/unit symbols, arbitrary whitespace, unknown digits,
+malformed grouping, and non-finite results are rejected.
+
+Pastes must contain a complete valid number, and must produce a complete valid
+number at the current selection. Unsupported clipboard content is rejected as a
+whole, preserving the field value. For ambiguous text such as `1,234`, only the
+configured locale determines its meaning.
+
+## Shared field styles
+
+`packages/ui/src/lib/fieldStyles.ts` owns frame radius/padding, fixed and growing
+heights, and outlined/filled hover, active, disabled, and invalid appearance.
+Input (and therefore TextField and NumericFieldV2), Combobox, and Select all
+consume these styles. Component-specific layout and popup styling remain local.
+The shared stylesheet and Storybook explicitly include this module in Tailwind
+source scanning. New fields should compose existing controls or reuse this
+module instead of copying the frame and state classes.

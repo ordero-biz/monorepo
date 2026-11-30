@@ -48,6 +48,7 @@ export const TextField = ({
   onBlur,
   onFocus,
   onKeyDown,
+  onPaste,
   onValueChange,
   placeholder,
   readOnly,
@@ -110,6 +111,7 @@ export const TextField = ({
           onFocus?.(event);
         }}
         onKeyDown={onKeyDown}
+        onPaste={onPaste}
         onValueChange={onValueChange}
         placeholder={placeholder}
         readOnly={readOnly}
