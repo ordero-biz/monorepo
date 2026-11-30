@@ -1,18 +1,24 @@
-'use client';
+import type { TransferDetails } from '@/lib/domain/transfers/types';
+import {
+  type TransferFormValues,
+  useSubmitTransferForm,
+} from '../../../shared/TransferEditorForm';
+import { getCreateTransferData } from '../utils/getCreateData';
+import { submitCreateTransfer } from '../utils/submitAction';
 
-import { useForm } from '@tanstack/react-form';
-import type { UseCreateTransferFormArgs } from '../types';
+type UseCreateTransferFormArgs = {
+  defaultValues: TransferFormValues;
+  onCreated: (transfer: TransferDetails) => Promise<void> | void;
+};
 
 export const useCreateTransferForm = ({
   defaultValues,
-}: UseCreateTransferFormArgs) => {
-  const form = useForm({
+  onCreated,
+}: UseCreateTransferFormArgs) =>
+  useSubmitTransferForm({
     defaultValues,
-    // Run all field validators even when change validation has already failed.
-    canSubmitWhenInvalid: true,
-    // Saving the transfer is wired up together with the create/update requests.
-    onSubmit: () => undefined,
+    draftSuccessMessage: 'Transfer draft created.',
+    submitAction: ({ value, status }) =>
+      submitCreateTransfer(getCreateTransferData(value, status)),
+    onSaved: onCreated,
   });
-
-  return { form };
-};

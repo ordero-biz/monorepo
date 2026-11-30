@@ -34,9 +34,15 @@ export const BACKEND_UNITS_OF_MEASUREMENT_PATHS = {
   unitOfMeasurement: '/api/v1/units-of-measurement/{id}',
 } as const;
 
+export const BACKEND_TRANSFER_PATHS = {
+  transfers: '/api/v1/warehouse-transfers',
+  transfer: '/api/v1/warehouse-transfers/{id}',
+} as const;
+
 export const BACKEND_WAREHOUSE_PATHS = {
   warehouses: '/api/v1/warehouses',
   warehouse: '/api/v1/warehouses/{id}',
   warehouseStock: '/api/v1/warehouses/{id}/stock',
   warehouseSupplies: '/api/v1/warehouses/{id}/supplies',
+  warehouseTransfers: '/api/v1/warehouses/{id}/transfers',
 } as const;

@@ -1,16 +1,20 @@
 # Transfer Creation Business Rules and UX Decisions
 
 Status: accepted behavior for the current implementation, with limitations
-listed below. Updated: 2026-11-17.
+listed below. Updated: 2026-11-25.
 
 A transfer moves stock from one warehouse (the **source**) to another warehouse
 (the **destination**). The create-transfer page helps store operators prepare
 that movement: choose both warehouses, then build the list of stock lines and
 quantities to move.
 
-This specification covers the `/warehouse/transfers/add` page. Saving a
-transfer (create and update requests) is not part of the current
-implementation; see [Limitations and future decisions](#limitations-and-future-decisions).
+This specification covers the `/warehouse/transfers/add` page, from choosing
+the warehouses to creating the transfer. A saved Draft opens at
+`/warehouse/transfers/{id}` in the same editor, including the source warehouse change
+confirmation; rows restored from the draft show Available as "—" until the stock
+line is picked again. In transit transfers open read-only: the transfer
+information and the sent entries with their total. Completed transfers have no
+detail view yet.
 
 ## Terms
 
@@ -24,8 +28,10 @@ implementation; see [Limitations and future decisions](#limitations-and-future-d
 
 ## Entry points
 
-- **Warehouse detail → ⋮ → Create transfer** opens the page with that warehouse
-  as the source (`?sourceWarehouseId={id}`). The item is shown only for Active
+- **Transfers list → Add transfer** opens `/warehouse/transfers/add` with an
+  empty source.
+- **Warehouse detail → Create transfer** opens the page with that warehouse as
+  the source (`?sourceWarehouseId={id}`). The button is shown only for Active
   warehouses.
 - Opening `/warehouse/transfers/add` without the parameter starts with an empty
   source.
@@ -35,12 +41,12 @@ implementation; see [Limitations and future decisions](#limitations-and-future-d
 
 | Situation | Behavior |
 | --- | --- |
-| Active warehouse | Preselected as the source. The breadcrumb shows it between Warehouses and New transfer. |
+| Active warehouse | Preselected as the source. |
 | Draft warehouse | Opens the **Publish warehouse?** review. Publishing selects it; Cancel leaves the source empty and returns focus to From warehouse. |
 | Warehouse cannot be loaded | Shows a **Choose a source warehouse** notice and leaves the source empty for manual selection. |
 
-The breadcrumb reflects the warehouse the page was opened from. Changing the
-source in the form does not rewrite the URL or the breadcrumb.
+The breadcrumb always shows **Transfers / New transfer**. Changing the source
+in the form does not rewrite the URL.
 
 ## Transfer information
 
@@ -112,6 +118,78 @@ With a selection, it shows the selected count, **Clear selection**, and
 Units are summed across rows even when units of measurement differ. The figure
 is a rough size indicator, not a quantity in one unit.
 
+## Saving
+
+The bottom bar offers two actions while no rows are selected:
+
+| Action | Result |
+| --- | --- |
+| **Save draft** | Creates the transfer with status Draft. Stock does not move. |
+| **Transfer** | Opens the **Start transfer** confirmation. **Start transfer** validates the form and creates the transfer with status In Transit; Cancel keeps the form unchanged. |
+
+Both actions send `POST /api/v1/warehouse-transfers` with the warehouses, the
+trimmed name, the comment when not empty, and the non-empty rows
+(`productVariantId`, `unitOfMeasurementId`, `quantity`, and the row comment
+when not empty).
+
+- Both actions run the same validation when the form is submitted: right away
+  for **Save draft**, after **Start transfer** for **Transfer**. Buttons stay
+  enabled; invalid fields show their errors after the attempt, and nothing is
+  sent.
+- **Transfer** requires at least one product. Without one, **Start transfer**
+  shows **Add at least one product before transferring.** and sends nothing. A
+  draft may be saved without products.
+- The confirmation states that the transfer will be marked as "In transit" and
+  that its products will be unavailable for stock operations (such as selling,
+  moving, or counting) until the transfer is completed.
+- While a request is pending, the form is disabled and the pressed action
+  shows **Saving...** or **Transferring...**.
+- On success, a toast confirms the result (**Transfer draft created.** or
+  **Transfer started. Products are in transit.**), and the transfers list is
+  refreshed. A draft opens its transfer detail page; after **Transfer** the page
+  returns to the source warehouse detail, and the stock and warehouse details of
+  both warehouses are also refreshed.
+- On failure, the service message is shown in a toast and field errors are
+  attached to their fields. Row errors are matched to the row that was
+  submitted, even if rows were removed or reordered since; errors for rows that
+  no longer exist are dropped.
+
+## Editing a saved draft and background refresh
+
+Opening `/warehouse/transfers/{id}` for a Draft loads the same transfer editor
+with `PATCH /api/v1/warehouse-transfers/{id}` and optimistic concurrency
+(`expectedVersion`). **In transit** transfers show the transfer header,
+transfer information, and sent entries table with totals. Other statuses
+(**Completed**) show the transfer header with **Details for this transfer
+status are not available yet.**
+
+- **Deleting a draft:** the header actions menu offers **Delete transfer** only
+  while the transfer is a Draft. Confirming sends
+  `DELETE /api/v1/warehouse-transfers/{id}`, removes the cached transfer detail,
+  refreshes the transfers list, shows **Transfer was deleted.**, and navigates to
+  `/warehouse/transfers`.
+
+When the saved transfer changes in the background (for example, on window focus):
+
+- **Pristine draft:** automatically adopts the latest saved version (or
+  switches to the read-only in-transit detail view if the transfer was started
+  elsewhere).
+- **Dirty draft when started elsewhere:** opens the **Transfer started** notice,
+  preserves unsaved edits on the page, and disables **Save draft**,
+  **Transfer**, and **Delete transfer**.
+- **Dirty draft with saved draft changes:** opens the **Transfer changed**
+  notice (**Review updates** / **Keep editing**) and shows **Review updates** in
+  the bottom action bar until the latest version is reviewed and applied.
+- **Merging product rows:** if the source warehouse did not change and only new
+  local rows were added on top of the baseline rows, those local rows (including
+  unfinished rows) are appended after the latest saved rows. Competing edits to
+  existing rows require choosing one complete product list.
+- **Coupled source warehouse and products:** because transfer entries belong to
+  the source warehouse's stock, if local and saved versions end up with
+  different source warehouses while products are present and both sides changed
+  either the source warehouse or products, the conflict review resolves the
+  source warehouse and product list together as one choice.
+
 ## Validation
 
 | Field | Message |
@@ -136,15 +214,17 @@ the shared [form conventions](../forms.md).
 | Put the "use all available" action inside the quantity input. | Filling the maximum is a per-row decision; a bulk action through checkboxes was harder to discover and mixed selection with editing. |
 | Keep the Quantity column narrow (160px). | The value is short; the extra width is more useful for the product name. |
 | Show the summary only for complete rows. | Invalid or partial rows would make the totals misleading. |
+| Confirm before **Transfer** but not before **Save draft**. | Products in transit are unavailable for stock operations; a draft does not affect stock. |
+| Allow drafts without products. | A draft records the plan before its contents are known. |
 
 ## Limitations and future decisions
 
-- **Saving is not implemented.** There is no Save draft or Transfer action yet.
-  Create (`POST /api/v1/warehouse-transfers`) and update requests, transfer
-  statuses (Draft, In transit, Completed), server error mapping, and stock
-  refresh after sending will be added in a separate change. Update this
-  document in that change.
-- **Transfer detail and list pages** do not exist yet.
+- **Transfer detail** is editable only for Drafts. In transit transfers are
+  read-only; receiving and rejecting are not available yet. Completed and
+  Rejected transfers will get their own detail views.
+  Starting a transfer from the create page returns to the source warehouse.
+- **Transfers list** (`/warehouse/transfers`) has no status filter yet.
+- **Completing a transfer** (status Completed) is not part of this workflow.
 - **Available is a snapshot.** It is not refreshed while the page is open; the
   backend must make the final stock check when saving.
 - **Stock picker search and sorting** are not available; options use the
@@ -161,18 +241,35 @@ implementation inspected on 2026-11-17. They are product decisions, not
 findings from usability testing.
 
 - [Create transfer implementation](../../apps/store/src/features/transfers/add/CreateTransfer/)
-  owns the page, transfer information, entries table, and source change flow.
-- [Validation rules](../../apps/store/src/features/transfers/add/CreateTransfer/validations.ts)
-  and [validation tests](../../apps/store/src/features/transfers/add/CreateTransfer/validations.test.ts)
+  owns the create page and source change flow; [Update transfer](../../apps/store/src/features/transfers/detail/UpdateTransfer/)
+  owns draft editing, conflict resolution, and the detail header; [In-progress transfer detail](../../apps/store/src/features/transfers/detail/TransferInProgressDetail/)
+  owns the read-only in-transit detail view; [Delete transfer](../../apps/store/src/features/transfers/detail/DeleteTransfer/)
+  owns draft deletion confirmation and cache cleanup; the [shared editor](../../apps/store/src/features/transfers/shared/TransferEditorForm/)
+  owns transfer information and the entries table.
+- [Transfer merge rules](../../apps/store/src/features/transfers/detail/UpdateTransfer/utils/mergeTransferChanges.ts)
+  and [merge tests](../../apps/store/src/features/transfers/detail/UpdateTransfer/utils/mergeTransferChanges.test.ts)
+  cover 3-way field merging, local row additions, and coupled source-warehouse +
+  product list conflicts.
+- [Validation rules](../../apps/store/src/features/transfers/shared/TransferEditorForm/validations.ts)
+  and [validation tests](../../apps/store/src/features/transfers/shared/TransferEditorForm/validations.test.ts)
   cover required fields, destination rules, and quantity limits.
 - [Page tests](../../apps/store/src/features/transfers/add/CreateTransfer/CreateTransfer.test.tsx)
-  cover the URL source, loading and failure states, and draft review.
-- [Entries tests](../../apps/store/src/features/transfers/add/CreateTransfer/TransferEntries.test.tsx)
+  and [detail tests](../../apps/store/src/features/transfers/detail/TransferDetail/TransferDetail.test.tsx)
+  cover the URL source, loading and failure states, draft review, background
+  refresh, and conflict resolution.
+- [Form and entries tests](../../apps/store/src/features/transfers/add/CreateTransfer/CreateTransferForm.test.tsx)
   cover the stock picker, quantity limits, duplicates, the source change modal,
-  the use-all-available action, and row deletion.
+  the use-all-available action, row deletion, saving a draft, starting a
+  transfer, and service errors.
+- [Create request payload](../../apps/store/src/features/transfers/add/CreateTransfer/utils/getCreateData.ts),
+  [update request payload](../../apps/store/src/features/transfers/detail/UpdateTransfer/utils/getUpdateChanges.ts),
+  and [service error mapping](../../apps/store/src/features/transfers/shared/TransferEditorForm/utils/mapTransferFieldErrors.ts),
+  with their tests, define what is sent and where returned errors appear.
 - [Create transfer browser test](../../apps/store/e2e/CreateTransfer.spec.ts)
-  covers the warehouse detail entry point, unavailable sources, and draft
-  publishing.
+  and [Transfer refresh browser test](../../apps/store/e2e/TransferRefresh.spec.ts)
+  cover the warehouse detail entry point, unavailable sources, draft
+  publishing, background refresh, external start locking, and conflict
+  resolution.
 - [Warehouse detail](warehouse-detail.md) describes the page that launches
   this workflow.
 - [Shared DataTable documentation](../data-tables.md) and
