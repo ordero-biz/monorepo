@@ -115,6 +115,25 @@ describe('locale-only number input', () => {
     });
   });
 
+  it.each([
+    ['ar-EG', '-', '١٢٫٥'],
+    ['fa-IR', '−', '۱۲٫۵'],
+  ])('accepts the %s minus sign without direction marks', (locale, sign, digits) => {
+    const input = createNumberInput({ locale, allowNegative: true });
+    expect(input.parse(sign)).toMatchObject({ status: 'partial' });
+    expect(input.parse(sign + digits)).toMatchObject({
+      status: 'valid',
+      value: -12.5,
+    });
+    expect(input.parse(input.format(-12.5))).toMatchObject({
+      status: 'valid',
+      value: -12.5,
+    });
+    expect(createNumberInput({ locale }).parse(sign + digits)).toEqual({
+      status: 'invalid',
+    });
+  });
+
   it('validates grouped integers without rounding them during grouping validation', () => {
     expect(
       createNumberInput({ locale: 'en-US' }).parse(

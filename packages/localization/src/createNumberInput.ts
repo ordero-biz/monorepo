@@ -49,6 +49,15 @@ export const createNumberInput = ({
     .slice(firstInteger + 1)
     .map((part) => part.value)
     .join('');
+  // Intl includes direction marks that keyboards do not insert with the sign.
+  const negativeAffixes = [
+    { prefix: negativePrefix, suffix: negativeSuffix },
+    {
+      prefix:
+        negativeParts.find((part) => part.type === 'minusSign')?.value ?? '-',
+      suffix: '',
+    },
+  ];
 
   const asciiDigits = (text: string) => {
     let result = '';
@@ -68,14 +77,17 @@ export const createNumberInput = ({
     }
     let unsigned = text;
     let negative = false;
-    if (text.startsWith(negativePrefix) && text.endsWith(negativeSuffix)) {
+    const affixes = negativeAffixes.find(
+      ({ prefix, suffix }) => text.startsWith(prefix) && text.endsWith(suffix)
+    );
+    if (affixes) {
       if (!allowNegative) {
         return { status: 'invalid' };
       }
       negative = true;
       unsigned = text.slice(
-        negativePrefix.length,
-        negativeSuffix ? -negativeSuffix.length : undefined
+        affixes.prefix.length,
+        affixes.suffix ? -affixes.suffix.length : undefined
       );
     }
     const pieces = unsigned.split(decimal);

@@ -114,6 +114,21 @@ describe('NumericField', () => {
     );
   });
 
+  it('accepts typing negative Arabic numbers without entering direction marks', async () => {
+    const user = userEvent.setup();
+    const { label, onValueChange } = setup({
+      locale: 'ar-EG',
+      allowNegative: true,
+    });
+    const input = screen.getByRole('textbox', { name: label });
+    await user.type(input, '-');
+    expect(onValueChange).not.toHaveBeenCalled();
+    await user.type(input, '١٢٫٥');
+    expect(onValueChange).toHaveBeenLastCalledWith(-12.5, expect.any(Object));
+    await user.tab();
+    expect(input).toHaveDisplayValue('\u061c-١٢٫٥');
+  });
+
   it('rejects excess fractional digits and decimal separators for integer fields', async () => {
     const user = userEvent.setup();
     const { label, onValueChange } = setup({ maxFractionDigits: 0 });
