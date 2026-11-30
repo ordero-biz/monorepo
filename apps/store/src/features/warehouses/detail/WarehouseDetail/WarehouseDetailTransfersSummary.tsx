@@ -9,55 +9,67 @@ import {
   Pencil,
   Truck,
 } from 'lucide-react';
-import { TRANSFER_STATUS } from '@/lib/domain/transfers/constants';
-import type { WarehouseTransferSummary } from '@/lib/domain/warehouses/types';
+import {
+  TRANSFER_STATUS,
+  TRANSFER_STATUS_LABELS,
+} from '@/lib/domain/transfers/constants';
+import {
+  WAREHOUSE_TRANSFER_DIRECTION,
+  WAREHOUSE_TRANSFER_DIRECTION_LABELS,
+} from '@/lib/domain/warehouses/constants';
+import type {
+  WarehouseTransferDirection,
+  WarehouseTransferSummary,
+} from '@/lib/domain/warehouses/types';
 import { useWarehouseTransfersSummaryQuery } from '@/lib/hooks/warehouses/useWarehouseTransfersSummaryQuery';
 import type { WarehouseDetailTransfersSummaryProps } from './types';
 
-type SummaryDirection = keyof WarehouseTransferSummary;
 type SummaryStatus =
   | typeof TRANSFER_STATUS.IN_TRANSIT
   | typeof TRANSFER_STATUS.REJECTED
   | typeof TRANSFER_STATUS.DRAFT;
 
-const directionAppearance: Record<
-  SummaryDirection,
-  { label: string; Icon: LucideIcon }
-> = {
-  incoming: { label: 'Incoming', Icon: ArrowDownLeft },
-  outgoing: { label: 'Outgoing', Icon: ArrowUpRight },
+const directionIcons: Record<WarehouseTransferDirection, LucideIcon> = {
+  [WAREHOUSE_TRANSFER_DIRECTION.incoming]: ArrowDownLeft,
+  [WAREHOUSE_TRANSFER_DIRECTION.outgoing]: ArrowUpRight,
 };
 
 const statusAppearance: Record<
   SummaryStatus,
   {
-    label: string;
     Icon: LucideIcon;
     iconClassName: string;
     inkClassName: string;
+    selectedClassName: string;
   }
 > = {
   [TRANSFER_STATUS.IN_TRANSIT]: {
-    label: 'In transit',
     Icon: Truck,
     iconClassName: 'bg-[var(--color-info-12)] text-[var(--info-dark)]',
     inkClassName: 'text-[var(--info-dark)]',
+    selectedClassName:
+      'bg-[var(--color-info-8)] shadow-[inset_0_-2px_0_var(--info-main)]',
   },
   [TRANSFER_STATUS.REJECTED]: {
-    label: 'Rejected',
     Icon: CircleX,
     iconClassName: 'bg-[var(--color-error-12)] text-[var(--error-dark)]',
     inkClassName: 'text-[var(--error-dark)]',
+    selectedClassName:
+      'bg-[var(--color-error-8)] shadow-[inset_0_-2px_0_var(--error-main)]',
   },
   [TRANSFER_STATUS.DRAFT]: {
-    label: 'Draft',
     Icon: Pencil,
     iconClassName: 'bg-[var(--color-warning-16)] text-[var(--warning-dark)]',
     inkClassName: 'text-[var(--warning-dark)]',
+    selectedClassName:
+      'bg-[var(--color-warning-8)] shadow-[inset_0_-2px_0_var(--warning-main)]',
   },
 };
 
-const summaryItems: { direction: SummaryDirection; status: SummaryStatus }[] = [
+const summaryItems: {
+  direction: WarehouseTransferDirection;
+  status: SummaryStatus;
+}[] = [
   { direction: 'incoming', status: TRANSFER_STATUS.IN_TRANSIT },
   { direction: 'incoming', status: TRANSFER_STATUS.REJECTED },
   { direction: 'incoming', status: TRANSFER_STATUS.DRAFT },
@@ -79,6 +91,8 @@ const getVisibleItems = (summary: WarehouseTransferSummary) =>
 
 export const WarehouseDetailTransfersSummary = ({
   warehouseId,
+  filter,
+  onFilterChange,
 }: WarehouseDetailTransfersSummaryProps) => {
   const summaryQuery = useWarehouseTransfersSummaryQuery(warehouseId);
 
@@ -92,25 +106,35 @@ export const WarehouseDetailTransfersSummary = ({
   return (
     <section aria-label="Transfers summary" className="grid min-w-0">
       <Card.Root variant="outlined">
-        <dl className="flex flex-wrap">
+        <div className="flex flex-wrap">
           {visibleItems.map(({ direction, status, count }, index) => {
-            const { label: directionLabel, Icon: DirectionIcon } =
-              directionAppearance[direction];
+            const DirectionIcon = directionIcons[direction];
             const {
-              label: statusLabel,
               Icon: StatusIcon,
               iconClassName,
               inkClassName,
+              selectedClassName,
             } = statusAppearance[status];
+            const isSelected =
+              filter?.direction === direction && filter.status === status;
 
             return (
-              <div
-                className={`flex min-w-[var(--space-20)] flex-[1_1_0] items-center gap-[var(--space-1-5)] px-[var(--space-2)] py-[var(--space-1-5)] ${
+              <button
+                aria-pressed={isSelected}
+                className={`flex min-w-[var(--space-20)] flex-[1_1_0] cursor-pointer items-center gap-[var(--space-1-5)] px-[var(--space-2)] py-[var(--space-1-5)] text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset ${
+                  isSelected
+                    ? selectedClassName
+                    : 'hover:bg-[var(--color-grey-8)]'
+                } ${
                   index > 0
                     ? 'border-l border-dashed border-[var(--border)]'
                     : ''
                 }`}
                 key={`${direction}-${status}`}
+                onClick={() =>
+                  onFilterChange(isSelected ? undefined : { direction, status })
+                }
+                type="button"
               >
                 <span
                   aria-hidden="true"
@@ -118,9 +142,11 @@ export const WarehouseDetailTransfersSummary = ({
                 >
                   <StatusIcon className="size-[18px]" strokeWidth={2} />
                 </span>
-                <dt className="flex min-w-0 flex-1 flex-col">
+                <span className="flex min-w-0 flex-1 flex-col">
                   <Typography variant="subtitle2">
-                    <span className="block truncate">{directionLabel}</span>
+                    <span className="block truncate">
+                      {WAREHOUSE_TRANSFER_DIRECTION_LABELS[direction]}
+                    </span>
                   </Typography>
                   <Typography color="text-secondary" variant="caption">
                     <span className="inline-flex items-center gap-[var(--space-0-5)] whitespace-nowrap">
@@ -129,19 +155,19 @@ export const WarehouseDetailTransfersSummary = ({
                         className={`size-[var(--space-1-5)] ${inkClassName}`}
                         strokeWidth={2.6}
                       />
-                      {statusLabel}
+                      {TRANSFER_STATUS_LABELS[status]}
                     </span>
                   </Typography>
-                </dt>
-                <dd className="flex-none">
+                </span>
+                <span className="flex-none">
                   <Typography variant="h5">
                     <span className="tabular-nums">{count}</span>
                   </Typography>
-                </dd>
-              </div>
+                </span>
+              </button>
             );
           })}
-        </dl>
+        </div>
       </Card.Root>
     </section>
   );

@@ -6,6 +6,8 @@ import {
   getWarehouseListMode,
   WAREHOUSE_LIST_MODE,
   WAREHOUSE_LIST_MODE_SEARCH_PARAM,
+  WAREHOUSE_TRANSFER_DIRECTION_SEARCH_PARAM,
+  WAREHOUSE_TRANSFER_STATUS_SEARCH_PARAM,
 } from '@/lib/domain/warehouses/constants';
 import { DEFAULT_PAGE } from '@/lib/utils/url';
 import type { WarehouseDetailListsProps } from './types';
@@ -39,6 +41,9 @@ export const WarehouseDetailLists = ({
     nextSearchParams.set('page', String(DEFAULT_PAGE.page));
     // Stock, transfers and supplies have different sortable fields.
     nextSearchParams.delete('sort');
+    // The transfer filter only applies to the transfers list.
+    nextSearchParams.delete(WAREHOUSE_TRANSFER_DIRECTION_SEARCH_PARAM);
+    nextSearchParams.delete(WAREHOUSE_TRANSFER_STATUS_SEARCH_PARAM);
     router.push(`${pathname}?${nextSearchParams.toString()}`, {
       scroll: false,
     });

@@ -6,10 +6,14 @@ import {
 import { WarehouseDetail } from '@/features/warehouses';
 import {
   getWarehouseListMode,
+  getWarehouseTransferFilter,
   WAREHOUSE_LIST_MODE,
   WAREHOUSE_LIST_MODE_SEARCH_PARAM,
+  WAREHOUSE_TRANSFER_DIRECTION_SEARCH_PARAM,
+  WAREHOUSE_TRANSFER_STATUS_SEARCH_PARAM,
   WAREHOUSE_TRANSFER_SUMMARY_STATUSES,
 } from '@/lib/domain/warehouses/constants';
+import type { WarehouseTransferFilter } from '@/lib/domain/warehouses/types';
 import { makeQueryClient } from '@/lib/query/queryClient';
 import {
   warehouseQueryOptions,
@@ -42,6 +46,7 @@ type PrefetchListArgs = {
   queryClient: QueryClient;
   warehouseId: string;
   input: PaginationSearchInput;
+  transferFilter?: WarehouseTransferFilter;
 };
 
 const listPrefetchers = {
@@ -73,6 +78,7 @@ const listPrefetchers = {
     queryClient,
     warehouseId,
     input,
+    transferFilter,
   }: PrefetchListArgs) =>
     Promise.all([
       queryClient.prefetchQuery(
@@ -80,6 +86,7 @@ const listPrefetchers = {
           warehouseId,
           fetchWarehouseTransfers: getServerWarehouseTransfers,
           input,
+          filter: transferFilter,
         })
       ),
       queryClient.prefetchQuery(
@@ -102,6 +109,10 @@ export default async function WarehouseDetailPage({
   const listMode = getWarehouseListMode(
     resolvedSearchParams?.[WAREHOUSE_LIST_MODE_SEARCH_PARAM]
   );
+  const transferFilter = getWarehouseTransferFilter(
+    resolvedSearchParams?.[WAREHOUSE_TRANSFER_DIRECTION_SEARCH_PARAM],
+    resolvedSearchParams?.[WAREHOUSE_TRANSFER_STATUS_SEARCH_PARAM]
+  );
   const queryClient = makeQueryClient();
 
   await Promise.all([
@@ -110,6 +121,7 @@ export default async function WarehouseDetailPage({
       queryClient,
       warehouseId: id,
       input: paginationInput,
+      transferFilter,
     }),
   ]);
 

@@ -305,10 +305,11 @@ describe('WarehouseDetailLists', () => {
     expect(within(incomingRow).getByText('In')).toBeVisible();
     expect(within(incomingRow).getByText('Supplier hub')).toBeVisible();
     expect(within(table).queryByText('Main')).not.toBeInTheDocument();
-    expect(getWarehouseTransfers).toHaveBeenCalledExactlyOnceWith('7', {
-      page: 1,
-      size: 10,
-    });
+    expect(getWarehouseTransfers).toHaveBeenCalledExactlyOnceWith(
+      '7',
+      { page: 1, size: 10 },
+      undefined
+    );
     expect(screen.getByRole('heading', { name: 'Transfers' })).toBeVisible();
     expect(screen.getByText('4', { exact: true })).toBeVisible();
     expect(
@@ -333,6 +334,79 @@ describe('WarehouseDetailLists', () => {
 
     await screen.findByRole('table', { name: 'Warehouse products' });
     expect(getWarehouseTransfersSummary).not.toHaveBeenCalled();
+  });
+
+  it('filters transfers by the summary pair from the URL', async () => {
+    navigation.searchParams = new URLSearchParams(
+      'view=transfers&direction=incoming&status=IN_TRANSIT'
+    );
+    setup();
+
+    await screen.findByRole('table', { name: 'Warehouse transfers' });
+    expect(getWarehouseTransfers).toHaveBeenCalledExactlyOnceWith(
+      '7',
+      { page: 1, size: 10 },
+      { direction: 'incoming', status: 'IN_TRANSIT' }
+    );
+    expect(
+      await screen.findByRole('button', {
+        name: /Incoming.*In transit/,
+        pressed: true,
+      })
+    ).toBeVisible();
+  });
+
+  it('applies a summary pair as the filter from the first page', async () => {
+    const user = userEvent.setup();
+    navigation.searchParams = new URLSearchParams('view=transfers&page=2');
+    setup();
+
+    await screen.findByRole('table', { name: 'Warehouse transfers' });
+    await user.click(
+      await screen.findByRole('button', { name: /Incoming.*In transit/ })
+    );
+
+    expect(navigation.push).toHaveBeenCalledExactlyOnceWith(
+      '/warehouse/7?view=transfers&page=1&direction=incoming&status=IN_TRANSIT&size=10',
+      { scroll: false }
+    );
+  });
+
+  it('clears the filter when the selected summary pair is clicked again', async () => {
+    const user = userEvent.setup();
+    navigation.searchParams = new URLSearchParams(
+      'view=transfers&direction=incoming&status=IN_TRANSIT'
+    );
+    setup();
+
+    await screen.findByRole('table', { name: 'Warehouse transfers' });
+    await user.click(
+      await screen.findByRole('button', {
+        name: /Incoming.*In transit/,
+        pressed: true,
+      })
+    );
+
+    expect(navigation.push).toHaveBeenCalledExactlyOnceWith(
+      '/warehouse/7?view=transfers&page=1&size=10',
+      { scroll: false }
+    );
+  });
+
+  it('drops the transfer filter when switching lists', async () => {
+    const user = userEvent.setup();
+    navigation.searchParams = new URLSearchParams(
+      'view=transfers&direction=incoming&status=IN_TRANSIT'
+    );
+    setup();
+
+    await screen.findByRole('table', { name: 'Warehouse transfers' });
+    await user.click(screen.getByRole('button', { name: 'Products' }));
+
+    expect(navigation.push).toHaveBeenCalledExactlyOnceWith(
+      '/warehouse/7?view=products&page=1',
+      { scroll: false }
+    );
   });
 
   it('switches to transfers via the URL', async () => {

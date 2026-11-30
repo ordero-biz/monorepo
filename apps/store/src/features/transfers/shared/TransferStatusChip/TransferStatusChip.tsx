@@ -1,13 +1,9 @@
-import { TRANSFER_STATUS } from '@/lib/domain/transfers/constants';
+import {
+  TRANSFER_STATUS,
+  TRANSFER_STATUS_LABELS,
+} from '@/lib/domain/transfers/constants';
 import { Chip } from '@/ui/index';
 import type { TransferStatusChipProps } from './types';
-
-const statusLabels = {
-  [TRANSFER_STATUS.DRAFT]: 'Draft',
-  [TRANSFER_STATUS.IN_TRANSIT]: 'In transit',
-  [TRANSFER_STATUS.REJECTED]: 'Rejected',
-  [TRANSFER_STATUS.COMPLETED]: 'Completed',
-} as const;
 
 const statusColors = {
   [TRANSFER_STATUS.DRAFT]: 'warning',
@@ -32,6 +28,6 @@ export const TransferStatusChip = ({ status }: TransferStatusChipProps) => (
     }
     variant="soft"
   >
-    {statusLabels[status]}
+    {TRANSFER_STATUS_LABELS[status]}
   </Chip>
 );

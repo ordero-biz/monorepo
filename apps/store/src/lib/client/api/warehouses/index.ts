@@ -2,12 +2,17 @@
 
 import { apiFetch } from '@ordero/api-client';
 import type { Transfer, TransferStatus } from '@/lib/domain/transfers/types';
-import { getWarehouseTransfersSummarySearch } from '@/lib/domain/warehouses/constants';
+import {
+  getWarehouseTransfersSearch,
+  getWarehouseTransfersSummarySearch,
+  WAREHOUSE_TRANSFER_DIRECTION,
+} from '@/lib/domain/warehouses/constants';
 import type {
   Warehouse,
   WarehouseStatus,
   WarehouseStockItem,
   WarehouseSupply,
+  WarehouseTransferFilter,
   WarehouseTransferSummary,
 } from '@/lib/domain/warehouses/types';
 import type { PaginatedResponse } from '@/lib/server/types';
@@ -85,18 +90,32 @@ export const getWarehouseSupplies = (
     { method: 'GET' }
   );
 
+const warehouseTransfersPaths = {
+  [WAREHOUSE_TRANSFER_DIRECTION.incoming]:
+    CLIENT_BACKEND_PATHS.warehouseIncomingTransfers,
+  [WAREHOUSE_TRANSFER_DIRECTION.outgoing]:
+    CLIENT_BACKEND_PATHS.warehouseOutgoingTransfers,
+} as const;
+
 export const getWarehouseTransfersPath = (
   warehouseId: string | number,
-  input?: PaginationSearchInput
+  input?: PaginationSearchInput,
+  filter?: WarehouseTransferFilter
 ) =>
-  `${tokenizePath(CLIENT_BACKEND_PATHS.warehouseTransfers, { id: warehouseId })}?${getPaginationSearch(input)}`;
+  `${tokenizePath(
+    filter
+      ? warehouseTransfersPaths[filter.direction]
+      : CLIENT_BACKEND_PATHS.warehouseTransfers,
+    { id: warehouseId }
+  )}?${getWarehouseTransfersSearch(input, filter)}`;
 
 export const getWarehouseTransfers = (
   warehouseId: string | number,
-  input?: PaginationSearchInput
+  input?: PaginationSearchInput,
+  filter?: WarehouseTransferFilter
 ) =>
   apiFetch<PaginatedResponse<Transfer>>(
-    getWarehouseTransfersPath(warehouseId, input),
+    getWarehouseTransfersPath(warehouseId, input, filter),
     { method: 'GET' }
   );
 
