@@ -73,13 +73,19 @@ export const NumericFieldV2 = (props: NumericFieldV2Props) => {
     text: string,
     details: InputChangeEventDetails
   ) => {
-    if (disabled || readOnly) return;
+    if (disabled || readOnly) {
+      return;
+    }
     const result = numberInput.parse(text);
-    if (result.status === 'invalid') return;
+    if (result.status === 'invalid') {
+      return;
+    }
     const nextValue =
       result.status === 'empty' ? undefined : (result.value ?? state.value);
     setState({ ...state, text: result.text, value: nextValue });
-    if (!Object.is(nextValue, state.value)) onValueChange?.(nextValue, details);
+    if (!Object.is(nextValue, state.value)) {
+      onValueChange?.(nextValue, details);
+    }
   };
 
   return (
@@ -120,7 +126,9 @@ export const NumericFieldV2 = (props: NumericFieldV2Props) => {
       onKeyDown={onKeyDown}
       onPaste={(event) => {
         onPaste?.(event);
-        if (event.defaultPrevented || disabled || readOnly) return;
+        if (event.defaultPrevented || disabled || readOnly) {
+          return;
+        }
         const pasted = event.clipboardData.getData('text/plain');
         const input = event.currentTarget;
         const nextText =

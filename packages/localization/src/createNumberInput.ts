@@ -54,18 +54,24 @@ export const createNumberInput = ({
     let result = '';
     for (const character of text) {
       const digit = digits.get(character);
-      if (digit === undefined) return undefined;
+      if (digit === undefined) {
+        return undefined;
+      }
       result += digit;
     }
     return result;
   };
 
   const parse = (text: string): NumberInputParseResult => {
-    if (text === '') return { status: 'empty', text: '' };
+    if (text === '') {
+      return { status: 'empty', text: '' };
+    }
     let unsigned = text;
     let negative = false;
     if (text.startsWith(negativePrefix) && text.endsWith(negativeSuffix)) {
-      if (!allowNegative) return { status: 'invalid' };
+      if (!allowNegative) {
+        return { status: 'invalid' };
+      }
       negative = true;
       unsigned = text.slice(
         negativePrefix.length,
@@ -85,8 +91,9 @@ export const createNumberInput = ({
       fractionDigits === undefined ||
       (maxFractionDigits !== undefined &&
         fractionDigits.length > maxFractionDigits)
-    )
+    ) {
       return { status: 'invalid' };
+    }
 
     // Validate grouping before removing it. Comparing the integer alone avoids
     // floating-point rounding and supports locale-specific grouping patterns.
@@ -105,15 +112,22 @@ export const createNumberInput = ({
     const value = Number(
       `${negative ? '-' : ''}${integerDigits || '0'}.${fractionDigits}`
     );
-    if (!Number.isFinite(value)) return { status: 'invalid' };
-    if (fraction === '') return { status: 'partial', text: editingText, value };
+    if (!Number.isFinite(value)) {
+      return { status: 'invalid' };
+    }
+    if (fraction === '') {
+      return { status: 'partial', text: editingText, value };
+    }
     return { status: 'valid', text: editingText, value };
   };
 
   const format = (value: number | undefined, focused = false) => {
-    if (value === undefined) return '';
-    if (!Number.isFinite(value))
+    if (value === undefined) {
+      return '';
+    }
+    if (!Number.isFinite(value)) {
       throw new RangeError('Number input requires a finite value.');
+    }
     return (focused ? editing : display).format(value);
   };
 
