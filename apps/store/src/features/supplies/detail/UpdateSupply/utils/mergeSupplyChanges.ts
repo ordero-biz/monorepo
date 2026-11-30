@@ -36,9 +36,9 @@ const describeValue = (value: SupplyFormValues[keyof SupplyFormValues]) => {
           .map(
             (entry, index) =>
               `${index + 1}. ${entry.productVariant?.name || 'No product selected'}; ` +
-              `quantity: ${entry.quantity || '(empty)'}; ` +
+              `quantity: ${entry.quantity ?? '(empty)'}; ` +
               `unit: ${entry.unitOfMeasurement?.name || '(none)'}; ` +
-              `unit price: ${entry.unitPrice || '(empty)'}; ` +
+              `unit price: ${entry.unitPrice ?? '(empty)'}; ` +
               `comment: ${entry.comment || '(empty)'}`
           )
           .join('\n')

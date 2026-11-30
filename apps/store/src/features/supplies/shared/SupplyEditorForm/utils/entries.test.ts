@@ -11,8 +11,8 @@ const completeEntry: SupplyEntryFormValues = {
   ...createEmptySupplyEntry('new-1'),
   productVariant: { id: 11, name: 'Jasmine Rice 5kg', sku: 'RICE-5KG' },
   unitOfMeasurement: { id: 2, name: 'Bag', symbol: 'bag', status: 'ACTIVE' },
-  quantity: '20',
-  unitPrice: '28',
+  quantity: 20,
+  unitPrice: 28,
   comment: ' New batch ',
 };
 
@@ -91,8 +91,8 @@ describe('supply form utilities', () => {
         symbol: 'bag',
         status: 'ACTIVE',
       },
-      quantity: '20',
-      unitPrice: '28',
+      quantity: 20,
+      unitPrice: 28,
     });
     expect(defaults.supplyEntries[0].productVariant).not.toBe(
       initialSupply.supplyEntries[0].productVariant
@@ -151,7 +151,7 @@ describe('supply form utilities', () => {
   it('accepts a zero unit price and does not count an incomplete row', () => {
     const value = validForm();
     value.supplyEntries = [
-      { ...completeEntry, unitPrice: '0' },
+      { ...completeEntry, unitPrice: 0 },
       {
         ...createEmptySupplyEntry('new-2'),
         productVariant: { id: 12, name: 'Another product', sku: '' },

@@ -1,123 +1,10 @@
 'use client';
 
 import type { InputChangeEventDetails } from '@base-ui/react/input';
-import { useEffect, useState } from 'react';
+import { useNumberInput } from '@ordero/localization/react';
+import { useState } from 'react';
 import { TextField } from '@/ui/components/TextField';
 import type { NumericFieldProps } from './types';
-
-type SanitizeNumericValueArgs = {
-  allowNegative: boolean;
-  maxFractionDigits?: number;
-  value: string;
-};
-
-const getClampedFractionDigits = (maxFractionDigits?: number) => {
-  if (maxFractionDigits === undefined) {
-    return undefined;
-  }
-
-  return Math.max(0, Math.floor(maxFractionDigits));
-};
-
-const sanitizeNumericValue = ({
-  allowNegative,
-  maxFractionDigits,
-  value,
-}: SanitizeNumericValueArgs) => {
-  const clampedFractionDigits = getClampedFractionDigits(maxFractionDigits);
-  let sanitizedValue = '';
-  let hasDecimalSeparator = false;
-  let fractionDigitsCount = 0;
-
-  for (const character of value) {
-    if (character >= '0' && character <= '9') {
-      if (hasDecimalSeparator) {
-        if (
-          clampedFractionDigits === undefined ||
-          fractionDigitsCount < clampedFractionDigits
-        ) {
-          sanitizedValue += character;
-          fractionDigitsCount += 1;
-        }
-
-        continue;
-      }
-
-      sanitizedValue += character;
-      continue;
-    }
-
-    if (character === '-' && allowNegative && sanitizedValue.length === 0) {
-      sanitizedValue = '-';
-      continue;
-    }
-
-    if (
-      (character === '.' || character === ',') &&
-      !hasDecimalSeparator &&
-      clampedFractionDigits !== 0
-    ) {
-      hasDecimalSeparator = true;
-      sanitizedValue += '.';
-    }
-  }
-
-  return sanitizedValue;
-};
-
-const getParsedNumericValue = (value: string) => {
-  if (value === '' || value === '-' || value === '.' || value === '-.') {
-    return undefined;
-  }
-
-  if (value.endsWith('.')) {
-    return getParsedNumericValue(value.slice(0, -1));
-  }
-
-  const parsedValue = Number(value);
-
-  return Number.isFinite(parsedValue) ? parsedValue : undefined;
-};
-
-const normalizeNumericValue = (value: string) => {
-  if (value === '' || value === '-' || value === '.' || value === '-.') {
-    return '';
-  }
-
-  if (value.endsWith('.')) {
-    return value.slice(0, -1);
-  }
-
-  if (value.startsWith('-.')) {
-    return `-0${value.slice(1)}`;
-  }
-
-  if (value.startsWith('.')) {
-    return `0${value}`;
-  }
-
-  return value;
-};
-
-const getDisplayValueFromNumber = ({
-  allowNegative,
-  maxFractionDigits,
-  value,
-}: {
-  allowNegative: boolean;
-  maxFractionDigits?: number;
-  value?: number;
-}) => {
-  if (value === undefined) {
-    return '';
-  }
-
-  return sanitizeNumericValue({
-    allowNegative,
-    maxFractionDigits,
-    value: String(value),
-  });
-};
 
 export const NumericField = (props: NumericFieldProps) => {
   const isControlled = 'value' in props;
@@ -144,6 +31,7 @@ export const NumericField = (props: NumericFieldProps) => {
     onBlur,
     onFocus,
     onKeyDown,
+    onPaste,
     onValueChange,
     placeholder,
     readOnly,
@@ -155,44 +43,49 @@ export const NumericField = (props: NumericFieldProps) => {
     value,
     variant = 'outlined',
   } = props;
-  const [inputValue, setInputValue] = useState(() =>
-    getDisplayValueFromNumber({
-      allowNegative,
-      maxFractionDigits,
-      value: isControlled ? value : defaultValue,
-    })
-  );
+  const numberInput = useNumberInput({ allowNegative, maxFractionDigits });
+  const [state, setState] = useState(() => {
+    const initialValue = isControlled ? value : defaultValue;
+    return {
+      value: initialValue,
+      text: numberInput.format(initialValue),
+      focused: false,
+      numberInput,
+    };
+  });
+  const currentValue = isControlled ? value : state.value;
 
-  useEffect(() => {
-    if (!isControlled) {
-      return;
-    }
-
-    setInputValue(
-      getDisplayValueFromNumber({
-        allowNegative,
-        maxFractionDigits,
-        value,
-      })
-    );
-  }, [allowNegative, isControlled, maxFractionDigits, value]);
+  // Synchronize external values/configuration before rendering children. Keep
+  // drafts such as "12," when the parent accepts our latest numeric callback.
+  if (
+    state.numberInput !== numberInput ||
+    !Object.is(currentValue, state.value)
+  ) {
+    setState({
+      ...state,
+      numberInput,
+      value: currentValue,
+      text: numberInput.format(currentValue, state.focused),
+    });
+  }
 
   const handleValueChange = (
-    nextValue: string,
+    text: string,
     details: InputChangeEventDetails
   ) => {
-    const sanitizedValue = sanitizeNumericValue({
-      allowNegative,
-      maxFractionDigits,
-      value: nextValue,
-    });
-
-    if (sanitizedValue === inputValue) {
+    if (disabled || readOnly) {
       return;
     }
-
-    setInputValue(sanitizedValue);
-    onValueChange?.(getParsedNumericValue(sanitizedValue), details);
+    const result = numberInput.parse(text);
+    if (result.status === 'invalid') {
+      return;
+    }
+    const nextValue =
+      result.status === 'empty' ? undefined : (result.value ?? state.value);
+    setState({ ...state, text: result.text, value: nextValue });
+    if (!Object.is(nextValue, state.value)) {
+      onValueChange?.(nextValue, details);
+    }
   };
 
   return (
@@ -210,25 +103,45 @@ export const NumericField = (props: NumericFieldProps) => {
       helperIcon={helperIcon}
       helperText={helperText}
       id={id}
-      inputMode={
-        getClampedFractionDigits(maxFractionDigits) === 0
-          ? 'numeric'
-          : 'decimal'
-      }
+      inputMode={maxFractionDigits === 0 ? 'numeric' : 'decimal'}
       invalid={invalid}
       label={label}
       name={name}
       onBlur={(event) => {
-        const normalizedValue = normalizeNumericValue(inputValue);
-
-        if (normalizedValue !== inputValue) {
-          setInputValue(normalizedValue);
-        }
-
+        setState((previous) => ({
+          ...previous,
+          focused: false,
+          text: numberInput.format(previous.value),
+        }));
         onBlur?.(event);
       }}
-      onFocus={onFocus}
+      onFocus={(event) => {
+        setState((previous) => ({
+          ...previous,
+          focused: true,
+          text: numberInput.format(previous.value, true),
+        }));
+        onFocus?.(event);
+      }}
       onKeyDown={onKeyDown}
+      onPaste={(event) => {
+        onPaste?.(event);
+        if (event.defaultPrevented || disabled || readOnly) {
+          return;
+        }
+        const pasted = event.clipboardData.getData('text/plain');
+        const input = event.currentTarget;
+        const nextText =
+          input.value.slice(0, input.selectionStart ?? 0) +
+          pasted +
+          input.value.slice(input.selectionEnd ?? input.value.length);
+        if (
+          numberInput.parse(pasted).status !== 'valid' ||
+          numberInput.parse(nextText).status !== 'valid'
+        ) {
+          event.preventDefault();
+        }
+      }}
       onValueChange={handleValueChange}
       placeholder={placeholder}
       readOnly={readOnly}
@@ -238,7 +151,7 @@ export const NumericField = (props: NumericFieldProps) => {
       startAdornment={startAdornment}
       startIcon={startIcon}
       type="text"
-      value={inputValue}
+      value={state.text}
       variant={variant}
     />
   );

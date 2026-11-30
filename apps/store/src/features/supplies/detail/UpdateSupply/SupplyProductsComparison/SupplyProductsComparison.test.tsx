@@ -12,8 +12,8 @@ const rice: SupplyEntryFormValues = {
   clientId: 'existing-1',
   productVariant: { id: 11, name: 'Rice', sku: 'RICE' },
   unitOfMeasurement: { id: 3, name: 'Bag', symbol: 'bag', status: 'ACTIVE' },
-  quantity: '2',
-  unitPrice: '5',
+  quantity: 2,
+  unitPrice: 5,
   comment: '',
 };
 const added: SupplyEntryFormValues = {
@@ -21,7 +21,11 @@ const added: SupplyEntryFormValues = {
   productVariant: { id: 13, name: 'Lentils', sku: 'LENTILS' },
   comment: 'Deliver these separately',
 };
-const saved = { ...rice, clientId: 'existing-20', quantity: '4' };
+const saved: SupplyEntryFormValues = {
+  ...rice,
+  clientId: 'existing-20',
+  quantity: 4,
+};
 const { setup } = prepareStoreSetup({
   component: SupplyProductsComparison,
   props: {
@@ -98,7 +102,7 @@ describe('SupplyProductsComparison', () => {
   });
 
   it('keeps zero prices distinct from missing values and exposes product identifiers', () => {
-    setupTable({ entries: [{ ...rice, quantity: '0', unitPrice: '0' }] });
+    setupTable({ entries: [{ ...rice, quantity: 0, unitPrice: 0 }] });
     const table = within(
       screen.getByRole('table', { name: 'Saved product list' })
     );

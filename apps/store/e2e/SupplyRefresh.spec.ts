@@ -52,6 +52,94 @@ const waitForPatch = (page: Page) =>
 // Use the real application, server prefetch, BFF and focus refetch. The backend
 // fixture supplies deterministic records and a separate session for each test.
 test.describe('Supply refresh and conflict resolution', () => {
+  test('localized numeric supply fields submit JavaScript numbers', async ({
+    page,
+    context,
+    baseURL,
+    savedSupply,
+  }) => {
+    await context.addCookies([
+      { name: 'ordero_store_locale', value: 'uk-UA', url: baseURL },
+    ]);
+    await savedSupply.replace({
+      supplyEntries: [
+        { ...draftSupply.supplyEntries[0], quantity: 1234, unitPrice: 5.25 },
+      ],
+    });
+    await openEditor(page);
+    const quantity = page.getByRole('textbox', {
+      name: 'Quantity for row 1',
+      exact: true,
+    });
+    const price = page.getByRole('textbox', {
+      name: 'Unit price for row 1',
+      exact: true,
+    });
+    await expect(quantity).toHaveValue('1\u00a0234');
+    await expect(price).toHaveValue('5,25');
+    await quantity.click();
+    await expect(quantity).toHaveValue('1234');
+    await quantity.fill('1235');
+    await price.fill('12,50');
+    await expect(price).toHaveValue('12,50');
+    await quantity.click();
+    await expect(price).toHaveValue('12,5');
+    const request = waitForPatch(page);
+    await page.getByRole('button', { name: 'Save draft' }).click();
+    expect((await request).postDataJSON()).toMatchObject({
+      supplyEntries: [{ quantity: 1235, unitPrice: 12.5 }],
+    });
+    await expect(
+      page.getByText('Supply draft saved.', { exact: true })
+    ).toBeVisible();
+    await openEditor(page);
+    await expect(quantity).toHaveValue('1\u00a0235');
+    await expect(price).toHaveValue('12,5');
+
+    // The switcher UI is separate; verify the server-selected preference by
+    // reopening the saved form with the other supported locale cookie.
+    await context.addCookies([
+      { name: 'ordero_store_locale', value: 'en-US', url: baseURL },
+    ]);
+    await page.reload();
+    await expect(quantity).toHaveValue('1,235');
+    await expect(price).toHaveValue('12.5');
+  });
+
+  test('localized numeric supply fields reject foreign pastes and allow clearing', async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    await context.addCookies([
+      { name: 'ordero_store_locale', value: 'uk-UA', url: baseURL },
+    ]);
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await openEditor(page);
+    const price = page.getByRole('textbox', {
+      name: 'Unit price for row 1',
+      exact: true,
+    });
+    const quantity = page.getByRole('textbox', {
+      name: 'Quantity for row 1',
+      exact: true,
+    });
+    await price.click();
+    await price.selectText();
+    await page.evaluate(() => navigator.clipboard.writeText('1,234.56'));
+    await page.keyboard.press('ControlOrMeta+V');
+    await expect(price).toHaveValue('5');
+    await price.fill('12,');
+    await expect(price).toHaveValue('12,');
+    await quantity.click();
+    await expect(price).toHaveValue('12');
+    await quantity.clear();
+    await page.getByRole('button', { name: 'Save draft' }).click();
+    await expect(
+      page.getByText('Quantity is required', { exact: true })
+    ).toBeVisible();
+  });
+
   test('an already finalized supply opens directly in the read-only page', async ({
     page,
     savedSupply,
@@ -770,7 +858,7 @@ test.describe('Supply refresh and conflict resolution', () => {
       });
       await openEditor(page);
       await page
-        .getByRole('spinbutton', { name: 'Quantity for row 1', exact: true })
+        .getByRole('textbox', { name: 'Quantity for row 1', exact: true })
         .fill('7');
       await savedSupply.replace({
         supplyEntries: saved.supplyEntries
@@ -877,21 +965,21 @@ test.describe('Supply refresh and conflict resolution', () => {
       });
       await conflict.getByRole('button', { name: 'Apply changes' }).click();
       await expect(
-        page.getByRole('spinbutton', {
+        page.getByRole('textbox', {
           name: 'Quantity for row 1',
           exact: true,
         })
       ).toHaveValue(choice === 'local' ? '7' : '4');
       if (choice === 'local') {
         await expect(
-          page.getByRole('spinbutton', {
+          page.getByRole('textbox', {
             name: 'Quantity for row 3',
             exact: true,
           })
         ).toHaveValue('2');
       } else {
         await expect(
-          page.getByRole('spinbutton', {
+          page.getByRole('textbox', {
             name: 'Quantity for row 3',
             exact: true,
           })

@@ -3,6 +3,7 @@ import {
   type DataTableColumnDef,
   DataTableColumnHeader,
   Menu,
+  NumericField,
   TextField,
   Typography,
 } from '@ordero/ui';
@@ -200,9 +201,10 @@ export const getColumns = ({
                     submissionAttempts
                   );
                   return (
-                    <TextField
+                    <NumericField
                       disabled={disabled}
                       aria-label={`Quantity for row ${row.index + 1}`}
+                      maxFractionDigits={0}
                       errorText={errorText}
                       invalid={Boolean(errorText)}
                       name={field.name}
@@ -210,7 +212,6 @@ export const getColumns = ({
                       onValueChange={field.handleChange}
                       required
                       size="s"
-                      type="number"
                       value={field.state.value}
                     />
                   );
@@ -246,7 +247,7 @@ export const getColumns = ({
                     submissionAttempts
                   );
                   return (
-                    <TextField
+                    <NumericField
                       disabled={disabled}
                       aria-label={`Unit price for row ${row.index + 1}`}
                       errorText={errorText}
@@ -256,7 +257,6 @@ export const getColumns = ({
                       onValueChange={field.handleChange}
                       required
                       size="s"
-                      type="number"
                       value={field.state.value}
                     />
                   );
@@ -276,8 +276,8 @@ export const getColumns = ({
       cell: ({ row }) => {
         const { quantity, unitPrice } = row.original;
         const valid =
-          quantity.trim() !== '' &&
-          unitPrice.trim() !== '' &&
+          quantity !== undefined &&
+          unitPrice !== undefined &&
           Number.isFinite(Number(quantity)) &&
           Number.isFinite(Number(unitPrice));
 

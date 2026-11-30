@@ -65,16 +65,23 @@ styling. Table columns can remain hoisted or memoized because their currency
 cells subscribe to locale changes directly. The old `formatMoney` helper has
 been removed.
 
-## NumericFieldV2
+## NumericField
 
-`NumericFieldV2` from `@ordero/ui` consumes the localization provider and composes
+`NumericField` from `@ordero/ui` consumes the localization provider and composes
 TextField. Its public values and callbacks use `number | undefined` (`undefined`
 means empty). It supports controlled `value` and uncontrolled `defaultValue`,
 plus the existing field label, helper/error, icon, adornment, size, and variant
-props. NumericField remains available with its existing behavior.
+props. This is the stable numeric input; the legacy implementation has been removed.
+
+The store uses NumericField for transfer quantities, supply quantities, and supply unit
+prices in their shared create/update forms. Quantities accept whole numbers;
+unit prices retain the existing nonnegative finite-number validation. Form
+values use `number | undefined`, including supply defaults, totals, conflict
+comparisons, and create/update normalization. Numeric-looking identifiers
+(barcodes, phone numbers, tax IDs, document numbers) remain text inputs.
 
 ```tsx
-<NumericFieldV2
+<NumericField
   label="Amount"
   value={amount}
   onValueChange={setAmount}
@@ -119,7 +126,7 @@ configured locale determines its meaning.
 
 `packages/ui/src/lib/fieldStyles.ts` owns frame radius/padding, fixed and growing
 heights, and outlined/filled hover, active, disabled, and invalid appearance.
-Input (and therefore TextField and NumericFieldV2), Combobox, and Select all
+Input (and therefore TextField and NumericField), Combobox, and Select all
 consume these styles. Component-specific layout and popup styling remain local.
 The shared stylesheet and Storybook explicitly include this module in Tailwind
 source scanning. New fields should compose existing controls or reuse this

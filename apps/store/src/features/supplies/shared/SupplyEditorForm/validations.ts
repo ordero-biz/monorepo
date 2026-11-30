@@ -22,21 +22,18 @@ export const supplyEntrySchema = z.object({
   productVariant: createSelectionSchema('Select a product'),
   unitOfMeasurement: createSelectionSchema('Select a unit'),
   quantity: z
-    .string()
-    .trim()
-    .min(1, 'Quantity is required')
+    .number({ error: 'Quantity must be a whole number greater than 0' })
     .refine(
-      (value) => Number.isInteger(Number(value)) && Number(value) > 0,
+      (value) => Number.isInteger(value) && value > 0,
       'Quantity must be a whole number greater than 0'
-    ),
+    )
+    .optional()
+    .refine((value) => value !== undefined, 'Quantity is required'),
   unitPrice: z
-    .string()
-    .trim()
-    .min(1, 'Unit price is required')
-    .refine(
-      (value) => Number.isFinite(Number(value)) && Number(value) >= 0,
-      'Unit price must be 0 or greater'
-    ),
+    .number({ error: 'Unit price must be 0 or greater' })
+    .min(0, 'Unit price must be 0 or greater')
+    .optional()
+    .refine((value) => value !== undefined, 'Unit price is required'),
 });
 
 export const validateSupplySupplier = ({

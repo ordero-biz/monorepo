@@ -59,6 +59,39 @@ const waitForPatch = (page: Page) =>
 // Use the real application, server prefetch, BFF and focus refetch. The backend
 // fixture supplies deterministic records and a separate session for each test.
 test.describe('Transfer refresh and conflict resolution', () => {
+  test('localized numeric transfer quantities retain integer validation and numeric payloads', async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    await context.addCookies([
+      { name: 'ordero_store_locale', value: 'uk-UA', url: baseURL },
+    ]);
+    await openEditor(page);
+    const quantity = page.getByRole('textbox', {
+      name: 'Quantity for row 1',
+      exact: true,
+    });
+    await quantity.fill('3');
+    await expect(quantity).toHaveValue('3');
+    await quantity.fill('3,5');
+    await expect(quantity).toHaveValue('3');
+    await quantity.clear();
+    await page.getByRole('button', { name: 'Save draft' }).click();
+    await expect(
+      page.getByText('Quantity is required', { exact: true })
+    ).toBeVisible();
+    await quantity.fill('4');
+    const request = waitForPatch(page);
+    await page.getByRole('button', { name: 'Save draft' }).click();
+    expect((await request).postDataJSON()).toMatchObject({
+      transferEntries: [{ quantity: 4 }],
+    });
+    await expect(
+      page.getByText('Transfer draft saved.', { exact: true })
+    ).toBeVisible();
+  });
+
   test('an already started transfer opens directly in the read-only page', async ({
     page,
     savedTransfer,
@@ -770,7 +803,7 @@ test.describe('Transfer refresh and conflict resolution', () => {
       });
       await openEditor(page);
       await page
-        .getByRole('spinbutton', { name: 'Quantity for row 1', exact: true })
+        .getByRole('textbox', { name: 'Quantity for row 1', exact: true })
         .fill('7');
       await savedTransfer.replace({
         transferEntries: saved.transferEntries
@@ -874,21 +907,21 @@ test.describe('Transfer refresh and conflict resolution', () => {
       });
       await conflict.getByRole('button', { name: 'Apply changes' }).click();
       await expect(
-        page.getByRole('spinbutton', {
+        page.getByRole('textbox', {
           name: 'Quantity for row 1',
           exact: true,
         })
       ).toHaveValue(choice === 'local' ? '7' : '4');
       if (choice === 'local') {
         await expect(
-          page.getByRole('spinbutton', {
+          page.getByRole('textbox', {
             name: 'Quantity for row 3',
             exact: true,
           })
         ).toHaveValue('2');
       } else {
         await expect(
-          page.getByRole('spinbutton', {
+          page.getByRole('textbox', {
             name: 'Quantity for row 3',
             exact: true,
           })
@@ -906,7 +939,7 @@ test.describe('Transfer refresh and conflict resolution', () => {
     }) => {
       await openEditor(page);
       await page
-        .getByRole('spinbutton', { name: 'Quantity for row 1', exact: true })
+        .getByRole('textbox', { name: 'Quantity for row 1', exact: true })
         .fill('5');
       await savedTransfer.replace({
         sourceWarehouse: {
@@ -968,7 +1001,7 @@ test.describe('Transfer refresh and conflict resolution', () => {
         page.getByRole('combobox', { name: 'Product for row 1' })
       ).toHaveValue(choice === 'local' ? 'Rice · RICE' : 'Oats · OATS');
       await expect(
-        page.getByRole('spinbutton', {
+        page.getByRole('textbox', {
           name: 'Quantity for row 1',
           exact: true,
         })

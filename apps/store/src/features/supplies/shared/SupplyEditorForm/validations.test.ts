@@ -11,8 +11,8 @@ const completeEntry: SupplyEntryFormValues = {
   ...createEmptySupplyEntry('new-1'),
   productVariant: { id: 11, name: 'Jasmine Rice 5kg', sku: 'RICE-5KG' },
   unitOfMeasurement: { id: 2, name: 'Bag', symbol: 'bag', status: 'ACTIVE' },
-  quantity: '20',
-  unitPrice: '28',
+  quantity: 20,
+  unitPrice: 28,
   comment: ' New batch ',
 };
 
@@ -91,14 +91,12 @@ describe('supply validation', () => {
   });
 
   it.each([
-    '',
-    ' ',
-    '0',
-    '-1',
-    '1.5',
-    'Infinity',
-    'NaN',
-    'abc',
+    undefined,
+    0,
+    -1,
+    1.5,
+    Infinity,
+    Number.NaN,
   ])('rejects invalid quantities (%s)', (quantity) => {
     expect(
       validateSupplyEntryField({
@@ -106,19 +104,17 @@ describe('supply validation', () => {
         field: 'quantity',
       })
     ).toBe(
-      quantity.trim()
-        ? 'Quantity must be a whole number greater than 0'
-        : 'Quantity is required'
+      quantity === undefined
+        ? 'Quantity is required'
+        : 'Quantity must be a whole number greater than 0'
     );
   });
 
   it.each([
-    '',
-    ' ',
-    '-1',
-    'Infinity',
-    'NaN',
-    'abc',
+    undefined,
+    -1,
+    Infinity,
+    Number.NaN,
   ])('rejects invalid prices (%s)', (unitPrice) => {
     expect(
       validateSupplyEntryField({
@@ -126,16 +122,14 @@ describe('supply validation', () => {
         field: 'unitPrice',
       })
     ).toBe(
-      unitPrice.trim()
-        ? 'Unit price must be 0 or greater'
-        : 'Unit price is required'
+      unitPrice === undefined
+        ? 'Unit price is required'
+        : 'Unit price must be 0 or greater'
     );
   });
 
   it.each([
-    '0',
-    '1.25',
-    ' 2 ',
+    0, 1.25, 2,
   ])('accepts nonnegative finite prices (%s)', (unitPrice) => {
     expect(
       validateSupplyEntryField({
@@ -154,8 +148,8 @@ describe('supply validation', () => {
     const blank = {
       ...createEmptySupplyEntry('blank'),
       comment: ' ',
-      quantity: ' ',
-      unitPrice: ' ',
+      quantity: undefined,
+      unitPrice: undefined,
     };
     expect(validateSupplyEntryField({ value: blank, field })).toBeUndefined();
     expect(
