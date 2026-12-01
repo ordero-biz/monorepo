@@ -119,6 +119,9 @@ importers:
       '@ordero/api-types':
         specifier: workspace:*
         version: link:../../packages/api-types
+      '@ordero/localization':
+        specifier: workspace:*
+        version: link:../../packages/localization
       '@ordero/next-api':
         specifier: workspace:*
         version: link:../../packages/next-api
@@ -143,6 +146,9 @@ importers:
       react-dom:
         specifier: 19.2.3
         version: 19.2.3(react@19.2.3)
+      server-only:
+        specifier: 0.0.1
+        version: 0.0.1
       zod:
         specifier: ^4.3.6
         version: 4.3.6
@@ -209,6 +215,36 @@ importers:
         specifier: ^4.0.18
         version: 4.0.18(@types/node@24.13.3)(@vitest/browser-playwright@4.0.18)(jiti@2.7.0)(jsdom@28.1.0)(lightningcss@1.32.0)
 
+  packages/localization:
+    devDependencies:
+      '@ordero/test-config':
+        specifier: workspace:*
+        version: link:../test-config
+      '@testing-library/react':
+        specifier: ^16.3.2
+        version: 16.3.2(@testing-library/dom@10.4.1)(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+      '@types/react':
+        specifier: ^19.0.0
+        version: 19.2.14
+      '@vitejs/plugin-react':
+        specifier: ^5.1.4
+        version: 5.1.4(vite@7.3.1(@types/node@24.13.3)(jiti@2.7.0)(lightningcss@1.32.0))
+      jsdom:
+        specifier: ^28.1.0
+        version: 28.1.0
+      react:
+        specifier: ^19.0.0
+        version: 19.2.3
+      react-dom:
+        specifier: ^19.0.0
+        version: 19.2.3(react@19.2.3)
+      typescript:
+        specifier: ^5
+        version: 5.9.3
+      vitest:
+        specifier: ^4.0.18
+        version: 4.0.18(@types/node@24.13.3)(@vitest/browser-playwright@4.0.18)(jiti@2.7.0)(jsdom@28.1.0)(lightningcss@1.32.0)
+
   packages/next-api:
     dependencies:
       '@ordero/api-types':
@@ -264,6 +300,9 @@ importers:
       '@fontsource/roboto':
         specifier: ^5.2.10
         version: 5.2.10
+      '@ordero/localization':
+        specifier: workspace:*
+        version: link:../localization
       '@tanstack/react-table':
         specifier: ^8.21.3
         version: 8.21.3(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
@@ -2301,6 +2340,9 @@ packages:
     resolution: {integrity: sha512-vFKC2IEtQnVhpT78h1Yp8wzwrf8CM+MzKMHGJZfBtzhZNycRFnXsHk6E5TxIkkMsgNS7mdX3AGB7x2QM2di4lA==}
     engines: {node: '>=10'}
     hasBin: true
+
+  server-only@0.0.1:
+    resolution: {integrity: sha512-qepMx2JxAa5jjfzxG79yPPq+8BuFToHd1hm7kI+Z4zAq1ftQiP7HcxMhDDItrbtwVeLg/cY2JnKnrcFkmiswNA==}
 
   sharp@0.34.5:
     resolution: {integrity: sha512-Ou9I5Ft9WNcCbXrU9cMgPBcCK8LiwLqcbywW3t4oDV37n1pzpuNLsYiAV8eODnjbtQlSDwZ2cUEeQz4E54Hltg==}
@@ -4368,6 +4410,8 @@ snapshots:
   semver@6.3.1: {}
 
   semver@7.7.4: {}
+
+  server-only@0.0.1: {}
 
   sharp@0.34.5:
     dependencies:

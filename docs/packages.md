@@ -59,6 +59,13 @@ stable app imports.
 Keep backend endpoint constants in `apps/*/src/lib/server/api/path.ts` so route
 handlers and session helpers do not repeat backend path strings.
 
+### `@ordero/localization`
+
+Shared Intl formatting and locale-bound React context. The root entry point
+exports the React-independent `createLocalization` factory; `/react` exports
+`LocalizationProvider` and `useLocalization`. Apps own supported locales,
+persistence, and Next.js integration. See `docs/localization.md`.
+
 ### `@ordero/ui`
 
 Shared presentational UI components and design-system styles. See

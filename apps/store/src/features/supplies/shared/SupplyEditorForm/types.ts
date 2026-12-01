@@ -22,8 +22,8 @@ export type SupplyEntryFormValues = {
   clientId: string;
   productVariant: SupplyProductVariantFormValue | null;
   unitOfMeasurement: SupplyUnitOfMeasurementSelection | null;
-  quantity: string;
-  unitPrice: string;
+  quantity: number | undefined;
+  unitPrice: number | undefined;
   comment: string;
 };
 

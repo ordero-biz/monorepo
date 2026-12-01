@@ -1,5 +1,6 @@
 import type { InputChangeEventDetails } from '@base-ui/react/input';
 import type {
+  ClipboardEventHandler,
   ElementType,
   FocusEventHandler,
   HTMLAttributes,
@@ -30,6 +31,7 @@ export type InputProps = {
   name?: string;
   onBlur?: FocusEventHandler<HTMLInputElement>;
   onFocus?: FocusEventHandler<HTMLInputElement>;
+  onPaste?: ClipboardEventHandler<HTMLInputElement>;
   onKeyDown?: KeyboardEventHandler<HTMLInputElement>;
   onValueChange?: (value: string, details: InputChangeEventDetails) => void;
   placeholder?: string;
