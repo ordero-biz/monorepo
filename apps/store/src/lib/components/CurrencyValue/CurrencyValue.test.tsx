@@ -1,6 +1,6 @@
 import { LocalizationProvider } from '@ordero/localization/react';
 import { screen } from '@testing-library/react';
-import type { StoreLocale } from '@/lib/server/localization/config';
+import type { StoreLocale } from '@/lib/localization/config';
 import { prepareStoreSetup } from '@/test/prepareSetup';
 import { CurrencyValue } from './CurrencyValue';
 import type { CurrencyValueProps } from './types';

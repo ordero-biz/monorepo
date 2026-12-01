@@ -1,7 +1,7 @@
 'use server';
 
 import { cookies } from 'next/headers';
-import { isStoreLocale, STORE_LOCALE_COOKIE } from './config';
+import { isStoreLocale, STORE_LOCALE_COOKIE } from '@/lib/localization/config';
 
 export const setStoreLocale = async (locale: string) => {
   if (!isStoreLocale(locale)) {

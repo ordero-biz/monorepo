@@ -41,7 +41,7 @@ setter. Calling the hook outside its provider throws an explanatory error.
 
 The store root layout resolves `ordero_store_locale` using async `cookies()` and
 passes the validated value into its existing `AppProviders`. Supported values
-are configured in `src/lib/server/localization/config.ts`: `en-US` and `uk-UA`,
+are configured in `src/lib/localization/config.ts`: `en-US` and `uk-UA`,
 with `en-US` as fallback. UI language stays English independently of the
 formatting preference. The explicit time zone is UTC.
 

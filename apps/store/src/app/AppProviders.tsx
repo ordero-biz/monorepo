@@ -4,12 +4,12 @@ import { LocalizationProvider } from '@ordero/localization/react';
 import { ToastProvider, ToastViewport } from '@ordero/ui';
 import { QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import { getQueryClient } from '@/lib/query/queryClient';
 import {
   DEFAULT_STORE_LOCALE,
   STORE_TIME_ZONE,
   type StoreLocale,
-} from '@/lib/server/localization/config';
+} from '@/lib/localization/config';
+import { getQueryClient } from '@/lib/query/queryClient';
 
 type AppProvidersProps = {
   children: ReactNode;

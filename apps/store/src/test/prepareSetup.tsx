@@ -7,7 +7,7 @@ import {
   DEFAULT_STORE_LOCALE,
   STORE_TIME_ZONE,
   type StoreLocale,
-} from '@/lib/server/localization/config';
+} from '@/lib/localization/config';
 
 type TestQueryProviderProps = {
   children: ReactNode;

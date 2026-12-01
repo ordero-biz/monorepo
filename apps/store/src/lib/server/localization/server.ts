@@ -8,7 +8,7 @@ import {
   isStoreLocale,
   STORE_LOCALE_COOKIE,
   STORE_TIME_ZONE,
-} from './config';
+} from '@/lib/localization/config';
 
 export const getStoreLocale = async () => {
   const value = (await cookies()).get(STORE_LOCALE_COOKIE)?.value;
