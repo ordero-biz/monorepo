@@ -204,7 +204,6 @@ export const getColumns = ({
                     <NumericField
                       disabled={disabled}
                       aria-label={`Quantity for row ${row.index + 1}`}
-                      maxFractionDigits={0}
                       errorText={errorText}
                       invalid={Boolean(errorText)}
                       name={field.name}

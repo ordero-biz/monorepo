@@ -59,7 +59,7 @@ const waitForPatch = (page: Page) =>
 // Use the real application, server prefetch, BFF and focus refetch. The backend
 // fixture supplies deterministic records and a separate session for each test.
 test.describe('Transfer refresh and conflict resolution', () => {
-  test('localized numeric transfer quantities retain integer validation and numeric payloads', async ({
+  test('localized numeric transfer quantities submit decimal JavaScript numbers', async ({
     page,
     context,
     baseURL,
@@ -72,20 +72,18 @@ test.describe('Transfer refresh and conflict resolution', () => {
       name: 'Quantity for row 1',
       exact: true,
     });
-    await quantity.fill('3');
-    await expect(quantity).toHaveValue('3');
     await quantity.fill('3,5');
-    await expect(quantity).toHaveValue('3');
+    await expect(quantity).toHaveValue('3,5');
     await quantity.clear();
     await page.getByRole('button', { name: 'Save draft' }).click();
     await expect(
       page.getByText('Quantity is required', { exact: true })
     ).toBeVisible();
-    await quantity.fill('4');
+    await quantity.fill('3,5');
     const request = waitForPatch(page);
     await page.getByRole('button', { name: 'Save draft' }).click();
     expect((await request).postDataJSON()).toMatchObject({
-      transferEntries: [{ quantity: 4 }],
+      transferEntries: [{ quantity: 3.5 }],
     });
     await expect(
       page.getByText('Transfer draft saved.', { exact: true })

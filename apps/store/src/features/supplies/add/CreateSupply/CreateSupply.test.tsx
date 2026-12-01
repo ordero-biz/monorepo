@@ -315,7 +315,7 @@ describe('CreateSupply', () => {
 
     await user.type(quantity, '0');
     expect(quantity).toHaveAccessibleDescription(
-      'Quantity must be a whole number greater than 0'
+      'Quantity must be greater than 0'
     );
     expect(screen.queryByText('Select a product')).not.toBeInTheDocument();
     expect(screen.queryByText('Select a unit')).not.toBeInTheDocument();
@@ -347,7 +347,7 @@ describe('CreateSupply', () => {
     });
     await user.type(quantity, '0');
     expect(quantity).toHaveAccessibleDescription(
-      'Quantity must be a whole number greater than 0'
+      'Quantity must be greater than 0'
     );
     await user.clear(quantity);
     await user.type(quantity, '2');

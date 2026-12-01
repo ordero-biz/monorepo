@@ -121,9 +121,7 @@ describe('UpdateSupply', () => {
     await user.click(screen.getByRole('button', { name: 'Save draft' }));
     expect(
       screen.getByRole('textbox', { name: 'Quantity for row 1' })
-    ).toHaveAccessibleDescription(
-      'Quantity must be a whole number greater than 0'
-    );
+    ).toHaveAccessibleDescription('Quantity must be greater than 0');
 
     await user.click(
       screen.getByRole('button', { name: 'Actions for Jasmine Rice 5kg' })
@@ -137,7 +135,7 @@ describe('UpdateSupply', () => {
       screen.queryByRole('combobox', { name: 'Product for row 2' })
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByText('Quantity must be a whole number greater than 0')
+      screen.queryByText('Quantity must be greater than 0')
     ).not.toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: '+ Add another product' })
@@ -176,9 +174,7 @@ describe('UpdateSupply', () => {
     await user.click(screen.getByRole('button', { name: 'Save draft' }));
     expect(
       screen.getByRole('textbox', { name: 'Quantity for row 1' })
-    ).toHaveAccessibleDescription(
-      'Quantity must be a whole number greater than 0'
-    );
+    ).toHaveAccessibleDescription('Quantity must be greater than 0');
     await user.click(
       screen.getByRole('button', { name: 'Actions for Jasmine Rice 5kg' })
     );
@@ -196,7 +192,7 @@ describe('UpdateSupply', () => {
       screen.getByRole('textbox', { name: 'Quantity for row 1' })
     ).not.toHaveAttribute('aria-invalid', 'true');
     expect(
-      screen.queryByText('Quantity must be a whole number greater than 0')
+      screen.queryByText('Quantity must be greater than 0')
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole('combobox', { name: 'Product for row 2' })
@@ -228,9 +224,7 @@ describe('UpdateSupply', () => {
     await user.click(screen.getByRole('button', { name: 'Save draft' }));
     expect(
       screen.getByRole('textbox', { name: 'Quantity for row 2' })
-    ).toHaveAccessibleDescription(
-      'Quantity must be a whole number greater than 0'
-    );
+    ).toHaveAccessibleDescription('Quantity must be greater than 0');
     await user.click(
       screen.getByRole('button', { name: 'Actions for Jasmine Rice 5kg' })
     );
@@ -242,9 +236,7 @@ describe('UpdateSupply', () => {
     );
     expect(
       screen.getByRole('textbox', { name: 'Quantity for row 1' })
-    ).toHaveAccessibleDescription(
-      'Quantity must be a whole number greater than 0'
-    );
+    ).toHaveAccessibleDescription('Quantity must be greater than 0');
     expect(
       screen.queryByRole('textbox', { name: 'Quantity for row 2' })
     ).not.toBeInTheDocument();

@@ -27,7 +27,7 @@ const hasPositiveId = (value: string | number | null) =>
   value !== null && Number.isInteger(Number(value)) && Number(value) > 0;
 
 const isPositiveNumber = (value: number | undefined) =>
-  value !== undefined && Number.isInteger(value) && value > 0;
+  value !== undefined && Number.isFinite(value) && value > 0;
 
 const isNonnegativeNumber = (value: number | undefined) =>
   value !== undefined && Number.isFinite(value) && value >= 0;

@@ -55,13 +55,10 @@ export const validateTransferDestinationWarehouse = ({
 };
 
 export const transferEntryQuantitySchema = z
-  .number({ error: 'Quantity is required' })
+  .number({ error: 'Quantity must be greater than 0' })
+  .positive('Quantity must be greater than 0')
   .optional()
-  .refine((value) => value !== undefined, 'Quantity is required')
-  .refine(
-    (value) => value === undefined || (Number.isInteger(value) && value > 0),
-    'Quantity must be a whole number greater than 0'
-  );
+  .refine((value) => value !== undefined, 'Quantity is required');
 
 export type TransferEntryValidatedField = 'stockItem' | 'quantity';
 

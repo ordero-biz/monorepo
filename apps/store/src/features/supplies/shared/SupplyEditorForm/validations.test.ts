@@ -94,7 +94,6 @@ describe('supply validation', () => {
     undefined,
     0,
     -1,
-    1.5,
     Infinity,
     Number.NaN,
   ])('rejects invalid quantities (%s)', (quantity) => {
@@ -106,8 +105,19 @@ describe('supply validation', () => {
     ).toBe(
       quantity === undefined
         ? 'Quantity is required'
-        : 'Quantity must be a whole number greater than 0'
+        : 'Quantity must be greater than 0'
     );
+  });
+
+  it.each([
+    0.5, 1.5, 20,
+  ])('accepts positive finite quantities (%s)', (quantity) => {
+    expect(
+      validateSupplyEntryField({
+        value: { ...completeEntry, quantity },
+        field: 'quantity',
+      })
+    ).toBeUndefined();
   });
 
   it.each([

@@ -22,11 +22,8 @@ export const supplyEntrySchema = z.object({
   productVariant: createSelectionSchema('Select a product'),
   unitOfMeasurement: createSelectionSchema('Select a unit'),
   quantity: z
-    .number({ error: 'Quantity must be a whole number greater than 0' })
-    .refine(
-      (value) => Number.isInteger(value) && value > 0,
-      'Quantity must be a whole number greater than 0'
-    )
+    .number({ error: 'Quantity must be greater than 0' })
+    .positive('Quantity must be greater than 0')
     .optional()
     .refine((value) => value !== undefined, 'Quantity is required'),
   unitPrice: z
