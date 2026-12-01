@@ -241,6 +241,7 @@ export const getColumns = ({
                         }
                         errorText={errorText}
                         invalid={Boolean(errorText)}
+                        maxFractionDigits={3}
                         name={field.name}
                         onBlur={field.handleBlur}
                         onValueChange={(value) => field.handleChange(value)}

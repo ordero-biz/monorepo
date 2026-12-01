@@ -206,6 +206,7 @@ export const getColumns = ({
                       aria-label={`Quantity for row ${row.index + 1}`}
                       errorText={errorText}
                       invalid={Boolean(errorText)}
+                      maxFractionDigits={3}
                       name={field.name}
                       onBlur={field.handleBlur}
                       onValueChange={field.handleChange}

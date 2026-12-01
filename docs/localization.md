@@ -74,7 +74,8 @@ plus the existing field label, helper/error, icon, adornment, size, and variant
 props. This is the stable numeric input; the legacy implementation has been removed.
 
 The store uses NumericField for transfer quantities, supply quantities, and supply unit
-prices in their shared create/update forms. Quantities accept positive numbers;
+prices in their shared create/update forms. Quantities accept positive numbers
+with up to 3 decimal places;
 unit prices retain the existing nonnegative finite-number validation. Form
 values use `number | undefined`, including supply defaults, totals, conflict
 comparisons, and create/update normalization. Numeric-looking identifiers

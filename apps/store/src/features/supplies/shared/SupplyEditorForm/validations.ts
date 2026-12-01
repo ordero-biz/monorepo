@@ -24,6 +24,10 @@ export const supplyEntrySchema = z.object({
   quantity: z
     .number({ error: 'Quantity must be greater than 0' })
     .positive('Quantity must be greater than 0')
+    .refine(
+      (value) => Number(value.toFixed(3)) === value,
+      'Quantity must have at most 3 decimal places'
+    )
     .optional()
     .refine((value) => value !== undefined, 'Quantity is required'),
   unitPrice: z

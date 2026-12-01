@@ -110,7 +110,7 @@ describe('supply validation', () => {
   });
 
   it.each([
-    0.5, 1.5, 20,
+    0.123, 0.5, 1.5, 20,
   ])('accepts positive finite quantities (%s)', (quantity) => {
     expect(
       validateSupplyEntryField({
@@ -118,6 +118,15 @@ describe('supply validation', () => {
         field: 'quantity',
       })
     ).toBeUndefined();
+  });
+
+  it('rejects quantities with more than 3 decimal places', () => {
+    expect(
+      validateSupplyEntryField({
+        value: { ...completeEntry, quantity: 1.2345 },
+        field: 'quantity',
+      })
+    ).toBe('Quantity must have at most 3 decimal places');
   });
 
   it.each([
