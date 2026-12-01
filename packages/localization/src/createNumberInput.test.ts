@@ -153,4 +153,21 @@ describe('locale-only number input', () => {
       { value: 1.234 }
     );
   });
+
+  it('normalizes negative zero values to 0 while preserving the editing draft', () => {
+    const input = createNumberInput({ locale: 'en-US', allowNegative: true });
+    const result = input.parse('-0');
+    expect(result).toEqual({ status: 'valid', text: '-0', value: 0 });
+    expect(result.status === 'valid' && Object.is(result.value, 0)).toBe(true);
+    expect(input.parse('-0.')).toEqual({
+      status: 'partial',
+      text: '-0.',
+      value: 0,
+    });
+    expect(input.parse('-0.5')).toEqual({
+      status: 'valid',
+      text: '-0.5',
+      value: -0.5,
+    });
+  });
 });

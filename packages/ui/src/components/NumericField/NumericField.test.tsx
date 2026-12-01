@@ -203,6 +203,22 @@ describe('NumericField', () => {
     expect(input).toHaveDisplayValue('2\u00a0500');
   });
 
+  it('normalizes negative zero on blur while allowing typing negative decimals', async () => {
+    const user = userEvent.setup();
+    const { label, onValueChange } = setup({ allowNegative: true });
+    const input = screen.getByRole('textbox', { name: label });
+    await user.type(input, '-0');
+    expect(input).toHaveDisplayValue('-0');
+    expect(onValueChange).toHaveBeenLastCalledWith(0, expect.any(Object));
+    await user.type(input, '.5');
+    expect(input).toHaveDisplayValue('-0.5');
+    expect(onValueChange).toHaveBeenLastCalledWith(-0.5, expect.any(Object));
+    await user.clear(input);
+    await user.type(input, '-0');
+    await user.tab();
+    expect(input).toHaveDisplayValue('0');
+  });
+
   it('keeps read-only values intact', async () => {
     const user = userEvent.setup();
     const { label, onValueChange } = setup({

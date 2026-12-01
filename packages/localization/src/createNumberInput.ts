@@ -121,12 +121,13 @@ export const createNumberInput = ({
     if (!integerDigits && !fractionDigits) {
       return { status: 'partial', text: editingText };
     }
-    const value = Number(
+    const parsed = Number(
       `${negative ? '-' : ''}${integerDigits || '0'}.${fractionDigits}`
     );
-    if (!Number.isFinite(value)) {
+    if (!Number.isFinite(parsed)) {
       return { status: 'invalid' };
     }
+    const value = parsed === 0 ? 0 : parsed;
     if (fraction === '') {
       return { status: 'partial', text: editingText, value };
     }
