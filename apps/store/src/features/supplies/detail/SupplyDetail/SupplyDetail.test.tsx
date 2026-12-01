@@ -858,7 +858,6 @@ describe('SupplyDetail', () => {
     for (const input of [
       ...screen.getAllByRole('textbox'),
       ...screen.getAllByRole('combobox'),
-      ...screen.getAllByRole('textbox'),
     ]) {
       expect(input).toBeDisabled();
     }
