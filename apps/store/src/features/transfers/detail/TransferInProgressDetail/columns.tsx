@@ -1,12 +1,28 @@
 import {
+  Chip,
   DataTableCell,
   type DataTableColumnDef,
   DataTableColumnHeader,
+  NumericField,
+  Typography,
 } from '@ordero/ui';
 import { ProductExtendedTableCell } from '@/lib/components/TableCell';
 import type { TransferEntry } from '@/lib/domain/transfers/types';
+import { getFieldSubmitChangeErrorText } from '@/lib/utils/form/error/field';
+import type { ReceiveTransferForm } from './types';
+import {
+  formatReceivedDifference,
+  getReceivedDifference,
+} from './utils/receivedDifference';
+import { validateReceivedQuantity } from './validations';
 
-export const columns: DataTableColumnDef<TransferEntry>[] = [
+type GetColumnsArgs = {
+  form: ReceiveTransferForm;
+};
+
+export const getColumns = ({
+  form,
+}: GetColumnsArgs): DataTableColumnDef<TransferEntry>[] => [
   {
     id: 'product',
     header: ({ column }) => (
@@ -45,15 +61,93 @@ export const columns: DataTableColumnDef<TransferEntry>[] = [
     ),
   },
   {
-    id: 'quantity',
+    id: 'sent',
     header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Quantity" />
+      <DataTableColumnHeader column={column} title="Sent" />
     ),
     cell: ({ row }) => (
       <DataTableCell>
         {row.original.quantity.toLocaleString('en-US')}
       </DataTableCell>
     ),
+    meta: { align: 'right', wrap: 'nowrap' },
+  },
+  {
+    id: 'received',
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} title="Received" />
+    ),
+    cell: ({ row }) => (
+      <DataTableCell width="full">
+        <form.Field
+          name={`entries[${row.index}].receivedQuantity` as const}
+          validators={{ onChange: validateReceivedQuantity }}
+        >
+          {(field) => (
+            <form.Subscribe selector={(state) => state.submissionAttempts}>
+              {(submissionAttempts) => {
+                const errorText = getFieldSubmitChangeErrorText(
+                  field.state.meta,
+                  submissionAttempts
+                );
+                return (
+                  <div className="w-0 min-w-full">
+                    <NumericField
+                      aria-label={`Received quantity of ${row.original.productVariant.name}`}
+                      errorText={errorText}
+                      invalid={Boolean(errorText)}
+                      maxFractionDigits={0}
+                      name={field.name}
+                      onBlur={field.handleBlur}
+                      onValueChange={(value) => field.handleChange(value)}
+                      required
+                      size="s"
+                      value={field.state.value}
+                    />
+                  </div>
+                );
+              }}
+            </form.Subscribe>
+          )}
+        </form.Field>
+      </DataTableCell>
+    ),
+    meta: { width: 160, wrap: 'nowrap' },
+  },
+  {
+    id: 'difference',
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} title="Difference" />
+    ),
+    cell: ({ row }) => (
+      <DataTableCell>
+        <form.Subscribe
+          selector={(state) =>
+            getReceivedDifference(
+              row.original.quantity,
+              state.values.entries[row.index]?.receivedQuantity
+            )
+          }
+        >
+          {(difference) =>
+            difference ? (
+              <Chip
+                color={difference > 0 ? 'info' : 'warning'}
+                size="s"
+                variant="soft"
+              >
+                {formatReceivedDifference(difference)}
+              </Chip>
+            ) : (
+              <Typography color="text-disabled" variant="body2">
+                {difference === 0 ? '0' : '-'}
+              </Typography>
+            )
+          }
+        </form.Subscribe>
+      </DataTableCell>
+    ),
+    meta: { align: 'right', wrap: 'nowrap' },
   },
   {
     id: 'comment',

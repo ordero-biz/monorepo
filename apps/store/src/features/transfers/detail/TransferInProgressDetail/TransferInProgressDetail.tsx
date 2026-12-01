@@ -9,10 +9,13 @@ import {
   Warehouse,
 } from 'lucide-react';
 import Link from 'next/link';
+import { useMemo } from 'react';
 import { getWarehouseDetailRoute } from '@/lib/client/routes';
 import type { TransferEntry } from '@/lib/domain/transfers/types';
 import { formatDateTime } from '@/lib/utils/formatDate';
-import { columns } from './columns';
+import { getColumns } from './columns';
+import { useReceiveTransferForm } from './hooks/useReceiveTransferForm';
+import { ReceiveTransferActions } from './ReceiveTransferActions';
 import './styles.css';
 import type { TransferInProgressDetailProps } from './types';
 
@@ -29,6 +32,8 @@ const formatAuditEntry = (timestamp: string | null, actor: string | null) => {
 export const TransferInProgressDetail = ({
   transfer,
 }: TransferInProgressDetailProps) => {
+  const form = useReceiveTransferForm(transfer);
+  const columns = useMemo(() => getColumns({ form }), [form]);
   const dispatched = formatAuditEntry(
     transfer.dispatchedAt,
     transfer.dispatchedBy
@@ -58,7 +63,7 @@ export const TransferInProgressDetail = ({
           <strong>In transit.</strong> Stock has been deducted from{' '}
           <strong>{transfer.sourceWarehouse.name}</strong> and is locked until
           received at <strong>{transfer.destinationWarehouse.name}</strong>.
-          Transfer details are read-only while in transit.
+          Only received quantities can be changed while in transit.
         </Typography>
       </div>
 
@@ -218,6 +223,8 @@ export const TransferInProgressDetail = ({
           />
         </div>
       </div>
+
+      <ReceiveTransferActions />
     </div>
   );
 };

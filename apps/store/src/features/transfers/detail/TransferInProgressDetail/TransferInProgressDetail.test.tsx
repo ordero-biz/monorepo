@@ -1,4 +1,5 @@
 import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { getWarehouseDetailRoute } from '@/lib/client/routes';
 import { TRANSFER_STATUS } from '@/lib/domain/transfers/constants';
 import type { TransferDetails } from '@/lib/domain/transfers/types';
@@ -71,11 +72,11 @@ const { setup } = prepareStoreSetup({
 });
 
 describe('TransferInProgressDetail', () => {
-  it('displays the transfer route, audit details and every entry without editing controls', () => {
+  it('displays the transfer route, audit details and every entry with received quantities', () => {
     setup();
 
     expect(screen.getByRole('note')).toHaveTextContent(
-      'In transit. Stock has been deducted from Main Warehouse and is locked until received at East Warehouse. Transfer details are read-only while in transit.'
+      'In transit. Stock has been deducted from Main Warehouse and is locked until received at East Warehouse. Only received quantities can be changed while in transit.'
     );
     expect(
       screen.getByRole('heading', { name: 'Transfer route & details' })
@@ -114,21 +115,83 @@ describe('TransferInProgressDetail', () => {
     expect(within(rice).getByText('4820019200014')).toBeVisible();
     expect(within(rice).getByText('Bag (bag)')).toBeVisible();
     expect(within(rice).getByText('1,200')).toBeVisible();
+    expect(
+      within(rice).getByRole('textbox', {
+        name: 'Received quantity of Jasmine Rice 5kg',
+      })
+    ).toHaveValue('1200');
+    expect(within(rice).getByText('0')).toBeVisible();
     expect(within(rice).getByText('Keep dry')).toBeVisible();
     const sample = within(table).getByRole('row', { name: /Rice sample/ });
     expect(within(sample).getByText('Box')).toBeVisible();
-    expect(within(sample).getByText('5')).toBeVisible();
+    expect(
+      within(sample).getByRole('textbox', {
+        name: 'Received quantity of Rice sample',
+      })
+    ).toHaveValue('5');
     expect(within(sample).getAllByText('-')).toHaveLength(2);
     expect(
       within(table).queryByRole('row', { name: /Total/ })
     ).not.toBeInTheDocument();
 
-    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('textbox')).toHaveLength(2);
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: /Save draft|Transfer/ })
+      screen.queryByRole('button', { name: /Save draft|Transfer|Reject/ })
     ).not.toBeInTheDocument();
+
+    const actions = screen.getByRole('complementary', {
+      name: 'Transfer receive actions',
+    });
+    expect(within(actions).getAllByRole('button')).toHaveLength(1);
+    expect(
+      within(actions).getByRole('button', { name: 'Receive' })
+    ).toBeEnabled();
+  });
+
+  it('shows the difference for each entry as received quantities change', async () => {
+    const user = userEvent.setup();
+    setup();
+
+    const table = screen.getByRole('table', { name: 'Transfer entries' });
+    const rice = within(table).getByRole('row', { name: /Jasmine Rice 5kg/ });
+    const sample = within(table).getByRole('row', { name: /Rice sample/ });
+
+    await user.clear(
+      within(rice).getByRole('textbox', {
+        name: 'Received quantity of Jasmine Rice 5kg',
+      })
+    );
+    await user.type(
+      within(rice).getByRole('textbox', {
+        name: 'Received quantity of Jasmine Rice 5kg',
+      }),
+      '1205'
+    );
+    expect(within(rice).getByText('+5')).toBeVisible();
+
+    const sampleInput = within(sample).getByRole('textbox', {
+      name: 'Received quantity of Rice sample',
+    });
+    await user.clear(sampleInput);
+    await user.type(sampleInput, '3');
+    expect(within(sample).getByText('−2')).toBeVisible();
+  });
+
+  it('requires a received quantity', async () => {
+    const user = userEvent.setup();
+    setup();
+
+    const input = screen.getByRole('textbox', {
+      name: 'Received quantity of Rice sample',
+    });
+    await user.clear(input);
+    await user.tab();
+
+    expect(
+      await screen.findByText('Received quantity is required')
+    ).toBeVisible();
   });
 
   it('displays empty entries and nullable values', () => {
