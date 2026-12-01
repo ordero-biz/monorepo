@@ -1,7 +1,7 @@
 import { LocalizationProvider } from '@ordero/localization/react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
-import { expect, userEvent, within } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import {
   NumericField,
   type NumericFieldProps,
@@ -233,5 +233,24 @@ export const ReplaceExistingValueWithMinus: Story = {
       canvas.getByRole('button', { name: 'Reset example' })
     );
     await expect(input).toHaveValue('42');
+  },
+};
+
+export const PreserveCaretOnFocus: Story = {
+  args: {
+    label: 'Grouped amount',
+    defaultValue: 1234.5,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const input = canvas.getByRole<HTMLInputElement>('textbox', {
+      name: 'Grouped amount',
+    });
+    await expect(input).toHaveValue('1,234.5');
+    input.setSelectionRange(3, 3);
+    input.focus();
+    await waitFor(() => expect(input).toHaveValue('1234.5'));
+    await userEvent.keyboard('9');
+    await expect(input).toHaveValue('12934.5');
   },
 };

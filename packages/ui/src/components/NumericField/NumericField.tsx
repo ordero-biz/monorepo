@@ -2,9 +2,23 @@
 
 import type { InputChangeEventDetails } from '@base-ui/react/input';
 import { useNumberInput } from '@ordero/localization/react';
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { TextField } from '@/ui/components/TextField';
 import type { NumericFieldProps } from './types';
+
+const mapCaretOffset = (
+  previousText: string,
+  nextText: string,
+  offset: number
+) => {
+  let nextIndex = 0;
+  for (let i = 0; i < offset && i < previousText.length; i += 1) {
+    if (previousText[i] === nextText[nextIndex]) {
+      nextIndex += 1;
+    }
+  }
+  return nextIndex;
+};
 
 export const NumericField = (props: NumericFieldProps) => {
   const isControlled = 'value' in props;
@@ -54,6 +68,26 @@ export const NumericField = (props: NumericFieldProps) => {
     };
   });
   const currentValue = isControlled ? value : state.value;
+  const pendingSelectionRef = useRef<{
+    input: HTMLInputElement;
+    text: string;
+    start: number;
+    end: number;
+  } | null>(null);
+
+  useLayoutEffect(() => {
+    const pending = pendingSelectionRef.current;
+    if (!pending) {
+      return;
+    }
+    pendingSelectionRef.current = null;
+    if (
+      document.activeElement === pending.input &&
+      pending.text === state.text
+    ) {
+      pending.input.setSelectionRange(pending.start, pending.end);
+    }
+  }, [state.text]);
 
   // Synchronize external values/configuration before rendering children. Keep
   // drafts such as "12," when the parent accepts our latest numeric callback.
@@ -116,11 +150,30 @@ export const NumericField = (props: NumericFieldProps) => {
         onBlur?.(event);
       }}
       onFocus={(event) => {
-        setState((previous) => ({
-          ...previous,
-          focused: true,
-          text: numberInput.format(previous.value, true),
-        }));
+        const input = event.currentTarget;
+        const previousText = input.value;
+        const selectionStart = input.selectionStart;
+        const selectionEnd = input.selectionEnd;
+        setState((previous) => {
+          const nextText = numberInput.format(previous.value, true);
+          if (
+            nextText !== previousText &&
+            selectionStart !== null &&
+            selectionEnd !== null
+          ) {
+            pendingSelectionRef.current = {
+              input,
+              text: nextText,
+              start: mapCaretOffset(previousText, nextText, selectionStart),
+              end: mapCaretOffset(previousText, nextText, selectionEnd),
+            };
+          }
+          return {
+            ...previous,
+            focused: true,
+            text: nextText,
+          };
+        });
         onFocus?.(event);
       }}
       onKeyDown={onKeyDown}

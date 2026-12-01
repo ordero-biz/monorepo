@@ -1,6 +1,6 @@
 import { LocalizationProvider } from '@ordero/localization/react';
 import { prepareSetup } from '@ordero/test-config/react';
-import { screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { NumericField } from './NumericField';
@@ -217,6 +217,28 @@ describe('NumericField', () => {
     await user.type(input, '-0');
     await user.tab();
     expect(input).toHaveDisplayValue('0');
+  });
+
+  it('preserves caret position and selection when ungrouping on focus', async () => {
+    const user = userEvent.setup();
+    const { label, onValueChange } = setup({
+      locale: 'en-US',
+      defaultValue: 1234.5,
+    });
+    const input = screen.getByRole<HTMLInputElement>('textbox', {
+      name: label,
+    });
+    expect(input).toHaveDisplayValue('1,234.5');
+    act(() => {
+      input.setSelectionRange(3, 3);
+      input.focus();
+    });
+    expect(input).toHaveDisplayValue('1234.5');
+    expect(input.selectionStart).toBe(2);
+    expect(input.selectionEnd).toBe(2);
+    await user.keyboard('9');
+    expect(input).toHaveDisplayValue('12934.5');
+    expect(onValueChange).toHaveBeenLastCalledWith(12934.5, expect.any(Object));
   });
 
   it('keeps read-only values intact', async () => {
