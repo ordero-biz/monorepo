@@ -4,9 +4,11 @@ import {
   DataTableCell,
   type DataTableColumnDef,
   DataTableColumnHeader,
+  IconButton,
   NumericField,
   Typography,
 } from '@ordero/ui';
+import { Check } from 'lucide-react';
 import { ProductExtendedTableCell } from '@/lib/components/TableCell';
 import type { TransferEntry } from '@/lib/domain/transfers/types';
 import { getFieldSubmitChangeErrorText } from '@/lib/utils/form/error/field';
@@ -92,6 +94,20 @@ export const getColumns = ({
                   <div className="w-0 min-w-full">
                     <NumericField
                       aria-label={`Received quantity of ${row.original.productVariant.name}`}
+                      endAdornment={
+                        <IconButton
+                          aria-label={`Match sent quantity for ${row.original.productVariant.name}`}
+                          disabled={field.state.value === row.original.quantity}
+                          onClick={() =>
+                            field.handleChange(row.original.quantity)
+                          }
+                          size="xs"
+                          title="Match sent quantity"
+                          type="button"
+                        >
+                          <Check aria-hidden="true" />
+                        </IconButton>
+                      }
                       errorText={errorText}
                       invalid={Boolean(errorText)}
                       maxFractionDigits={3}

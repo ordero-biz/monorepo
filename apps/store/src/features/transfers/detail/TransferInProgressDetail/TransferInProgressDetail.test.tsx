@@ -120,6 +120,11 @@ describe('TransferInProgressDetail', () => {
         name: 'Received quantity of Jasmine Rice 5kg',
       })
     ).toHaveValue('1,200');
+    expect(
+      within(rice).getByRole('button', {
+        name: 'Match sent quantity for Jasmine Rice 5kg',
+      })
+    ).toBeDisabled();
     expect(within(rice).getByText('0')).toBeVisible();
     expect(within(rice).getByText('Keep dry')).toBeVisible();
     const sample = within(table).getByRole('row', { name: /Rice sample/ });
@@ -169,9 +174,18 @@ describe('TransferInProgressDetail', () => {
     const sampleInput = within(sample).getByRole('textbox', {
       name: 'Received quantity of Rice sample',
     });
+    const matchSampleButton = within(sample).getByRole('button', {
+      name: 'Match sent quantity for Rice sample',
+    });
     await user.clear(sampleInput);
     await user.type(sampleInput, '3');
     expect(within(sample).getByText('-2')).toBeVisible();
+    expect(matchSampleButton).toBeEnabled();
+
+    await user.click(matchSampleButton);
+    expect(sampleInput).toHaveValue('5');
+    expect(within(sample).getByText('0')).toBeVisible();
+    expect(matchSampleButton).toBeDisabled();
   });
 
   it('requires a received quantity and clears the error once corrected', async () => {
