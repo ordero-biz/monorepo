@@ -8,16 +8,16 @@ export const createEmptySupplyEntry = (
   clientId,
   productVariant: null,
   unitOfMeasurement: null,
-  quantity: '',
-  unitPrice: '',
+  quantity: undefined,
+  unitPrice: undefined,
   comment: '',
 });
 
 export const isBlankSupplyEntry = (entry: SupplyEntryFormValues) =>
   !entry.productVariant &&
   !entry.unitOfMeasurement &&
-  !entry.quantity.trim() &&
-  !entry.unitPrice.trim() &&
+  entry.quantity === undefined &&
+  entry.unitPrice === undefined &&
   !entry.comment.trim();
 
 export const hasOnlyBlankSupplyEntry = (entries: SupplyEntryFormValues[]) =>
@@ -26,11 +26,11 @@ export const hasOnlyBlankSupplyEntry = (entries: SupplyEntryFormValues[]) =>
 const hasPositiveId = (value: string | number | null) =>
   value !== null && Number.isInteger(Number(value)) && Number(value) > 0;
 
-const isPositiveNumber = (value: string) =>
-  value.trim() !== '' && Number.isInteger(Number(value)) && Number(value) > 0;
+const isPositiveNumber = (value: number | undefined) =>
+  value !== undefined && Number.isFinite(value) && value > 0;
 
-const isNonnegativeNumber = (value: string) =>
-  value.trim() !== '' && Number.isFinite(Number(value)) && Number(value) >= 0;
+const isNonnegativeNumber = (value: number | undefined) =>
+  value !== undefined && Number.isFinite(value) && value >= 0;
 
 const isCompleteSupplyEntry = (entry: SupplyEntryFormValues) =>
   hasPositiveId(entry.productVariant?.id ?? null) &&
@@ -72,8 +72,8 @@ export const getSupplyFormDefaults = (
           symbol: entry.unitOfMeasurement.symbol,
           status: entry.unitOfMeasurement.status,
         },
-        quantity: String(entry.quantity),
-        unitPrice: String(entry.unitPrice),
+        quantity: entry.quantity,
+        unitPrice: entry.unitPrice,
         comment: entry.comment ?? '',
       }))
     : [createEmptySupplyEntry('initial-placeholder')],

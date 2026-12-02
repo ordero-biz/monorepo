@@ -95,7 +95,6 @@ describe('SupplyReadOnly', () => {
 
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
-    expect(screen.queryByRole('spinbutton')).not.toBeInTheDocument();
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
     expect(
       screen.queryByRole('button', {
@@ -130,4 +129,18 @@ describe('SupplyReadOnly', () => {
       screen.queryByRole('row', { name: 'Total $560.00' })
     ).not.toBeInTheDocument();
   });
+});
+
+it('formats table cells and the footer in Ukrainian while retaining USD', () => {
+  const { setup: setupUkrainian } = prepareStoreSetup({
+    component: SupplyReadOnly,
+    props: { supply },
+    locale: 'uk-UA',
+  });
+  setupUkrainian();
+  const table = within(screen.getByRole('table', { name: 'Supply entries' }));
+  const rice = within(table.getByRole('row', { name: /Jasmine Rice 5kg/ }));
+  expect(rice.getByText('28,00 USD')).toBeVisible();
+  expect(table.getAllByText('560,00 USD')).toHaveLength(2);
+  expect(table.queryByText('$28.00')).not.toBeInTheDocument();
 });

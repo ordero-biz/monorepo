@@ -80,6 +80,9 @@ of the visual header.
 
 ## Footers and summaries
 
+For currency summaries, obtain `formatCurrency` from `useLocalization()` in the
+owning Client Component and keep the currency explicit.
+
 Use `footer` for a standalone `ReactNode` below the table. The component owns
 the divider, padding, gap, and minimum height, sharing the bottom-row spacing
 with `TablePagination`. Content is aligned to the end by default and stays
@@ -94,7 +97,7 @@ when the content needs a different arrangement.
   getRowId={getRowId}
   footer={
     <Typography variant="subtitle1">
-      Total {formatMoney(supply.totalPrice)}
+      Total {formatCurrency(supply.totalPrice, { currency: 'USD' })}
     </Typography>
   }
 />
@@ -115,7 +118,7 @@ functions or nested accessors so the footer mapping remains clear.
     product: <Typography variant="subtitle1">Total</Typography>,
     total: (
       <Typography variant="subtitle1">
-        {formatMoney(supply.totalPrice)}
+        {formatCurrency(supply.totalPrice, { currency: 'USD' })}
       </Typography>
     ),
   }}

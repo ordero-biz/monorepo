@@ -5,8 +5,8 @@ const entry = {
   clientId: 'local-1',
   productVariant: { id: 1, name: 'Rice', sku: 'RICE' },
   unitOfMeasurement: { id: 2, name: 'Bag', symbol: 'bag', status: 'ACTIVE' },
-  quantity: ' 02 ',
-  unitPrice: '5.00',
+  quantity: 2,
+  unitPrice: 5,
   comment: '  Deliver before noon  ',
 } satisfies SupplyEntryFormValues;
 
@@ -40,40 +40,29 @@ describe('normalizeSupplyEntry', () => {
         ...entry,
         productVariant: null,
         unitOfMeasurement: null,
-        quantity: '',
-        unitPrice: ' ',
+        quantity: undefined,
+        unitPrice: undefined,
         comment: '\t\n',
       })
     ).toEqual({
       productVariantId: null,
       unitOfMeasurementId: null,
-      quantity: '',
-      unitPrice: '',
+      quantity: undefined,
+      unitPrice: undefined,
       comment: '',
     });
   });
 
   it.each([
-    [' 02 ', 2],
-    ['5.00', 5],
-    [' 0 ', 0],
-    ['-3.5', -3.5],
-    ['', ''],
-    [' \t ', ''],
-    [' invalid ', 'invalid'],
-    [' 1.2.3 ', '1.2.3'],
-    [' NaN ', 'NaN'],
-    [' Infinity ', 'Infinity'],
-    [' -Infinity ', '-Infinity'],
-    ['1e309', '1e309'],
-  ])('normalizes quantity and price %j to %j without discarding unfinished input', (value, expected) => {
+    undefined,
+    0,
+    2,
+    5.25,
+    -3.5,
+  ])('preserves numeric quantity and price %j including unfinished fields', (value) => {
     expect(
-      normalizeSupplyEntry({
-        ...entry,
-        quantity: String(value),
-        unitPrice: String(value),
-      })
-    ).toMatchObject({ quantity: expected, unitPrice: expected });
+      normalizeSupplyEntry({ ...entry, quantity: value, unitPrice: value })
+    ).toMatchObject({ quantity: value, unitPrice: value });
   });
 
   it('preserves meaningful whitespace inside comments', () => {

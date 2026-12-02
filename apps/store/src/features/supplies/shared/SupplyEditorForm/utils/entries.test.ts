@@ -11,8 +11,8 @@ const completeEntry: SupplyEntryFormValues = {
   ...createEmptySupplyEntry('new-1'),
   productVariant: { id: 11, name: 'Jasmine Rice 5kg', sku: 'RICE-5KG' },
   unitOfMeasurement: { id: 2, name: 'Bag', symbol: 'bag', status: 'ACTIVE' },
-  quantity: '20',
-  unitPrice: '28',
+  quantity: 20,
+  unitPrice: 28,
   comment: ' New batch ',
 };
 
@@ -91,8 +91,8 @@ describe('supply form utilities', () => {
         symbol: 'bag',
         status: 'ACTIVE',
       },
-      quantity: '20',
-      unitPrice: '28',
+      quantity: 20,
+      unitPrice: 28,
     });
     expect(defaults.supplyEntries[0].productVariant).not.toBe(
       initialSupply.supplyEntries[0].productVariant
@@ -148,10 +148,16 @@ describe('supply form utilities', () => {
     expect(getSupplyTotal(value)).toEqual({ count: 1, total: 560 });
   });
 
-  it('accepts a zero unit price and does not count an incomplete row', () => {
+  it('accepts a zero unit price, counts decimal quantities, and skips incomplete rows', () => {
     const value = validForm();
     value.supplyEntries = [
-      { ...completeEntry, unitPrice: '0' },
+      { ...completeEntry, unitPrice: 0 },
+      {
+        ...completeEntry,
+        clientId: 'new-decimal',
+        quantity: 1.5,
+        unitPrice: 10,
+      },
       {
         ...createEmptySupplyEntry('new-2'),
         productVariant: { id: 12, name: 'Another product', sku: '' },
@@ -159,7 +165,7 @@ describe('supply form utilities', () => {
       createEmptySupplyEntry('initial-placeholder'),
     ];
 
-    expect(getSupplyTotal(value)).toEqual({ count: 1, total: 0 });
+    expect(getSupplyTotal(value)).toEqual({ count: 2, total: 15 });
   });
 
   it('explicitly clears an empty entry comment', () => {

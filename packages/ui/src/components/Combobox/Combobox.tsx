@@ -8,30 +8,13 @@ import { Chip } from '@/ui/components/Chip';
 import { FieldHelperText } from '@/ui/components/FieldHelperText';
 import { FieldLabel } from '@/ui/components/FieldLabel';
 import { dropdownSurfaceClassName } from '@/ui/components/Select';
+import {
+  fieldFrameClassNames,
+  fieldMinHeightClassNames,
+  getFieldStateClassName,
+} from '@/ui/lib/fieldStyles';
 import { cn } from '@/ui/lib/utils';
-import type {
-  ComboboxChangeEventDetails,
-  ComboboxProps,
-  ComboboxVariant,
-} from './types';
-
-const inputGroupClassNames = {
-  outlined:
-    'relative flex w-full min-w-0 cursor-text items-center rounded-[var(--textfield-outlined-radius)] bg-background px-[var(--textfield-outlined-px)] transition-[box-shadow] data-[disabled]:cursor-not-allowed',
-  filled:
-    'relative flex w-full min-w-0 cursor-text items-center rounded-[var(--textfield-filled-radius)] px-[var(--textfield-filled-pl)] pr-[var(--textfield-filled-pr)] transition-[background-color] data-[disabled]:cursor-not-allowed',
-} as const;
-
-const inputGroupSizeClassNames = {
-  outlined: {
-    m: 'min-h-[var(--textfield-outlined-md-height)]',
-    s: 'min-h-[var(--textfield-outlined-sm-height)]',
-  },
-  filled: {
-    m: 'min-h-[var(--textfield-md-height)]',
-    s: 'min-h-[var(--textfield-sm-height)]',
-  },
-} as const;
+import type { ComboboxChangeEventDetails, ComboboxProps } from './types';
 
 const adornmentClassName =
   'flex shrink-0 items-center justify-center leading-none text-[length:var(--input-value-size-desktop)] font-[var(--input-value-weight)]';
@@ -81,52 +64,6 @@ const iconSizeClassNames = {
   m: 'size-[20px]',
   s: 'size-[18px]',
 } as const;
-
-const getComboboxStateClassName = ({
-  active,
-  disabled,
-  invalid,
-  variant,
-}: {
-  active: boolean;
-  disabled: boolean;
-  invalid: boolean;
-  variant: ComboboxVariant;
-}) => {
-  if (variant === 'filled') {
-    if (invalid) {
-      return 'bg-[var(--color-error-8)] hover:bg-[var(--color-error-8)]';
-    }
-
-    if (active) {
-      return 'bg-[var(--color-grey-16)] hover:bg-[var(--color-grey-16)]';
-    }
-
-    if (disabled) {
-      return 'bg-[var(--color-grey-8)] hover:bg-[var(--color-grey-8)]';
-    }
-
-    return 'bg-[var(--color-grey-8)] hover:bg-[var(--color-grey-16)]';
-  }
-
-  if (disabled) {
-    return 'shadow-[inset_0_0_0_1px_var(--color-grey-20)] hover:shadow-[inset_0_0_0_1px_var(--color-grey-20)]';
-  }
-
-  if (invalid && active) {
-    return 'shadow-[inset_0_0_0_2px_var(--destructive)] hover:shadow-[inset_0_0_0_2px_var(--destructive)]';
-  }
-
-  if (invalid) {
-    return 'shadow-[inset_0_0_0_1px_var(--destructive)] hover:shadow-[inset_0_0_0_1px_var(--destructive)]';
-  }
-
-  if (active) {
-    return 'shadow-[inset_0_0_0_2px_var(--foreground)] hover:shadow-[inset_0_0_0_2px_var(--foreground)]';
-  }
-
-  return 'shadow-[inset_0_0_0_1px_var(--input)] hover:shadow-[inset_0_0_0_1px_var(--foreground)]';
-};
 
 const getTextColorClassName = ({ disabled }: { disabled: boolean }) =>
   disabled ? 'text-[var(--text-disabled)]' : 'text-foreground';
@@ -360,9 +297,10 @@ export const Combobox = <TOption extends object>(
     <>
       <ComboboxPrimitive.InputGroup
         className={cn(
-          inputGroupClassNames[variant],
-          inputGroupSizeClassNames[variant][size],
-          getComboboxStateClassName({
+          fieldFrameClassNames[variant],
+          'cursor-text items-center data-[disabled]:cursor-not-allowed',
+          fieldMinHeightClassNames[variant][size],
+          getFieldStateClassName({
             active: isActive,
             disabled,
             invalid,

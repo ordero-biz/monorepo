@@ -236,11 +236,11 @@ const addCompleteEntry = async (user: ReturnType<typeof userEvent.setup>) => {
     '2'
   );
   await user.type(
-    screen.getByRole('spinbutton', { name: 'Quantity for row 1' }),
+    screen.getByRole('textbox', { name: 'Quantity for row 1' }),
     '20'
   );
   await user.type(
-    screen.getByRole('spinbutton', { name: 'Unit price for row 1' }),
+    screen.getByRole('textbox', { name: 'Unit price for row 1' }),
     '28'
   );
 };
@@ -297,10 +297,10 @@ describe('CreateSupply', () => {
     await fillMetadata(user);
     const product = screen.getByRole('combobox', { name: 'Product for row 1' });
     const unit = screen.getByRole('combobox', { name: 'Unit for row 1' });
-    const quantity = screen.getByRole('spinbutton', {
+    const quantity = screen.getByRole('textbox', {
       name: 'Quantity for row 1',
     });
-    const unitPrice = screen.getByRole('spinbutton', {
+    const unitPrice = screen.getByRole('textbox', {
       name: 'Unit price for row 1',
     });
 
@@ -315,7 +315,7 @@ describe('CreateSupply', () => {
 
     await user.type(quantity, '0');
     expect(quantity).toHaveAccessibleDescription(
-      'Quantity must be a whole number greater than 0'
+      'Quantity must be greater than 0'
     );
     expect(screen.queryByText('Select a product')).not.toBeInTheDocument();
     expect(screen.queryByText('Select a unit')).not.toBeInTheDocument();
@@ -342,12 +342,12 @@ describe('CreateSupply', () => {
     expect(screen.getByText('Quantity is required')).toBeVisible();
     expect(screen.getByText('Unit price is required')).toBeVisible();
 
-    const quantity = screen.getByRole('spinbutton', {
+    const quantity = screen.getByRole('textbox', {
       name: 'Quantity for row 1',
     });
     await user.type(quantity, '0');
     expect(quantity).toHaveAccessibleDescription(
-      'Quantity must be a whole number greater than 0'
+      'Quantity must be greater than 0'
     );
     await user.clear(quantity);
     await user.type(quantity, '2');
@@ -384,7 +384,7 @@ describe('CreateSupply', () => {
     );
 
     expect(
-      screen.getByRole('spinbutton', { name: 'Quantity for row 2' })
+      screen.getByRole('textbox', { name: 'Quantity for row 2' })
     ).toHaveAccessibleDescription('Quantity is required');
     expect(screen.getByText('Select a product')).toBeVisible();
     expect(createSupplyMock).not.toHaveBeenCalled();
@@ -636,7 +636,7 @@ describe('CreateSupply', () => {
       screen.getByRole('checkbox', { name: 'Select Jasmine Rice 5kg' })
     ).toBeVisible();
     expect(
-      screen.getByRole('spinbutton', { name: 'Quantity for row 1' })
+      screen.getByRole('textbox', { name: 'Quantity for row 1' })
     ).not.toHaveAttribute('readonly');
     await user.selectOptions(
       screen.getByRole('combobox', { name: 'Product for row 1' }),
