@@ -771,10 +771,10 @@ describe('SupplyDetail', () => {
       'My invoice'
     );
     await user.clear(
-      screen.getByRole('spinbutton', { name: 'Quantity for row 1' })
+      screen.getByRole('textbox', { name: 'Quantity for row 1' })
     );
     await user.type(
-      screen.getByRole('spinbutton', { name: 'Quantity for row 1' }),
+      screen.getByRole('textbox', { name: 'Quantity for row 1' }),
       '3'
     );
     const latest = {
@@ -811,8 +811,8 @@ describe('SupplyDetail', () => {
     await user.click(screen.getByRole('button', { name: 'Apply changes' }));
 
     expect(
-      screen.getByRole('spinbutton', { name: 'Quantity for row 1' })
-    ).toHaveValue(3);
+      screen.getByRole('textbox', { name: 'Quantity for row 1' })
+    ).toHaveValue('3');
     expect(
       screen.getByRole('textbox', { name: 'Supplier invoice number' })
     ).toHaveValue('My invoice');
@@ -858,7 +858,6 @@ describe('SupplyDetail', () => {
     for (const input of [
       ...screen.getAllByRole('textbox'),
       ...screen.getAllByRole('combobox'),
-      ...screen.getAllByRole('spinbutton'),
     ]) {
       expect(input).toBeDisabled();
     }
@@ -937,7 +936,7 @@ describe('SupplyDetail', () => {
       await screen.findByRole('button', { name: '+ Add another product' })
     );
     await user.type(
-      screen.getByRole('spinbutton', { name: 'Quantity for row 2' }),
+      screen.getByRole('textbox', { name: 'Quantity for row 2' }),
       '7'
     );
     await user.type(
@@ -979,17 +978,17 @@ describe('SupplyDetail', () => {
       screen.getByRole('combobox', { name: 'Product for row 1' })
     ).toHaveValue('Rice');
     expect(
-      screen.getByRole('spinbutton', { name: 'Quantity for row 1' })
-    ).toHaveValue(4);
+      screen.getByRole('textbox', { name: 'Quantity for row 1' })
+    ).toHaveValue('4');
     expect(
       screen.getByRole('combobox', { name: 'Product for row 2' })
     ).toHaveValue('Beans');
     expect(
-      screen.getByRole('spinbutton', { name: 'Quantity for row 2' })
-    ).toHaveValue(6);
+      screen.getByRole('textbox', { name: 'Quantity for row 2' })
+    ).toHaveValue('6');
     expect(
-      screen.getByRole('spinbutton', { name: 'Quantity for row 3' })
-    ).toHaveValue(7);
+      screen.getByRole('textbox', { name: 'Quantity for row 3' })
+    ).toHaveValue('7');
     expect(
       screen.getByRole('textbox', { name: 'Comment for row 3' })
     ).toHaveValue('My unfinished row');
@@ -1017,11 +1016,11 @@ describe('SupplyDetail', () => {
       screen.getByRole('combobox', { name: 'Product for row 1' })
     ).toHaveValue('Beans');
     expect(
-      screen.getByRole('spinbutton', { name: 'Quantity for row 1' })
-    ).toHaveValue(8);
+      screen.getByRole('textbox', { name: 'Quantity for row 1' })
+    ).toHaveValue('8');
     expect(
-      screen.getByRole('spinbutton', { name: 'Quantity for row 2' })
-    ).toHaveValue(7);
+      screen.getByRole('textbox', { name: 'Quantity for row 2' })
+    ).toHaveValue('7');
     expect(
       screen.getByRole('textbox', { name: 'Comment for row 2' })
     ).toHaveValue('My unfinished row');

@@ -3,7 +3,7 @@ import type { TextFieldProps } from '@/ui/components/TextField';
 
 export type NumericFieldProps = Omit<
   TextFieldProps,
-  'defaultValue' | 'onValueChange' | 'type' | 'value'
+  'defaultValue' | 'onValueChange' | 'type' | 'value' | 'inputMode'
 > & {
   allowNegative?: boolean;
   defaultValue?: number;

@@ -3,13 +3,14 @@ import {
   type DataTableColumnDef,
   DataTableColumnHeader,
   Menu,
+  NumericField,
   TextField,
   Typography,
 } from '@ordero/ui';
 import { EllipsisVertical, Trash2 } from 'lucide-react';
+import { CurrencyValue } from '@/lib/components/CurrencyValue';
 import { ProductImagePlaceholder } from '@/lib/components/TableCell';
 import { getFieldSubmitChangeErrorText } from '@/lib/utils/form/error/field';
-import { formatMoney } from '@/lib/utils/formatMoney';
 import {
   ProductVariantsAsyncCombobox,
   UnitsOfMeasurementAsyncCombobox,
@@ -200,17 +201,17 @@ export const getColumns = ({
                     submissionAttempts
                   );
                   return (
-                    <TextField
+                    <NumericField
                       disabled={disabled}
                       aria-label={`Quantity for row ${row.index + 1}`}
                       errorText={errorText}
                       invalid={Boolean(errorText)}
+                      maxFractionDigits={3}
                       name={field.name}
                       onBlur={field.handleBlur}
                       onValueChange={field.handleChange}
                       required
                       size="s"
-                      type="number"
                       value={field.state.value}
                     />
                   );
@@ -246,7 +247,7 @@ export const getColumns = ({
                     submissionAttempts
                   );
                   return (
-                    <TextField
+                    <NumericField
                       disabled={disabled}
                       aria-label={`Unit price for row ${row.index + 1}`}
                       errorText={errorText}
@@ -256,7 +257,6 @@ export const getColumns = ({
                       onValueChange={field.handleChange}
                       required
                       size="s"
-                      type="number"
                       value={field.state.value}
                     />
                   );
@@ -276,15 +276,18 @@ export const getColumns = ({
       cell: ({ row }) => {
         const { quantity, unitPrice } = row.original;
         const valid =
-          quantity.trim() !== '' &&
-          unitPrice.trim() !== '' &&
+          quantity !== undefined &&
+          unitPrice !== undefined &&
           Number.isFinite(Number(quantity)) &&
           Number.isFinite(Number(unitPrice));
 
         return (
           <DataTableCell>
             <Typography variant="body2">
-              {formatMoney(valid ? Number(quantity) * Number(unitPrice) : 0)}
+              <CurrencyValue
+                currency="USD"
+                value={valid ? Number(quantity) * Number(unitPrice) : 0}
+              />
             </Typography>
           </DataTableCell>
         );

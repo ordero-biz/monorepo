@@ -120,10 +120,8 @@ describe('UpdateSupply', () => {
     ).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Save draft' }));
     expect(
-      screen.getByRole('spinbutton', { name: 'Quantity for row 1' })
-    ).toHaveAccessibleDescription(
-      'Quantity must be a whole number greater than 0'
-    );
+      screen.getByRole('textbox', { name: 'Quantity for row 1' })
+    ).toHaveAccessibleDescription('Quantity must be greater than 0');
 
     await user.click(
       screen.getByRole('button', { name: 'Actions for Jasmine Rice 5kg' })
@@ -137,7 +135,7 @@ describe('UpdateSupply', () => {
       screen.queryByRole('combobox', { name: 'Product for row 2' })
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByText('Quantity must be a whole number greater than 0')
+      screen.queryByText('Quantity must be greater than 0')
     ).not.toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: '+ Add another product' })
@@ -175,10 +173,8 @@ describe('UpdateSupply', () => {
     });
     await user.click(screen.getByRole('button', { name: 'Save draft' }));
     expect(
-      screen.getByRole('spinbutton', { name: 'Quantity for row 1' })
-    ).toHaveAccessibleDescription(
-      'Quantity must be a whole number greater than 0'
-    );
+      screen.getByRole('textbox', { name: 'Quantity for row 1' })
+    ).toHaveAccessibleDescription('Quantity must be greater than 0');
     await user.click(
       screen.getByRole('button', { name: 'Actions for Jasmine Rice 5kg' })
     );
@@ -190,13 +186,13 @@ describe('UpdateSupply', () => {
       ).toHaveValue('Brown Rice · BROWN')
     );
     expect(
-      screen.getByRole('spinbutton', { name: 'Quantity for row 1' })
-    ).toHaveValue(3);
+      screen.getByRole('textbox', { name: 'Quantity for row 1' })
+    ).toHaveValue('3');
     expect(
-      screen.getByRole('spinbutton', { name: 'Quantity for row 1' })
+      screen.getByRole('textbox', { name: 'Quantity for row 1' })
     ).not.toHaveAttribute('aria-invalid', 'true');
     expect(
-      screen.queryByText('Quantity must be a whole number greater than 0')
+      screen.queryByText('Quantity must be greater than 0')
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole('combobox', { name: 'Product for row 2' })
@@ -227,10 +223,8 @@ describe('UpdateSupply', () => {
     });
     await user.click(screen.getByRole('button', { name: 'Save draft' }));
     expect(
-      screen.getByRole('spinbutton', { name: 'Quantity for row 2' })
-    ).toHaveAccessibleDescription(
-      'Quantity must be a whole number greater than 0'
-    );
+      screen.getByRole('textbox', { name: 'Quantity for row 2' })
+    ).toHaveAccessibleDescription('Quantity must be greater than 0');
     await user.click(
       screen.getByRole('button', { name: 'Actions for Jasmine Rice 5kg' })
     );
@@ -241,12 +235,10 @@ describe('UpdateSupply', () => {
       ).toHaveValue('Brown Rice · BROWN')
     );
     expect(
-      screen.getByRole('spinbutton', { name: 'Quantity for row 1' })
-    ).toHaveAccessibleDescription(
-      'Quantity must be a whole number greater than 0'
-    );
+      screen.getByRole('textbox', { name: 'Quantity for row 1' })
+    ).toHaveAccessibleDescription('Quantity must be greater than 0');
     expect(
-      screen.queryByRole('spinbutton', { name: 'Quantity for row 2' })
+      screen.queryByRole('textbox', { name: 'Quantity for row 2' })
     ).not.toBeInTheDocument();
   });
 
@@ -316,7 +308,7 @@ describe('UpdateSupply', () => {
     expect(
       screen.getByRole('checkbox', { name: 'Select Brown Rice' })
     ).not.toBeChecked();
-    const quantity = screen.getByRole('spinbutton', {
+    const quantity = screen.getByRole('textbox', {
       name: 'Quantity for row 1',
     });
     await user.clear(quantity);
@@ -513,10 +505,10 @@ describe('UpdateSupply', () => {
     );
     await user.clear(screen.getByRole('combobox', { name: 'Unit for row 1' }));
     await user.clear(
-      screen.getByRole('spinbutton', { name: 'Quantity for row 1' })
+      screen.getByRole('textbox', { name: 'Quantity for row 1' })
     );
     await user.clear(
-      screen.getByRole('spinbutton', { name: 'Unit price for row 1' })
+      screen.getByRole('textbox', { name: 'Unit price for row 1' })
     );
     await user.click(screen.getByRole('button', { name: 'Save draft' }));
 
@@ -537,7 +529,7 @@ describe('UpdateSupply', () => {
     );
     await waitFor(() =>
       expect(
-        screen.getByRole('spinbutton', { name: 'Quantity for row 2' })
+        screen.getByRole('textbox', { name: 'Quantity for row 2' })
       ).toHaveAccessibleDescription('Quantity is unavailable')
     );
     expect(
@@ -547,7 +539,7 @@ describe('UpdateSupply', () => {
       screen.getByRole('combobox', { name: 'Unit for row 2' })
     ).toHaveAccessibleDescription('Unit is unavailable');
     expect(
-      screen.getByRole('spinbutton', { name: 'Quantity for row 1' })
+      screen.getByRole('textbox', { name: 'Quantity for row 1' })
     ).toHaveAccessibleDescription('');
     expect(
       screen.getByRole('combobox', { name: 'Product for row 1' })
@@ -613,7 +605,7 @@ describe('UpdateSupply', () => {
     const product = screen.getByRole('combobox', { name: 'Product for row 1' });
     expect(product).toHaveValue('Jasmine Rice 5kg · RICE-5KG');
     expect(getProductVariantsMock).not.toHaveBeenCalled();
-    const quantity = screen.getByRole('spinbutton', {
+    const quantity = screen.getByRole('textbox', {
       name: 'Quantity for row 1',
     });
     await user.clear(quantity);
@@ -742,7 +734,7 @@ describe('UpdateSupply', () => {
     const unit = screen.getByRole('combobox', { name: 'Unit for row 1' });
     expect(unit).toHaveValue('Bag (bag)');
     expect(getUnitsOfMeasurementMock).not.toHaveBeenCalled();
-    const quantity = screen.getByRole('spinbutton', {
+    const quantity = screen.getByRole('textbox', {
       name: 'Quantity for row 1',
     });
     await user.clear(quantity);
@@ -809,10 +801,10 @@ describe('UpdateSupply', () => {
     const invalidateQueriesSpy = vi.spyOn(queryClient, 'invalidateQueries');
 
     await user.clear(
-      screen.getByRole('spinbutton', { name: 'Quantity for row 1' })
+      screen.getByRole('textbox', { name: 'Quantity for row 1' })
     );
     await user.type(
-      screen.getByRole('spinbutton', { name: 'Quantity for row 1' }),
+      screen.getByRole('textbox', { name: 'Quantity for row 1' }),
       '25'
     );
     await user.click(screen.getByRole('button', { name: 'Save draft' }));

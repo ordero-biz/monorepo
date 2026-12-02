@@ -190,7 +190,7 @@ describe('getSupplyUpdateChanges', () => {
       })),
     };
     const value = getSupplyFormDefaults(supply);
-    value.supplyEntries[0].unitPrice = '-0';
+    value.supplyEntries[0].unitPrice = -0;
 
     expect(
       getSupplyUpdateChanges({ supply, formValue: value, status })
@@ -206,8 +206,8 @@ describe('getSupplyUpdateChanges', () => {
       index === 0
         ? {
             ...entry,
-            quantity: '020',
-            unitPrice: '28.00',
+            quantity: 20,
+            unitPrice: 28,
             comment: ' New batch ',
           }
         : entry

@@ -4,8 +4,8 @@ import { Button, ContextualActionBar, Dialog, Typography } from '@ordero/ui';
 import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { BaseLayoutContextualActionBar } from '@/features/app-shell';
+import { CurrencyValue } from '@/lib/components/CurrencyValue';
 import { FormConflictResolver } from '@/lib/components/FormConflictResolver';
-import { formatMoney } from '@/lib/utils/formatMoney';
 import type { SupplyActionsProps } from './types';
 
 export const SupplyActions = ({
@@ -61,7 +61,7 @@ export const SupplyActions = ({
             <ContextualActionBar.Left>
               <Typography variant="body2">
                 {count} {count === 1 ? 'product' : 'products'} · Total{' '}
-                {formatMoney(total)}
+                <CurrencyValue currency="USD" value={total} />
               </Typography>
             </ContextualActionBar.Left>
             <ContextualActionBar.Right>

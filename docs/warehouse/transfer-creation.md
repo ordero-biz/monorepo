@@ -79,7 +79,7 @@ Quantity to transfer, and Comment, plus a row actions menu with **Delete**.
 
 ### Quantity
 
-- The quantity is a whole number greater than 0 and at most Available.
+- The quantity is a number greater than 0 and at most Available.
 - The input's **Use all available** icon button sets the quantity to Available.
   It appears only after a stock line is picked and is disabled when the
   quantity already equals Available.
@@ -198,7 +198,7 @@ When the saved transfer changes in the background (for example, on window focus)
 | From warehouse | Select a source warehouse |
 | To warehouse | Select a destination warehouse / Destination must differ from the source warehouse |
 | Product (non-empty row) | Select a product |
-| Quantity (non-empty row) | Quantity is required / Quantity must be a whole number greater than 0 / Only {available} available |
+| Quantity (non-empty row) | Quantity is required / Quantity must be greater than 0 / Only {available} available |
 
 Errors appear after the field is blurred or after a submit attempt, following
 the shared [form conventions](../forms.md).

@@ -91,8 +91,11 @@ describe('transfer validations', () => {
 
     it.each([
       [undefined, 'Quantity is required'],
-      [0, 'Quantity must be a whole number greater than 0'],
-      [1.5, 'Quantity must be a whole number greater than 0'],
+      [0, 'Quantity must be greater than 0'],
+      [-1, 'Quantity must be greater than 0'],
+      [0.123, undefined],
+      [1.2345, 'Quantity must have at most 3 decimal places'],
+      [1.5, undefined],
       [11, 'Only 10 available'],
       [10, undefined],
     ])('validates quantity %j', (quantity, expected) => {
