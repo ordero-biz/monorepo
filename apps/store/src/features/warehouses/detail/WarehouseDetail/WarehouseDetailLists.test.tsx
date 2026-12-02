@@ -428,6 +428,11 @@ describe('WarehouseDetailLists', () => {
 
   it('keeps the switcher available for empty transfers', async () => {
     navigation.searchParams = new URLSearchParams('view=transfers');
+    // Hides the summary so its zero counts do not match the total.
+    vi.mocked(getWarehouseTransfersSummary).mockResolvedValue({
+      ok: false,
+      error: { status: 503, message: 'Unavailable' },
+    });
     vi.mocked(getWarehouseTransfers).mockResolvedValue({
       ok: true,
       data: {

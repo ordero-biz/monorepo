@@ -166,7 +166,7 @@ describe('WarehouseDetailPage', () => {
     );
     expect(getServerWarehouseTransfersSummary).toHaveBeenCalledExactlyOnceWith(
       '7',
-      ['IN_TRANSIT', 'REJECTED', 'DRAFT']
+      ['DRAFT', 'IN_TRANSIT', 'REJECTED']
     );
     expect(getServerWarehouseStock).not.toHaveBeenCalled();
     expect(getServerWarehouseSupplies).not.toHaveBeenCalled();

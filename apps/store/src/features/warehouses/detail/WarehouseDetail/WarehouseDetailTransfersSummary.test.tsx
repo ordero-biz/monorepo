@@ -44,21 +44,20 @@ describe('WarehouseDetailTransfersSummary', () => {
 
     await vi.waitFor(() =>
       expect(getWarehouseTransfersSummaryMock).toHaveBeenCalledWith('1', [
+        'DRAFT',
         'IN_TRANSIT',
         'REJECTED',
-        'DRAFT',
       ])
     );
   });
 
-  it('renders non-empty direction and status pairs in one card', async () => {
+  it('groups direction counts by status and disables empty pairs', async () => {
     getWarehouseTransfersSummaryMock.mockResolvedValue({
       ok: true,
       data: {
         incoming: [
           { status: 'DRAFT', count: 5 },
-          { status: 'REJECTED', count: 1 },
-          { status: 'IN_TRANSIT', count: 2 },
+          { status: 'IN_TRANSIT', count: 1 },
         ],
         outgoing: [
           { status: 'DRAFT', count: 3 },
@@ -70,13 +69,28 @@ describe('WarehouseDetailTransfersSummary', () => {
     setup();
 
     expect(
-      (await getSummaryButtons()).map((button) => button.textContent)
+      (await getSummaryButtons()).map((button) =>
+        button.getAttribute('aria-label')
+      )
     ).toEqual([
-      'IncomingIn transit2',
-      'IncomingRejected1',
-      'IncomingDraft5',
-      'OutgoingDraft3',
+      'Incoming · Draft: 5',
+      'Outgoing · Draft: 3',
+      'Incoming · In transit: 1',
+      'Outgoing · In transit: 0',
+      'Incoming · Rejected: 0',
+      'Outgoing · Rejected: 0',
     ]);
+    expect(screen.getByText('8 transfers')).toBeVisible();
+    expect(screen.getByText('1 transfer')).toBeVisible();
+    expect(screen.getByText('Rejected')).toBeVisible();
+    expect(screen.getByText('0 transfers')).toBeVisible();
+    for (const button of await getSummaryButtons()) {
+      if (button.getAttribute('aria-label')?.endsWith(': 0')) {
+        expect(button).toBeDisabled();
+      } else {
+        expect(button).toBeEnabled();
+      }
+    }
   });
 
   it('ignores a direction missing from the response', async () => {
@@ -90,8 +104,17 @@ describe('WarehouseDetailTransfersSummary', () => {
     setup();
 
     expect(
-      (await getSummaryButtons()).map((button) => button.textContent)
-    ).toEqual(['OutgoingDraft4']);
+      (await getSummaryButtons()).map((button) =>
+        button.getAttribute('aria-label')
+      )
+    ).toEqual([
+      'Incoming · Draft: 0',
+      'Outgoing · Draft: 4',
+      'Incoming · In transit: 0',
+      'Outgoing · In transit: 0',
+      'Incoming · Rejected: 0',
+      'Outgoing · Rejected: 0',
+    ]);
   });
 
   it('selects a direction and status pair as the filter', async () => {
@@ -103,7 +126,9 @@ describe('WarehouseDetailTransfersSummary', () => {
 
     setup();
 
-    const [rejected] = await getSummaryButtons();
+    const rejected = await screen.findByRole('button', {
+      name: 'Incoming · Rejected: 1',
+    });
     expect(rejected).toHaveAttribute('aria-pressed', 'false');
 
     await user.click(rejected);
@@ -123,7 +148,7 @@ describe('WarehouseDetailTransfersSummary', () => {
 
     setup({ filter: { direction: 'outgoing', status: 'DRAFT' } });
 
-    const [draft] = await getSummaryButtons();
+    const [, draft] = await getSummaryButtons();
     expect(draft).toHaveAttribute('aria-pressed', 'true');
 
     await user.click(draft);
@@ -131,10 +156,40 @@ describe('WarehouseDetailTransfersSummary', () => {
     expect(onFilterChange).toHaveBeenCalledExactlyOnceWith(undefined);
   });
 
-  it('renders nothing when every count is zero', async () => {
+  it('keeps the selected status clearable when its count drops to zero', async () => {
+    const user = userEvent.setup();
     getWarehouseTransfersSummaryMock.mockResolvedValue({
       ok: true,
-      data: { incoming: [{ status: 'IN_TRANSIT', count: 0 }], outgoing: [] },
+      data: { incoming: [], outgoing: [] },
+    });
+
+    setup({ filter: { direction: 'incoming', status: 'DRAFT' } });
+
+    const [draft] = await getSummaryButtons();
+    await user.click(draft);
+
+    expect(onFilterChange).toHaveBeenCalledExactlyOnceWith(undefined);
+  });
+
+  it('renders every status when all counts are zero', async () => {
+    getWarehouseTransfersSummaryMock.mockResolvedValue({
+      ok: true,
+      data: { incoming: [], outgoing: [] },
+    });
+
+    setup();
+
+    const buttons = await getSummaryButtons();
+    expect(buttons).toHaveLength(6);
+    buttons.forEach((button) => {
+      expect(button).toBeDisabled();
+    });
+  });
+
+  it('renders nothing when the summary fails to load', async () => {
+    getWarehouseTransfersSummaryMock.mockResolvedValue({
+      ok: false,
+      error: { status: 503, message: 'Unavailable' },
     });
 
     const { queryClient } = setup();
