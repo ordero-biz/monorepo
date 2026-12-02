@@ -7,17 +7,18 @@ describe('receive transfer validations', () => {
     );
   });
 
-  it('accepts whole numbers of 0 or more', () => {
+  it('accepts 0 and positive quantities with up to 3 decimal places', () => {
     expect(validateReceivedQuantity({ value: 0 })).toBe(undefined);
+    expect(validateReceivedQuantity({ value: 1.255 })).toBe(undefined);
     expect(validateReceivedQuantity({ value: 1200 })).toBe(undefined);
   });
 
-  it('rejects negative and fractional quantities', () => {
+  it('rejects negative quantities and more than 3 decimal places', () => {
     expect(validateReceivedQuantity({ value: -1 })).toBe(
-      'Received quantity must be a whole number of 0 or more'
+      'Received quantity must be 0 or more'
     );
-    expect(validateReceivedQuantity({ value: 1.5 })).toBe(
-      'Received quantity must be a whole number of 0 or more'
+    expect(validateReceivedQuantity({ value: 1.2345 })).toBe(
+      'Received quantity must have at most 3 decimal places'
     );
   });
 });

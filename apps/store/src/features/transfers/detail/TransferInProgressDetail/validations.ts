@@ -4,12 +4,13 @@ import type { ValidationArgs } from '@/lib/utils/form/validation/types';
 
 export const receivedQuantitySchema = z
   .number({ error: 'Received quantity is required' })
-  .optional()
-  .refine((value) => value !== undefined, 'Received quantity is required')
+  .min(0, 'Received quantity must be 0 or more')
   .refine(
-    (value) => value === undefined || (Number.isInteger(value) && value >= 0),
-    'Received quantity must be a whole number of 0 or more'
-  );
+    (value) => Number(value.toFixed(3)) === value,
+    'Received quantity must have at most 3 decimal places'
+  )
+  .optional()
+  .refine((value) => value !== undefined, 'Received quantity is required');
 
 export const validateReceivedQuantity = ({
   value,

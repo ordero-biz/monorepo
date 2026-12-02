@@ -1,3 +1,4 @@
+import type { Localization } from '@ordero/localization';
 import {
   Chip,
   DataTableCell,
@@ -10,18 +11,17 @@ import { ProductExtendedTableCell } from '@/lib/components/TableCell';
 import type { TransferEntry } from '@/lib/domain/transfers/types';
 import { getFieldSubmitChangeErrorText } from '@/lib/utils/form/error/field';
 import type { ReceiveTransferForm } from './types';
-import {
-  formatReceivedDifference,
-  getReceivedDifference,
-} from './utils/receivedDifference';
+import { getReceivedDifference } from './utils/receivedDifference';
 import { validateReceivedQuantity } from './validations';
 
 type GetColumnsArgs = {
   form: ReceiveTransferForm;
+  formatNumber: Localization['formatNumber'];
 };
 
 export const getColumns = ({
   form,
+  formatNumber,
 }: GetColumnsArgs): DataTableColumnDef<TransferEntry>[] => [
   {
     id: 'product',
@@ -66,9 +66,7 @@ export const getColumns = ({
       <DataTableColumnHeader column={column} title="Sent" />
     ),
     cell: ({ row }) => (
-      <DataTableCell>
-        {row.original.quantity.toLocaleString('en-US')}
-      </DataTableCell>
+      <DataTableCell>{formatNumber(row.original.quantity)}</DataTableCell>
     ),
     meta: { align: 'right', wrap: 'nowrap' },
   },
@@ -96,7 +94,7 @@ export const getColumns = ({
                       aria-label={`Received quantity of ${row.original.productVariant.name}`}
                       errorText={errorText}
                       invalid={Boolean(errorText)}
-                      maxFractionDigits={0}
+                      maxFractionDigits={3}
                       name={field.name}
                       onBlur={field.handleBlur}
                       onValueChange={(value) => field.handleChange(value)}
@@ -136,11 +134,11 @@ export const getColumns = ({
                 size="s"
                 variant="soft"
               >
-                {formatReceivedDifference(difference)}
+                {formatNumber(difference, { signDisplay: 'exceptZero' })}
               </Chip>
             ) : (
               <Typography color="text-disabled" variant="body2">
-                {difference === 0 ? '0' : '-'}
+                {difference === 0 ? formatNumber(0) : '-'}
               </Typography>
             )
           }

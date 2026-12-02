@@ -1,5 +1,6 @@
 'use client';
 
+import { useLocalization } from '@ordero/localization/react';
 import { Card, Chip, DataTable, Typography } from '@ordero/ui';
 import {
   ArrowUpRight,
@@ -32,15 +33,19 @@ const formatAuditEntry = (timestamp: string | null, actor: string | null) => {
 export const TransferInProgressDetail = ({
   transfer,
 }: TransferInProgressDetailProps) => {
+  const { formatNumber } = useLocalization();
   const form = useReceiveTransferForm(transfer);
-  const columns = useMemo(() => getColumns({ form }), [form]);
+  const columns = useMemo(
+    () => getColumns({ form, formatNumber }),
+    [form, formatNumber]
+  );
   const dispatched = formatAuditEntry(
     transfer.dispatchedAt,
     transfer.dispatchedBy
   );
   const created = formatAuditEntry(transfer.createdAt, transfer.createdBy);
   const skuCount = transfer.transferEntries.length;
-  const skuCountLabel = `${skuCount.toLocaleString('en-US')} ${
+  const skuCountLabel = `${formatNumber(skuCount)} ${
     skuCount === 1 ? 'SKU' : 'SKUs'
   }`;
   const details = [
@@ -211,7 +216,7 @@ export const TransferInProgressDetail = ({
           <div className="flex items-center gap-[var(--space-1)]">
             <Typography variant="h6">Transfer entries</Typography>
             <Chip color="inherit" size="s" variant="soft">
-              {skuCount.toLocaleString('en-US')}
+              {formatNumber(skuCount)}
             </Chip>
           </div>
           <DataTable

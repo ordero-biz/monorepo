@@ -176,7 +176,7 @@ describe('TransferInProgressDetail', () => {
     });
     await user.clear(sampleInput);
     await user.type(sampleInput, '3');
-    expect(within(sample).getByText('−2')).toBeVisible();
+    expect(within(sample).getByText('-2')).toBeVisible();
   });
 
   it('requires a received quantity', async () => {
