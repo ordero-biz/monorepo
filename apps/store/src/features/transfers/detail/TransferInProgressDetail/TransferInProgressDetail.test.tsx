@@ -158,18 +158,13 @@ describe('TransferInProgressDetail', () => {
     const rice = within(table).getByRole('row', { name: /Jasmine Rice 5kg/ });
     const sample = within(table).getByRole('row', { name: /Rice sample/ });
 
-    await user.clear(
-      within(rice).getByRole('textbox', {
-        name: 'Received quantity of Jasmine Rice 5kg',
-      })
-    );
-    await user.type(
-      within(rice).getByRole('textbox', {
-        name: 'Received quantity of Jasmine Rice 5kg',
-      }),
-      '1205'
-    );
-    expect(within(rice).getByText('+5')).toBeVisible();
+    const riceInput = within(rice).getByRole('textbox', {
+      name: 'Received quantity of Jasmine Rice 5kg',
+    });
+    await user.clear(riceInput);
+    expect(within(rice).getByText('-')).toBeVisible();
+    await user.type(riceInput, '1205.5');
+    expect(within(rice).getByText('+5.5')).toBeVisible();
 
     const sampleInput = within(sample).getByRole('textbox', {
       name: 'Received quantity of Rice sample',
@@ -179,19 +174,30 @@ describe('TransferInProgressDetail', () => {
     expect(within(sample).getByText('-2')).toBeVisible();
   });
 
-  it('requires a received quantity', async () => {
+  it('requires a received quantity and clears the error once corrected', async () => {
     const user = userEvent.setup();
     setup();
 
-    const input = screen.getByRole('textbox', {
+    const table = screen.getByRole('table', { name: 'Transfer entries' });
+    const sample = within(table).getByRole('row', { name: /Rice sample/ });
+    const input = within(sample).getByRole('textbox', {
       name: 'Received quantity of Rice sample',
     });
     await user.clear(input);
-    await user.tab();
+    expect(
+      screen.queryByText('Received quantity is required')
+    ).not.toBeInTheDocument();
 
+    await user.tab();
     expect(
       await screen.findByText('Received quantity is required')
     ).toBeVisible();
+
+    await user.type(input, '0');
+    expect(
+      screen.queryByText('Received quantity is required')
+    ).not.toBeInTheDocument();
+    expect(within(sample).getByText('-5')).toBeVisible();
   });
 
   it('displays empty entries and nullable values', () => {
