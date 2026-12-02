@@ -119,7 +119,7 @@ describe('TransferInProgressDetail', () => {
       within(rice).getByRole('textbox', {
         name: 'Received quantity of Jasmine Rice 5kg',
       })
-    ).toHaveValue('1200');
+    ).toHaveValue('1,200');
     expect(within(rice).getByText('0')).toBeVisible();
     expect(within(rice).getByText('Keep dry')).toBeVisible();
     const sample = within(table).getByRole('row', { name: /Rice sample/ });
