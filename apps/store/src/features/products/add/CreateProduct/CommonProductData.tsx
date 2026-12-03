@@ -1,8 +1,8 @@
 import { Button, Card, Typography } from '@ordero/ui';
 import { useId } from 'react';
 import { useRestoreFocus } from '@/lib/hooks/accessibility/useRestoreFocus';
+import { ProductImagePlaceholder } from '../../shared/ProductImagePlaceholder';
 import { ProductDetailsEditor } from './ProductDetailsEditor';
-import { ProductImagePlaceholder } from './ProductImagePlaceholder';
 import type { CommonProductDataProps } from './types';
 
 export const CommonProductData = ({

@@ -7,6 +7,7 @@ import type {
   ProductVariant,
 } from '@/lib/domain/products/types';
 import type { PaginatedResponse } from '@/lib/server/types';
+import { tokenizePath } from '@/lib/utils/tokenizePath';
 import {
   getPaginationSearch,
   type PaginationSearchInput,
@@ -15,6 +16,17 @@ import { CLIENT_BACKEND_PATHS } from '../path';
 
 type ProductGroupsListResponse = PaginatedResponse<ProductGroup>;
 type ProductVariantsListResponse = PaginatedResponse<ProductVariant>;
+
+export type UpdateProductGroupFieldData = {
+  categoryId?: number;
+  description?: string | null;
+  name?: string;
+  status?: ProductStatus;
+};
+
+export type UpdateProductGroupData = UpdateProductGroupFieldData & {
+  productGroupId: string | number;
+};
 
 type CreateProductGroupInput = {
   categoryId: number;
@@ -47,8 +59,28 @@ export const getProductVariants = (input?: PaginationSearchInput) =>
     method: 'GET',
   });
 
+export const getProductGroup = (productGroupId: string | number) =>
+  apiFetch<ProductGroup>(
+    tokenizePath(CLIENT_BACKEND_PATHS.productGroup, { id: productGroupId }),
+    {
+      method: 'GET',
+    }
+  );
+
 export const createProductGroup = (input: CreateProductGroupInput) =>
   apiFetch<ProductGroup>(CLIENT_BACKEND_PATHS.productGroups, {
     method: 'POST',
     body: input,
   });
+
+export const updateProductGroup = ({
+  productGroupId,
+  ...input
+}: UpdateProductGroupData) =>
+  apiFetch<ProductGroup>(
+    tokenizePath(CLIENT_BACKEND_PATHS.productGroup, { id: productGroupId }),
+    {
+      method: 'PATCH',
+      body: input,
+    }
+  );

@@ -1,0 +1,341 @@
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { getProductGroup, updateProductGroup } from '@/lib/client/api/products';
+import { PRODUCT_STATUS } from '@/lib/domain/products/constants';
+import type { ProductGroup } from '@/lib/domain/products/types';
+import {
+  productGroupsQueryKeys,
+  productVariantsQueryKeys,
+} from '@/lib/query/products/productsQueryKeys';
+import { prepareStoreSetup } from '@/test/prepareSetup';
+import { ProductDetail } from './ProductDetail';
+import type { ProductDetailProps } from './types';
+
+vi.mock('@/lib/client/api/products', async () => ({
+  ...(await vi.importActual<typeof import('@/lib/client/api/products')>(
+    '@/lib/client/api/products'
+  )),
+  getProductGroup: vi.fn(),
+  updateProductGroup: vi.fn(),
+}));
+
+vi.mock('../../shared/ProductCategoryCombobox', () => ({
+  ProductCategoryCombobox: ({
+    errorText,
+    label,
+    value,
+  }: {
+    errorText?: string;
+    label?: string;
+    value: { id: number; name: string } | null;
+  }) => (
+    <div>
+      <span>{label}</span>
+      <span>{value?.name ?? 'No category'}</span>
+      {errorText ? <span role="alert">{errorText}</span> : null}
+    </div>
+  ),
+}));
+
+const getProductGroupMock = vi.mocked(getProductGroup);
+const updateProductGroupMock = vi.mocked(updateProductGroup);
+
+const createProductGroupFixture = (
+  overrides: Partial<ProductGroup> = {}
+): ProductGroup => ({
+  id: 42,
+  name: 'Classic Cotton Tee',
+  description: '280gsm organic cotton',
+  status: PRODUCT_STATUS.DRAFT,
+  createdAt: '2026-07-03T07:20:30.291Z',
+  category: {
+    id: 2,
+    name: 'Apparel',
+    createdAt: '2026-07-01T07:20:30.291Z',
+  },
+  productVariants: [
+    {
+      id: 101,
+      name: 'Classic Cotton Tee S',
+      description: '',
+      status: PRODUCT_STATUS.DRAFT,
+      sku: 'TEE-S',
+      barcode: '123456',
+      createdAt: '2026-07-03T07:20:30.291Z',
+      productVariantAttributeValues: [],
+    },
+  ],
+  ...overrides,
+});
+
+const { setup } = prepareStoreSetup<ProductDetailProps>({
+  component: ProductDetail,
+  props: {
+    productId: '42',
+  },
+});
+
+describe('ProductDetail', () => {
+  beforeEach(() => {
+    getProductGroupMock.mockReset();
+    updateProductGroupMock.mockReset();
+  });
+
+  it('renders a loading state while fetching the product', () => {
+    getProductGroupMock.mockReturnValue(new Promise(() => {}));
+
+    setup();
+
+    expect(screen.getByText('Loading product...')).toBeVisible();
+  });
+
+  it('renders an error state and retries loading the product', async () => {
+    const productGroup = createProductGroupFixture();
+
+    getProductGroupMock
+      .mockResolvedValueOnce({
+        ok: false,
+        error: {
+          status: 500,
+          message: 'Could not load product.',
+        },
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        data: productGroup,
+      });
+
+    const user = userEvent.setup();
+    setup();
+
+    expect(
+      await screen.findByText("We couldn't load this product right now.")
+    ).toBeVisible();
+
+    await user.click(screen.getByRole('button', { name: 'Retry' }));
+
+    expect(
+      await screen.findByRole('heading', { name: 'Classic Cotton Tee' })
+    ).toBeVisible();
+    expect(getProductGroupMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('renders Draft product details with Draft explanation and allows inline partial updates', async () => {
+    const draftGroup = createProductGroupFixture();
+    const updatedGroup = createProductGroupFixture({
+      name: 'Heavyweight Cotton Tee',
+      description: '',
+    });
+
+    getProductGroupMock
+      .mockResolvedValueOnce({
+        ok: true,
+        data: draftGroup,
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        data: updatedGroup,
+      });
+
+    updateProductGroupMock.mockResolvedValue({
+      ok: true,
+      data: updatedGroup,
+    });
+
+    const user = userEvent.setup();
+    const { queryClient } = setup();
+    const invalidateQueriesSpy = vi.spyOn(queryClient, 'invalidateQueries');
+
+    expect(
+      await screen.findByRole('heading', { name: 'Classic Cotton Tee' })
+    ).toBeVisible();
+    expect(
+      screen.getByRole('heading', { name: 'Product details' })
+    ).toBeVisible();
+    expect(screen.getAllByText('Draft')).toHaveLength(1);
+    expect(
+      screen.getByText(/This product cannot be supplied or sold/i)
+    ).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Activate' })).toBeVisible();
+
+    await user.click(screen.getByRole('button', { name: 'Edit details' }));
+
+    const nameInput = screen.getByLabelText(/Product name/i);
+    await waitFor(() => {
+      expect(nameInput).toHaveFocus();
+    });
+
+    await user.clear(nameInput);
+    await user.type(nameInput, 'Heavyweight Cotton Tee');
+
+    const descriptionInput = screen.getByLabelText(/Description/i);
+    await user.clear(descriptionInput);
+
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    await waitFor(() => {
+      expect(updateProductGroupMock).toHaveBeenCalledWith({
+        productGroupId: 42,
+        name: 'Heavyweight Cotton Tee',
+        description: null,
+      });
+    });
+
+    expect(
+      await screen.findByRole('heading', { name: 'Heavyweight Cotton Tee' })
+    ).toBeVisible();
+    expect(invalidateQueriesSpy).toHaveBeenCalledWith({
+      queryKey: productGroupsQueryKeys.detail('42'),
+    });
+    expect(invalidateQueriesSpy).toHaveBeenCalledWith({
+      queryKey: productGroupsQueryKeys.list,
+    });
+    expect(invalidateQueriesSpy).toHaveBeenCalledWith({
+      queryKey: productVariantsQueryKeys.list,
+    });
+  });
+
+  it('maps backend categoryId and name field errors into the inline editor on submit failure', async () => {
+    getProductGroupMock.mockResolvedValue({
+      ok: true,
+      data: createProductGroupFixture(),
+    });
+    updateProductGroupMock.mockResolvedValue({
+      ok: false,
+      error: {
+        status: 400,
+        message: 'Could not update product.',
+        fieldErrors: {
+          categoryId: 'Category must be active',
+          name: 'Product name already exists',
+        },
+      },
+    });
+
+    const user = userEvent.setup();
+    setup();
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Edit details' })
+    );
+
+    const nameInput = screen.getByLabelText(/Product name/i);
+    await user.clear(nameInput);
+    await user.type(nameInput, 'Duplicate Tee');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    expect(await screen.findByText('Category must be active')).toBeVisible();
+    expect(screen.getByText('Product name already exists')).toBeVisible();
+  });
+
+  it('closes the inline editor without sending a PATCH when no fields changed and restores focus', async () => {
+    getProductGroupMock.mockResolvedValue({
+      ok: true,
+      data: createProductGroupFixture(),
+    });
+
+    const user = userEvent.setup();
+    setup();
+
+    const editButton = await screen.findByRole('button', {
+      name: 'Edit details',
+    });
+    await user.click(editButton);
+
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    expect(updateProductGroupMock).not.toHaveBeenCalled();
+
+    const restoredEditButton = await screen.findByRole('button', {
+      name: 'Edit details',
+    });
+    await waitFor(() => {
+      expect(restoredEditButton).toHaveFocus();
+    });
+  });
+
+  it('activates a Draft product permanently via confirmation dialog', async () => {
+    const draftGroup = createProductGroupFixture();
+    const activeGroup = createProductGroupFixture({
+      status: PRODUCT_STATUS.ACTIVE,
+    });
+
+    getProductGroupMock
+      .mockResolvedValueOnce({
+        ok: true,
+        data: draftGroup,
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        data: activeGroup,
+      });
+
+    updateProductGroupMock.mockResolvedValue({
+      ok: true,
+      data: activeGroup,
+    });
+
+    const user = userEvent.setup();
+    const { queryClient } = setup();
+    const invalidateQueriesSpy = vi.spyOn(queryClient, 'invalidateQueries');
+
+    await user.click(await screen.findByRole('button', { name: 'Activate' }));
+
+    expect(
+      screen.getByRole('heading', { name: 'Activate product' })
+    ).toBeVisible();
+
+    const activateButtons = screen.getAllByRole('button', {
+      name: 'Activate',
+    });
+    await user.click(activateButtons[activateButtons.length - 1]);
+
+    await waitFor(() => {
+      expect(updateProductGroupMock).toHaveBeenCalledWith({
+        productGroupId: 42,
+        status: PRODUCT_STATUS.ACTIVE,
+      });
+    });
+
+    await waitFor(() => {
+      expect(
+        screen.queryByRole('button', { name: 'Activate' })
+      ).not.toBeInTheDocument();
+    });
+    expect(invalidateQueriesSpy).toHaveBeenCalledWith({
+      queryKey: productGroupsQueryKeys.detail(42),
+    });
+    expect(invalidateQueriesSpy).toHaveBeenCalledWith({
+      queryKey: productGroupsQueryKeys.list,
+    });
+    expect(invalidateQueriesSpy).toHaveBeenCalledWith({
+      queryKey: productVariantsQueryKeys.list,
+    });
+  });
+
+  it('renders an Active product as read-only without a status banner, Locked wording, or Switch to Draft controls', async () => {
+    getProductGroupMock.mockResolvedValue({
+      ok: true,
+      data: createProductGroupFixture({
+        status: PRODUCT_STATUS.ACTIVE,
+      }),
+    });
+
+    setup();
+
+    expect(
+      await screen.findByRole('heading', { name: 'Classic Cotton Tee' })
+    ).toBeVisible();
+    expect(screen.getAllByText('Active')).toHaveLength(1);
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Activate' })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Edit details' })
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/locked/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/switch to draft/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/live/i)).not.toBeInTheDocument();
+  });
+});

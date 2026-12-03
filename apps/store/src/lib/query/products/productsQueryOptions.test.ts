@@ -1,5 +1,6 @@
 import { QueryClient } from '@tanstack/react-query';
 import {
+  productGroupQueryOptions,
   productGroupsListQueryOptions,
   productVariantsListQueryOptions,
 } from './productsQueryOptions';
@@ -54,6 +55,48 @@ describe('productGroupsListQueryOptions', () => {
       message: 'Could not load product groups.',
     };
     const options = productGroupsListQueryOptions(async () => ({
+      ok: false as const,
+      error,
+    }));
+
+    await expect(createQueryClient().fetchQuery(options)).rejects.toEqual(
+      error
+    );
+  });
+});
+
+describe('productGroupQueryOptions', () => {
+  it('uses a normalized string detail key and unwraps the fetched product group', async () => {
+    const productGroup = {
+      id: 42,
+      name: 'Classic Cotton Tee',
+      description: 'Heavyweight cotton',
+      createdAt: '2026-07-03T07:20:30.291Z',
+      category: {
+        id: 2,
+        name: 'Apparel',
+        createdAt: '2026-07-01T07:20:30.291Z',
+      },
+    };
+    const fetchProductGroup = vi.fn(async () => ({
+      ok: true as const,
+      data: productGroup,
+    }));
+    const options = productGroupQueryOptions(42, fetchProductGroup);
+
+    expect(options.queryKey).toEqual(['product-groups', 'detail', '42']);
+    await expect(createQueryClient().fetchQuery(options)).resolves.toEqual(
+      productGroup
+    );
+    expect(fetchProductGroup).toHaveBeenCalledWith(42);
+  });
+
+  it('throws the normalized API error from the fetcher', async () => {
+    const error = {
+      status: 404,
+      message: 'Product group not found.',
+    };
+    const options = productGroupQueryOptions('42', async () => ({
       ok: false as const,
       error,
     }));

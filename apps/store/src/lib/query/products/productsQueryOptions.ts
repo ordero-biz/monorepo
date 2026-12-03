@@ -12,6 +12,10 @@ type ProductGroupsFetcher = (
   input?: PaginationSearchInput
 ) => Promise<ApiResult<PaginatedResponse<ProductGroup>>>;
 
+type ProductGroupFetcher = (
+  productGroupId: string | number
+) => Promise<ApiResult<ProductGroup>>;
+
 type ProductVariantsFetcher = (
   input?: PaginationSearchInput
 ) => Promise<ApiResult<PaginatedResponse<ProductVariant>>>;
@@ -33,6 +37,15 @@ export const productGroupsListQueryOptions = (
   queryOptions({
     queryKey: productGroupsQueryKeys.listPage(input),
     queryFn: () => unwrapApiResult(fetchProductGroups(input)),
+  });
+
+export const productGroupQueryOptions = (
+  productGroupId: string | number,
+  fetchProductGroup: ProductGroupFetcher
+) =>
+  queryOptions({
+    queryKey: productGroupsQueryKeys.detail(productGroupId),
+    queryFn: () => unwrapApiResult(fetchProductGroup(productGroupId)),
   });
 
 export const productVariantsListQueryOptions = (

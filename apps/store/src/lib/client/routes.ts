@@ -1,3 +1,4 @@
+import { PRODUCT_VARIANT_SEARCH_PARAM } from '@/lib/domain/products/constants';
 import { TRANSFER_SOURCE_WAREHOUSE_SEARCH_PARAM } from '@/lib/domain/transfers/constants';
 
 export const clientRoutes = {
@@ -21,6 +22,14 @@ export const getAddTransferRoute = (sourceWarehouseId?: string | number) =>
   sourceWarehouseId === undefined
     ? clientRoutes.addTransfer
     : `${clientRoutes.addTransfer}?${TRANSFER_SOURCE_WAREHOUSE_SEARCH_PARAM}=${sourceWarehouseId}`;
+
+export const getProductDetailRoute = (
+  productGroupId: string | number,
+  variantId?: string | number
+) =>
+  variantId === undefined
+    ? `/products/${productGroupId}`
+    : `/products/${productGroupId}?${PRODUCT_VARIANT_SEARCH_PARAM}=${variantId}`;
 
 export const getAttributeDetailRoute = (attributeId: string | number) =>
   `/products/attributes/${attributeId}`;

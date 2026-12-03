@@ -5,16 +5,16 @@ import { PRODUCT_STATUS } from '@/lib/domain/products/constants';
 import { useInitialFocus } from '@/lib/hooks/accessibility/useInitialFocus';
 import { getFieldSubmitChangeErrorText } from '@/lib/utils/form/error/field';
 import { ProductCategoryCombobox } from '../../shared/ProductCategoryCombobox';
-import { productStatusDescriptions } from './constants';
-import { useProductDetailsForm } from './hooks/useProductDetailsForm';
-import { ProductImagePlaceholder } from './ProductImagePlaceholder';
-import { ProductStatusSelector } from './ProductStatusSelector';
-import type { ProductDetailsEditorProps } from './types';
+import { ProductImagePlaceholder } from '../../shared/ProductImagePlaceholder';
 import {
   validateProductCategory,
   validateProductName,
-  validateProductStatus,
-} from './utils/validations';
+} from '../../shared/validations';
+import { productStatusDescriptions } from './constants';
+import { useProductDetailsForm } from './hooks/useProductDetailsForm';
+import { ProductStatusSelector } from './ProductStatusSelector';
+import type { ProductDetailsEditorProps } from './types';
+import { validateProductStatus } from './utils/validations';
 
 export const ProductDetailsEditor = ({
   activeVariantCount,
