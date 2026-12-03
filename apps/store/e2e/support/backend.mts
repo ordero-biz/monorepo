@@ -355,6 +355,10 @@ const server = createServer(async (request, response) => {
         if (!match) throw new Error(`Unknown test warehouse ${id}`);
         return { id: match.id, name: match.name, status: match.status };
       };
+      const sourceStock =
+        session.warehouseStockById?.[
+          sourceWarehouseId ?? savedTransfer.sourceWarehouse.id
+        ] ?? [];
       const entries =
         transferEntries?.map((entry, index) => {
           const product = session.products.find(
@@ -373,6 +377,9 @@ const server = createServer(async (request, response) => {
             },
             unitOfMeasurement: session.unit,
             quantity: entry.quantity,
+            availableQuantity:
+              sourceStock.find((item) => item.productVariant.id === product.id)
+                ?.quantity ?? null,
             comment: entry.comment ?? null,
           };
         }) ?? (request.method === 'POST' ? [] : savedTransfer.transferEntries);

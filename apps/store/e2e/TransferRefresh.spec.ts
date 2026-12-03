@@ -90,6 +90,32 @@ test.describe('Transfer refresh and conflict resolution', () => {
     ).toBeVisible();
   });
 
+  test('saved rows restore available stock and limit the quantity', async ({
+    page,
+  }) => {
+    await openEditor(page);
+    const quantity = page.getByRole('textbox', {
+      name: 'Quantity for row 1',
+      exact: true,
+    });
+    const row = page.getByRole('row').filter({ has: quantity });
+    await expect(row.getByText('10', { exact: true })).toBeVisible();
+
+    await quantity.fill('11');
+    await quantity.blur();
+    await expect(quantity).toHaveAccessibleDescription('Only 10 available');
+
+    await page
+      .getByRole('button', { name: 'Use all available for row 1' })
+      .click();
+    await expect(quantity).toHaveValue('10');
+    const request = waitForPatch(page);
+    await page.getByRole('button', { name: 'Save draft' }).click();
+    expect((await request).postDataJSON()).toMatchObject({
+      transferEntries: [{ quantity: 10 }],
+    });
+  });
+
   test('an already started transfer opens directly in the read-only page', async ({
     page,
     savedTransfer,

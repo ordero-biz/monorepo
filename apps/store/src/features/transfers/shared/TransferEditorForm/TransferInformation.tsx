@@ -14,6 +14,7 @@ export const TransferInformation = ({
   form,
   onSourceWarehouseChange,
   sourceWarehouseRef,
+  updated,
 }: TransferInformationProps) => {
   const submissionAttempts = useStore(
     form.store,
@@ -28,7 +29,10 @@ export const TransferInformation = ({
   return (
     <Card.Root variant="filled">
       <Card.Header>
-        <Card.Title>Transfer information</Card.Title>
+        <div className="flex flex-col gap-[var(--space-0-5)]">
+          <Card.Title>Transfer information</Card.Title>
+          {updated && <Card.Description>Updated: {updated}</Card.Description>}
+        </div>
       </Card.Header>
       <Card.Content>
         <div className="grid gap-[var(--space-2)] sm:grid-cols-2">

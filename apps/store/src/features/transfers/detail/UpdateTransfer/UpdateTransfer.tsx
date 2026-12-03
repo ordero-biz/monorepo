@@ -17,6 +17,7 @@ import {
   TransferEditorForm,
   useSourceWarehouseChange,
 } from '../../shared/TransferEditorForm';
+import { formatAuditEntry } from '../../shared/utils/formatAuditEntry';
 import { TransferInProgressDetail } from '../TransferInProgressDetail';
 import { transferConflictPolicy } from './conflictPolicy';
 import { useUpdateTransferForm } from './hooks/useUpdateTransferForm';
@@ -150,6 +151,7 @@ export const UpdateTransfer = ({
           pendingIntent={pendingIntent}
           sourceWarehouseRef={sourceWarehouseRef}
           submit={submit}
+          updated={formatAuditEntry(baseline.updatedAt, baseline.updatedBy)}
         >
           <SourceWarehouseChangeDialog
             onCancel={sourceChange.cancelChange}

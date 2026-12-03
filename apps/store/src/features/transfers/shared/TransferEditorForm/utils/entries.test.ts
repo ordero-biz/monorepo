@@ -69,6 +69,7 @@ describe('transfer entry utils', () => {
               comment: null,
             },
             quantity: 5,
+            availableQuantity: 12,
             comment: null,
           },
         ],
@@ -85,12 +86,51 @@ describe('transfer entry utils', () => {
           stockItem: {
             productVariant: { id: 11, name: 'Rice', sku: 'GR-1', barcode: '' },
             unitOfMeasurement: { id: 4, name: 'Bag', symbol: 'bag' },
+            available: 12,
           },
           quantity: 5,
           comment: '',
         },
       ],
     });
+  });
+
+  it('leaves available unknown when the saved entry has no available quantity', () => {
+    const [restored] = getTransferFormDefaults({
+      id: 5,
+      sourceWarehouse: { id: 7, name: 'North', status: 'ACTIVE' },
+      destinationWarehouse: { id: 8, name: 'East', status: 'ACTIVE' },
+      transferNumber: 'TR-5',
+      status: 'DRAFT',
+      comment: null,
+      dispatchedAt: null,
+      dispatchedBy: null,
+      completedAt: null,
+      completedBy: null,
+      createdAt: '2026-11-17T10:00:00Z',
+      createdBy: 'owner@example.test',
+      updatedAt: '2026-11-17T10:00:00Z',
+      updatedBy: 'owner@example.test',
+      transferEntries: [
+        {
+          id: 17,
+          productVariant: { id: 11, name: 'Rice', sku: 'GR-1', barcode: '' },
+          unitOfMeasurement: {
+            id: 4,
+            name: 'Bag',
+            symbol: 'bag',
+            status: 'ACTIVE',
+            comment: null,
+          },
+          quantity: 5,
+          availableQuantity: null,
+          comment: null,
+        },
+      ],
+      version: 1,
+    } as TransferDetails).transferEntries;
+
+    expect(restored.stockItem?.available).toBeUndefined();
   });
 
   it('treats a row without product, quantity and comment as blank', () => {

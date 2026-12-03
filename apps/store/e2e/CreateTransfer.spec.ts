@@ -92,7 +92,7 @@ test('opens from an active warehouse and selects a different destination', async
   await expect(destination).toHaveValue(eastWarehouse.name);
   await form.getByRole('textbox', { name: 'Name' }).fill('Weekend restock');
   await form
-    .getByRole('textbox', { name: 'Comment' })
+    .getByRole('textbox', { name: 'Comment', exact: true })
     .fill('Deliver before noon');
   await expect(form.getByRole('textbox', { name: 'Name' })).toHaveValue(
     'Weekend restock'

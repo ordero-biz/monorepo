@@ -13,7 +13,7 @@ import Link from 'next/link';
 import { useMemo } from 'react';
 import { getWarehouseDetailRoute } from '@/lib/client/routes';
 import type { TransferEntry } from '@/lib/domain/transfers/types';
-import { formatDateTime } from '@/lib/utils/formatDate';
+import { formatAuditEntry } from '../../shared/utils/formatAuditEntry';
 import { getColumns } from './columns';
 import { useReceiveTransferForm } from './hooks/useReceiveTransferForm';
 import { ReceiveTransferActions } from './ReceiveTransferActions';
@@ -21,14 +21,6 @@ import './styles.css';
 import type { TransferInProgressDetailProps } from './types';
 
 const getRowId = (entry: TransferEntry) => String(entry.id);
-
-const formatAuditEntry = (timestamp: string | null, actor: string | null) => {
-  if (!timestamp) {
-    return actor || null;
-  }
-
-  return [formatDateTime(timestamp), actor].filter(Boolean).join(' · ');
-};
 
 export const TransferInProgressDetail = ({
   transfer,
