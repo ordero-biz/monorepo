@@ -1,5 +1,6 @@
-import { Alert, Button, Chip, Dialog, Skeleton, Typography } from '@ordero/ui';
+import { Alert, Button, Dialog, Skeleton, Typography } from '@ordero/ui';
 import { SquareArrowOutUpRight } from 'lucide-react';
+import { AttributeStatusChip } from '@/features/attributes/shared/AttributeStatusChip';
 import { getAttributeDetailRoute } from '@/lib/client/routes';
 import {
   ATTRIBUTE_STATUS,
@@ -103,9 +104,7 @@ export const ReviewProductAttributeValue = ({
                   <strong>{attributeValue.name}</strong>
                 </Skeleton>
                 <Skeleton>
-                  <Chip size="s" variant="soft">
-                    Draft
-                  </Chip>
+                  <AttributeStatusChip status={ATTRIBUTE_VALUE_STATUS.DRAFT} />
                 </Skeleton>
               </div>
             ) : isMissingValue ? (
@@ -125,9 +124,7 @@ export const ReviewProductAttributeValue = ({
                   {currentValue.name}
                 </strong>
                 {currentValue.status === ATTRIBUTE_VALUE_STATUS.DRAFT ? (
-                  <Chip size="s" variant="soft">
-                    Draft
-                  </Chip>
+                  <AttributeStatusChip status={currentValue.status} />
                 ) : null}
               </div>
             ) : null}

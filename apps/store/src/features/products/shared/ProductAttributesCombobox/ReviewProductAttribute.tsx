@@ -1,5 +1,6 @@
-import { Alert, Button, Chip, Dialog, Skeleton, Typography } from '@ordero/ui';
+import { Alert, Button, Dialog, Skeleton, Typography } from '@ordero/ui';
 import { SquareArrowOutUpRight } from 'lucide-react';
+import { AttributeStatusChip } from '@/features/attributes/shared/AttributeStatusChip';
 import { getAttributeDetailRoute } from '@/lib/client/routes';
 import { ATTRIBUTE_STATUS } from '@/lib/domain/attributes/constants';
 import { getApiErrorMessage } from '@/lib/utils/apiError';
@@ -84,9 +85,7 @@ export const ReviewProductAttribute = ({
                   </span>
                 </Skeleton>
                 <Skeleton>
-                  <Chip size="s" variant="soft">
-                    Draft
-                  </Chip>
+                  <AttributeStatusChip status={ATTRIBUTE_STATUS.DRAFT} />
                 </Skeleton>
               </div>
             ) : queryError ? (
@@ -113,9 +112,7 @@ export const ReviewProductAttribute = ({
                   {currentAttribute.name}
                 </span>
                 {currentAttribute.status === ATTRIBUTE_STATUS.DRAFT ? (
-                  <Chip size="s" variant="soft">
-                    Draft
-                  </Chip>
+                  <AttributeStatusChip status={currentAttribute.status} />
                 ) : null}
               </div>
             ) : null}

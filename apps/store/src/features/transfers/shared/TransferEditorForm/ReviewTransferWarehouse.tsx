@@ -1,5 +1,6 @@
-import { Alert, Button, Chip, Dialog, Skeleton, Typography } from '@ordero/ui';
+import { Alert, Button, Dialog, Skeleton, Typography } from '@ordero/ui';
 import { SquareArrowOutUpRight } from 'lucide-react';
+import { WarehouseStatusChip } from '@/features/warehouses/shared/WarehouseStatusChip';
 import { getWarehouseDetailRoute } from '@/lib/client/routes';
 import { WAREHOUSE_STATUS } from '@/lib/domain/warehouses/constants';
 import { getApiErrorMessage } from '@/lib/utils/apiError';
@@ -88,9 +89,7 @@ export const ReviewTransferWarehouse = ({
                 </Skeleton>
                 {displayWarehouse.status === WAREHOUSE_STATUS.DRAFT ? (
                   <Skeleton loading={!currentWarehouse}>
-                    <Chip size="s" variant="soft">
-                      Draft
-                    </Chip>
+                    <WarehouseStatusChip status={displayWarehouse.status} />
                   </Skeleton>
                 ) : null}
               </div>

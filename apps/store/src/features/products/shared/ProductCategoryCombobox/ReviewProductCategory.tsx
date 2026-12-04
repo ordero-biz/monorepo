@@ -1,5 +1,6 @@
-import { Alert, Button, Chip, Dialog, Skeleton, Typography } from '@ordero/ui';
+import { Alert, Button, Dialog, Skeleton, Typography } from '@ordero/ui';
 import { SquareArrowOutUpRight } from 'lucide-react';
+import { CategoryStatusChip } from '@/features/categories/shared/CategoryStatusChip';
 import { getCategoryDetailRoute } from '@/lib/client/routes';
 import { CATEGORY_STATUS } from '@/lib/domain/categories/constants';
 import { getApiErrorMessage } from '@/lib/utils/apiError';
@@ -73,9 +74,7 @@ export const ReviewProductCategory = ({
                   </span>
                 </Skeleton>
                 <Skeleton>
-                  <Chip size="s" variant="soft">
-                    Draft
-                  </Chip>
+                  <CategoryStatusChip status={CATEGORY_STATUS.DRAFT} />
                 </Skeleton>
               </div>
             ) : categoryQuery.isError ? (
@@ -120,9 +119,7 @@ export const ReviewProductCategory = ({
                   </li>
                 </ol>
                 {currentCategory.status === CATEGORY_STATUS.DRAFT ? (
-                  <Chip size="s" variant="soft">
-                    Draft
-                  </Chip>
+                  <CategoryStatusChip status={currentCategory.status} />
                 ) : null}
               </div>
             ) : null}
