@@ -1,0 +1,6 @@
+# Project-level Codex CLI MCP registration for the shared Ordero OpenAPI server.
+# See docs/openapi-mcp.md for the full setup and file map.
+[mcp_servers.ordero-openapi]
+command = "node"
+args = ["tools/openapi-mcp/server.mjs"]
+env_vars = ["OPENAPI_URL", "OPENAPI_CACHE_TTL_MS"]
