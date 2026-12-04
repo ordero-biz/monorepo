@@ -1,10 +1,12 @@
 import type { ApiResult } from '@ordero/api-types';
 import { queryOptions } from '@tanstack/react-query';
-import type { Transfer } from '@/lib/domain/transfers/types';
+import type { Transfer, TransferStatus } from '@/lib/domain/transfers/types';
 import type {
   Warehouse,
   WarehouseStockItem,
   WarehouseSupply,
+  WarehouseTransferFilter,
+  WarehouseTransferSummary,
 } from '@/lib/domain/warehouses/types';
 import type { PaginatedResponse } from '@/lib/server/types';
 import type { PaginationSearchInput } from '@/lib/utils/url';
@@ -25,9 +27,20 @@ type WarehouseTransfersQueryOptionsArgs = {
   warehouseId: string | number;
   fetchWarehouseTransfers: (
     warehouseId: string | number,
-    input?: PaginationSearchInput
+    input?: PaginationSearchInput,
+    filter?: WarehouseTransferFilter
   ) => Promise<ApiResult<PaginatedResponse<Transfer>>>;
   input?: PaginationSearchInput;
+  filter?: WarehouseTransferFilter;
+};
+
+type WarehouseTransfersSummaryQueryOptionsArgs = {
+  warehouseId: string | number;
+  fetchWarehouseTransfersSummary: (
+    warehouseId: string | number,
+    statuses: readonly TransferStatus[]
+  ) => Promise<ApiResult<WarehouseTransferSummary>>;
+  statuses: readonly TransferStatus[];
 };
 
 type WarehousesFetcher = (
@@ -101,8 +114,21 @@ export const warehouseTransfersQueryOptions = ({
   warehouseId,
   fetchWarehouseTransfers,
   input,
+  filter,
 }: WarehouseTransfersQueryOptionsArgs) =>
   queryOptions({
-    queryKey: transfersQueryKeys.warehouseListPage(warehouseId, input),
-    queryFn: () => unwrapApiResult(fetchWarehouseTransfers(warehouseId, input)),
+    queryKey: transfersQueryKeys.warehouseListPage(warehouseId, input, filter),
+    queryFn: () =>
+      unwrapApiResult(fetchWarehouseTransfers(warehouseId, input, filter)),
+  });
+
+export const warehouseTransfersSummaryQueryOptions = ({
+  warehouseId,
+  fetchWarehouseTransfersSummary,
+  statuses,
+}: WarehouseTransfersSummaryQueryOptionsArgs) =>
+  queryOptions({
+    queryKey: transfersQueryKeys.warehouseSummary(warehouseId, statuses),
+    queryFn: () =>
+      unwrapApiResult(fetchWarehouseTransfersSummary(warehouseId, statuses)),
   });

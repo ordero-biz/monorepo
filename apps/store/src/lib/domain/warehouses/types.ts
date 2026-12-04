@@ -1,6 +1,18 @@
 import type { Supply } from '@/lib/domain/supplies/types';
+import type { TransferStatus } from '@/lib/domain/transfers/types';
 import type { UnitOfMeasurement } from '@/lib/domain/units-of-measurement/types';
-import type { WAREHOUSE_STATUS } from './constants';
+import type {
+  WAREHOUSE_STATUS,
+  WAREHOUSE_TRANSFER_DIRECTION,
+} from './constants';
+
+export type WarehouseTransferDirection =
+  (typeof WAREHOUSE_TRANSFER_DIRECTION)[keyof typeof WAREHOUSE_TRANSFER_DIRECTION];
+
+export type WarehouseTransferFilter = {
+  direction: WarehouseTransferDirection;
+  status: TransferStatus;
+};
 
 export type WarehouseStatus =
   (typeof WAREHOUSE_STATUS)[keyof typeof WAREHOUSE_STATUS];
@@ -39,6 +51,16 @@ export type WarehouseSupply = Pick<
   | 'totalPrice'
   | 'createdAt'
 >;
+
+export type WarehouseTransferSummaryEntry = {
+  status: TransferStatus;
+  count: number;
+};
+
+export type WarehouseTransferSummary = {
+  incoming: WarehouseTransferSummaryEntry[];
+  outgoing: WarehouseTransferSummaryEntry[];
+};
 
 export type WarehouseSelection = Pick<Warehouse, 'id' | 'name' | 'status'>;
 

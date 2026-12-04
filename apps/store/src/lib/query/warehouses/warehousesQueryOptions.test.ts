@@ -219,7 +219,11 @@ describe('warehouseTransfersQueryOptions', () => {
       fetchWarehouseTransfers,
     });
     await expect(client.fetchQuery(options)).resolves.toEqual(data);
-    expect(fetchWarehouseTransfers).toHaveBeenCalledExactlyOnceWith(7, input);
+    expect(fetchWarehouseTransfers).toHaveBeenCalledExactlyOnceWith(
+      7,
+      input,
+      undefined
+    );
     expect(
       client.getQueryData(transfersQueryKeys.warehouseListPage('7', input))
     ).toEqual(data);
