@@ -29,7 +29,7 @@ export const ReviewProductCategory = ({
       const activatedCategory = await activateCategory.mutateAsync();
       onSelect(activatedCategory);
     } catch {
-      // Keep the review open; the mutation error is displayed below.
+      // Keep the review open so the user can retry.
     } finally {
       onBusyChange(false);
     }
@@ -62,7 +62,7 @@ export const ReviewProductCategory = ({
           <section
             aria-label="Category details"
             aria-busy={categoryQuery.isFetching}
-            className="flex min-h-[var(--space-7)] items-center sm:min-h-[var(--space-3)]"
+            className="grid min-h-[var(--space-7)] items-center sm:min-h-[var(--space-3)]"
           >
             {!currentCategory && !categoryQuery.isError ? (
               <div className="flex w-full flex-wrap items-center gap-[var(--space-1)]">
@@ -152,11 +152,6 @@ export const ReviewProductCategory = ({
             <Alert role="alert" severity="warning">
               Category status is unavailable. Check its full details before
               continuing.
-            </Alert>
-          ) : null}
-          {activateCategory.isError ? (
-            <Alert severity="error">
-              {getApiErrorMessage(activateCategory.error)}
             </Alert>
           ) : null}
           <Typography variant="body2">

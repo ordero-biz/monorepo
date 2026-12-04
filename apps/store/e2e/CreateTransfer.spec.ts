@@ -27,8 +27,8 @@ const draftWarehouse: Warehouse = {
 const draftWarehousePath = `/api/v1/warehouses/${draftWarehouse.id}`;
 const draftWarehouseApiPath = `/api/backend${draftWarehousePath}`;
 
-const test = base.extend<{ publishOutsideTransfer: () => Promise<void> }>({
-  publishOutsideTransfer: [
+const test = base.extend<{ activateOutsideTransfer: () => Promise<void> }>({
+  activateOutsideTransfer: [
     async ({ context, request, baseURL }, use) => {
       const token = `transfer-${randomUUID()}`;
       const endpoint = `${backendURL}/__test/sessions/${token}`;
@@ -118,7 +118,7 @@ test('cancels a draft source from the URL without selecting it', async ({
   page,
 }) => {
   await page.goto(`${transferPath}?sourceWarehouseId=${draftWarehouse.id}`);
-  const review = page.getByRole('dialog', { name: 'Publish warehouse?' });
+  const review = page.getByRole('dialog', { name: 'Activate warehouse?' });
   await expect(review.getByText(draftWarehouse.name)).toBeVisible();
   await expect(review.getByText('Draft', { exact: true })).toBeVisible();
   await expect(
@@ -132,7 +132,7 @@ test('cancels a draft source from the URL without selecting it', async ({
   await expect(source).toHaveValue('');
 });
 
-test('publishes a draft destination and selects it in the transfer form', async ({
+test('activates a draft destination and selects it in the transfer form', async ({
   page,
 }) => {
   await page.goto(`${transferPath}?sourceWarehouseId=${mainWarehouse.id}`);
@@ -144,14 +144,14 @@ test('publishes a draft destination and selects it in the transfer form', async 
     .getByRole('option', { name: `${draftWarehouse.name} Draft` })
     .click();
 
-  const review = page.getByRole('dialog', { name: 'Publish warehouse?' });
-  const publish = page.waitForResponse(
+  const review = page.getByRole('dialog', { name: 'Activate warehouse?' });
+  const activate = page.waitForResponse(
     (response) =>
       new URL(response.url()).pathname === draftWarehouseApiPath &&
       response.request().method() === 'PATCH'
   );
-  await review.getByRole('button', { name: 'Publish and select' }).click();
-  const response = await publish;
+  await review.getByRole('button', { name: 'Activate and select' }).click();
+  const response = await activate;
   expect(response.ok()).toBeTruthy();
   expect(response.request().postDataJSON()).toEqual({ status: 'ACTIVE' });
 
@@ -165,14 +165,14 @@ test('publishes a draft destination and selects it in the transfer form', async 
 
 test('refreshes an open draft review on tab return and waits for selection', async ({
   page,
-  publishOutsideTransfer,
+  activateOutsideTransfer,
 }) => {
   await page.goto(`${transferPath}?sourceWarehouseId=${draftWarehouse.id}`);
-  const draftReview = page.getByRole('dialog', { name: 'Publish warehouse?' });
+  const draftReview = page.getByRole('dialog', { name: 'Activate warehouse?' });
   await expect(
-    draftReview.getByRole('button', { name: 'Publish and select' })
+    draftReview.getByRole('button', { name: 'Activate and select' })
   ).toBeEnabled();
-  await publishOutsideTransfer();
+  await activateOutsideTransfer();
 
   const refreshed = page.waitForResponse(
     (response) =>

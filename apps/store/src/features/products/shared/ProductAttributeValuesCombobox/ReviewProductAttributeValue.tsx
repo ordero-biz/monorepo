@@ -40,7 +40,7 @@ export const ReviewProductAttributeValue = ({
       const activatedValue = await activateAttributeValue.mutateAsync();
       onSelect(activatedValue);
     } catch {
-      // Keep the review open; the mutation error is displayed below.
+      // Keep the review open so the user can retry.
     } finally {
       onBusyChange(false);
     }
@@ -159,11 +159,6 @@ export const ReviewProductAttributeValue = ({
             <Alert role="alert" severity="warning">
               Value status is unavailable. Check attribute details before
               continuing.
-            </Alert>
-          ) : null}
-          {activateAttributeValue.isError ? (
-            <Alert severity="error">
-              {getApiErrorMessage(activateAttributeValue.error)}
             </Alert>
           ) : null}
           <Typography variant="body2">

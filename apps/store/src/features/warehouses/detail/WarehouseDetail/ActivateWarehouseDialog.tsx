@@ -24,12 +24,12 @@ export const ActivateWarehouseDialog = ({
         <Dialog.Viewport>
           <Dialog.Popup size="xs">
             <Dialog.Header>
-              <Dialog.Title>Publish warehouse</Dialog.Title>
+              <Dialog.Title>Activate warehouse</Dialog.Title>
             </Dialog.Header>
             <Dialog.Content>
               <div className="flex flex-col gap-[var(--space-2)]">
                 <Typography variant="body1">
-                  Are you sure you want to publish this warehouse? Once active,
+                  Are you sure you want to activate this warehouse? Once active,
                   it will be fully functional.
                 </Typography>
                 <Typography variant="body1">
@@ -50,7 +50,7 @@ export const ActivateWarehouseDialog = ({
                 onClick={handleActivate}
                 type="button"
               >
-                {isActivating ? 'Publishing...' : 'Publish'}
+                {isActivating ? 'Activating...' : 'Activate'}
               </Button>
             </Dialog.Footer>
           </Dialog.Popup>

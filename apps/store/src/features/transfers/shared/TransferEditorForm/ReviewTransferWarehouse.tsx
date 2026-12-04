@@ -11,7 +11,7 @@ export const ReviewTransferWarehouse = ({
   onSelect,
   warehouse,
 }: ReviewTransferWarehouseProps) => {
-  const { warehouseQuery, publishWarehouse } = useReviewTransferWarehouse(
+  const { warehouseQuery, activateWarehouse } = useReviewTransferWarehouse(
     warehouse.id
   );
   const currentWarehouse = warehouseQuery.data;
@@ -19,18 +19,18 @@ export const ReviewTransferWarehouse = ({
   const isActive = currentWarehouse?.status === WAREHOUSE_STATUS.ACTIVE;
   const canSelect =
     !warehouseQuery.isFetching && !warehouseQuery.isError && isActive;
-  const canPublish =
+  const canActivate =
     !warehouseQuery.isFetching &&
     !warehouseQuery.isError &&
     currentWarehouse?.status === WAREHOUSE_STATUS.DRAFT;
 
-  const publishAndSelect = async () => {
+  const activateAndSelect = async () => {
     onBusyChange(true);
     try {
-      const publishedWarehouse = await publishWarehouse.mutateAsync();
-      onSelect(publishedWarehouse);
+      const activatedWarehouse = await activateWarehouse.mutateAsync();
+      onSelect(activatedWarehouse);
     } catch {
-      // Keep the review open so the user can see the mutation error.
+      // Keep the review open so the user can retry.
     } finally {
       onBusyChange(false);
     }
@@ -39,8 +39,8 @@ export const ReviewTransferWarehouse = ({
   const handleSelect = async () => {
     if (canSelect && currentWarehouse) {
       onSelect(currentWarehouse);
-    } else if (canPublish) {
-      await publishAndSelect();
+    } else if (canActivate) {
+      await activateAndSelect();
     }
   };
 
@@ -48,7 +48,7 @@ export const ReviewTransferWarehouse = ({
     <>
       <Dialog.Header>
         <Dialog.Title>
-          {isActive ? 'Select warehouse' : 'Publish warehouse?'}
+          {isActive ? 'Select warehouse' : 'Activate warehouse?'}
         </Dialog.Title>
       </Dialog.Header>
       <Dialog.Content scrollable>
@@ -100,7 +100,7 @@ export const ReviewTransferWarehouse = ({
             <Dialog.Description>
               {isActive
                 ? 'This warehouse is active and can be selected.'
-                : 'Publish this warehouse to use it for this transfer.'}
+                : 'Activate this warehouse to use it for this transfer.'}
             </Dialog.Description>
             <Alert
               icon={false}
@@ -108,18 +108,13 @@ export const ReviewTransferWarehouse = ({
               title={
                 isActive
                   ? 'The warehouse name and status are locked.'
-                  : 'Publishing locks the warehouse name and status.'
+                  : 'Activating locks the warehouse name and status.'
               }
             >
-              Publishing is permanent, even if you cancel this transfer. You can
+              Activation is permanent, even if you cancel this transfer. You can
               still update the address and comments.
             </Alert>
           </div>
-          {publishWarehouse.isError ? (
-            <Alert severity="error">
-              {getApiErrorMessage(publishWarehouse.error)}
-            </Alert>
-          ) : null}
           <Typography variant="body2">
             <a
               className="inline-flex items-center gap-[var(--space-0-5)] text-primary underline"
@@ -139,19 +134,19 @@ export const ReviewTransferWarehouse = ({
       </Dialog.Content>
       <Dialog.Footer
         closeButtonLabel="Cancel"
-        closeDisabled={publishWarehouse.isPending}
+        closeDisabled={activateWarehouse.isPending}
       >
         <Button
           color="primary"
-          disabled={publishWarehouse.isPending || (!canSelect && !canPublish)}
+          disabled={activateWarehouse.isPending || (!canSelect && !canActivate)}
           onClick={handleSelect}
           type="button"
         >
-          {publishWarehouse.isPending
-            ? 'Publishing...'
+          {activateWarehouse.isPending
+            ? 'Activating...'
             : isActive
               ? 'Select warehouse'
-              : 'Publish and select'}
+              : 'Activate and select'}
         </Button>
       </Dialog.Footer>
     </>

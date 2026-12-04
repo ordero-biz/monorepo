@@ -43,7 +43,7 @@ export const useActivateAttributeValue = ({
         queryKey: attributesQueryKeys.values(attributeId),
       });
       addToast({
-        description: `Attribute value ${attributeValueName} was published`,
+        description: `Attribute value ${attributeValueName} was activated`,
         type: 'success',
       });
 

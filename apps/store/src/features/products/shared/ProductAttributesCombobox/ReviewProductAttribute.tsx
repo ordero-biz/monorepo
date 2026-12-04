@@ -35,7 +35,7 @@ export const ReviewProductAttribute = ({
         attributeValues: attributeValuesQuery.data ?? [],
       });
     } catch {
-      // Keep the review open; the mutation error is displayed below.
+      // Keep the review open so the user can retry.
     } finally {
       onBusyChange(false);
     }
@@ -74,7 +74,7 @@ export const ReviewProductAttribute = ({
           <section
             aria-label="Attribute details"
             aria-busy={isFetching}
-            className="flex min-h-[var(--space-7)] items-center sm:min-h-[var(--space-3)]"
+            className="grid min-h-[var(--space-7)] items-center sm:min-h-[var(--space-3)]"
           >
             {!currentAttribute && !queryError ? (
               <div className="flex w-full flex-wrap items-center gap-[var(--space-1)]">
@@ -144,11 +144,6 @@ export const ReviewProductAttribute = ({
             <Alert role="alert" severity="warning">
               Attribute status is unavailable. Check its full details before
               continuing.
-            </Alert>
-          ) : null}
-          {activateAttribute.isError ? (
-            <Alert severity="error">
-              {getApiErrorMessage(activateAttribute.error)}
             </Alert>
           ) : null}
           <Typography variant="body2">

@@ -108,7 +108,7 @@ describe('WarehouseDetail', () => {
     expect(getWarehouseMock).toHaveBeenCalledTimes(2);
   });
 
-  it('refreshes the warehouse once after publishing', async () => {
+  it('refreshes the warehouse once after activation', async () => {
     const activeWarehouse = { ...warehouse, status: WAREHOUSE_STATUS.ACTIVE };
     getWarehouseMock
       .mockResolvedValueOnce({ ok: true, data: warehouse })
@@ -118,19 +118,19 @@ describe('WarehouseDetail', () => {
 
     setup();
 
-    await user.click(await screen.findByRole('button', { name: 'Publish' }));
+    await user.click(await screen.findByRole('button', { name: 'Activate' }));
     await user.click(
       within(
-        screen.getByRole('dialog', { name: 'Publish warehouse' })
-      ).getByRole('button', { name: 'Publish' })
+        screen.getByRole('dialog', { name: 'Activate warehouse' })
+      ).getByRole('button', { name: 'Activate' })
     );
 
     expect(await screen.findByText('Active')).toBeVisible();
     expect(
-      screen.queryByRole('button', { name: 'Publish' })
+      screen.queryByRole('button', { name: 'Activate' })
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByRole('dialog', { name: 'Publish warehouse' })
+      screen.queryByRole('dialog', { name: 'Activate warehouse' })
     ).not.toBeInTheDocument();
     expect(updateWarehouseMock).toHaveBeenCalledExactlyOnceWith({
       warehouseId: 1,
@@ -152,12 +152,12 @@ describe('WarehouseDetail', () => {
       await screen.findByRole('table', { name: 'Warehouse products' })
     ).toBeVisible();
     expect(screen.getByText('Draft')).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Publish' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Activate' })).toBeVisible();
     expect(screen.getByText('123 Commerce Ave')).toBeVisible();
     expect(screen.getByText('Primary stock location')).toBeVisible();
   });
 
-  it('shows edit actions and Create transfer but not Publish for an active warehouse', async () => {
+  it('shows edit actions and Create transfer but not Activate for an active warehouse', async () => {
     getWarehouseMock.mockResolvedValue({
       ok: true,
       data: { ...warehouse, status: WAREHOUSE_STATUS.ACTIVE },
@@ -167,7 +167,7 @@ describe('WarehouseDetail', () => {
 
     expect(await screen.findByText('Active')).toBeVisible();
     expect(
-      screen.queryByRole('button', { name: 'Publish' })
+      screen.queryByRole('button', { name: 'Activate' })
     ).not.toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: 'Create transfer' })
