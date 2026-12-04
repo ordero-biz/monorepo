@@ -99,12 +99,12 @@ const alertVariants = cva(
       {
         severity: 'info',
         variant: 'filled',
-        class: 'bg-[var(--info-main)] text-[var(--white-main)]',
+        class: 'bg-[var(--info-main)] text-grey-800',
       },
       {
         severity: 'success',
         variant: 'filled',
-        class: 'bg-[var(--success-main)] text-[var(--white-main)]',
+        class: 'bg-[var(--success-main)] text-grey-800',
       },
       {
         severity: 'warning',
@@ -114,7 +114,7 @@ const alertVariants = cva(
       {
         severity: 'error',
         variant: 'filled',
-        class: 'bg-[var(--error-main)] text-[var(--white-main)]',
+        class: 'bg-[var(--error-main)] text-grey-800',
       },
     ],
     defaultVariants: {
