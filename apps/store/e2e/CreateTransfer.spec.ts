@@ -163,6 +163,39 @@ test('activates a draft destination and selects it in the transfer form', async 
   ).toHaveValue(mainWarehouse.name);
 });
 
+test('can cancel or retry after an activation error on a short viewport', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 480 });
+  const errorMessage =
+    'Could not activate warehouse. Please check your permissions and try again.';
+  let shouldFail = true;
+  await page.route(`**${draftWarehouseApiPath}`, async (route) => {
+    if (route.request().method() === 'PATCH' && shouldFail) {
+      shouldFail = false;
+      await route.fulfill({ status: 409, json: { message: errorMessage } });
+      return;
+    }
+
+    await route.continue();
+  });
+
+  await page.goto(`${transferPath}?sourceWarehouseId=${draftWarehouse.id}`);
+  const review = page.getByRole('dialog', { name: 'Activate warehouse?' });
+  const activate = review.getByRole('button', { name: 'Activate and select' });
+  const source = page.getByRole('combobox', { name: 'From warehouse' });
+  await activate.click();
+  const notification = page.getByLabel('Notifications').getByText(errorMessage);
+  await expect(notification).toBeVisible();
+  await expect(review.getByText(errorMessage)).toHaveCount(0);
+
+  await review.getByRole('button', { name: 'Cancel' }).click({ trial: true });
+  await activate.click();
+
+  await expect(review).toBeHidden();
+  await expect(source).toHaveValue(draftWarehouse.name);
+});
+
 test('refreshes an open draft review on tab return and waits for selection', async ({
   page,
   activateOutsideTransfer,
