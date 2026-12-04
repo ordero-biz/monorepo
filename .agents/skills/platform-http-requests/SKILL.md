@@ -32,6 +32,9 @@ the `ordero-openapi` MCP server (`tools/openapi-mcp/server.mjs`):
   and HTTP method.
 - Use `get_endpoint` (with `resolveRefs: true`, the default) to inspect query
   params, path params, request body, status codes, and response DTO shapes.
+  Check `$resolvedFrom` (or pass `resolveRefs: false`) on `PATCH` endpoints
+  that use Springdoc `PatchField*` wrapper schemas to verify each field's
+  underlying value type.
 - Use `get_schema` when inspecting shared/nested component DTO schemas.
 - Use `refresh_spec` if the backend was just deployed and you need to bypass
   the 5-minute in-memory cache.

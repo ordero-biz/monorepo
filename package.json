@@ -11,6 +11,7 @@
     "dev:remote": "turbo run dev:remote",
     "lint": "turbo lint",
     "test": "turbo test",
+    "test:openapi-mcp": "node --test tools/openapi-mcp/server.test.mjs",
     "test:e2e": "turbo run test:e2e",
     "test:e2e:affected": "turbo run test:e2e --affected",
     "typecheck": "turbo typecheck",

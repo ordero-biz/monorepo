@@ -4,3 +4,4 @@
 command = "node"
 args = ["tools/openapi-mcp/server.mjs"]
 env_vars = ["OPENAPI_URL", "OPENAPI_CACHE_TTL_MS"]
+default_tools_approval_mode = "approve"
