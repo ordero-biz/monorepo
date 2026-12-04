@@ -94,7 +94,7 @@ describe('useActivateCategory', () => {
       queryKey: categoriesQueryKeys.detail(2),
     });
     expect(addToastMock).toHaveBeenCalledWith({
-      description: 'Category Sneakers was published',
+      description: 'Category Sneakers was activated',
       type: 'success',
     });
     expect(result.current.isActivating).toBe(false);

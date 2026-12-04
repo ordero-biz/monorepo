@@ -1,9 +1,8 @@
 'use client';
 
-import { Card, Typography } from '@ordero/ui';
+import { Alert, Card, Typography } from '@ordero/ui';
 import { useStore } from '@tanstack/react-form';
 import { useQueryClient } from '@tanstack/react-query';
-import { Info } from 'lucide-react';
 import { useState } from 'react';
 import { FormConflictResolver } from '@/lib/components/FormConflictResolver';
 import { TRANSFER_STATUS } from '@/lib/domain/transfers/constants';
@@ -131,19 +130,10 @@ export const UpdateTransfer = ({
           referenceTime={referenceTime}
           transfer={baseline}
         />
-        <div
-          className="flex items-start gap-[var(--space-1-5)] rounded-[var(--radius-1-5)] border border-[var(--border)] bg-[var(--background-neutral)] px-[var(--space-2)] py-[var(--space-1-5)]"
-          role="note"
-        >
-          <Info
-            aria-hidden="true"
-            className="mt-[var(--space-2px)] size-[var(--icon-button-xs-icon)] shrink-0 text-[var(--text-secondary)]"
-          />
-          <Typography variant="body2">
-            <strong>Draft.</strong> Nothing has left the warehouse yet. You can
-            change everything until you press Transfer.
-          </Typography>
-        </div>
+        <Alert severity="neutral">
+          <strong>Draft.</strong> Nothing has left the warehouse yet. You can
+          change everything until you press Transfer.
+        </Alert>
         <TransferEditorForm
           form={form}
           onSourceWarehouseChange={sourceChange.requestChange}

@@ -94,7 +94,7 @@ describe('useActivateAttribute', () => {
       queryKey: attributesQueryKeys.detail(7),
     });
     expect(addToastMock).toHaveBeenCalledWith({
-      description: 'Attribute Color was published',
+      description: 'Attribute Color was activated',
       type: 'success',
     });
     expect(result.current.isActivating).toBe(false);

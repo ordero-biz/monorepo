@@ -24,13 +24,13 @@ export const ActivateCategoryDialog = ({
         <Dialog.Viewport>
           <Dialog.Popup size="xs">
             <Dialog.Header>
-              <Dialog.Title>Publish category</Dialog.Title>
+              <Dialog.Title>Activate category</Dialog.Title>
             </Dialog.Header>
 
             <Dialog.Content>
               <div className="flex flex-col gap-[var(--space-2)]">
                 <Typography variant="body1">
-                  Are you sure you want to publish this category? Once active,
+                  Are you sure you want to activate this category? Once active,
                   it will be fully functional, available for products, and
                   tracked in analytics.
                 </Typography>
@@ -53,7 +53,7 @@ export const ActivateCategoryDialog = ({
                 onClick={handleActivate}
                 type="button"
               >
-                {isActivating ? 'Publishing...' : 'Publish'}
+                {isActivating ? 'Activating...' : 'Activate'}
               </Button>
             </Dialog.Footer>
           </Dialog.Popup>

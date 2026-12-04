@@ -1,5 +1,6 @@
-import { Button, Chip, Dialog, Skeleton, Typography } from '@ordero/ui';
+import { Alert, Button, Dialog, Skeleton, Typography } from '@ordero/ui';
 import { SquareArrowOutUpRight } from 'lucide-react';
+import { CategoryStatusChip } from '@/features/categories/shared/CategoryStatusChip';
 import { getCategoryDetailRoute } from '@/lib/client/routes';
 import { CATEGORY_STATUS } from '@/lib/domain/categories/constants';
 import { getApiErrorMessage } from '@/lib/utils/apiError';
@@ -29,7 +30,7 @@ export const ReviewProductCategory = ({
       const activatedCategory = await activateCategory.mutateAsync();
       onSelect(activatedCategory);
     } catch {
-      // Keep the review open; the mutation error is displayed below.
+      // Keep the review open so the user can retry.
     } finally {
       onBusyChange(false);
     }
@@ -62,7 +63,7 @@ export const ReviewProductCategory = ({
           <section
             aria-label="Category details"
             aria-busy={categoryQuery.isFetching}
-            className="flex min-h-[var(--space-7)] items-center sm:min-h-[var(--space-3)]"
+            className="grid min-h-[var(--space-7)] items-center sm:min-h-[var(--space-3)]"
           >
             {!currentCategory && !categoryQuery.isError ? (
               <div className="flex w-full flex-wrap items-center gap-[var(--space-1)]">
@@ -73,23 +74,27 @@ export const ReviewProductCategory = ({
                   </span>
                 </Skeleton>
                 <Skeleton>
-                  <Chip size="s" variant="soft">
-                    Draft
-                  </Chip>
+                  <CategoryStatusChip status={CATEGORY_STATUS.DRAFT} />
                 </Skeleton>
               </div>
             ) : categoryQuery.isError ? (
-              <div role="alert">
-                <p>{getApiErrorMessage(categoryQuery.error)}</p>
-                <Button
-                  type="button"
-                  variant="text"
-                  disabled={categoryQuery.isFetching}
-                  onClick={handleRetryCategory}
-                >
-                  Try again
-                </Button>
-              </div>
+              <Alert
+                action={
+                  <Button
+                    color="inherit"
+                    disabled={categoryQuery.isFetching}
+                    onClick={handleRetryCategory}
+                    size="s"
+                    type="button"
+                    variant="text"
+                  >
+                    Try again
+                  </Button>
+                }
+                severity="error"
+              >
+                {getApiErrorMessage(categoryQuery.error)}
+              </Alert>
             ) : currentCategory ? (
               <div className="flex flex-wrap items-center gap-[var(--space-1)]">
                 <ol
@@ -114,9 +119,7 @@ export const ReviewProductCategory = ({
                   </li>
                 </ol>
                 {currentCategory.status === CATEGORY_STATUS.DRAFT ? (
-                  <Chip size="s" variant="soft">
-                    Draft
-                  </Chip>
+                  <CategoryStatusChip status={currentCategory.status} />
                 ) : null}
               </div>
             ) : null}
@@ -127,30 +130,26 @@ export const ReviewProductCategory = ({
                 ? 'This category is active and can be selected.'
                 : 'Activate this category to use it for this product.'}
             </Dialog.Description>
-            <div className="flex flex-col gap-[var(--space-0-5)] rounded-[var(--radius)] bg-muted p-[var(--space-1-5)]">
-              <Typography variant="body2">
-                <strong>
-                  {isActive
-                    ? 'This category can no longer be edited.'
-                    : 'You won’t be able to edit it afterward.'}
-                </strong>
-              </Typography>
-              <Typography variant="body2">
-                Activation is permanent across your catalog, even if you cancel
-                product creation.
-              </Typography>
-            </div>
+            <Alert
+              icon={false}
+              severity="neutral"
+              title={
+                isActive
+                  ? 'This category can no longer be edited.'
+                  : 'You won’t be able to edit it afterward.'
+              }
+            >
+              Activation is permanent across your catalog, even if you cancel
+              product creation.
+            </Alert>
           </div>
           {currentCategory &&
           !currentCategory.status &&
           !categoryQuery.isError ? (
-            <p role="alert">
+            <Alert role="alert" severity="warning">
               Category status is unavailable. Check its full details before
               continuing.
-            </p>
-          ) : null}
-          {activateCategory.isError ? (
-            <p role="alert">{getApiErrorMessage(activateCategory.error)}</p>
+            </Alert>
           ) : null}
           <Typography variant="body2">
             <a

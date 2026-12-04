@@ -128,7 +128,7 @@ describe('AttributeDetailValues', () => {
     ).toHaveValue('Blue');
   });
 
-  it('refreshes the attribute values once after publishing', async () => {
+  it('refreshes the attribute values once after activation', async () => {
     const draftValue = {
       id: 3,
       name: 'Blue',
@@ -151,21 +151,21 @@ describe('AttributeDetailValues', () => {
     await user.click(
       await screen.findByRole('button', { name: 'Actions for Blue' })
     );
-    await user.click(await screen.findByRole('menuitem', { name: 'Publish' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Activate' }));
 
     expect(
-      screen.getByRole('dialog', { name: 'Publish attribute value' })
+      screen.getByRole('dialog', { name: 'Activate attribute value' })
     ).toBeVisible();
 
     await user.click(
       within(
-        screen.getByRole('dialog', { name: 'Publish attribute value' })
-      ).getByRole('button', { name: 'Publish' })
+        screen.getByRole('dialog', { name: 'Activate attribute value' })
+      ).getByRole('button', { name: 'Activate' })
     );
 
     expect(await screen.findByText('Active')).toBeVisible();
     expect(
-      screen.queryByRole('dialog', { name: 'Publish attribute value' })
+      screen.queryByRole('dialog', { name: 'Activate attribute value' })
     ).not.toBeInTheDocument();
     expect(updateAttributeValueMock).toHaveBeenCalledExactlyOnceWith({
       attributeValueId: 3,
@@ -202,11 +202,11 @@ describe('AttributeDetailValues', () => {
       screen.queryByRole('menuitem', { name: 'Edit' })
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByRole('menuitem', { name: 'Publish' })
+      screen.queryByRole('menuitem', { name: 'Activate' })
     ).not.toBeInTheDocument();
   });
 
-  it('hides the publish action when the parent attribute is a draft', async () => {
+  it('hides the activate action when the parent attribute is a draft', async () => {
     getAttributeMock.mockResolvedValue({
       ok: true,
       data: {
@@ -238,7 +238,7 @@ describe('AttributeDetailValues', () => {
     );
 
     expect(
-      screen.queryByRole('menuitem', { name: 'Publish' })
+      screen.queryByRole('menuitem', { name: 'Activate' })
     ).not.toBeInTheDocument();
   });
 

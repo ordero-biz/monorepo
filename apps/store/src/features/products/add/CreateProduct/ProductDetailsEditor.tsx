@@ -1,6 +1,5 @@
-import { Button, Textarea, TextField, Typography } from '@ordero/ui';
+import { Alert, Button, Textarea, TextField, Typography } from '@ordero/ui';
 import { useStore } from '@tanstack/react-form';
-import { Info } from 'lucide-react';
 import { PRODUCT_STATUS } from '@/lib/domain/products/constants';
 import { useInitialFocus } from '@/lib/hooks/accessibility/useInitialFocus';
 import { getFieldSubmitChangeErrorText } from '@/lib/utils/form/error/field';
@@ -170,17 +169,11 @@ export const ProductDetailsEditor = ({
         className={willSetVariantsToDraft ? undefined : 'sr-only'}
       >
         {willSetVariantsToDraft ? (
-          <div className="flex items-start gap-[var(--space-1)] rounded-[var(--radius)] bg-muted p-[var(--space-1-5)]">
-            <Info
-              aria-hidden="true"
-              className="size-[var(--space-2-5)] shrink-0 text-muted-foreground"
-            />
-            <Typography variant="body2">
-              {activeVariantCount === 1
-                ? '1 active variant will also be changed to Draft.'
-                : `${activeVariantCount} active variants will also be changed to Draft.`}
-            </Typography>
-          </div>
+          <Alert role="none" severity="neutral">
+            {activeVariantCount === 1
+              ? '1 active variant will also be changed to Draft.'
+              : `${activeVariantCount} active variants will also be changed to Draft.`}
+          </Alert>
         ) : null}
       </div>
       <div className="flex flex-wrap items-center justify-between gap-[var(--space-2)]">

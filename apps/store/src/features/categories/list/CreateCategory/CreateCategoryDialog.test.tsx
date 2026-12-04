@@ -99,7 +99,7 @@ describe('CreateCategoryDialog', () => {
     ).toBeVisible();
     expect(
       within(dialog).getByText(
-        'Fully functional. Can be assigned to products and tracked in analytics. Cannot be edited after publishing'
+        'Fully functional. Can be assigned to products and tracked in analytics. Cannot be edited after activation'
       )
     ).toBeVisible();
 
@@ -189,7 +189,7 @@ describe('CreateCategoryDialog', () => {
     );
     await user.click(screen.getByRole('option', { name: /^Shoes\b/ }));
     await user.click(within(dialog).getByRole('radio', { name: /^Active\b/ }));
-    await user.click(within(dialog).getByRole('button', { name: 'Publish' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Activate' }));
 
     expect(createCategoryMock).toHaveBeenCalledWith({
       name: 'Sneakers',
@@ -230,13 +230,13 @@ describe('CreateCategoryDialog', () => {
     await user.click(within(dialog).getByRole('radio', { name: /^Active\b/ }));
 
     const createButton = within(dialog).getByRole('button', {
-      name: 'Publish',
+      name: 'Activate',
     });
 
     await user.click(createButton);
 
     expect(createButton).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Publishing...' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Activating...' })).toBeVisible();
 
     resolveCreate?.({
       ok: true,
@@ -274,7 +274,7 @@ describe('CreateCategoryDialog', () => {
 
     await user.type(nameField, 'Sneakers');
     await user.click(within(dialog).getByRole('radio', { name: /^Active\b/ }));
-    await user.click(within(dialog).getByRole('button', { name: 'Publish' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Activate' }));
 
     expect(createCategoryMock).toHaveBeenCalledWith({
       name: 'Sneakers',

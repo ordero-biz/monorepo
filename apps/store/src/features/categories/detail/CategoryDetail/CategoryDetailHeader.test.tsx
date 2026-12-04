@@ -60,15 +60,15 @@ describe('CategoryDetailHeader', () => {
     );
   });
 
-  it('opens a confirmation dialog before publishing a draft category', async () => {
+  it('opens a confirmation dialog before activating a draft category', async () => {
     const user = userEvent.setup();
 
     setup();
 
-    await user.click(screen.getByRole('button', { name: 'Publish' }));
+    await user.click(screen.getByRole('button', { name: 'Activate' }));
 
     expect(
-      screen.getByRole('dialog', { name: 'Publish category' })
+      screen.getByRole('dialog', { name: 'Activate category' })
     ).toBeVisible();
   });
 
@@ -89,7 +89,7 @@ describe('CategoryDetailHeader', () => {
     ).toBeVisible();
   });
 
-  it('keeps delete available while hiding publish and edit for an active category', async () => {
+  it('keeps delete available while hiding activate and edit for an active category', async () => {
     const user = userEvent.setup();
 
     setup({
@@ -105,7 +105,7 @@ describe('CategoryDetailHeader', () => {
 
     expect(screen.getByText('Active')).toBeVisible();
     expect(
-      screen.queryByRole('button', { name: 'Publish' })
+      screen.queryByRole('button', { name: 'Activate' })
     ).not.toBeInTheDocument();
 
     await user.click(
