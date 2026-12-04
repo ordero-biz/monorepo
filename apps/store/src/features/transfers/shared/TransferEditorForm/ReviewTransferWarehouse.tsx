@@ -1,4 +1,4 @@
-import { Button, Chip, Dialog, Skeleton, Typography } from '@ordero/ui';
+import { Alert, Button, Chip, Dialog, Skeleton, Typography } from '@ordero/ui';
 import { SquareArrowOutUpRight } from 'lucide-react';
 import { getWarehouseDetailRoute } from '@/lib/client/routes';
 import { WAREHOUSE_STATUS } from '@/lib/domain/warehouses/constants';
@@ -59,20 +59,26 @@ export const ReviewTransferWarehouse = ({
           <section
             aria-busy={warehouseQuery.isFetching}
             aria-label="Warehouse details"
-            className="flex min-h-[var(--space-7)] items-center sm:min-h-[var(--space-3)]"
+            className="grid min-h-[var(--space-7)] items-center sm:min-h-[var(--space-3)]"
           >
             {warehouseQuery.isError ? (
-              <div role="alert">
-                <p>{getApiErrorMessage(warehouseQuery.error)}</p>
-                <Button
-                  disabled={warehouseQuery.isFetching}
-                  onClick={() => warehouseQuery.refetch()}
-                  type="button"
-                  variant="text"
-                >
-                  Try again
-                </Button>
-              </div>
+              <Alert
+                action={
+                  <Button
+                    color="inherit"
+                    disabled={warehouseQuery.isFetching}
+                    onClick={() => warehouseQuery.refetch()}
+                    size="s"
+                    type="button"
+                    variant="text"
+                  >
+                    Try again
+                  </Button>
+                }
+                severity="error"
+              >
+                {getApiErrorMessage(warehouseQuery.error)}
+              </Alert>
             ) : (
               <div className="flex flex-wrap items-center gap-[var(--space-1)]">
                 <Skeleton loading={!currentWarehouse}>
@@ -96,22 +102,23 @@ export const ReviewTransferWarehouse = ({
                 ? 'This warehouse is active and can be selected.'
                 : 'Publish this warehouse to use it for this transfer.'}
             </Dialog.Description>
-            <div className="flex flex-col gap-[var(--space-0-5)] rounded-[var(--radius)] bg-muted p-[var(--space-1-5)]">
-              <Typography variant="body2">
-                <strong>
-                  {isActive
-                    ? 'The warehouse name and status are locked.'
-                    : 'Publishing locks the warehouse name and status.'}
-                </strong>
-              </Typography>
-              <Typography variant="body2">
-                Publishing is permanent, even if you cancel this transfer. You
-                can still update the address and comments.
-              </Typography>
-            </div>
+            <Alert
+              icon={false}
+              severity="neutral"
+              title={
+                isActive
+                  ? 'The warehouse name and status are locked.'
+                  : 'Publishing locks the warehouse name and status.'
+              }
+            >
+              Publishing is permanent, even if you cancel this transfer. You can
+              still update the address and comments.
+            </Alert>
           </div>
           {publishWarehouse.isError ? (
-            <p role="alert">{getApiErrorMessage(publishWarehouse.error)}</p>
+            <Alert severity="error">
+              {getApiErrorMessage(publishWarehouse.error)}
+            </Alert>
           ) : null}
           <Typography variant="body2">
             <a

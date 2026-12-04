@@ -1,4 +1,4 @@
-import { Button, Chip, Dialog, Skeleton, Typography } from '@ordero/ui';
+import { Alert, Button, Chip, Dialog, Skeleton, Typography } from '@ordero/ui';
 import { SquareArrowOutUpRight } from 'lucide-react';
 import { getAttributeDetailRoute } from '@/lib/client/routes';
 import { ATTRIBUTE_STATUS } from '@/lib/domain/attributes/constants';
@@ -90,17 +90,23 @@ export const ReviewProductAttribute = ({
                 </Skeleton>
               </div>
             ) : queryError ? (
-              <div role="alert">
-                <p>{getApiErrorMessage(queryError)}</p>
-                <Button
-                  type="button"
-                  variant="text"
-                  disabled={isFetching}
-                  onClick={handleRetryAttribute}
-                >
-                  Try again
-                </Button>
-              </div>
+              <Alert
+                action={
+                  <Button
+                    color="inherit"
+                    disabled={isFetching}
+                    onClick={handleRetryAttribute}
+                    size="s"
+                    type="button"
+                    variant="text"
+                  >
+                    Try again
+                  </Button>
+                }
+                severity="error"
+              >
+                {getApiErrorMessage(queryError)}
+              </Alert>
             ) : currentAttribute ? (
               <div className="flex flex-wrap items-center gap-[var(--space-1)]">
                 <span className="min-w-0 break-words font-semibold">
@@ -120,29 +126,30 @@ export const ReviewProductAttribute = ({
                 ? 'This attribute is active and can be selected.'
                 : 'Activate this attribute to use it for this product.'}
             </Dialog.Description>
-            <div className="flex flex-col gap-[var(--space-0-5)] rounded-[var(--radius)] bg-muted p-[var(--space-1-5)]">
-              <Typography variant="body2">
-                <strong>
-                  {isActive
-                    ? 'The attribute name can no longer be edited.'
-                    : 'You won’t be able to rename it afterward.'}
-                </strong>
-              </Typography>
-              <Typography variant="body2">
-                Activation is permanent across your catalog, even if you cancel
-                product creation. You can still add and manage values; their
-                statuses stay unchanged.
-              </Typography>
-            </div>
+            <Alert
+              icon={false}
+              severity="neutral"
+              title={
+                isActive
+                  ? 'The attribute name can no longer be edited.'
+                  : 'You won’t be able to rename it afterward.'
+              }
+            >
+              Activation is permanent across your catalog, even if you cancel
+              product creation. You can still add and manage values; their
+              statuses stay unchanged.
+            </Alert>
           </div>
           {currentAttribute && !currentAttribute.status && !queryError ? (
-            <p role="alert">
+            <Alert role="alert" severity="warning">
               Attribute status is unavailable. Check its full details before
               continuing.
-            </p>
+            </Alert>
           ) : null}
           {activateAttribute.isError ? (
-            <p role="alert">{getApiErrorMessage(activateAttribute.error)}</p>
+            <Alert severity="error">
+              {getApiErrorMessage(activateAttribute.error)}
+            </Alert>
           ) : null}
           <Typography variant="body2">
             <a
