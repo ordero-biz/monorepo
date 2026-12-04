@@ -11,7 +11,8 @@ All supported agents run the **exact same** Node.js stdio MCP server (`tools/ope
 | `tools/openapi-mcp/server.mjs` | Zero-dependency Node.js (>= 24) stdio MCP server shared by all agents. Fetches the live OpenAPI JSON from `OPENAPI_URL`, caches it in memory, and exposes focused inspection tools with `$ref` resolution and cycle protection. |
 | `.mcp.json` | Project-level MCP server registration for **Claude Code** (and other MCP clients that read root `.mcp.json`). Points to `node tools/openapi-mcp/server.mjs`. |
 | `.codex/config.toml` | Project-level MCP server registration for **Codex CLI**. Points to `node tools/openapi-mcp/server.mjs`. |
-| `.agents/mcp_config.json` | Workspace MCP server registration for **Antigravity**. Open the repository root as the workspace or start the CLI from that directory so `node tools/openapi-mcp/server.mjs` resolves within the checkout. |
+| `.agents/plugins/ordero-openapi/plugin.json` | Workspace plugin manifest required by **Antigravity** to discover a repo-level MCP config (Antigravity only loads standalone `mcp_config.json` globally in `~/.gemini/config/`, so project-scoped MCP servers are declared inside `.agents/plugins/<name>/`). Contains no custom logic. |
+| `.agents/plugins/ordero-openapi/mcp_config.json` | **Antigravity** MCP server definition inside the workspace plugin. Sets `cwd: "../../.."` so `tools/openapi-mcp/server.mjs` resolves from the repository root on any machine. |
 | `AGENTS.md` | Always-loaded repository rules; includes a short `Backend API Contract` rule so every agent checks `ordero-openapi` before implementing or verifying API endpoints, DTOs, or query params. |
 | `.agents/skills/platform-http-requests/SKILL.md` | Detailed HTTP/API skill; tells agents which `ordero-openapi` tools to call (`search_endpoints`, `get_endpoint`, `get_schema`, `refresh_spec`) when working on API helpers, route handlers, or server-state hooks. |
 
@@ -23,8 +24,6 @@ All supported agents run the **exact same** Node.js stdio MCP server (`tools/ope
 - `list_schemas` — List schema names from `components.schemas` with an optional keyword filter.
 - `get_schema` — Inspect a single schema from `components.schemas` with nested `$ref` resolution.
 - `refresh_spec` — Clear the in-memory cache and re-fetch the live OpenAPI document immediately.
-
-OpenAPI 3.1 schema references with adjacent keywords stay intact so the referenced constraints and the local keywords both apply. Use `get_schema` on the referenced component to inspect its constraints.
 
 ## Configuration
 

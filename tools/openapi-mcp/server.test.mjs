@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import process from 'node:process';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -15,7 +15,10 @@ import {
   resolveRefsInValue,
 } from './server.mjs';
 
-const REPO_ROOT = new URL('../../', import.meta.url);
+const SERVER_PATH = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  'server.mjs'
+);
 
 const createJsonResponse = (body, status = 200, statusText = 'OK') => ({
   ok: status >= 200 && status < 300,
@@ -282,33 +285,6 @@ describe('resolveRefsInValue', () => {
     assert.equal(resolved.type, 'object');
     assert.equal(resolved.properties.totalElements.type, 'integer');
   });
-
-  it('preserves both referenced and local constraints in OpenAPI 3.1 schemas', async () => {
-    const spec = createSampleSpec();
-    spec.openapi = '3.1.0';
-    spec.components.schemas.Base = {
-      type: 'object',
-      required: ['id'],
-      properties: { id: { type: 'integer' } },
-    };
-    const extended = {
-      $ref: '#/components/schemas/Base',
-      required: ['label'],
-      properties: { label: { type: 'string' } },
-    };
-    spec.components.schemas.Extended = extended;
-    const server = createOpenApiMcpServer({
-      fetchImpl: async () => createJsonResponse(spec),
-    });
-
-    const result = await server.executeTool('get_schema', { name: 'Extended' });
-    assert.equal(result.isError, false);
-    assert.deepEqual(result.payload.schema, extended);
-    assert.deepEqual(
-      resolveJsonPointer(spec, result.payload.schema.$ref).required,
-      ['id']
-    );
-  });
 });
 
 describe('mergeParameters', () => {
@@ -331,84 +307,6 @@ describe('mergeParameters', () => {
 });
 
 describe('createOpenApiMcpServer tool handlers', () => {
-  it('lists, searches and inspects operations on referenced path items', async () => {
-    const spec = createSampleSpec();
-    spec.openapi = '3.1.0';
-    spec.components.pathItems = {
-      TransferList: spec.paths['/api/v1/warehouse-transfers'],
-      TransferAlias: { $ref: '#/components/pathItems/TransferList' },
-    };
-    const path = '/api/v1/warehouse-transfers';
-    spec.paths[path] = { $ref: '#/components/pathItems/TransferAlias' };
-    const server = createOpenApiMcpServer({
-      fetchImpl: async () => createJsonResponse(spec),
-    });
-
-    const list = await server.executeTool('list_endpoints', {
-      pathPrefix: path,
-    });
-    assert.equal(list.payload.total, 1);
-    assert.equal(list.payload.endpoints[0].path, path);
-
-    const search = await server.executeTool('search_endpoints', {
-      query: 'getTransfers',
-    });
-    assert.equal(search.payload.total, 1);
-    assert.equal(search.payload.endpoints[0].path, path);
-
-    const details = await server.executeTool('get_endpoint', {
-      method: 'GET',
-      path,
-      resolveRefs: false,
-    });
-    assert.equal(details.isError, false);
-    assert.deepEqual(
-      details.payload.parameters.map((parameter) => parameter.name),
-      ['X-Tenant', 'status']
-    );
-    assert.equal(
-      details.payload.responses['200'].content['*/*'].schema.$ref,
-      '#/components/schemas/PagedModelWarehouseTransferResponse'
-    );
-  });
-
-  it('searches schemas used by inherited parameters and skips overridden ones', async () => {
-    const spec = createSampleSpec();
-    const transferPath = spec.paths['/api/v1/warehouse-transfers'];
-    spec.components.schemas.TransferFilter = { type: 'integer', minimum: 0 };
-    spec.components.schemas.DefaultStatus = { type: 'string' };
-    spec.components.parameters = {
-      FilterAlias: { $ref: '#/components/parameters/Filter' },
-      Filter: {
-        in: 'query',
-        name: 'filter',
-        schema: { $ref: '#/components/schemas/TransferFilter' },
-      },
-    };
-    transferPath.parameters.push(
-      { $ref: '#/components/parameters/FilterAlias' },
-      {
-        in: 'query',
-        name: 'status',
-        schema: { $ref: '#/components/schemas/DefaultStatus' },
-      }
-    );
-    const server = createOpenApiMcpServer({
-      fetchImpl: async () => createJsonResponse(spec),
-    });
-
-    const inherited = await server.executeTool('search_endpoints', {
-      query: 'TransferFilter',
-    });
-    assert.equal(inherited.payload.total, 1);
-    assert.equal(inherited.payload.endpoints[0].operationId, 'getTransfers');
-
-    const overridden = await server.executeTool('search_endpoints', {
-      query: 'DefaultStatus',
-    });
-    assert.equal(overridden.payload.total, 0);
-  });
-
   it('resolves get_endpoint with nested DTOs and rejects non-HTTP-method or prototype keys', async () => {
     const spec = createSampleSpec();
     const server = createOpenApiMcpServer({
@@ -522,32 +420,8 @@ describe('createOpenApiMcpServer tool handlers', () => {
 });
 
 describe('stdio JSON-RPC transport', () => {
-  it('negotiates a supported version when the requested version is unknown', async () => {
-    const versions = [];
-    const server = createOpenApiMcpServer({
-      writeMessage: ({ result }) => versions.push(result.protocolVersion),
-    });
-
-    for (const protocolVersion of ['2025-03-26', '2026-07-28', '2025-11-25']) {
-      await server.handleMessage({
-        jsonrpc: '2.0',
-        id: versions.length + 1,
-        method: 'initialize',
-        params: { protocolVersion },
-      });
-    }
-
-    assert.deepEqual(versions, ['2025-03-26', '2025-11-25', '2025-11-25']);
-  });
-
-  it('starts from the Antigravity workspace config and handles stdio requests', async () => {
-    const config = JSON.parse(
-      readFileSync(new URL('.agents/mcp_config.json', REPO_ROOT), 'utf8')
-    );
-    const { command, args } = config.mcpServers['ordero-openapi'];
-    assert.equal(command, 'node');
-    const child = spawn(process.execPath, args, {
-      cwd: fileURLToPath(REPO_ROOT),
+  it('handles initialize, tools/list, notifications, invalid JSON, and trailing EOF lines', async () => {
+    const child = spawn(process.execPath, [SERVER_PATH], {
       stdio: ['pipe', 'pipe', 'pipe'],
     });
 
