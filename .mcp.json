@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "ordero-openapi": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["tools/openapi-mcp/server.mjs"],
+      "env": {
+        "OPENAPI_URL": "https://ordero-service-production.up.railway.app/v3/api-docs"
+      }
+    }
+  }
+}

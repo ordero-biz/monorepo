@@ -22,6 +22,22 @@ Before changing the HTTP/auth architecture, read:
 
 Use the existing architecture unless the user explicitly asks for a redesign.
 
+## Backend OpenAPI Spec (`ordero-openapi` MCP)
+
+Before adding, changing, or reviewing backend endpoints, request/response DTOs,
+query params, or route paths, inspect the live backend OpenAPI contract using
+the `ordero-openapi` MCP server (`tools/openapi-mcp/server.mjs`):
+
+- Use `search_endpoints` or `list_endpoints` to locate the exact backend path
+  and HTTP method.
+- Use `get_endpoint` (with `resolveRefs: true`, the default) to inspect query
+  params, path params, request body, status codes, and response DTO shapes.
+- Use `get_schema` when inspecting shared/nested component DTO schemas.
+- Use `refresh_spec` if the backend was just deployed and you need to bypass
+  the 5-minute in-memory cache.
+- Never guess backend field names, nullability, enum values, or query parameter
+  names when the OpenAPI spec can verify them directly.
+
 ## Architecture Rules
 
 - Browser code must not read, store, decode, or forward JWTs.
