@@ -23,6 +23,13 @@ const SERVER_INFO = {
   version: '1.0.0',
 };
 
+const SUPPORTED_PROTOCOL_VERSIONS = [
+  '2025-11-25',
+  '2025-06-18',
+  '2025-03-26',
+  '2024-11-05',
+];
+
 const HTTP_METHODS = new Set([
   'get',
   'post',
@@ -229,6 +236,16 @@ export const resolveRefsInValue = (
 
   if (typeof value.$ref === 'string') {
     const ref = value.$ref;
+    const siblingKeys = Object.keys(value).filter((key) => key !== '$ref');
+    const isOpenApi30 =
+      typeof spec.openapi === 'string' && spec.openapi.startsWith('3.0.');
+
+    // OpenAPI 3.1 schema keywords apply alongside the reference. Flattening
+    // their values into the target can discard constraints or change scope.
+    if (siblingKeys.length > 0 && !isOpenApi30) {
+      return value;
+    }
+
     if (ancestors.has(ref)) {
       return { $circularRef: ref };
     }
@@ -252,7 +269,6 @@ export const resolveRefsInValue = (
       traversalDepth + 1
     );
 
-    const siblingKeys = Object.keys(value).filter((key) => key !== '$ref');
     if (
       siblingKeys.length === 0 ||
       resolvedTarget == null ||
@@ -310,15 +326,30 @@ const collectRefs = (value, out = new Set()) => {
   return out;
 };
 
+const resolveParameter = (parameter, spec) => {
+  const visited = new Set();
+  let resolved = parameter;
+  while (typeof resolved?.$ref === 'string') {
+    const ref = resolved.$ref;
+    if (visited.has(ref) || visited.size >= MAX_REF_DEPTH) {
+      break;
+    }
+    const target = resolveJsonPointer(spec, ref);
+    if (!target || typeof target !== 'object') {
+      break;
+    }
+    visited.add(ref);
+    resolved = target;
+  }
+  return resolved;
+};
+
 export const mergeParameters = (pathParameters, operationParameters, spec) => {
   const merged = new Map();
   let unnamedIndex = 0;
 
   const addParameter = (rawParam) => {
-    const resolved =
-      rawParam && typeof rawParam.$ref === 'string'
-        ? resolveJsonPointer(spec, rawParam.$ref) || rawParam
-        : rawParam;
+    const resolved = resolveParameter(rawParam, spec);
     if (!resolved || typeof resolved !== 'object') {
       return;
     }
@@ -348,11 +379,31 @@ export const mergeParameters = (pathParameters, operationParameters, spec) => {
   return Array.from(merged.values());
 };
 
+const resolvePathItem = (pathItem, spec, visited = new Set()) => {
+  const ref = pathItem?.$ref;
+  if (
+    typeof ref !== 'string' ||
+    visited.has(ref) ||
+    visited.size >= MAX_REF_DEPTH
+  ) {
+    return pathItem;
+  }
+
+  const target = resolveJsonPointer(spec, ref);
+  if (!target || typeof target !== 'object' || Array.isArray(target)) {
+    return pathItem;
+  }
+
+  visited.add(ref);
+  return { ...resolvePathItem(target, spec, visited), ...pathItem };
+};
+
 const collectAllEndpoints = (spec) => {
   const endpoints = [];
   const tags = new Set();
 
-  for (const [endpointPath, pathItem] of Object.entries(spec.paths || {})) {
+  for (const [endpointPath, rawPathItem] of Object.entries(spec.paths || {})) {
+    const pathItem = resolvePathItem(rawPathItem, spec);
     if (!pathItem || typeof pathItem !== 'object') {
       continue;
     }
@@ -555,17 +606,17 @@ export const createOpenApiMcpServer = ({
         endpoint.operation.parameters,
         spec
       );
+      const refs = collectRefs(endpoint.operation);
       const paramNames = params
         .map((param) => {
-          const resolved =
-            param && typeof param.$ref === 'string'
-              ? resolveJsonPointer(spec, param.$ref) || param
-              : param;
+          const resolved = resolveParameter(param, spec);
+          collectRefs(param, refs);
+          if (resolved !== param) {
+            collectRefs(resolved, refs);
+          }
           return resolved?.name || '';
         })
         .filter(Boolean);
-
-      const refs = Array.from(collectRefs(endpoint.operation));
 
       const searchableParts = [
         endpoint.path,
@@ -603,7 +654,7 @@ export const createOpenApiMcpServer = ({
     const paths =
       spec.paths && typeof spec.paths === 'object' ? spec.paths : {};
     const pathItem = Object.hasOwn(paths, targetPath)
-      ? paths[targetPath]
+      ? resolvePathItem(paths[targetPath], spec)
       : undefined;
 
     if (!pathItem || typeof pathItem !== 'object') {
@@ -823,13 +874,15 @@ export const createOpenApiMcpServer = ({
 
     try {
       if (method === 'initialize') {
-        const requestedVersion =
-          typeof params?.protocolVersion === 'string' && params.protocolVersion
-            ? params.protocolVersion
-            : '2025-03-26';
+        const requestedVersion = params?.protocolVersion;
+        const protocolVersion = SUPPORTED_PROTOCOL_VERSIONS.includes(
+          requestedVersion
+        )
+          ? requestedVersion
+          : SUPPORTED_PROTOCOL_VERSIONS[0];
 
         sendResult(id, {
-          protocolVersion: requestedVersion,
+          protocolVersion,
           capabilities: {
             tools: {},
           },

@@ -2,8 +2,7 @@
   "mcpServers": {
     "ordero-openapi": {
       "command": "node",
-      "args": ["tools/openapi-mcp/server.mjs"],
-      "cwd": "../../.."
+      "args": ["tools/openapi-mcp/server.mjs"]
     }
   }
 }
