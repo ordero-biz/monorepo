@@ -91,12 +91,12 @@ test('opens from an active warehouse and selects a different destination', async
   await page.getByRole('option', { name: eastWarehouse.name }).click();
   await expect(destination).toHaveValue(eastWarehouse.name);
   await form.getByRole('textbox', { name: 'Name' }).fill('Weekend restock');
-  await form
-    .getByRole('textbox', { name: 'Comment' })
-    .fill('Deliver before noon');
+  const comment = form.getByRole('textbox', { name: 'Comment', exact: true });
+  await comment.fill('Deliver before noon');
   await expect(form.getByRole('textbox', { name: 'Name' })).toHaveValue(
     'Weekend restock'
   );
+  await expect(comment).toHaveValue('Deliver before noon');
 });
 
 test('recovers from an unavailable source with manual selection', async ({
