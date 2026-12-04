@@ -50,13 +50,13 @@ describe('ActivateCategoryDialog', () => {
     setup();
 
     const dialog = screen.getByRole('dialog', {
-      name: 'Publish category',
+      name: 'Activate category',
     });
 
     expect(dialog).toBeVisible();
     expect(
       screen.getByText(
-        'Are you sure you want to publish this category? Once active, it will be fully functional, available for products, and tracked in analytics.'
+        'Are you sure you want to activate this category? Once active, it will be fully functional, available for products, and tracked in analytics.'
       )
     ).toBeVisible();
     expect(
@@ -65,10 +65,10 @@ describe('ActivateCategoryDialog', () => {
       )
     ).toBeVisible();
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Publish' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Activate' })).toBeVisible();
   });
 
-  it('publishes the category, invalidates queries, and closes the dialog on confirm', async () => {
+  it('activates the category, invalidates queries, and closes the dialog on confirm', async () => {
     updateCategoryMock.mockResolvedValue({
       ok: true,
       data: {
@@ -80,7 +80,7 @@ describe('ActivateCategoryDialog', () => {
     const { queryClient } = setup();
     const invalidateQueriesSpy = vi.spyOn(queryClient, 'invalidateQueries');
 
-    await user.click(screen.getByRole('button', { name: 'Publish' }));
+    await user.click(screen.getByRole('button', { name: 'Activate' }));
 
     expect(updateCategoryMock).toHaveBeenCalledWith({
       categoryId: 2,
@@ -97,7 +97,7 @@ describe('ActivateCategoryDialog', () => {
     expect(onOpenChangeMock).toHaveBeenCalledWith(false);
   });
 
-  it('prevents publishing while the request is in flight', async () => {
+  it('prevents activating while the request is in flight', async () => {
     let resolveUpdate:
       | ((value: Awaited<ReturnType<typeof updateCategory>>) => void)
       | undefined;
@@ -111,14 +111,14 @@ describe('ActivateCategoryDialog', () => {
 
     setup();
 
-    const publishButton = screen.getByRole('button', { name: 'Publish' });
+    const activateButton = screen.getByRole('button', { name: 'Activate' });
     const cancelButton = screen.getByRole('button', { name: 'Cancel' });
 
-    await user.click(publishButton);
+    await user.click(activateButton);
 
-    expect(publishButton).toBeDisabled();
+    expect(activateButton).toBeDisabled();
     expect(cancelButton).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Publishing...' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Activating...' })).toBeVisible();
 
     resolveUpdate?.({
       ok: true,
@@ -128,7 +128,7 @@ describe('ActivateCategoryDialog', () => {
       },
     });
 
-    await screen.findByRole('button', { name: 'Publish' });
+    await screen.findByRole('button', { name: 'Activate' });
   });
 
   it('shows error toast and keeps the dialog open when activation fails', async () => {
@@ -144,7 +144,7 @@ describe('ActivateCategoryDialog', () => {
 
     setup();
 
-    await user.click(screen.getByRole('button', { name: 'Publish' }));
+    await user.click(screen.getByRole('button', { name: 'Activate' }));
 
     expect(
       await screen.findByRole('dialog', {
@@ -152,7 +152,7 @@ describe('ActivateCategoryDialog', () => {
       })
     ).toBeVisible();
     expect(
-      screen.getByRole('dialog', { name: 'Publish category' })
+      screen.getByRole('dialog', { name: 'Activate category' })
     ).toBeVisible();
     expect(onOpenChangeMock).not.toHaveBeenCalledWith(false);
   });

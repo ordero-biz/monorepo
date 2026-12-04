@@ -1,4 +1,5 @@
 import type { ApiError } from '@ordero/api-types';
+import { useToastManager } from '@ordero/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   getAttribute,
@@ -12,8 +13,10 @@ import {
   attributeQueryOptions,
   attributeValuesQueryOptions,
 } from '@/lib/query/attributes/attributesQueryOptions';
+import { getApiErrorMessage } from '@/lib/utils/apiError';
 
 export const useReviewProductAttribute = (attributeId: number) => {
+  const { add: addToast } = useToastManager();
   const queryClient = useQueryClient();
 
   const attributeQuery = useQuery({
@@ -47,6 +50,12 @@ export const useReviewProductAttribute = (attributeId: number) => {
       }
 
       return result.data;
+    },
+    onError: (error) => {
+      addToast({
+        description: getApiErrorMessage(error),
+        type: 'error',
+      });
     },
     onSuccess: (attribute) => {
       queryClient.setQueryData(

@@ -1,5 +1,6 @@
-import { Button, Chip, Dialog, Skeleton, Typography } from '@ordero/ui';
+import { Alert, Button, Dialog, Skeleton, Typography } from '@ordero/ui';
 import { SquareArrowOutUpRight } from 'lucide-react';
+import { AttributeStatusChip } from '@/features/attributes/shared/AttributeStatusChip';
 import { getAttributeDetailRoute } from '@/lib/client/routes';
 import {
   ATTRIBUTE_STATUS,
@@ -40,7 +41,7 @@ export const ReviewProductAttributeValue = ({
       const activatedValue = await activateAttributeValue.mutateAsync();
       onSelect(activatedValue);
     } catch {
-      // Keep the review open; the mutation error is displayed below.
+      // Keep the review open so the user can retry.
     } finally {
       onBusyChange(false);
     }
@@ -79,17 +80,23 @@ export const ReviewProductAttributeValue = ({
             className="min-h-[var(--space-3)]"
           >
             {queryError ? (
-              <div role="alert">
-                <p>{getApiErrorMessage(queryError)}</p>
-                <Button
-                  type="button"
-                  variant="text"
-                  disabled={isFetching}
-                  onClick={handleRetry}
-                >
-                  Try again
-                </Button>
-              </div>
+              <Alert
+                action={
+                  <Button
+                    color="inherit"
+                    disabled={isFetching}
+                    onClick={handleRetry}
+                    size="s"
+                    type="button"
+                    variant="text"
+                  >
+                    Try again
+                  </Button>
+                }
+                severity="error"
+              >
+                {getApiErrorMessage(queryError)}
+              </Alert>
             ) : !currentAttribute || !attributeValuesQuery.data ? (
               <div className="flex flex-wrap items-center gap-[var(--space-1)]">
                 <Skeleton>{attribute.name}</Skeleton>
@@ -97,16 +104,14 @@ export const ReviewProductAttributeValue = ({
                   <strong>{attributeValue.name}</strong>
                 </Skeleton>
                 <Skeleton>
-                  <Chip size="s" variant="soft">
-                    Draft
-                  </Chip>
+                  <AttributeStatusChip status={ATTRIBUTE_VALUE_STATUS.DRAFT} />
                 </Skeleton>
               </div>
             ) : isMissingValue ? (
-              <p role="alert">
+              <Alert severity="error">
                 This value is no longer available. Close this review and choose
                 another value.
-              </p>
+              </Alert>
             ) : currentValue ? (
               <div className="flex flex-wrap items-center gap-[var(--space-1)]">
                 <Typography variant="body2" color="text-secondary">
@@ -119,9 +124,7 @@ export const ReviewProductAttributeValue = ({
                   {currentValue.name}
                 </strong>
                 {currentValue.status === ATTRIBUTE_VALUE_STATUS.DRAFT ? (
-                  <Chip size="s" variant="soft">
-                    Draft
-                  </Chip>
+                  <AttributeStatusChip status={currentValue.status} />
                 ) : null}
               </div>
             ) : null}
@@ -131,35 +134,29 @@ export const ReviewProductAttributeValue = ({
               ? 'This value is active and can be selected when its attribute is active.'
               : 'Activate this value to use it for this product.'}
           </Dialog.Description>
-          <div className="flex flex-col gap-[var(--space-0-5)] rounded-[var(--radius)] bg-muted p-[var(--space-1-5)]">
-            <Typography variant="body2">
-              <strong>
-                {isActive
-                  ? 'This value can no longer be edited.'
-                  : 'You won’t be able to edit it afterward.'}
-              </strong>
-            </Typography>
-            <Typography variant="body2">
-              Activation is permanent across your catalog, even if you cancel
-              product creation. Other values stay unchanged.
-            </Typography>
-          </div>
+          <Alert
+            icon={false}
+            severity="neutral"
+            title={
+              isActive
+                ? 'This value can no longer be edited.'
+                : 'You won’t be able to edit it afterward.'
+            }
+          >
+            Activation is permanent across your catalog, even if you cancel
+            product creation. Other values stay unchanged.
+          </Alert>
           {!queryError && currentAttribute && !isParentActive ? (
-            <p role="alert">
+            <Alert role="alert" severity="warning">
               Activate the attribute before using this value. Open attribute
               details to review it.
-            </p>
+            </Alert>
           ) : null}
           {!queryError && currentValue && !currentValue.status ? (
-            <p role="alert">
+            <Alert role="alert" severity="warning">
               Value status is unavailable. Check attribute details before
               continuing.
-            </p>
-          ) : null}
-          {activateAttributeValue.isError ? (
-            <p role="alert">
-              {getApiErrorMessage(activateAttributeValue.error)}
-            </p>
+            </Alert>
           ) : null}
           <Typography variant="body2">
             <a

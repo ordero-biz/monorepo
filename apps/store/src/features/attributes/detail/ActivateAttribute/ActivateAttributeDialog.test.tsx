@@ -45,13 +45,13 @@ describe('ActivateAttributeDialog', () => {
     setup();
 
     const dialog = screen.getByRole('dialog', {
-      name: 'Publish attribute',
+      name: 'Activate attribute',
     });
 
     expect(dialog).toBeVisible();
     expect(
       screen.getByText(
-        'Are you sure you want to publish this attribute? Once active, it will be fully functional, available for products, and tracked in analytics.'
+        'Are you sure you want to activate this attribute? Once active, it will be fully functional, available for products, and tracked in analytics.'
       )
     ).toBeVisible();
     expect(
@@ -60,10 +60,10 @@ describe('ActivateAttributeDialog', () => {
       )
     ).toBeVisible();
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Publish' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Activate' })).toBeVisible();
   });
 
-  it('publishes the attribute, invalidates queries, and closes the dialog', async () => {
+  it('activates the attribute, invalidates queries, and closes the dialog', async () => {
     updateAttributeMock.mockResolvedValue({
       ok: true,
       data: {
@@ -75,7 +75,7 @@ describe('ActivateAttributeDialog', () => {
     const { queryClient } = setup();
     const invalidateQueriesSpy = vi.spyOn(queryClient, 'invalidateQueries');
 
-    await user.click(screen.getByRole('button', { name: 'Publish' }));
+    await user.click(screen.getByRole('button', { name: 'Activate' }));
 
     expect(updateAttributeMock).toHaveBeenCalledWith({
       attributeId: 7,
@@ -92,7 +92,7 @@ describe('ActivateAttributeDialog', () => {
     expect(onOpenChangeMock).toHaveBeenCalledWith(false);
   });
 
-  it('prevents another publish while the request is in flight', async () => {
+  it('prevents another activate while the request is in flight', async () => {
     let resolveUpdate:
       | ((value: Awaited<ReturnType<typeof updateAttribute>>) => void)
       | undefined;
@@ -106,14 +106,14 @@ describe('ActivateAttributeDialog', () => {
 
     setup();
 
-    const publishButton = screen.getByRole('button', { name: 'Publish' });
+    const activateButton = screen.getByRole('button', { name: 'Activate' });
     const cancelButton = screen.getByRole('button', { name: 'Cancel' });
 
-    await user.click(publishButton);
+    await user.click(activateButton);
 
-    expect(publishButton).toBeDisabled();
+    expect(activateButton).toBeDisabled();
     expect(cancelButton).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Publishing...' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Activating...' })).toBeVisible();
 
     resolveUpdate?.({
       ok: true,
@@ -123,10 +123,10 @@ describe('ActivateAttributeDialog', () => {
       },
     });
 
-    await screen.findByRole('button', { name: 'Publish' });
+    await screen.findByRole('button', { name: 'Activate' });
   });
 
-  it('shows an error toast and keeps the dialog open when publishing fails', async () => {
+  it('shows an error toast and keeps the dialog open when activating fails', async () => {
     updateAttributeMock.mockResolvedValue({
       ok: false,
       error: {
@@ -139,7 +139,7 @@ describe('ActivateAttributeDialog', () => {
 
     setup();
 
-    await user.click(screen.getByRole('button', { name: 'Publish' }));
+    await user.click(screen.getByRole('button', { name: 'Activate' }));
 
     expect(
       await screen.findByRole('dialog', {
@@ -147,7 +147,7 @@ describe('ActivateAttributeDialog', () => {
       })
     ).toBeVisible();
     expect(
-      screen.getByRole('dialog', { name: 'Publish attribute' })
+      screen.getByRole('dialog', { name: 'Activate attribute' })
     ).toBeVisible();
     expect(onOpenChangeMock).not.toHaveBeenCalledWith(false);
   });

@@ -1,7 +1,7 @@
 import { cn } from '@/ui/lib/utils';
 
 export const viewportBaseClassName =
-  'fixed right-[var(--space-2)] bottom-[var(--space-2)] z-50 w-[min(calc(100vw_-_var(--space-4)),300px)] max-w-full outline-none sm:right-[var(--space-4)] sm:bottom-[var(--space-4)]';
+  'fixed right-[var(--space-2)] bottom-[var(--space-2)] z-60 w-[min(calc(100vw_-_var(--space-4)),300px)] max-w-full outline-none sm:right-[var(--space-4)] sm:bottom-[var(--space-4)]';
 
 export const viewportStackClassName = viewportBaseClassName;
 

@@ -68,7 +68,7 @@ describe('WarehouseDetailHeader', () => {
       },
     });
 
-    expect(screen.getByRole('button', { name: 'Publish' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Activate' })).toBeVisible();
     expect(
       screen.queryByRole('button', { name: 'Create transfer' })
     ).not.toBeInTheDocument();

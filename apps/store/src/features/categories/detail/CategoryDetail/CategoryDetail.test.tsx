@@ -152,7 +152,7 @@ describe('CategoryDetail', () => {
     await waitFor(() => expect(getCategoryMock).toHaveBeenCalledTimes(2));
   });
 
-  it('refreshes the category once after publishing', async () => {
+  it('refreshes the category once after activation', async () => {
     getCategoryMock
       .mockResolvedValueOnce({ ok: true, data: category })
       .mockResolvedValue({
@@ -170,20 +170,20 @@ describe('CategoryDetail', () => {
 
     setup();
 
-    await user.click(await screen.findByRole('button', { name: 'Publish' }));
+    await user.click(await screen.findByRole('button', { name: 'Activate' }));
 
     const confirmationDialog = await screen.findByRole('dialog', {
-      name: 'Publish category',
+      name: 'Activate category',
     });
     expect(confirmationDialog).toBeVisible();
     expect(
       screen.getByText(
-        'Are you sure you want to publish this category? Once active, it will be fully functional, available for products, and tracked in analytics.'
+        'Are you sure you want to activate this category? Once active, it will be fully functional, available for products, and tracked in analytics.'
       )
     ).toBeVisible();
 
     const confirmButton = within(confirmationDialog).getByRole('button', {
-      name: 'Publish',
+      name: 'Activate',
     });
 
     await user.click(confirmButton);
@@ -195,11 +195,11 @@ describe('CategoryDetail', () => {
       })
     );
     expect(
-      await screen.findByText('Category Sneakers was published')
+      await screen.findByText('Category Sneakers was activated')
     ).toBeVisible();
     expect(await screen.findByText('Active')).toBeVisible();
     expect(
-      screen.queryByRole('dialog', { name: 'Publish category' })
+      screen.queryByRole('dialog', { name: 'Activate category' })
     ).not.toBeInTheDocument();
     expect(getCategoryMock).toHaveBeenCalledTimes(2);
   });
@@ -235,7 +235,7 @@ describe('CategoryDetail', () => {
     );
   });
 
-  it('keeps delete available while hiding publish and edit when category status is active', async () => {
+  it('keeps delete available while hiding activate and edit when category status is active', async () => {
     getCategoryMock.mockResolvedValue({
       ok: true,
       data: {
@@ -251,7 +251,7 @@ describe('CategoryDetail', () => {
     ).toBeVisible();
     expect(screen.getByText('Active')).toBeVisible();
     expect(
-      screen.queryByRole('button', { name: 'Publish' })
+      screen.queryByRole('button', { name: 'Activate' })
     ).not.toBeInTheDocument();
 
     const user = userEvent.setup();

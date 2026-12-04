@@ -44,7 +44,7 @@ describe('ActivateWarehouseDialog', () => {
     onOpenChangeMock.mockClear();
   });
 
-  it('publishes the warehouse, invalidates caches, and closes on confirm', async () => {
+  it('activates the warehouse, invalidates caches, and closes on confirm', async () => {
     updateWarehouseMock.mockResolvedValue({
       ok: true,
       data: {
@@ -56,7 +56,7 @@ describe('ActivateWarehouseDialog', () => {
     const { queryClient } = setup();
     const invalidateQueriesSpy = vi.spyOn(queryClient, 'invalidateQueries');
 
-    await user.click(screen.getByRole('button', { name: 'Publish' }));
+    await user.click(screen.getByRole('button', { name: 'Activate' }));
 
     expect(updateWarehouseMock).toHaveBeenCalledWith({
       warehouseId: 1,
@@ -73,7 +73,7 @@ describe('ActivateWarehouseDialog', () => {
     expect(onOpenChangeMock).toHaveBeenCalledWith(false);
   });
 
-  it('disables publish and cancel while the request is pending', async () => {
+  it('disables activate and cancel while the request is pending', async () => {
     let resolveUpdate:
       | ((value: Awaited<ReturnType<typeof updateWarehouse>>) => void)
       | undefined;
@@ -86,14 +86,14 @@ describe('ActivateWarehouseDialog', () => {
 
     setup();
 
-    const publishButton = screen.getByRole('button', { name: 'Publish' });
+    const activateButton = screen.getByRole('button', { name: 'Activate' });
     const cancelButton = screen.getByRole('button', { name: 'Cancel' });
 
-    await user.click(publishButton);
+    await user.click(activateButton);
 
-    expect(publishButton).toBeDisabled();
+    expect(activateButton).toBeDisabled();
     expect(cancelButton).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Publishing...' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Activating...' })).toBeVisible();
 
     resolveUpdate?.({
       ok: true,
@@ -103,10 +103,10 @@ describe('ActivateWarehouseDialog', () => {
       },
     });
 
-    await screen.findByRole('button', { name: 'Publish' });
+    await screen.findByRole('button', { name: 'Activate' });
   });
 
-  it('shows the mapped error and keeps the dialog open when publishing fails', async () => {
+  it('shows the mapped error and keeps the dialog open when activating fails', async () => {
     updateWarehouseMock.mockResolvedValue({
       ok: false,
       error: {
@@ -119,7 +119,7 @@ describe('ActivateWarehouseDialog', () => {
 
     setup();
 
-    await user.click(screen.getByRole('button', { name: 'Publish' }));
+    await user.click(screen.getByRole('button', { name: 'Activate' }));
 
     expect(
       await screen.findByRole('dialog', {
@@ -127,7 +127,7 @@ describe('ActivateWarehouseDialog', () => {
       })
     ).toBeVisible();
     expect(
-      screen.getByRole('dialog', { name: 'Publish warehouse' })
+      screen.getByRole('dialog', { name: 'Activate warehouse' })
     ).toBeVisible();
     expect(onOpenChangeMock).not.toHaveBeenCalledWith(false);
   });

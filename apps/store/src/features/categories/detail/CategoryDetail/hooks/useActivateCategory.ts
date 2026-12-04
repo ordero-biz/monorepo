@@ -47,7 +47,7 @@ export const useActivateCategory = ({
         }),
       ]);
       addToast({
-        description: `Category ${categoryName} was published`,
+        description: `Category ${categoryName} was activated`,
         type: 'success',
       });
 

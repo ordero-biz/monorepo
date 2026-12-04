@@ -305,9 +305,12 @@ it('retains the selection on activation failure and supports retry', async () =>
   const { onValueChange } = setup();
   const dialog = await openReview(user);
   await confirmReview(user);
-  expect(await within(dialog).findByRole('alert')).toHaveTextContent(
-    'Activation denied.'
-  );
+  expect(dialog).toBeVisible();
+  expect(
+    await within(screen.getByLabelText('Notifications')).findByText(
+      'Activation denied.'
+    )
+  ).toBeVisible();
   expect(onValueChange).not.toHaveBeenCalled();
   await confirmReview(user);
   await waitFor(() => expect(onValueChange).toHaveBeenCalledTimes(1));
@@ -346,9 +349,13 @@ it('does not select an unconfirmed activation response', async () => {
   const { onValueChange } = setup();
   const dialog = await openReview(user);
   await confirmReview(user);
-  expect(await within(dialog).findByRole('alert')).toHaveTextContent(
-    'Activation could not be confirmed'
-  );
+  expect(dialog).toBeVisible();
+  expect(
+    await within(screen.getByLabelText('Notifications')).findByText(
+      'Activation could not be confirmed',
+      { exact: false }
+    )
+  ).toBeVisible();
   expect(onValueChange).not.toHaveBeenCalled();
 });
 

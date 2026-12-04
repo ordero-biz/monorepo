@@ -1,14 +1,8 @@
 'use client';
 
 import { useLocalization } from '@ordero/localization/react';
-import { Card, Chip, DataTable, Typography } from '@ordero/ui';
-import {
-  ArrowUpRight,
-  ChevronRight,
-  Info,
-  Truck,
-  Warehouse,
-} from 'lucide-react';
+import { Alert, Card, Chip, DataTable, Typography } from '@ordero/ui';
+import { ArrowUpRight, ChevronRight, Truck, Warehouse } from 'lucide-react';
 import Link from 'next/link';
 import { useMemo } from 'react';
 import { getWarehouseDetailRoute } from '@/lib/client/routes';
@@ -56,21 +50,12 @@ export const TransferInProgressDetail = ({
 
   return (
     <div className="flex flex-col gap-[var(--space-2)]">
-      <div
-        className="flex items-start gap-[var(--space-1-5)] rounded-[var(--radius-1-5)] border border-[var(--color-info-16)] bg-[var(--color-info-8)] px-[var(--space-2)] py-[var(--space-1-5)]"
-        role="note"
-      >
-        <Info
-          aria-hidden="true"
-          className="mt-[var(--space-2px)] size-[var(--icon-button-xs-icon)] shrink-0 text-[var(--info-main)]"
-        />
-        <Typography variant="body2">
-          <strong>In transit.</strong> Stock has been deducted from{' '}
-          <strong>{transfer.sourceWarehouse.name}</strong> and is locked until
-          received at <strong>{transfer.destinationWarehouse.name}</strong>.
-          Only received quantities can be changed while in transit.
-        </Typography>
-      </div>
+      <Alert role="note">
+        <strong>In transit.</strong> Stock has been deducted from{' '}
+        <strong>{transfer.sourceWarehouse.name}</strong> and is locked until
+        received at <strong>{transfer.destinationWarehouse.name}</strong>. Only
+        received quantities can be changed while in transit.
+      </Alert>
 
       <div className="flex flex-col gap-[var(--space-3)]">
         <Card.Root variant="filled">

@@ -59,7 +59,7 @@ describe('useActivateWarehouse', () => {
     updateWarehouseMock.mockReset();
   });
 
-  it('publishes the warehouse, invalidates queries, and reports success', async () => {
+  it('activates the warehouse, invalidates queries, and reports success', async () => {
     updateWarehouseMock.mockResolvedValue({
       ok: true,
       data: {
@@ -94,12 +94,12 @@ describe('useActivateWarehouse', () => {
       queryKey: warehousesQueryKeys.detail(1),
     });
     expect(addToastMock).toHaveBeenCalledWith({
-      description: 'Warehouse Main Warehouse was published',
+      description: 'Warehouse Main Warehouse was activated',
       type: 'success',
     });
   });
 
-  it('shows the mapped error and skips success effects when publishing fails', async () => {
+  it('shows the mapped error and skips success effects when activating fails', async () => {
     updateWarehouseMock.mockResolvedValue({
       ok: false,
       error: {
