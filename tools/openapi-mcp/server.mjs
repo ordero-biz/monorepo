@@ -23,6 +23,33 @@ const SERVER_INFO = {
   version: '1.0.0',
 };
 
+export const SUPPORTED_PROTOCOL_VERSIONS = [
+  '2025-11-25',
+  '2025-06-18',
+  '2025-03-26',
+  '2024-11-05',
+];
+
+const READ_ONLY_TOOL_ANNOTATIONS = {
+  readOnlyHint: true,
+  destructiveHint: false,
+  idempotentHint: true,
+  openWorldHint: true,
+};
+
+const REF_MERGEABLE_ANNOTATIONS = new Set([
+  'description',
+  'summary',
+  'title',
+  'deprecated',
+  'default',
+  'example',
+  'examples',
+  'readOnly',
+  'writeOnly',
+  'nullable',
+]);
+
 const HTTP_METHODS = new Set([
   'get',
   'post',
@@ -53,6 +80,7 @@ export const TOOLS = [
     name: 'list_endpoints',
     description:
       'List available endpoints from the live Ordero OpenAPI spec. Supports optional filtering by tag, HTTP method, or path prefix.',
+    annotations: READ_ONLY_TOOL_ANNOTATIONS,
     inputSchema: {
       type: 'object',
       properties: {
@@ -79,6 +107,7 @@ export const TOOLS = [
     name: 'search_endpoints',
     description:
       'Search endpoints in the live Ordero OpenAPI spec by keyword across paths, operationIds, summaries, descriptions, tags, parameter names, and referenced schema names.',
+    annotations: READ_ONLY_TOOL_ANNOTATIONS,
     inputSchema: {
       type: 'object',
       properties: {
@@ -99,6 +128,7 @@ export const TOOLS = [
     name: 'get_endpoint',
     description:
       'Get the full contract for a single OpenAPI endpoint (parameters, requestBody, responses, security, and resolved DTO schemas).',
+    annotations: READ_ONLY_TOOL_ANNOTATIONS,
     inputSchema: {
       type: 'object',
       properties: {
@@ -126,6 +156,7 @@ export const TOOLS = [
     name: 'list_schemas',
     description:
       'List component schema names from the live Ordero OpenAPI spec, optionally filtered by keyword.',
+    annotations: READ_ONLY_TOOL_ANNOTATIONS,
     inputSchema: {
       type: 'object',
       properties: {
@@ -142,6 +173,7 @@ export const TOOLS = [
     name: 'get_schema',
     description:
       'Get a single schema definition from components.schemas in the live Ordero OpenAPI spec.',
+    annotations: READ_ONLY_TOOL_ANNOTATIONS,
     inputSchema: {
       type: 'object',
       properties: {
@@ -163,6 +195,7 @@ export const TOOLS = [
     name: 'refresh_spec',
     description:
       'Force a fresh fetch of the live Ordero OpenAPI spec, bypassing the in-memory cache.',
+    annotations: READ_ONLY_TOOL_ANNOTATIONS,
     inputSchema: {
       type: 'object',
       properties: {},
@@ -229,6 +262,29 @@ export const resolveRefsInValue = (
 
   if (typeof value.$ref === 'string') {
     const ref = value.$ref;
+    const siblingKeys = Object.keys(value).filter((key) => key !== '$ref');
+    const hasConstraintSiblings = siblingKeys.some(
+      (key) => !REF_MERGEABLE_ANNOTATIONS.has(key)
+    );
+
+    // Schema keywords alongside $ref (OpenAPI 3.1 / JSON Schema 2020-12) apply
+    // in addition to the target schema. Preserve $ref so flattening cannot
+    // overwrite referenced fields or alter keyword scope, while still resolving
+    // nested $ref values inside sibling properties.
+    if (hasConstraintSiblings) {
+      const preserved = { $ref: ref };
+      for (const key of siblingKeys) {
+        preserved[key] = resolveRefsInValue(
+          value[key],
+          spec,
+          ancestors,
+          refDepth,
+          traversalDepth + 1
+        );
+      }
+      return preserved;
+    }
+
     if (ancestors.has(ref)) {
       return { $circularRef: ref };
     }
@@ -252,9 +308,7 @@ export const resolveRefsInValue = (
       traversalDepth + 1
     );
 
-    const siblingKeys = Object.keys(value).filter((key) => key !== '$ref');
     if (
-      siblingKeys.length === 0 ||
       resolvedTarget == null ||
       typeof resolvedTarget !== 'object' ||
       Array.isArray(resolvedTarget)
@@ -262,7 +316,13 @@ export const resolveRefsInValue = (
       return resolvedTarget;
     }
 
-    const merged = { ...resolvedTarget };
+    const isSentinel =
+      Object.hasOwn(resolvedTarget, '$circularRef') ||
+      Object.hasOwn(resolvedTarget, '$maxDepthReached');
+    const merged = isSentinel
+      ? { ...resolvedTarget }
+      : { $resolvedFrom: ref, ...resolvedTarget };
+
     for (const key of siblingKeys) {
       merged[key] = resolveRefsInValue(
         value[key],
@@ -310,15 +370,36 @@ const collectRefs = (value, out = new Set()) => {
   return out;
 };
 
+const resolveParameter = (parameter, spec) => {
+  const visited = new Set();
+  let resolved = parameter;
+
+  while (
+    resolved &&
+    typeof resolved === 'object' &&
+    typeof resolved.$ref === 'string'
+  ) {
+    const ref = resolved.$ref;
+    if (visited.has(ref) || visited.size >= MAX_REF_DEPTH) {
+      break;
+    }
+    const target = resolveJsonPointer(spec, ref);
+    if (!target || typeof target !== 'object' || Array.isArray(target)) {
+      break;
+    }
+    visited.add(ref);
+    resolved = target;
+  }
+
+  return resolved;
+};
+
 export const mergeParameters = (pathParameters, operationParameters, spec) => {
   const merged = new Map();
   let unnamedIndex = 0;
 
   const addParameter = (rawParam) => {
-    const resolved =
-      rawParam && typeof rawParam.$ref === 'string'
-        ? resolveJsonPointer(spec, rawParam.$ref) || rawParam
-        : rawParam;
+    const resolved = resolveParameter(rawParam, spec);
     if (!resolved || typeof resolved !== 'object') {
       return;
     }
@@ -348,11 +429,38 @@ export const mergeParameters = (pathParameters, operationParameters, spec) => {
   return Array.from(merged.values());
 };
 
+const resolvePathItem = (pathItem, spec, visited = new Set()) => {
+  if (!pathItem || typeof pathItem !== 'object' || Array.isArray(pathItem)) {
+    return pathItem;
+  }
+
+  const ref = pathItem.$ref;
+  if (
+    typeof ref !== 'string' ||
+    visited.has(ref) ||
+    visited.size >= MAX_REF_DEPTH
+  ) {
+    return pathItem;
+  }
+
+  const target = resolveJsonPointer(spec, ref);
+  if (!target || typeof target !== 'object' || Array.isArray(target)) {
+    return pathItem;
+  }
+
+  const nextVisited = new Set(visited);
+  nextVisited.add(ref);
+  const resolvedTarget = resolvePathItem(target, spec, nextVisited);
+  const { $ref: _ignoredRef, ...localOverrides } = pathItem;
+  return { ...resolvedTarget, ...localOverrides };
+};
+
 const collectAllEndpoints = (spec) => {
   const endpoints = [];
   const tags = new Set();
 
-  for (const [endpointPath, pathItem] of Object.entries(spec.paths || {})) {
+  for (const [endpointPath, rawPathItem] of Object.entries(spec.paths || {})) {
+    const pathItem = resolvePathItem(rawPathItem, spec);
     if (!pathItem || typeof pathItem !== 'object') {
       continue;
     }
@@ -536,7 +644,11 @@ export const createOpenApiMcpServer = ({
       throw new Error('Parameter "query" must be a non-empty string.');
     }
 
-    const query = args.query.trim().toLowerCase();
+    const queryTokens = args.query
+      .trim()
+      .toLowerCase()
+      .split(/\s+/)
+      .filter(Boolean);
     const methodFilter =
       typeof args.method === 'string' && args.method.trim()
         ? args.method.trim().toUpperCase()
@@ -555,17 +667,17 @@ export const createOpenApiMcpServer = ({
         endpoint.operation.parameters,
         spec
       );
+      const refs = collectRefs(endpoint.operation);
       const paramNames = params
         .map((param) => {
-          const resolved =
-            param && typeof param.$ref === 'string'
-              ? resolveJsonPointer(spec, param.$ref) || param
-              : param;
-          return resolved?.name || '';
+          collectRefs(param, refs);
+          const resolved = resolveParameter(param, spec);
+          if (resolved !== param) {
+            collectRefs(resolved, refs);
+          }
+          return typeof resolved?.name === 'string' ? resolved.name : '';
         })
         .filter(Boolean);
-
-      const refs = Array.from(collectRefs(endpoint.operation));
 
       const searchableParts = [
         endpoint.path,
@@ -575,9 +687,11 @@ export const createOpenApiMcpServer = ({
         ...endpoint.tags,
         ...paramNames,
         ...refs,
-      ];
+      ].map((part) => String(part).toLowerCase());
 
-      return searchableParts.some((part) => part.toLowerCase().includes(query));
+      return queryTokens.every((token) =>
+        searchableParts.some((part) => part.includes(token))
+      );
     });
 
     return {
@@ -603,7 +717,7 @@ export const createOpenApiMcpServer = ({
     const paths =
       spec.paths && typeof spec.paths === 'object' ? spec.paths : {};
     const pathItem = Object.hasOwn(paths, targetPath)
-      ? paths[targetPath]
+      ? resolvePathItem(paths[targetPath], spec)
       : undefined;
 
     if (!pathItem || typeof pathItem !== 'object') {
@@ -768,17 +882,22 @@ export const createOpenApiMcpServer = ({
   };
 
   const executeTool = async (name, args) => {
+    const safeArgs =
+      args && typeof args === 'object' && !Array.isArray(args) ? args : {};
     switch (name) {
       case 'list_endpoints':
-        return { isError: false, payload: await handleListEndpoints(args) };
+        return { isError: false, payload: await handleListEndpoints(safeArgs) };
       case 'search_endpoints':
-        return { isError: false, payload: await handleSearchEndpoints(args) };
+        return {
+          isError: false,
+          payload: await handleSearchEndpoints(safeArgs),
+        };
       case 'get_endpoint':
-        return handleGetEndpoint(args);
+        return handleGetEndpoint(safeArgs);
       case 'list_schemas':
-        return { isError: false, payload: await handleListSchemas(args) };
+        return { isError: false, payload: await handleListSchemas(safeArgs) };
       case 'get_schema':
-        return handleGetSchema(args);
+        return handleGetSchema(safeArgs);
       case 'refresh_spec':
         return { isError: false, payload: await handleRefreshSpec() };
       default:
@@ -821,15 +940,25 @@ export const createOpenApiMcpServer = ({
       return;
     }
 
+    if (typeof method !== 'string' || !method) {
+      sendError(id, -32600, 'Invalid Request: missing method.');
+      return;
+    }
+
     try {
       if (method === 'initialize') {
         const requestedVersion =
-          typeof params?.protocolVersion === 'string' && params.protocolVersion
+          typeof params?.protocolVersion === 'string'
             ? params.protocolVersion
-            : '2025-03-26';
+            : '';
+        const protocolVersion = SUPPORTED_PROTOCOL_VERSIONS.includes(
+          requestedVersion
+        )
+          ? requestedVersion
+          : SUPPORTED_PROTOCOL_VERSIONS[0];
 
         sendResult(id, {
-          protocolVersion: requestedVersion,
+          protocolVersion,
           capabilities: {
             tools: {},
           },
@@ -850,11 +979,25 @@ export const createOpenApiMcpServer = ({
 
       if (method === 'tools/call') {
         const toolName = params?.name;
-        const toolArgs = params?.arguments ?? {};
+        const rawArgs = params?.arguments;
         if (typeof toolName !== 'string' || !toolName) {
           sendError(id, -32602, 'Invalid params: missing tool name.');
           return;
         }
+        if (
+          rawArgs !== undefined &&
+          (rawArgs === null ||
+            typeof rawArgs !== 'object' ||
+            Array.isArray(rawArgs))
+        ) {
+          sendError(
+            id,
+            -32602,
+            'Invalid params: tool arguments must be a JSON object.'
+          );
+          return;
+        }
+        const toolArgs = rawArgs ?? {};
 
         try {
           const { isError, payload } = await executeTool(toolName, toolArgs);
