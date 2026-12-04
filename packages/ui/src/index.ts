@@ -7,6 +7,13 @@ export type {
 } from './components/Accordion';
 export { Accordion } from './components/Accordion';
 export type {
+  AlertProps,
+  AlertRole,
+  AlertSeverity,
+  AlertVariant,
+} from './components/Alert';
+export { Alert } from './components/Alert';
+export type {
   BreadcrumbItem,
   BreadcrumbsProps,
   BreadcrumbsRenderLink,
