@@ -3,6 +3,4 @@
 [mcp_servers.ordero-openapi]
 command = "node"
 args = ["tools/openapi-mcp/server.mjs"]
-
-[mcp_servers.ordero-openapi.env]
-OPENAPI_URL = "https://ordero-service-production.up.railway.app/v3/api-docs"
+env_vars = ["OPENAPI_URL", "OPENAPI_CACHE_TTL_MS"]

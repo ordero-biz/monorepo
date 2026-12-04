@@ -38,4 +38,4 @@ To enable the same MCP server in another MCP-compatible tool (for example Cursor
 
 - **Command**: `node`
 - **Args**: `["tools/openapi-mcp/server.mjs"]`
-- **Env**: `OPENAPI_URL=https://ordero-service-production.up.railway.app/v3/api-docs`
+- **Env** (optional): omit `OPENAPI_URL` so the default in `tools/openapi-mcp/server.mjs` remains the single source of truth and shell `OPENAPI_URL` overrides work without editing tracked config files.

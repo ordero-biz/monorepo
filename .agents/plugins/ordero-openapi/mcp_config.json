@@ -3,10 +3,7 @@
     "ordero-openapi": {
       "command": "node",
       "args": ["tools/openapi-mcp/server.mjs"],
-      "cwd": "../../..",
-      "env": {
-        "OPENAPI_URL": "https://ordero-service-production.up.railway.app/v3/api-docs"
-      }
+      "cwd": "../../.."
     }
   }
 }

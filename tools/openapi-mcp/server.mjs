@@ -6,13 +6,17 @@
  * See docs/openapi-mcp.md for architecture, file map, and environment options.
  */
 
+import { realpathSync } from 'node:fs';
+import path from 'node:path';
 import process from 'node:process';
+import { pathToFileURL } from 'node:url';
 
-const DEFAULT_OPENAPI_URL =
+export const DEFAULT_OPENAPI_URL =
   'https://ordero-service-production.up.railway.app/v3/api-docs';
-const DEFAULT_CACHE_TTL_MS = 5 * 60 * 1000;
-const FETCH_TIMEOUT_MS = 15_000;
-const MAX_REF_DEPTH = 12;
+export const DEFAULT_CACHE_TTL_MS = 5 * 60 * 1000;
+export const FETCH_TIMEOUT_MS = 15_000;
+export const MAX_REF_DEPTH = 12;
+export const MAX_TRAVERSAL_DEPTH = 64;
 
 const SERVER_INFO = {
   name: 'ordero-openapi',
@@ -30,18 +34,21 @@ const HTTP_METHODS = new Set([
   'trace',
 ]);
 
-const OPENAPI_URL = process.env.OPENAPI_URL || DEFAULT_OPENAPI_URL;
-const parsedTtl = Number(process.env.OPENAPI_CACHE_TTL_MS);
-const CACHE_TTL_MS =
-  Number.isFinite(parsedTtl) && parsedTtl >= 0
-    ? parsedTtl
-    : DEFAULT_CACHE_TTL_MS;
+export const parseCacheTtlMs = (rawValue) => {
+  if (typeof rawValue !== 'string') {
+    return DEFAULT_CACHE_TTL_MS;
+  }
 
-let cachedSpec = null;
-let cachedAt = 0;
-let inflightFetch = null;
+  const trimmed = rawValue.trim();
+  if (!trimmed) {
+    return DEFAULT_CACHE_TTL_MS;
+  }
 
-const TOOLS = [
+  const parsed = Number(trimmed);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : DEFAULT_CACHE_TTL_MS;
+};
+
+export const TOOLS = [
   {
     name: 'list_endpoints',
     description:
@@ -124,7 +131,8 @@ const TOOLS = [
       properties: {
         query: {
           type: 'string',
-          description: 'Optional case-insensitive substring filter on schema name.',
+          description:
+            'Optional case-insensitive substring filter on schema name.',
         },
       },
       additionalProperties: false,
@@ -163,65 +171,33 @@ const TOOLS = [
   },
 ];
 
-const fetchSpec = async (forceRefresh = false) => {
-  const now = Date.now();
-  if (!forceRefresh && cachedSpec && now - cachedAt < CACHE_TTL_MS) {
-    return cachedSpec;
-  }
-
-  if (inflightFetch && !forceRefresh) {
-    return inflightFetch;
-  }
-
-  const request = (async () => {
-    const response = await fetch(OPENAPI_URL, {
-      headers: {
-        Accept: 'application/json',
-      },
-      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-    });
-
-    if (!response.ok) {
-      throw new Error(
-        `Failed to fetch OpenAPI spec from ${OPENAPI_URL}: HTTP ${response.status} ${response.statusText}`
-      );
-    }
-
-    const spec = await response.json();
-    if (!spec || typeof spec !== 'object' || !spec.paths) {
-      throw new Error(
-        `Response from ${OPENAPI_URL} does not look like a valid OpenAPI document.`
-      );
-    }
-
-    cachedSpec = spec;
-    cachedAt = Date.now();
-    return spec;
-  })();
-
-  inflightFetch = request;
+const decodePointerSegment = (segment) => {
+  let decoded = segment;
   try {
-    return await request;
-  } finally {
-    if (inflightFetch === request) {
-      inflightFetch = null;
-    }
+    decoded = decodeURIComponent(segment);
+  } catch {
+    // Keep raw segment if it contains a malformed percent sequence.
   }
+  return decoded.replace(/~1/g, '/').replace(/~0/g, '~');
 };
 
-const resolveJsonPointer = (root, pointer) => {
+const escapePointerSegment = (segment) =>
+  segment.replace(/~/g, '~0').replace(/\//g, '~1');
+
+export const resolveJsonPointer = (root, pointer) => {
   if (typeof pointer !== 'string' || !pointer.startsWith('#/')) {
     return undefined;
   }
 
-  const segments = pointer
-    .slice(2)
-    .split('/')
-    .map((segment) => segment.replace(/~1/g, '/').replace(/~0/g, '~'));
+  const segments = pointer.slice(2).split('/').map(decodePointerSegment);
 
   let current = root;
   for (const segment of segments) {
-    if (current == null || typeof current !== 'object' || !(segment in current)) {
+    if (
+      current == null ||
+      typeof current !== 'object' ||
+      !Object.hasOwn(current, segment)
+    ) {
       return undefined;
     }
     current = current[segment];
@@ -230,23 +206,24 @@ const resolveJsonPointer = (root, pointer) => {
   return current;
 };
 
-const resolveRefsInValue = (
+export const resolveRefsInValue = (
   value,
   spec,
   ancestors = new Set(),
-  depth = 0
+  refDepth = 0,
+  traversalDepth = 0
 ) => {
   if (value == null || typeof value !== 'object') {
     return value;
   }
 
-  if (depth >= MAX_REF_DEPTH) {
+  if (traversalDepth >= MAX_TRAVERSAL_DEPTH) {
     return { $maxDepthReached: true };
   }
 
   if (Array.isArray(value)) {
     return value.map((item) =>
-      resolveRefsInValue(item, spec, ancestors, depth + 1)
+      resolveRefsInValue(item, spec, ancestors, refDepth, traversalDepth + 1)
     );
   }
 
@@ -254,6 +231,10 @@ const resolveRefsInValue = (
     const ref = value.$ref;
     if (ancestors.has(ref)) {
       return { $circularRef: ref };
+    }
+
+    if (refDepth >= MAX_REF_DEPTH) {
+      return { $ref: ref, $maxDepthReached: true };
     }
 
     const target = resolveJsonPointer(spec, ref);
@@ -267,7 +248,8 @@ const resolveRefsInValue = (
       target,
       spec,
       nextAncestors,
-      depth + 1
+      refDepth + 1,
+      traversalDepth + 1
     );
 
     const siblingKeys = Object.keys(value).filter((key) => key !== '$ref');
@@ -286,7 +268,8 @@ const resolveRefsInValue = (
         value[key],
         spec,
         ancestors,
-        depth + 1
+        refDepth,
+        traversalDepth + 1
       );
     }
     return merged;
@@ -294,7 +277,13 @@ const resolveRefsInValue = (
 
   const result = {};
   for (const [key, entryValue] of Object.entries(value)) {
-    result[key] = resolveRefsInValue(entryValue, spec, ancestors, depth + 1);
+    result[key] = resolveRefsInValue(
+      entryValue,
+      spec,
+      ancestors,
+      refDepth,
+      traversalDepth + 1
+    );
   }
   return result;
 };
@@ -321,8 +310,9 @@ const collectRefs = (value, out = new Set()) => {
   return out;
 };
 
-const mergeParameters = (pathParameters = [], operationParameters = [], spec) => {
+export const mergeParameters = (pathParameters, operationParameters, spec) => {
   const merged = new Map();
+  let unnamedIndex = 0;
 
   const addParameter = (rawParam) => {
     const resolved =
@@ -332,15 +322,27 @@ const mergeParameters = (pathParameters = [], operationParameters = [], spec) =>
     if (!resolved || typeof resolved !== 'object') {
       return;
     }
-    const key = `${resolved.in || ''}:${resolved.name || ''}`;
+
+    const paramIn = typeof resolved.in === 'string' ? resolved.in : '';
+    const paramName = typeof resolved.name === 'string' ? resolved.name : '';
+    const key =
+      paramIn || paramName
+        ? `${paramIn}:${paramName}`
+        : typeof rawParam.$ref === 'string'
+          ? `ref:${rawParam.$ref}`
+          : `unnamed:${unnamedIndex++}`;
     merged.set(key, rawParam);
   };
 
-  for (const param of pathParameters) {
-    addParameter(param);
+  if (Array.isArray(pathParameters)) {
+    for (const param of pathParameters) {
+      addParameter(param);
+    }
   }
-  for (const param of operationParameters) {
-    addParameter(param);
+  if (Array.isArray(operationParameters)) {
+    for (const param of operationParameters) {
+      addParameter(param);
+    }
   }
 
   return Array.from(merged.values());
@@ -350,14 +352,18 @@ const collectAllEndpoints = (spec) => {
   const endpoints = [];
   const tags = new Set();
 
-  for (const [path, pathItem] of Object.entries(spec.paths || {})) {
+  for (const [endpointPath, pathItem] of Object.entries(spec.paths || {})) {
     if (!pathItem || typeof pathItem !== 'object') {
       continue;
     }
 
     for (const [method, operation] of Object.entries(pathItem)) {
       const lowerMethod = method.toLowerCase();
-      if (!HTTP_METHODS.has(lowerMethod) || !operation || typeof operation !== 'object') {
+      if (
+        !HTTP_METHODS.has(lowerMethod) ||
+        !operation ||
+        typeof operation !== 'object'
+      ) {
         continue;
       }
 
@@ -368,7 +374,7 @@ const collectAllEndpoints = (spec) => {
 
       endpoints.push({
         method: lowerMethod.toUpperCase(),
-        path,
+        path: endpointPath,
         operationId: operation.operationId || null,
         tags: opTags,
         summary: operation.summary || null,
@@ -392,8 +398,15 @@ const collectAllEndpoints = (spec) => {
   };
 };
 
-const toEndpointSummary = ({ method, path, operationId, tags, summary, deprecated }) => {
-  const item = { method, path };
+const toEndpointSummary = ({
+  method,
+  path: endpointPath,
+  operationId,
+  tags,
+  summary,
+  deprecated,
+}) => {
+  const item = { method, path: endpointPath };
   if (operationId) {
     item.operationId = operationId;
   }
@@ -409,424 +422,551 @@ const toEndpointSummary = ({ method, path, operationId, tags, summary, deprecate
   return item;
 };
 
-const handleListEndpoints = async (args = {}) => {
-  const spec = await fetchSpec();
-  const { endpoints, tags } = collectAllEndpoints(spec);
+export const createOpenApiMcpServer = ({
+  openapiUrl = process.env.OPENAPI_URL?.trim() || DEFAULT_OPENAPI_URL,
+  cacheTtlMs = parseCacheTtlMs(process.env.OPENAPI_CACHE_TTL_MS),
+  fetchImpl = fetch,
+  nowImpl = () => Date.now(),
+  writeMessage = (message) => {
+    process.stdout.write(`${JSON.stringify(message)}\n`);
+  },
+} = {}) => {
+  let cachedSpec = null;
+  let cachedAt = 0;
+  let inflightFetch = null;
+  let fetchGeneration = 0;
 
-  const tagFilter =
-    typeof args.tag === 'string' && args.tag.trim()
-      ? args.tag.trim().toLowerCase()
-      : null;
-  const methodFilter =
-    typeof args.method === 'string' && args.method.trim()
-      ? args.method.trim().toUpperCase()
-      : null;
-  const pathPrefix =
-    typeof args.pathPrefix === 'string' && args.pathPrefix.trim()
-      ? args.pathPrefix.trim()
-      : null;
+  const fetchSpec = async (forceRefresh = false) => {
+    const now = nowImpl();
+    if (!forceRefresh && cachedSpec && now - cachedAt < cacheTtlMs) {
+      return cachedSpec;
+    }
 
-  const filtered = endpoints.filter((endpoint) => {
-    if (methodFilter && endpoint.method !== methodFilter) {
-      return false;
+    if (inflightFetch && !forceRefresh) {
+      return inflightFetch;
     }
-    if (pathPrefix && !endpoint.path.startsWith(pathPrefix)) {
-      return false;
-    }
-    if (
-      tagFilter &&
-      !endpoint.tags.some((tag) => tag.toLowerCase().includes(tagFilter))
-    ) {
-      return false;
-    }
-    return true;
-  });
 
-  return {
-    total: filtered.length,
-    availableTags: tags,
-    endpoints: filtered.map(toEndpointSummary),
+    const generation = ++fetchGeneration;
+    const request = (async () => {
+      const response = await fetchImpl(openapiUrl, {
+        headers: {
+          Accept: 'application/json',
+        },
+        signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+      });
+
+      if (!response.ok) {
+        throw new Error(
+          `Failed to fetch OpenAPI spec from ${openapiUrl}: HTTP ${response.status} ${response.statusText}`
+        );
+      }
+
+      const spec = await response.json();
+      if (
+        !spec ||
+        typeof spec !== 'object' ||
+        !spec.paths ||
+        typeof spec.paths !== 'object' ||
+        Array.isArray(spec.paths)
+      ) {
+        throw new Error(
+          `Response from ${openapiUrl} does not look like a valid OpenAPI document.`
+        );
+      }
+
+      if (generation === fetchGeneration) {
+        cachedSpec = spec;
+        cachedAt = nowImpl();
+      }
+      return spec;
+    })();
+
+    inflightFetch = request;
+    try {
+      return await request;
+    } finally {
+      if (inflightFetch === request) {
+        inflightFetch = null;
+      }
+    }
   };
-};
 
-const handleSearchEndpoints = async (args = {}) => {
-  if (typeof args.query !== 'string' || !args.query.trim()) {
-    throw new Error('Parameter "query" must be a non-empty string.');
-  }
+  const handleListEndpoints = async (args = {}) => {
+    const spec = await fetchSpec();
+    const { endpoints, tags } = collectAllEndpoints(spec);
 
-  const query = args.query.trim().toLowerCase();
-  const methodFilter =
-    typeof args.method === 'string' && args.method.trim()
-      ? args.method.trim().toUpperCase()
-      : null;
+    const tagFilter =
+      typeof args.tag === 'string' && args.tag.trim()
+        ? args.tag.trim().toLowerCase()
+        : null;
+    const methodFilter =
+      typeof args.method === 'string' && args.method.trim()
+        ? args.method.trim().toUpperCase()
+        : null;
+    const pathPrefix =
+      typeof args.pathPrefix === 'string' && args.pathPrefix.trim()
+        ? args.pathPrefix.trim()
+        : null;
 
-  const spec = await fetchSpec();
-  const { endpoints } = collectAllEndpoints(spec);
-
-  const matches = endpoints.filter((endpoint) => {
-    if (methodFilter && endpoint.method !== methodFilter) {
-      return false;
-    }
-
-    const params = mergeParameters(
-      endpoint.pathItem.parameters,
-      endpoint.operation.parameters,
-      spec
-    );
-    const paramNames = params
-      .map((param) => {
-        const resolved =
-          param && typeof param.$ref === 'string'
-            ? resolveJsonPointer(spec, param.$ref) || param
-            : param;
-        return resolved?.name || '';
-      })
-      .filter(Boolean);
-
-    const refs = Array.from(collectRefs(endpoint.operation));
-
-    const searchableParts = [
-      endpoint.path,
-      endpoint.operationId || '',
-      endpoint.summary || '',
-      endpoint.operation.description || '',
-      ...endpoint.tags,
-      ...paramNames,
-      ...refs,
-    ];
-
-    return searchableParts.some((part) => part.toLowerCase().includes(query));
-  });
-
-  return {
-    query: args.query.trim(),
-    total: matches.length,
-    endpoints: matches.map(toEndpointSummary),
-  };
-};
-
-const handleGetEndpoint = async (args = {}) => {
-  if (typeof args.path !== 'string' || !args.path.trim()) {
-    throw new Error('Parameter "path" must be a non-empty string.');
-  }
-  if (typeof args.method !== 'string' || !args.method.trim()) {
-    throw new Error('Parameter "method" must be a non-empty string.');
-  }
-
-  const targetPath = args.path.trim();
-  const targetMethod = args.method.trim().toLowerCase();
-  const resolveRefs = args.resolveRefs !== false;
-
-  const spec = await fetchSpec();
-  const pathItem = spec.paths?.[targetPath];
-
-  if (!pathItem || typeof pathItem !== 'object') {
-    const normalized = targetPath.toLowerCase();
-    const suggestions = Object.keys(spec.paths || {})
-      .filter(
-        (candidate) =>
-          candidate.toLowerCase().includes(normalized) ||
-          normalized.includes(candidate.toLowerCase())
-      )
-      .slice(0, 10);
+    const filtered = endpoints.filter((endpoint) => {
+      if (methodFilter && endpoint.method !== methodFilter) {
+        return false;
+      }
+      if (pathPrefix && !endpoint.path.startsWith(pathPrefix)) {
+        return false;
+      }
+      if (
+        tagFilter &&
+        !endpoint.tags.some((tag) => tag.toLowerCase().includes(tagFilter))
+      ) {
+        return false;
+      }
+      return true;
+    });
 
     return {
-      isError: true,
-      payload: {
-        error: `Path "${targetPath}" not found in OpenAPI spec.`,
-        suggestions,
-      },
+      total: filtered.length,
+      availableTags: tags,
+      endpoints: filtered.map(toEndpointSummary),
     };
-  }
+  };
 
-  const operation = pathItem[targetMethod];
-  if (!operation || typeof operation !== 'object') {
-    const availableMethods = Object.keys(pathItem)
-      .filter((key) => HTTP_METHODS.has(key.toLowerCase()))
-      .map((key) => key.toUpperCase());
+  const handleSearchEndpoints = async (args = {}) => {
+    if (typeof args.query !== 'string' || !args.query.trim()) {
+      throw new Error('Parameter "query" must be a non-empty string.');
+    }
+
+    const query = args.query.trim().toLowerCase();
+    const methodFilter =
+      typeof args.method === 'string' && args.method.trim()
+        ? args.method.trim().toUpperCase()
+        : null;
+
+    const spec = await fetchSpec();
+    const { endpoints } = collectAllEndpoints(spec);
+
+    const matches = endpoints.filter((endpoint) => {
+      if (methodFilter && endpoint.method !== methodFilter) {
+        return false;
+      }
+
+      const params = mergeParameters(
+        endpoint.pathItem.parameters,
+        endpoint.operation.parameters,
+        spec
+      );
+      const paramNames = params
+        .map((param) => {
+          const resolved =
+            param && typeof param.$ref === 'string'
+              ? resolveJsonPointer(spec, param.$ref) || param
+              : param;
+          return resolved?.name || '';
+        })
+        .filter(Boolean);
+
+      const refs = Array.from(collectRefs(endpoint.operation));
+
+      const searchableParts = [
+        endpoint.path,
+        endpoint.operationId || '',
+        endpoint.summary || '',
+        endpoint.operation.description || '',
+        ...endpoint.tags,
+        ...paramNames,
+        ...refs,
+      ];
+
+      return searchableParts.some((part) => part.toLowerCase().includes(query));
+    });
 
     return {
-      isError: true,
-      payload: {
-        error: `Method "${targetMethod.toUpperCase()}" not found for path "${targetPath}".`,
-        availableMethods,
-      },
+      query: args.query.trim(),
+      total: matches.length,
+      endpoints: matches.map(toEndpointSummary),
     };
-  }
-
-  const mergedParams = mergeParameters(
-    pathItem.parameters,
-    operation.parameters,
-    spec
-  );
-
-  const rawDetails = {
-    method: targetMethod.toUpperCase(),
-    path: targetPath,
-    operationId: operation.operationId || null,
-    tags: operation.tags || [],
-    summary: operation.summary || null,
-    description: operation.description || null,
-    deprecated: Boolean(operation.deprecated),
-    security: operation.security ?? spec.security ?? [],
-    parameters: mergedParams,
-    requestBody: operation.requestBody ?? null,
-    responses: operation.responses ?? {},
   };
 
-  if (!resolveRefs) {
-    return { isError: false, payload: rawDetails };
-  }
+  const handleGetEndpoint = async (args = {}) => {
+    if (typeof args.path !== 'string' || !args.path.trim()) {
+      throw new Error('Parameter "path" must be a non-empty string.');
+    }
+    if (typeof args.method !== 'string' || !args.method.trim()) {
+      throw new Error('Parameter "method" must be a non-empty string.');
+    }
 
-  return {
-    isError: false,
-    payload: {
-      ...rawDetails,
-      parameters: resolveRefsInValue(rawDetails.parameters, spec),
-      requestBody: resolveRefsInValue(rawDetails.requestBody, spec),
-      responses: resolveRefsInValue(rawDetails.responses, spec),
-    },
-  };
-};
+    const targetPath = args.path.trim();
+    const targetMethod = args.method.trim().toLowerCase();
+    const resolveRefs = args.resolveRefs !== false;
 
-const handleListSchemas = async (args = {}) => {
-  const spec = await fetchSpec();
-  const schemas = Object.keys(spec.components?.schemas || {}).sort((a, b) =>
-    a.localeCompare(b)
-  );
-  const query =
-    typeof args.query === 'string' && args.query.trim()
-      ? args.query.trim().toLowerCase()
-      : null;
+    const spec = await fetchSpec();
+    const paths =
+      spec.paths && typeof spec.paths === 'object' ? spec.paths : {};
+    const pathItem = Object.hasOwn(paths, targetPath)
+      ? paths[targetPath]
+      : undefined;
 
-  const filtered = query
-    ? schemas.filter((name) => name.toLowerCase().includes(query))
-    : schemas;
-
-  return {
-    total: filtered.length,
-    schemas: filtered,
-  };
-};
-
-const handleGetSchema = async (args = {}) => {
-  if (typeof args.name !== 'string' || !args.name.trim()) {
-    throw new Error('Parameter "name" must be a non-empty string.');
-  }
-
-  const requestedName = args.name.trim();
-  const resolveRefs = args.resolveRefs !== false;
-  const spec = await fetchSpec();
-  const schemas = spec.components?.schemas || {};
-
-  let matchedName = requestedName;
-  if (!(matchedName in schemas)) {
-    const lower = requestedName.toLowerCase();
-    const caseInsensitive = Object.keys(schemas).find(
-      (key) => key.toLowerCase() === lower
-    );
-    if (caseInsensitive) {
-      matchedName = caseInsensitive;
-    } else {
-      const suggestions = Object.keys(schemas)
-        .filter((key) => key.toLowerCase().includes(lower))
+    if (!pathItem || typeof pathItem !== 'object') {
+      const normalized = targetPath.toLowerCase();
+      const suggestions = Object.keys(paths)
+        .filter(
+          (candidate) =>
+            candidate.toLowerCase().includes(normalized) ||
+            normalized.includes(candidate.toLowerCase())
+        )
         .slice(0, 10);
 
       return {
         isError: true,
         payload: {
-          error: `Schema "${requestedName}" not found in components.schemas.`,
+          error: `Path "${targetPath}" not found in OpenAPI spec.`,
           suggestions,
         },
       };
     }
-  }
 
-  const schema = schemas[matchedName];
-  const refPath = `#/components/schemas/${matchedName}`;
-  const resolved = resolveRefs
-    ? resolveRefsInValue(schema, spec, new Set([refPath]), 0)
-    : schema;
+    const matchedMethodKey = HTTP_METHODS.has(targetMethod)
+      ? Object.keys(pathItem).find((key) => key.toLowerCase() === targetMethod)
+      : undefined;
+    const operation = matchedMethodKey ? pathItem[matchedMethodKey] : undefined;
 
-  return {
-    isError: false,
-    payload: {
-      name: matchedName,
-      schema: resolved,
-    },
-  };
-};
+    if (!operation || typeof operation !== 'object') {
+      const availableMethods = Object.keys(pathItem)
+        .filter((key) => HTTP_METHODS.has(key.toLowerCase()))
+        .map((key) => key.toUpperCase());
 
-const handleRefreshSpec = async () => {
-  const spec = await fetchSpec(true);
-  const { endpoints, tags } = collectAllEndpoints(spec);
-  const schemaCount = Object.keys(spec.components?.schemas || {}).length;
-
-  return {
-    url: OPENAPI_URL,
-    openapi: spec.openapi || spec.swagger || null,
-    title: spec.info?.title || null,
-    version: spec.info?.version || null,
-    endpointCount: endpoints.length,
-    schemaCount,
-    tagCount: tags.length,
-    fetchedAt: new Date(cachedAt).toISOString(),
-  };
-};
-
-const executeTool = async (name, args) => {
-  switch (name) {
-    case 'list_endpoints':
-      return { isError: false, payload: await handleListEndpoints(args) };
-    case 'search_endpoints':
-      return { isError: false, payload: await handleSearchEndpoints(args) };
-    case 'get_endpoint':
-      return handleGetEndpoint(args);
-    case 'list_schemas':
-      return { isError: false, payload: await handleListSchemas(args) };
-    case 'get_schema':
-      return handleGetSchema(args);
-    case 'refresh_spec':
-      return { isError: false, payload: await handleRefreshSpec() };
-    default:
       return {
         isError: true,
-        payload: { error: `Unknown tool: ${name}` },
-      };
-  }
-};
-
-const writeMessage = (message) => {
-  process.stdout.write(`${JSON.stringify(message)}\n`);
-};
-
-const sendResult = (id, result) => {
-  writeMessage({
-    jsonrpc: '2.0',
-    id,
-    result,
-  });
-};
-
-const sendError = (id, code, message) => {
-  writeMessage({
-    jsonrpc: '2.0',
-    id,
-    error: {
-      code,
-      message,
-    },
-  });
-};
-
-const handleMessage = async (message) => {
-  if (!message || typeof message !== 'object') {
-    return;
-  }
-
-  const hasId = Object.prototype.hasOwnProperty.call(message, 'id');
-  const { id, method, params } = message;
-
-  // Notifications have no id and must not receive a response.
-  if (!hasId) {
-    return;
-  }
-
-  try {
-    if (method === 'initialize') {
-      const requestedVersion =
-        typeof params?.protocolVersion === 'string' && params.protocolVersion
-          ? params.protocolVersion
-          : '2025-03-26';
-
-      sendResult(id, {
-        protocolVersion: requestedVersion,
-        capabilities: {
-          tools: {},
+        payload: {
+          error: `Method "${targetMethod.toUpperCase()}" not found for path "${targetPath}".`,
+          availableMethods,
         },
-        serverInfo: SERVER_INFO,
-      });
+      };
+    }
+
+    const mergedParams = mergeParameters(
+      pathItem.parameters,
+      operation.parameters,
+      spec
+    );
+
+    const rawDetails = {
+      method: targetMethod.toUpperCase(),
+      path: targetPath,
+      operationId: operation.operationId || null,
+      tags: operation.tags || [],
+      summary: operation.summary || null,
+      description: operation.description || null,
+      deprecated: Boolean(operation.deprecated),
+      security: operation.security ?? spec.security ?? [],
+      parameters: mergedParams,
+      requestBody: operation.requestBody ?? null,
+      responses: operation.responses ?? {},
+    };
+
+    if (!resolveRefs) {
+      return { isError: false, payload: rawDetails };
+    }
+
+    return {
+      isError: false,
+      payload: {
+        ...rawDetails,
+        parameters: resolveRefsInValue(rawDetails.parameters, spec),
+        requestBody: resolveRefsInValue(rawDetails.requestBody, spec),
+        responses: resolveRefsInValue(rawDetails.responses, spec),
+      },
+    };
+  };
+
+  const handleListSchemas = async (args = {}) => {
+    const spec = await fetchSpec();
+    const schemas = Object.keys(spec.components?.schemas || {}).sort((a, b) =>
+      a.localeCompare(b)
+    );
+    const query =
+      typeof args.query === 'string' && args.query.trim()
+        ? args.query.trim().toLowerCase()
+        : null;
+
+    const filtered = query
+      ? schemas.filter((name) => name.toLowerCase().includes(query))
+      : schemas;
+
+    return {
+      total: filtered.length,
+      schemas: filtered,
+    };
+  };
+
+  const handleGetSchema = async (args = {}) => {
+    if (typeof args.name !== 'string' || !args.name.trim()) {
+      throw new Error('Parameter "name" must be a non-empty string.');
+    }
+
+    const requestedName = args.name.trim();
+    const resolveRefs = args.resolveRefs !== false;
+    const spec = await fetchSpec();
+    const schemas =
+      spec.components?.schemas && typeof spec.components.schemas === 'object'
+        ? spec.components.schemas
+        : {};
+
+    let matchedName = requestedName;
+    if (!Object.hasOwn(schemas, matchedName)) {
+      const lower = requestedName.toLowerCase();
+      const caseInsensitive = Object.keys(schemas).find(
+        (key) => key.toLowerCase() === lower
+      );
+      if (caseInsensitive) {
+        matchedName = caseInsensitive;
+      } else {
+        const suggestions = Object.keys(schemas)
+          .filter((key) => key.toLowerCase().includes(lower))
+          .slice(0, 10);
+
+        return {
+          isError: true,
+          payload: {
+            error: `Schema "${requestedName}" not found in components.schemas.`,
+            suggestions,
+          },
+        };
+      }
+    }
+
+    const schema = schemas[matchedName];
+    const refPath = `#/components/schemas/${escapePointerSegment(matchedName)}`;
+    const resolved = resolveRefs
+      ? resolveRefsInValue(schema, spec, new Set([refPath]), 0, 0)
+      : schema;
+
+    return {
+      isError: false,
+      payload: {
+        name: matchedName,
+        schema: resolved,
+      },
+    };
+  };
+
+  const handleRefreshSpec = async () => {
+    const spec = await fetchSpec(true);
+    const { endpoints, tags } = collectAllEndpoints(spec);
+    const schemaCount = Object.keys(spec.components?.schemas || {}).length;
+
+    return {
+      url: openapiUrl,
+      openapi: spec.openapi || spec.swagger || null,
+      title: spec.info?.title || null,
+      version: spec.info?.version || null,
+      endpointCount: endpoints.length,
+      schemaCount,
+      tagCount: tags.length,
+      fetchedAt: new Date(cachedAt || nowImpl()).toISOString(),
+    };
+  };
+
+  const executeTool = async (name, args) => {
+    switch (name) {
+      case 'list_endpoints':
+        return { isError: false, payload: await handleListEndpoints(args) };
+      case 'search_endpoints':
+        return { isError: false, payload: await handleSearchEndpoints(args) };
+      case 'get_endpoint':
+        return handleGetEndpoint(args);
+      case 'list_schemas':
+        return { isError: false, payload: await handleListSchemas(args) };
+      case 'get_schema':
+        return handleGetSchema(args);
+      case 'refresh_spec':
+        return { isError: false, payload: await handleRefreshSpec() };
+      default:
+        return {
+          isError: true,
+          payload: { error: `Unknown tool: ${name}` },
+        };
+    }
+  };
+
+  const sendResult = (id, result) => {
+    writeMessage({
+      jsonrpc: '2.0',
+      id,
+      result,
+    });
+  };
+
+  const sendError = (id, code, message) => {
+    writeMessage({
+      jsonrpc: '2.0',
+      id,
+      error: {
+        code,
+        message,
+      },
+    });
+  };
+
+  const handleMessage = async (message) => {
+    if (!message || typeof message !== 'object' || Array.isArray(message)) {
       return;
     }
 
-    if (method === 'ping') {
-      sendResult(id, {});
+    const hasId = Object.hasOwn(message, 'id');
+    const { id, method, params } = message;
+
+    // Notifications have no id and must not receive a response.
+    if (!hasId) {
       return;
     }
 
-    if (method === 'tools/list') {
-      sendResult(id, { tools: TOOLS });
-      return;
-    }
+    try {
+      if (method === 'initialize') {
+        const requestedVersion =
+          typeof params?.protocolVersion === 'string' && params.protocolVersion
+            ? params.protocolVersion
+            : '2025-03-26';
 
-    if (method === 'tools/call') {
-      const toolName = params?.name;
-      const toolArgs = params?.arguments ?? {};
-      if (typeof toolName !== 'string' || !toolName) {
-        sendError(id, -32602, 'Invalid params: missing tool name.');
+        sendResult(id, {
+          protocolVersion: requestedVersion,
+          capabilities: {
+            tools: {},
+          },
+          serverInfo: SERVER_INFO,
+        });
         return;
       }
 
-      try {
-        const { isError, payload } = await executeTool(toolName, toolArgs);
-        sendResult(id, {
-          content: [
-            {
-              type: 'text',
-              text: JSON.stringify(payload, null, 2),
-            },
-          ],
-          ...(isError ? { isError: true } : {}),
-        });
-      } catch (toolError) {
-        const errorMessage =
-          toolError instanceof Error ? toolError.message : String(toolError);
-        sendResult(id, {
-          content: [
-            {
-              type: 'text',
-              text: JSON.stringify({ error: errorMessage }, null, 2),
-            },
-          ],
-          isError: true,
-        });
+      if (method === 'ping') {
+        sendResult(id, {});
+        return;
       }
-      return;
-    }
 
-    sendError(id, -32601, `Method not found: ${method}`);
-  } catch (err) {
-    const errorMessage = err instanceof Error ? err.message : String(err);
-    sendError(id, -32603, errorMessage);
+      if (method === 'tools/list') {
+        sendResult(id, { tools: TOOLS });
+        return;
+      }
+
+      if (method === 'tools/call') {
+        const toolName = params?.name;
+        const toolArgs = params?.arguments ?? {};
+        if (typeof toolName !== 'string' || !toolName) {
+          sendError(id, -32602, 'Invalid params: missing tool name.');
+          return;
+        }
+
+        try {
+          const { isError, payload } = await executeTool(toolName, toolArgs);
+          sendResult(id, {
+            content: [
+              {
+                type: 'text',
+                text: JSON.stringify(payload, null, 2),
+              },
+            ],
+            ...(isError ? { isError: true } : {}),
+          });
+        } catch (toolError) {
+          const errorMessage =
+            toolError instanceof Error ? toolError.message : String(toolError);
+          sendResult(id, {
+            content: [
+              {
+                type: 'text',
+                text: JSON.stringify({ error: errorMessage }, null, 2),
+              },
+            ],
+            isError: true,
+          });
+        }
+        return;
+      }
+
+      sendError(id, -32601, `Method not found: ${method}`);
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : String(err);
+      sendError(id, -32603, errorMessage);
+    }
+  };
+
+  return {
+    fetchSpec,
+    executeTool,
+    handleMessage,
+    sendError,
+  };
+};
+
+const isMainModule = () => {
+  if (!process.argv[1]) {
+    return false;
+  }
+
+  try {
+    return (
+      pathToFileURL(realpathSync(process.argv[1])).href === import.meta.url
+    );
+  } catch {
+    return (
+      pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url
+    );
   }
 };
 
-let buffer = '';
+const startStdioServer = () => {
+  const server = createOpenApiMcpServer();
+  let buffer = '';
 
-process.stdin.setEncoding('utf8');
-process.stdin.on('data', (chunk) => {
-  buffer += chunk;
-
-  let newlineIndex = buffer.indexOf('\n');
-  while (newlineIndex !== -1) {
-    const line = buffer.slice(0, newlineIndex).replace(/\r$/, '').trim();
-    buffer = buffer.slice(newlineIndex + 1);
-
-    if (line.length > 0) {
-      try {
-        const parsed = JSON.parse(line);
-        void handleMessage(parsed);
-      } catch (parseError) {
-        const errorMessage =
-          parseError instanceof Error ? parseError.message : String(parseError);
-        sendError(null, -32700, `Parse error: ${errorMessage}`);
-      }
+  const processLine = (rawLine) => {
+    const line = rawLine.replace(/\r$/, '').trim();
+    if (line.length === 0) {
+      return;
     }
 
-    newlineIndex = buffer.indexOf('\n');
-  }
-});
+    try {
+      const parsed = JSON.parse(line);
+      void server.handleMessage(parsed);
+    } catch (parseError) {
+      const errorMessage =
+        parseError instanceof Error ? parseError.message : String(parseError);
+      server.sendError(null, -32700, `Parse error: ${errorMessage}`);
+    }
+  };
 
-process.stdin.on('error', (err) => {
-  process.stderr.write(`ordero-openapi stdin error: ${err.message}\n`);
-});
+  process.stdin.setEncoding('utf8');
+  process.stdin.on('data', (chunk) => {
+    buffer += chunk;
+
+    let newlineIndex = buffer.indexOf('\n');
+    while (newlineIndex !== -1) {
+      const rawLine = buffer.slice(0, newlineIndex);
+      buffer = buffer.slice(newlineIndex + 1);
+      processLine(rawLine);
+      newlineIndex = buffer.indexOf('\n');
+    }
+  });
+
+  process.stdin.on('end', () => {
+    if (buffer.length > 0) {
+      const trailing = buffer;
+      buffer = '';
+      processLine(trailing);
+    }
+  });
+
+  process.stdin.on('error', (err) => {
+    process.stderr.write(`ordero-openapi stdin error: ${err.message}\n`);
+  });
+
+  process.stdout.on('error', (err) => {
+    if (err && typeof err === 'object' && err.code === 'EPIPE') {
+      return;
+    }
+    process.stderr.write(`ordero-openapi stdout error: ${err.message}\n`);
+  });
+};
+
+if (isMainModule()) {
+  startStdioServer();
+}
