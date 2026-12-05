@@ -4,10 +4,15 @@ import {
   parseBackendResponseData,
 } from '@ordero/next-api/server';
 import { cookies } from 'next/headers';
-import type { ProductGroup, ProductVariant } from '@/lib/domain/products/types';
+import type {
+  ProductGroup,
+  ProductGroupDetails,
+  ProductVariant,
+} from '@/lib/domain/products/types';
 import { BACKEND_PRODUCT_PATHS } from '@/lib/server/api/path';
 import { fetchBackendResponse } from '@/lib/server/fetch';
 import type { PaginatedResponse } from '@/lib/server/types';
+import { tokenizePath } from '@/lib/utils/tokenizePath';
 import {
   getPaginationSearch,
   type PaginationSearchInput,
@@ -61,4 +66,9 @@ export const getServerProductGroups = (input?: PaginationSearchInput) =>
   fetchProductResource<PaginatedResponse<ProductGroup>>(
     BACKEND_PRODUCT_PATHS.productGroups,
     getPaginationSearch(input)
+  );
+
+export const getServerProductGroup = (productGroupId: string | number) =>
+  fetchProductResource<ProductGroupDetails>(
+    tokenizePath(BACKEND_PRODUCT_PATHS.productGroup, { id: productGroupId })
   );

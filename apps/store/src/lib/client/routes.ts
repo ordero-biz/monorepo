@@ -23,6 +23,9 @@ export const getAddTransferRoute = (sourceWarehouseId?: string | number) =>
     ? clientRoutes.addTransfer
     : `${clientRoutes.addTransfer}?${TRANSFER_SOURCE_WAREHOUSE_SEARCH_PARAM}=${sourceWarehouseId}`;
 
+export const getProductDetailRoute = (productGroupId: string | number) =>
+  `/products/${productGroupId}`;
+
 export const getAttributeDetailRoute = (attributeId: string | number) =>
   `/products/attributes/${attributeId}`;
 
