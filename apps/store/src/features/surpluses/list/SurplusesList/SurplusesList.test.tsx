@@ -1,0 +1,208 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { getSurpluses } from '@/lib/client/api/surpluses';
+import { SURPLUS_STATUS } from '@/lib/domain/surpluses/constants';
+import type { Surplus } from '@/lib/domain/surpluses/types';
+import { prepareStoreSetup } from '@/test/prepareSetup';
+import { SurplusesList } from './SurplusesList';
+
+const mocks = vi.hoisted(() => ({
+  pathname: '/warehouse/surpluses',
+  push: vi.fn(),
+  searchParams: new URLSearchParams(),
+}));
+
+vi.mock('next/navigation', async () => ({
+  ...(await vi.importActual<typeof import('next/navigation')>(
+    'next/navigation'
+  )),
+  usePathname: () => mocks.pathname,
+  useRouter: () => ({ push: mocks.push }),
+  useSearchParams: () => mocks.searchParams,
+}));
+
+vi.mock('@/lib/client/api/surpluses', async () => ({
+  ...(await vi.importActual<typeof import('@/lib/client/api/surpluses')>(
+    '@/lib/client/api/surpluses'
+  )),
+  getSurpluses: vi.fn(),
+}));
+
+const getSurplusesMock = vi.mocked(getSurpluses);
+
+const surplus = {
+  id: 1,
+  warehouse: { id: 3, name: 'Main warehouse', status: 'ACTIVE' },
+  warehouseTransferId: null,
+  surplusNumber: 'SUR-001',
+  status: SURPLUS_STATUS.DRAFT,
+  comment: 'Found on shelf B-4',
+  totalPrice: 36.4,
+  completedAt: null,
+  completedBy: null,
+  createdAt: '2026-12-05T10:30:00.000Z',
+} satisfies Surplus;
+
+const { setup } = prepareStoreSetup({
+  component: SurplusesList,
+});
+
+describe('SurplusesList', () => {
+  beforeEach(() => {
+    getSurplusesMock.mockReset();
+    mocks.push.mockReset();
+    mocks.searchParams = new URLSearchParams();
+  });
+
+  it('renders a loading state while surpluses are loading', () => {
+    getSurplusesMock.mockReturnValue(new Promise(() => {}));
+
+    setup();
+
+    expect(screen.getByText('Loading surpluses...')).toBeVisible();
+  });
+
+  it('renders an error state and retries loading surpluses', async () => {
+    getSurplusesMock
+      .mockResolvedValueOnce({
+        ok: false,
+        error: { status: 500, message: 'Could not load surpluses.' },
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        data: {
+          content: [surplus],
+          page: { size: 10, number: 0, totalElements: 1, totalPages: 1 },
+        },
+      });
+    const user = userEvent.setup();
+
+    setup();
+
+    expect(
+      await screen.findByText("We couldn't load your surpluses right now.")
+    ).toBeVisible();
+
+    await user.click(screen.getByRole('button', { name: 'Retry' }));
+
+    expect(await screen.findByText('SUR-001')).toBeVisible();
+    expect(getSurplusesMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('renders surplus rows from the API response', async () => {
+    getSurplusesMock.mockResolvedValue({
+      ok: true,
+      data: {
+        content: [surplus],
+        page: { size: 10, number: 0, totalElements: 1, totalPages: 1 },
+      },
+    });
+
+    setup();
+
+    expect(
+      await screen.findByRole('table', { name: 'Surpluses list' })
+    ).toBeVisible();
+    expect(screen.getByText('SUR-001')).toBeVisible();
+    expect(screen.getByText('Found on shelf B-4')).toBeVisible();
+    expect(screen.getByText('Main warehouse')).toBeVisible();
+    expect(screen.getByText('$36.40')).toBeVisible();
+    expect(screen.getByText('Draft')).toBeVisible();
+    expect(screen.getByText('05 Dec 2026')).toBeVisible();
+    expect(
+      screen.getAllByRole('columnheader').map((header) => header.textContent)
+    ).toEqual([
+      'Surplus number',
+      'Warehouse',
+      'Surplus value',
+      'Status',
+      'Created at',
+    ]);
+  });
+
+  it('omits the comment line when the surplus has no comment', async () => {
+    getSurplusesMock.mockResolvedValue({
+      ok: true,
+      data: {
+        content: [
+          {
+            ...surplus,
+            comment: null,
+            status: SURPLUS_STATUS.COMPLETED,
+          },
+        ],
+        page: { size: 10, number: 0, totalElements: 1, totalPages: 1 },
+      },
+    });
+
+    setup();
+
+    const table = await screen.findByRole('table', { name: 'Surpluses list' });
+    const [, row] = within(table).getAllByRole('row');
+
+    expect(within(row).getByText('SUR-001')).toBeVisible();
+    expect(within(row).getByText('Completed')).toBeVisible();
+    expect(
+      within(row).queryByText('Found on shelf B-4')
+    ).not.toBeInTheDocument();
+  });
+
+  it('requests surpluses with pagination input', async () => {
+    getSurplusesMock.mockResolvedValue({
+      ok: true,
+      data: {
+        content: [],
+        page: { size: 10, number: 1, totalElements: 0, totalPages: 0 },
+      },
+    });
+
+    const { paginationInput } = setup({
+      paginationInput: { page: 2, size: 10, sort: ['createdAt,desc'] },
+    });
+
+    await waitFor(() => {
+      expect(getSurplusesMock).toHaveBeenCalledWith(paginationInput);
+    });
+  });
+
+  it('renders an empty state when there are no surpluses', async () => {
+    getSurplusesMock.mockResolvedValue({
+      ok: true,
+      data: {
+        content: [],
+        page: { size: 10, number: 0, totalElements: 0, totalPages: 0 },
+      },
+    });
+
+    setup();
+
+    expect(await screen.findByText('No surpluses found.')).toBeVisible();
+  });
+
+  it('pushes pagination changes to the URL', async () => {
+    mocks.searchParams = new URLSearchParams(
+      'page=1&size=25&sort=createdAt%2Cdesc'
+    );
+    getSurplusesMock.mockResolvedValue({
+      ok: true,
+      data: {
+        content: [],
+        page: { size: 10, number: 0, totalElements: 51, totalPages: 3 },
+      },
+    });
+    const user = userEvent.setup();
+
+    setup({
+      paginationInput: { page: 1, size: 10, sort: ['createdAt,desc'] },
+    });
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Go to next page' })
+    );
+
+    expect(mocks.push).toHaveBeenCalledWith(
+      '/warehouse/surpluses?page=2&size=25&sort=createdAt%2Cdesc',
+      { scroll: false }
+    );
+  });
+});

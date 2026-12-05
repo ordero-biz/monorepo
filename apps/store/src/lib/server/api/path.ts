@@ -24,6 +24,10 @@ export const BACKEND_SUPPLY_PATHS = {
   supply: '/api/v1/supplies/{id}',
 } as const;
 
+export const BACKEND_SURPLUS_PATHS = {
+  surpluses: '/api/v1/inventory-surpluses',
+} as const;
+
 export const BACKEND_SUPPLIER_PATHS = {
   suppliers: '/api/v1/suppliers',
   supplier: '/api/v1/suppliers/{id}',
