@@ -1,10 +1,11 @@
 import type { ApiResult } from '@ordero/api-types';
 import { queryOptions } from '@tanstack/react-query';
-import type { Transfer } from '@/lib/domain/transfers/types';
+import type { Transfer, TransferStatus } from '@/lib/domain/transfers/types';
 import type {
   Warehouse,
   WarehouseStockItem,
   WarehouseSupply,
+  WarehouseTransferSummary,
 } from '@/lib/domain/warehouses/types';
 import type { PaginatedResponse } from '@/lib/server/types';
 import type { PaginationSearchInput } from '@/lib/utils/url';
@@ -28,6 +29,15 @@ type WarehouseTransfersQueryOptionsArgs = {
     input?: PaginationSearchInput
   ) => Promise<ApiResult<PaginatedResponse<Transfer>>>;
   input?: PaginationSearchInput;
+};
+
+type WarehouseTransfersSummaryQueryOptionsArgs = {
+  warehouseId: string | number;
+  fetchWarehouseTransfersSummary: (
+    warehouseId: string | number,
+    statuses: readonly TransferStatus[]
+  ) => Promise<ApiResult<WarehouseTransferSummary>>;
+  statuses: readonly TransferStatus[];
 };
 
 type WarehousesFetcher = (
@@ -105,4 +115,15 @@ export const warehouseTransfersQueryOptions = ({
   queryOptions({
     queryKey: transfersQueryKeys.warehouseListPage(warehouseId, input),
     queryFn: () => unwrapApiResult(fetchWarehouseTransfers(warehouseId, input)),
+  });
+
+export const warehouseTransfersSummaryQueryOptions = ({
+  warehouseId,
+  fetchWarehouseTransfersSummary,
+  statuses,
+}: WarehouseTransfersSummaryQueryOptionsArgs) =>
+  queryOptions({
+    queryKey: transfersQueryKeys.warehouseSummary(warehouseId, statuses),
+    queryFn: () =>
+      unwrapApiResult(fetchWarehouseTransfersSummary(warehouseId, statuses)),
   });
