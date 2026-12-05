@@ -8,10 +8,7 @@ import { UpdateProductForm } from '../UpdateProduct';
 import { ActivateProductDialogTrigger } from './ActivateProductDialogTrigger';
 import type { ProductDetailsCardProps } from './types';
 
-export const ProductDetailsCard = ({
-  onUpdated,
-  product,
-}: ProductDetailsCardProps) => {
+export const ProductDetailsCard = ({ product }: ProductDetailsCardProps) => {
   const id = useId();
   const [isEditing, setIsEditing] = useState(false);
   const editButtonRef = useRestoreFocus(isEditing);
@@ -21,11 +18,6 @@ export const ProductDetailsCard = ({
 
   const handleFinishEditing = () => {
     setIsEditing(false);
-  };
-
-  const handleUpdated = async () => {
-    setIsEditing(false);
-    await onUpdated();
   };
 
   return (
@@ -82,7 +74,7 @@ export const ProductDetailsCard = ({
               <div id={`${id}-editor`}>
                 <UpdateProductForm
                   onCancel={handleFinishEditing}
-                  onUpdated={handleUpdated}
+                  onUpdated={handleFinishEditing}
                   product={product}
                 />
               </div>

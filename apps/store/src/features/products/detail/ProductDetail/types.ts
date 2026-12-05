@@ -9,7 +9,6 @@ export type ProductDetailHeaderProps = {
 };
 
 export type ProductDetailsCardProps = {
-  onUpdated: () => Promise<void> | void;
   product: ProductGroupDetails;
 };
 

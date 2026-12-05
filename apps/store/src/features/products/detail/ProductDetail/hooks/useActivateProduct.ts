@@ -3,11 +3,8 @@ import { useToastManager } from '@ordero/ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { updateProductGroup } from '@/lib/client/api/products';
 import { PRODUCT_STATUS } from '@/lib/domain/products/constants';
-import {
-  productGroupsQueryKeys,
-  productVariantsQueryKeys,
-} from '@/lib/query/products/productsQueryKeys';
 import { getApiErrorMessage } from '@/lib/utils/apiError';
+import { invalidateProductQueries } from '../../../shared/invalidateProductQueries';
 
 type UseActivateProductArgs = {
   onActivated: () => Promise<void> | void;
@@ -41,17 +38,7 @@ export const useActivateProduct = ({
       });
     },
     onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: productGroupsQueryKeys.list,
-        }),
-        queryClient.invalidateQueries({
-          queryKey: productGroupsQueryKeys.detail(productId),
-        }),
-        queryClient.invalidateQueries({
-          queryKey: productVariantsQueryKeys.list,
-        }),
-      ]);
+      await invalidateProductQueries(queryClient, productId);
       addToast({
         description: `Product ${productName} was activated`,
         type: 'success',

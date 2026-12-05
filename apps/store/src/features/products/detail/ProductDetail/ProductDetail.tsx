@@ -1,33 +1,13 @@
 'use client';
 
 import { Button, Card, Typography } from '@ordero/ui';
-import { useQueryClient } from '@tanstack/react-query';
 import { useProductGroupQuery } from '@/lib/hooks/products/useProductGroupQuery';
-import {
-  productGroupsQueryKeys,
-  productVariantsQueryKeys,
-} from '@/lib/query/products/productsQueryKeys';
 import { ProductDetailHeader } from './ProductDetailHeader';
 import { ProductDetailsCard } from './ProductDetailsCard';
 import type { ProductDetailProps } from './types';
 
 export const ProductDetail = ({ productId }: ProductDetailProps) => {
-  const queryClient = useQueryClient();
   const productQuery = useProductGroupQuery(productId);
-
-  const handleProductUpdated = async () => {
-    await Promise.all([
-      queryClient.invalidateQueries({
-        queryKey: productGroupsQueryKeys.detail(productId),
-      }),
-      queryClient.invalidateQueries({
-        queryKey: productGroupsQueryKeys.list,
-      }),
-      queryClient.invalidateQueries({
-        queryKey: productVariantsQueryKeys.list,
-      }),
-    ]);
-  };
 
   if (productQuery.isPending) {
     return (
@@ -68,10 +48,7 @@ export const ProductDetail = ({ productId }: ProductDetailProps) => {
   return (
     <div className="flex flex-col gap-[var(--space-2)]">
       <ProductDetailHeader product={productQuery.data} />
-      <ProductDetailsCard
-        onUpdated={handleProductUpdated}
-        product={productQuery.data}
-      />
+      <ProductDetailsCard product={productQuery.data} />
     </div>
   );
 };

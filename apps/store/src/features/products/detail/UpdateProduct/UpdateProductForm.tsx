@@ -1,7 +1,9 @@
 import { Button, Textarea, TextField } from '@ordero/ui';
 import { useStore } from '@tanstack/react-form';
+import { useQueryClient } from '@tanstack/react-query';
 import { useInitialFocus } from '@/lib/hooks/accessibility/useInitialFocus';
 import { getFieldSubmitChangeErrorText } from '@/lib/utils/form/error/field';
+import { invalidateProductQueries } from '../../shared/invalidateProductQueries';
 import { ProductCategoryCombobox } from '../../shared/ProductCategoryCombobox';
 import { ProductImagePlaceholder } from '../../shared/ProductImagePlaceholder';
 import {
@@ -16,9 +18,13 @@ export const UpdateProductForm = ({
   onUpdated,
   product,
 }: UpdateProductFormProps) => {
+  const queryClient = useQueryClient();
   const { form } = useUpdateProductForm({
     onNoChanges: onCancel,
-    onUpdated,
+    onUpdated: async () => {
+      await invalidateProductQueries(queryClient, product.id);
+      await onUpdated();
+    },
     product,
   });
 
