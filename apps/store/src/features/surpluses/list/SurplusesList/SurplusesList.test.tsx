@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { getSurpluses } from '@/lib/client/api/surpluses';
 import { SURPLUS_STATUS } from '@/lib/domain/surpluses/constants';
@@ -104,7 +104,7 @@ describe('SurplusesList', () => {
       await screen.findByRole('table', { name: 'Surpluses list' })
     ).toBeVisible();
     expect(screen.getByText('SUR-001')).toBeVisible();
-    expect(screen.getByText('Found on shelf B-4')).toBeVisible();
+    expect(screen.queryByText('Found on shelf B-4')).not.toBeInTheDocument();
     expect(screen.getByText('Main warehouse')).toBeVisible();
     expect(screen.getByText('$36.40')).toBeVisible();
     expect(screen.getByText('Draft')).toBeVisible();
@@ -118,33 +118,6 @@ describe('SurplusesList', () => {
       'Status',
       'Created at',
     ]);
-  });
-
-  it('omits the comment line when the surplus has no comment', async () => {
-    getSurplusesMock.mockResolvedValue({
-      ok: true,
-      data: {
-        content: [
-          {
-            ...surplus,
-            comment: null,
-            status: SURPLUS_STATUS.COMPLETED,
-          },
-        ],
-        page: { size: 10, number: 0, totalElements: 1, totalPages: 1 },
-      },
-    });
-
-    setup();
-
-    const table = await screen.findByRole('table', { name: 'Surpluses list' });
-    const [, row] = within(table).getAllByRole('row');
-
-    expect(within(row).getByText('SUR-001')).toBeVisible();
-    expect(within(row).getByText('Completed')).toBeVisible();
-    expect(
-      within(row).queryByText('Found on shelf B-4')
-    ).not.toBeInTheDocument();
   });
 
   it('requests surpluses with pagination input', async () => {

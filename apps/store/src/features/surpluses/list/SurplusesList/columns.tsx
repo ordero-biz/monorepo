@@ -18,16 +18,7 @@ export const columns: DataTableColumnDef<Surplus>[] = [
     ),
     cell: ({ row }) => (
       <DataTableCell>
-        <div className="flex flex-col gap-[var(--space-0-5)]">
-          <Typography variant="subtitle2">
-            {row.original.surplusNumber}
-          </Typography>
-          {row.original.comment ? (
-            <Typography color="text-secondary" variant="body2">
-              {row.original.comment}
-            </Typography>
-          ) : null}
-        </div>
+        <Typography variant="subtitle2">{row.original.surplusNumber}</Typography>
       </DataTableCell>
     ),
   },
