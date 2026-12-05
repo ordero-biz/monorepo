@@ -8,13 +8,11 @@ import {
   Typography,
 } from '@ordero/ui';
 import { EllipsisVertical, Trash2 } from 'lucide-react';
+import { ProductVariantsAsyncCombobox } from '@/features/products/shared/ProductVariantsAsyncCombobox';
+import { UnitsOfMeasurementAsyncCombobox } from '@/features/units-of-measurement/shared/UnitsOfMeasurementAsyncCombobox';
 import { CurrencyValue } from '@/lib/components/CurrencyValue';
 import { ProductImagePlaceholder } from '@/lib/components/TableCell';
 import { getFieldSubmitChangeErrorText } from '@/lib/utils/form/error/field';
-import {
-  ProductVariantsAsyncCombobox,
-  UnitsOfMeasurementAsyncCombobox,
-} from './selectors';
 import type { SupplyEntriesProps, SupplyEntryFormValues } from './types';
 import { hasOnlyBlankSupplyEntry, isBlankSupplyEntry } from './utils/entries';
 import {

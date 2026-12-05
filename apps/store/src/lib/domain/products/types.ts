@@ -52,3 +52,8 @@ export type ProductVariant = {
   createdAt: string;
   productVariantAttributeValues: ProductVariantAttributeValueLink[];
 };
+
+export type ProductVariantSelection = Pick<
+  ProductVariant,
+  'id' | 'name' | 'sku'
+>;
