@@ -114,6 +114,13 @@ test.describe('Transfer refresh and conflict resolution', () => {
     expect((await request).postDataJSON()).toMatchObject({
       transferEntries: [{ quantity: 10 }],
     });
+    await expect(
+      page.getByText('Transfer draft saved.', { exact: true })
+    ).toBeVisible();
+    await expect(row.getByText('10', { exact: true })).toHaveCount(1);
+    await expect(
+      page.getByRole('button', { name: 'Use all available for row 1' })
+    ).toBeVisible();
   });
 
   test('an already started transfer opens directly in the read-only page', async ({
