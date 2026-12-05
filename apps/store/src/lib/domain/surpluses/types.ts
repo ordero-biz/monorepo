@@ -1,3 +1,4 @@
+import type { UnitOfMeasurement } from '@/lib/domain/units-of-measurement/types';
 import type { WarehouseStatus } from '@/lib/domain/warehouses/types';
 import type { SURPLUS_STATUS } from './constants';
 
@@ -21,4 +22,28 @@ export type Surplus = {
   completedAt: string | null;
   completedBy: string | null;
   createdAt: string;
+};
+
+export type SurplusProductVariantSummary = {
+  id: number;
+  name: string;
+  sku: string;
+  barcode: string;
+};
+
+export type SurplusEntry = {
+  id: number;
+  productVariant: SurplusProductVariantSummary;
+  unitOfMeasurement: UnitOfMeasurement;
+  quantity: number;
+  unitCost: number;
+  comment: string | null;
+};
+
+export type SurplusDetails = Surplus & {
+  createdBy: string;
+  updatedAt: string;
+  updatedBy: string;
+  surplusEntries: SurplusEntry[];
+  version: number;
 };

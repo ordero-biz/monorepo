@@ -1,0 +1,107 @@
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { prepareStoreSetup } from '@/test/prepareSetup';
+import { SurplusActions } from './SurplusActions';
+import type { SurplusActionsProps } from './types';
+
+const { setup } = prepareStoreSetup<SurplusActionsProps>({
+  component: SurplusActions,
+  props: {
+    selectedCount: 0,
+    onClearSelection: vi.fn(),
+    onDeleteSelected: vi.fn(),
+    pendingIntent: null,
+    onSaveDraft: vi.fn(),
+    onComplete: vi.fn(),
+  },
+});
+
+describe('SurplusActions', () => {
+  it('shows bulk actions for selected entries and delegates clearing and deletion', async () => {
+    const user = userEvent.setup();
+    const { onClearSelection, onDeleteSelected } = setup({
+      selectedCount: 2,
+      onClearSelection: vi.fn(),
+      onDeleteSelected: vi.fn(),
+    });
+    const actions = screen.getByRole('complementary', {
+      name: 'Surplus entry bulk actions',
+    });
+
+    expect(within(actions).getByText('2 selected')).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: 'Save draft' })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Complete surplus' })
+    ).not.toBeInTheDocument();
+
+    await user.click(
+      within(actions).getByRole('button', { name: 'Clear selection' })
+    );
+    expect(onClearSelection).toHaveBeenCalledOnce();
+
+    await user.click(within(actions).getByRole('button', { name: 'Delete' }));
+    expect(onDeleteSelected).toHaveBeenCalledOnce();
+  });
+
+  it('saves a draft without confirmation', async () => {
+    const user = userEvent.setup();
+    const { onSaveDraft } = setup({ onSaveDraft: vi.fn() });
+
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+
+    expect(onSaveDraft).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Review updates' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('only completes after confirmation and allows cancellation', async () => {
+    const user = userEvent.setup();
+    const { onComplete } = setup({ onComplete: vi.fn() });
+
+    await user.click(screen.getByRole('button', { name: 'Complete surplus' }));
+    const dialog = screen.getByRole('dialog', { name: 'Complete surplus' });
+    expect(onComplete).not.toHaveBeenCalled();
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(onComplete).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: 'Complete surplus' }));
+    await user.click(
+      within(
+        screen.getByRole('dialog', { name: 'Complete surplus' })
+      ).getByRole('button', { name: 'Complete surplus' })
+    );
+    expect(onComplete).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ['draft', 'Saving...', 'Complete surplus'],
+    ['complete', 'Save draft', 'Completing...'],
+  ] as const)('shows progress and disables actions while %s is pending', (pendingIntent, draftLabel, completeLabel) => {
+    setup({ pendingIntent });
+
+    expect(screen.getByRole('button', { name: draftLabel })).toBeDisabled();
+    expect(screen.getByRole('button', { name: completeLabel })).toBeDisabled();
+  });
+
+  it('allows completion attempts from the action bar', async () => {
+    const user = userEvent.setup();
+    const { onComplete } = setup({ onComplete: vi.fn() });
+
+    expect(screen.getByRole('button', { name: 'Save draft' })).toBeEnabled();
+    expect(
+      screen.getByRole('button', { name: 'Complete surplus' })
+    ).toBeEnabled();
+
+    await user.click(screen.getByRole('button', { name: 'Complete surplus' }));
+    const confirm = within(
+      screen.getByRole('dialog', { name: 'Complete surplus' })
+    ).getByRole('button', { name: 'Complete surplus' });
+    expect(confirm).toBeEnabled();
+    await user.click(confirm);
+    expect(onComplete).toHaveBeenCalledOnce();
+  });
+});
