@@ -3,6 +3,7 @@
 import { apiFetch } from '@ordero/api-client';
 import type {
   ProductGroup,
+  ProductGroupDetails,
   ProductStatus,
   ProductVariant,
 } from '@/lib/domain/products/types';
@@ -60,7 +61,7 @@ export const getProductVariants = (input?: PaginationSearchInput) =>
   });
 
 export const getProductGroup = (productGroupId: string | number) =>
-  apiFetch<ProductGroup>(
+  apiFetch<ProductGroupDetails>(
     tokenizePath(CLIENT_BACKEND_PATHS.productGroup, { id: productGroupId }),
     {
       method: 'GET',
@@ -77,7 +78,7 @@ export const updateProductGroup = ({
   productGroupId,
   ...input
 }: UpdateProductGroupData) =>
-  apiFetch<ProductGroup>(
+  apiFetch<ProductGroupDetails>(
     tokenizePath(CLIENT_BACKEND_PATHS.productGroup, { id: productGroupId }),
     {
       method: 'PATCH',

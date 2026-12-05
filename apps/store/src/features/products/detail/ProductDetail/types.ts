@@ -1,25 +1,24 @@
-import type { ProductGroup } from '@/lib/domain/products/types';
+import type { ProductGroupDetails } from '@/lib/domain/products/types';
 
 export type ProductDetailProps = {
-  initialVariantId?: string;
   productId: string;
 };
 
 export type ProductDetailHeaderProps = {
-  product: ProductGroup;
+  product: ProductGroupDetails;
 };
 
 export type ProductDetailsCardProps = {
   onUpdated: () => Promise<void> | void;
-  product: ProductGroup;
+  product: ProductGroupDetails;
 };
 
 export type ActivateProductDialogProps = {
   onOpenChange: (open: boolean) => void;
   open: boolean;
-  product: ProductGroup;
+  product: ProductGroupDetails;
 };
 
 export type ActivateProductDialogTriggerProps = {
-  product: ProductGroup;
+  product: ProductGroupDetails;
 };

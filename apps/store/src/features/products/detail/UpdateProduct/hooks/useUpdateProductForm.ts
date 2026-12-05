@@ -1,26 +1,15 @@
 import { useToastManager } from '@ordero/ui';
 import { useForm } from '@tanstack/react-form';
-import type { ProductGroup } from '@/lib/domain/products/types';
-import type { UpdateProductValues } from '../types';
+import type { ProductGroupDetails } from '@/lib/domain/products/types';
+import { getProductDefaultValues } from '../utils/fields';
 import { getProductUpdateChanges } from '../utils/getUpdateChanges';
 import { submitUpdateProduct } from '../utils/submitAction';
 
 type UseUpdateProductFormArgs = {
   onNoChanges: () => void;
   onUpdated: () => Promise<void> | void;
-  product: ProductGroup;
+  product: ProductGroupDetails;
 };
-
-const getProductDefaultValues = (
-  product: ProductGroup
-): UpdateProductValues => ({
-  category: {
-    id: product.category.id,
-    name: product.category.name,
-  },
-  description: product.description ?? '',
-  name: product.name,
-});
 
 export const useUpdateProductForm = ({
   onNoChanges,

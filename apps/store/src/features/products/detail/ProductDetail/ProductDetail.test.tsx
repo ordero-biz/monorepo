@@ -2,7 +2,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { getProductGroup, updateProductGroup } from '@/lib/client/api/products';
 import { PRODUCT_STATUS } from '@/lib/domain/products/constants';
-import type { ProductGroup } from '@/lib/domain/products/types';
+import type { ProductGroupDetails } from '@/lib/domain/products/types';
 import {
   productGroupsQueryKeys,
   productVariantsQueryKeys,
@@ -41,8 +41,8 @@ const getProductGroupMock = vi.mocked(getProductGroup);
 const updateProductGroupMock = vi.mocked(updateProductGroup);
 
 const createProductGroupFixture = (
-  overrides: Partial<ProductGroup> = {}
-): ProductGroup => ({
+  overrides: Partial<ProductGroupDetails> = {}
+): ProductGroupDetails => ({
   id: 42,
   name: 'Classic Cotton Tee',
   description: '280gsm organic cotton',

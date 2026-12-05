@@ -1,7 +1,7 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { PRODUCT_STATUS } from '@/lib/domain/products/constants';
-import type { ProductGroup } from '@/lib/domain/products/types';
+import type { ProductGroupDetails } from '@/lib/domain/products/types';
 import { prepareFormHookTestSetup } from '@/test/prepareFormHookTestSetup';
 import { getProductUpdateChanges } from '../utils/getUpdateChanges';
 import { submitUpdateProduct } from '../utils/submitAction';
@@ -35,7 +35,7 @@ vi.mock('../utils/submitAction', async () => ({
 const getProductUpdateChangesMock = vi.mocked(getProductUpdateChanges);
 const submitUpdateProductMock = vi.mocked(submitUpdateProduct);
 
-const product: ProductGroup = {
+const product: ProductGroupDetails = {
   id: 42,
   name: 'Classic Cotton Tee',
   description: '280gsm organic cotton',
@@ -83,7 +83,7 @@ describe('useUpdateProductForm', () => {
   });
 
   it('calls onNoChanges without submitting when there are no changes', async () => {
-    getProductUpdateChangesMock.mockReturnValue(null);
+    getProductUpdateChangesMock.mockReturnValue(undefined);
     const { onNoChanges, onUpdated, submitButton, user } =
       setupUpdateProductFormHook();
 

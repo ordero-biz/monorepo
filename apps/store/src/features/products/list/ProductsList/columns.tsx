@@ -32,7 +32,7 @@ export const productGroupColumns: DataTableColumnDef<ProductGroup>[] = [
     cell: ({ row }) => (
       <DataTableCell>
         <Link
-          className="w-full rounded-[var(--radius-sm)] font-semibold outline-none transition-colors hover:text-[var(--color-text-body)] hover:underline"
+          className="w-full rounded-[var(--radius-sm)] font-600 outline-none transition-colors hover:text-[var(--color-text-body)] hover:underline"
           href={getProductDetailRoute(row.original.id)}
         >
           {row.original.name}

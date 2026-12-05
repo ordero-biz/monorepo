@@ -1,8 +1,8 @@
 import { PRODUCT_STATUS } from '@/lib/domain/products/constants';
-import type { ProductGroup } from '@/lib/domain/products/types';
+import type { ProductGroupDetails } from '@/lib/domain/products/types';
 import { getProductUpdateChanges } from './getUpdateChanges';
 
-const product: ProductGroup = {
+const product: ProductGroupDetails = {
   id: 42,
   name: 'Classic Cotton Tee',
   description: '280gsm organic cotton',
@@ -16,7 +16,7 @@ const product: ProductGroup = {
 };
 
 describe('getProductUpdateChanges', () => {
-  it('returns null when normalized values are unchanged', () => {
+  it('returns undefined when normalized values are unchanged', () => {
     expect(
       getProductUpdateChanges({
         formValue: {
@@ -26,10 +26,10 @@ describe('getProductUpdateChanges', () => {
         },
         product,
       })
-    ).toBeNull();
+    ).toBeUndefined();
   });
 
-  it('returns null when both initial and next descriptions are blank', () => {
+  it('returns undefined when both initial and next descriptions are blank', () => {
     expect(
       getProductUpdateChanges({
         formValue: {
@@ -39,7 +39,7 @@ describe('getProductUpdateChanges', () => {
         },
         product: { ...product, description: '' },
       })
-    ).toBeNull();
+    ).toBeUndefined();
   });
 
   it('returns only changed normalized fields', () => {

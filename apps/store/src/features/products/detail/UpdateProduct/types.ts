@@ -1,5 +1,5 @@
 import type { CategorySelection } from '@/lib/domain/categories/types';
-import type { ProductGroup } from '@/lib/domain/products/types';
+import type { ProductGroupDetails } from '@/lib/domain/products/types';
 
 export type UpdateProductValues = {
   category: CategorySelection | null;
@@ -10,5 +10,5 @@ export type UpdateProductValues = {
 export type UpdateProductFormProps = {
   onCancel: () => void;
   onUpdated: () => Promise<void> | void;
-  product: ProductGroup;
+  product: ProductGroupDetails;
 };

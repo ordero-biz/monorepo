@@ -1,4 +1,5 @@
 import { QueryClient } from '@tanstack/react-query';
+import { PRODUCT_STATUS } from '@/lib/domain/products/constants';
 import {
   productGroupQueryOptions,
   productGroupsListQueryOptions,
@@ -71,6 +72,7 @@ describe('productGroupQueryOptions', () => {
       id: 42,
       name: 'Classic Cotton Tee',
       description: 'Heavyweight cotton',
+      status: PRODUCT_STATUS.DRAFT,
       createdAt: '2026-07-03T07:20:30.291Z',
       category: {
         id: 2,

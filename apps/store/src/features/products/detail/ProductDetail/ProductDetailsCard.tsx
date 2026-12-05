@@ -34,9 +34,7 @@ export const ProductDetailsCard = ({
         <Card.Header>
           <div className="flex min-h-[var(--button-sm-height)] min-w-0 flex-wrap items-center gap-[var(--space-1-5)]">
             <Card.Title id={`${id}-title`}>Product details</Card.Title>
-            {product.status ? (
-              <ProductStatusChip status={product.status} />
-            ) : null}
+            <ProductStatusChip status={product.status} />
             {variantCount !== undefined ? (
               <Typography color="text-secondary" variant="body2">
                 {variantCount} {variantCount === 1 ? 'variant' : 'variants'}
