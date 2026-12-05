@@ -1,3 +1,4 @@
+export { CreateSurplus } from '@/features/surpluses/add/CreateSurplus';
 export {
   SurplusesList,
   SurplusesListHeader,

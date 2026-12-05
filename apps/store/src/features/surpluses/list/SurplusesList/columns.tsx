@@ -18,7 +18,9 @@ export const columns: DataTableColumnDef<Surplus>[] = [
     ),
     cell: ({ row }) => (
       <DataTableCell>
-        <Typography variant="subtitle2">{row.original.surplusNumber}</Typography>
+        <Typography variant="subtitle2">
+          {row.original.surplusNumber}
+        </Typography>
       </DataTableCell>
     ),
   },
