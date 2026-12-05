@@ -1,9 +1,11 @@
 import {
   createProductGroup,
+  getProductGroup,
   getProductGroups,
   getProductGroupsPath,
   getProductVariants,
   getProductVariantsPath,
+  updateProductGroup,
 } from '.';
 
 describe('products client helpers', () => {
@@ -349,5 +351,79 @@ describe('products client helpers', () => {
         },
       },
     });
+  });
+
+  it('gets a single product group by id through the backend proxy', async () => {
+    const fetchMock = vi.mocked(fetch);
+    const productGroup = {
+      id: 42,
+      name: 'Classic Cotton Tee',
+      description: 'Heavyweight cotton',
+      status: 'DRAFT',
+      createdAt: '2026-07-03T07:20:30.291Z',
+      category: {
+        id: 2,
+        name: 'Apparel',
+        createdAt: '2026-07-01T07:20:30.291Z',
+      },
+    };
+
+    fetchMock.mockResolvedValue(new Response(JSON.stringify(productGroup)));
+
+    await expect(getProductGroup(42)).resolves.toEqual({
+      ok: true,
+      data: productGroup,
+    });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/backend/api/v1/products/42',
+      expect.objectContaining({
+        method: 'GET',
+        cache: 'no-store',
+      })
+    );
+  });
+
+  it('patches a product group with partial fields including null description clearing', async () => {
+    const fetchMock = vi.mocked(fetch);
+    const updatedProductGroup = {
+      id: 42,
+      name: 'Updated Tee',
+      description: '',
+      status: 'DRAFT',
+      createdAt: '2026-07-03T07:20:30.291Z',
+      category: {
+        id: 2,
+        name: 'Apparel',
+        createdAt: '2026-07-01T07:20:30.291Z',
+      },
+    };
+
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify(updatedProductGroup))
+    );
+
+    await expect(
+      updateProductGroup({
+        productGroupId: 42,
+        name: 'Updated Tee',
+        description: null,
+      })
+    ).resolves.toEqual({
+      ok: true,
+      data: updatedProductGroup,
+    });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/backend/api/v1/products/42',
+      expect.objectContaining({
+        method: 'PATCH',
+        body: JSON.stringify({
+          name: 'Updated Tee',
+          description: null,
+        }),
+        cache: 'no-store',
+      })
+    );
   });
 });

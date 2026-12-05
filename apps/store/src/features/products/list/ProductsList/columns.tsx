@@ -1,3 +1,5 @@
+import Link from 'next/link';
+import { getProductDetailRoute } from '@/lib/client/routes';
 import { ProductImageTableCell } from '@/lib/components/TableCell';
 import type { ProductGroup, ProductVariant } from '@/lib/domain/products/types';
 import { formatDate } from '@/lib/utils/formatDate';
@@ -27,7 +29,16 @@ export const productGroupColumns: DataTableColumnDef<ProductGroup>[] = [
   },
   {
     accessorKey: 'name',
-    cell: ({ row }) => <DataTableCell>{row.original.name}</DataTableCell>,
+    cell: ({ row }) => (
+      <DataTableCell>
+        <Link
+          className="w-full rounded-[var(--radius-sm)] font-600 outline-none transition-colors hover:text-[var(--color-text-body)] hover:underline"
+          href={getProductDetailRoute(row.original.id)}
+        >
+          {row.original.name}
+        </Link>
+      </DataTableCell>
+    ),
     header: ({ column }) => (
       <DataTableColumnHeader column={column} title="Name" />
     ),

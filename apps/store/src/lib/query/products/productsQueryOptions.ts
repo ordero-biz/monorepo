@@ -1,6 +1,10 @@
 import type { ApiResult } from '@ordero/api-types';
 import { queryOptions } from '@tanstack/react-query';
-import type { ProductGroup, ProductVariant } from '@/lib/domain/products/types';
+import type {
+  ProductGroup,
+  ProductGroupDetails,
+  ProductVariant,
+} from '@/lib/domain/products/types';
 import type { PaginatedResponse } from '@/lib/server/types';
 import type { PaginationSearchInput } from '@/lib/utils/url';
 import {
@@ -11,6 +15,10 @@ import {
 type ProductGroupsFetcher = (
   input?: PaginationSearchInput
 ) => Promise<ApiResult<PaginatedResponse<ProductGroup>>>;
+
+type ProductGroupFetcher = (
+  productGroupId: string | number
+) => Promise<ApiResult<ProductGroupDetails>>;
 
 type ProductVariantsFetcher = (
   input?: PaginationSearchInput
@@ -33,6 +41,15 @@ export const productGroupsListQueryOptions = (
   queryOptions({
     queryKey: productGroupsQueryKeys.listPage(input),
     queryFn: () => unwrapApiResult(fetchProductGroups(input)),
+  });
+
+export const productGroupQueryOptions = (
+  productGroupId: string | number,
+  fetchProductGroup: ProductGroupFetcher
+) =>
+  queryOptions({
+    queryKey: productGroupsQueryKeys.detail(productGroupId),
+    queryFn: () => unwrapApiResult(fetchProductGroup(productGroupId)),
   });
 
 export const productVariantsListQueryOptions = (
