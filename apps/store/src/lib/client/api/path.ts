@@ -31,4 +31,6 @@ export const CLIENT_BACKEND_PATHS = {
   warehouseStock: '/api/backend/api/v1/warehouses/{id}/stock',
   warehouseSupplies: '/api/backend/api/v1/warehouses/{id}/supplies',
   warehouseTransfers: '/api/backend/api/v1/warehouses/{id}/transfers',
+  warehouseTransfersSummary:
+    '/api/backend/api/v1/warehouses/{id}/transfers/summary',
 } as const;

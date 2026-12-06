@@ -1,12 +1,14 @@
 'use client';
 
 import { apiFetch } from '@ordero/api-client';
-import type { Transfer } from '@/lib/domain/transfers/types';
+import type { Transfer, TransferStatus } from '@/lib/domain/transfers/types';
+import { getWarehouseTransfersSummarySearch } from '@/lib/domain/warehouses/constants';
 import type {
   Warehouse,
   WarehouseStatus,
   WarehouseStockItem,
   WarehouseSupply,
+  WarehouseTransferSummary,
 } from '@/lib/domain/warehouses/types';
 import type { PaginatedResponse } from '@/lib/server/types';
 import { tokenizePath } from '@/lib/utils/tokenizePath';
@@ -95,6 +97,21 @@ export const getWarehouseTransfers = (
 ) =>
   apiFetch<PaginatedResponse<Transfer>>(
     getWarehouseTransfersPath(warehouseId, input),
+    { method: 'GET' }
+  );
+
+export const getWarehouseTransfersSummaryPath = (
+  warehouseId: string | number,
+  statuses: readonly TransferStatus[]
+) =>
+  `${tokenizePath(CLIENT_BACKEND_PATHS.warehouseTransfersSummary, { id: warehouseId })}?${getWarehouseTransfersSummarySearch(statuses)}`;
+
+export const getWarehouseTransfersSummary = (
+  warehouseId: string | number,
+  statuses: readonly TransferStatus[]
+) =>
+  apiFetch<WarehouseTransferSummary>(
+    getWarehouseTransfersSummaryPath(warehouseId, statuses),
     { method: 'GET' }
   );
 

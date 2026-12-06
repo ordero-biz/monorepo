@@ -8,6 +8,7 @@ import {
   getServerWarehouseStock,
   getServerWarehouseSupplies,
   getServerWarehouseTransfers,
+  getServerWarehouseTransfersSummary,
 } from '@/lib/server/api/warehouses';
 import {
   createTestQueryClient,
@@ -32,6 +33,10 @@ vi.mock('@/lib/server/api/warehouses', async () => ({
   getServerWarehouseStock: vi.fn(),
   getServerWarehouseSupplies: vi.fn(),
   getServerWarehouseTransfers: vi.fn(),
+  getServerWarehouseTransfersSummary: vi.fn().mockResolvedValue({
+    ok: true,
+    data: { incoming: [], outgoing: [] },
+  }),
 }));
 
 const getServerWarehouseMock = vi.mocked(getServerWarehouse);
@@ -41,6 +46,7 @@ describe('WarehouseDetailPage', () => {
     getServerWarehouseMock.mockReset();
     vi.mocked(getServerWarehouseSupplies).mockReset();
     vi.mocked(getServerWarehouseTransfers).mockReset();
+    vi.mocked(getServerWarehouseTransfersSummary).mockClear();
     vi.mocked(getServerWarehouseStock).mockReset();
     vi.mocked(getServerWarehouseStock).mockResolvedValue({
       ok: true,
@@ -92,6 +98,7 @@ describe('WarehouseDetailPage', () => {
     expect(queryClient.getQueryData(warehousesQueryKeys.detail('1'))).toEqual(
       warehouse
     );
+    expect(getServerWarehouseTransfersSummary).not.toHaveBeenCalled();
   });
   it('prefetches supplies instead of stock when the supplies view is requested', async () => {
     const data = {
@@ -156,6 +163,10 @@ describe('WarehouseDetailPage', () => {
       page: 2,
       size: 25,
     });
+    expect(getServerWarehouseTransfersSummary).toHaveBeenCalledExactlyOnceWith(
+      '7',
+      ['IN_TRANSIT', 'REJECTED', 'DRAFT']
+    );
     expect(getServerWarehouseStock).not.toHaveBeenCalled();
     expect(getServerWarehouseSupplies).not.toHaveBeenCalled();
     expect(

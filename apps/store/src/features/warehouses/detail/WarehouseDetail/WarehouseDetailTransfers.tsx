@@ -7,6 +7,7 @@ import { useWarehouseTransfersQuery } from '@/lib/hooks/warehouses/useWarehouseT
 import { createWarehouseTransferColumns } from './transferColumns';
 import type { WarehouseDetailTransfersProps } from './types';
 import { WarehouseDetailListHeader } from './WarehouseDetailListHeader';
+import { WarehouseDetailTransfersSummary } from './WarehouseDetailTransfersSummary';
 
 export const WarehouseDetailTransfers = ({
   warehouseId,
@@ -31,7 +32,9 @@ export const WarehouseDetailTransfers = ({
       title="Transfers"
       total={transfersQuery.data?.page.totalElements}
       actions={headerActions}
-    />
+    >
+      <WarehouseDetailTransfersSummary warehouseId={warehouseId} />
+    </WarehouseDetailListHeader>
   );
 
   if (transfersQuery.isPending || transfersQuery.isError) {
