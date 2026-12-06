@@ -251,12 +251,13 @@ describe('ProductVariantsSection', () => {
     setup();
 
     expect(screen.queryByRole('note')).not.toBeInTheDocument();
-    expect(
-      within(screen.getByRole('region', { name: 'Variant summary' })).getByText(
-        'CC'
-      )
-    ).toBeVisible();
-    expect(screen.getByText('Color: Navy')).toBeVisible();
+    const variantSummary = within(
+      screen.getByRole('region', { name: 'Variant summary' })
+    );
+
+    expect(variantSummary.getByText('CC')).toBeVisible();
+    expect(variantSummary.getByText('Color:')).toBeVisible();
+    expect(variantSummary.getByText('Navy')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Copy SKU' })).toBeVisible();
     expect(screen.getByRole('button', { name: 'Copy barcode' })).toBeVisible();
   });

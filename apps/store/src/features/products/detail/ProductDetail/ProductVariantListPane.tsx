@@ -119,14 +119,17 @@ export const ProductVariantListPane = ({
           ) : (
             <ul
               aria-label="Product variants"
-              className="flex max-h-[34rem] flex-col divide-y divide-border overflow-y-auto rounded-[var(--radius)] border border-border"
+              className="flex max-h-[34rem] flex-col overflow-y-auto rounded-[var(--radius)] border border-border"
             >
               {filteredVariants.map((variant) => {
                 const isSelected = variant.id === activeVariantId;
                 const status = normalizeVariantStatus(variant.status);
 
                 return (
-                  <li key={variant.id}>
+                  <li
+                    key={variant.id}
+                    className="border-b border-dashed border-[var(--color-divider)] last:border-b-0"
+                  >
                     <button
                       aria-current={isSelected ? 'true' : undefined}
                       className={cn(
@@ -139,14 +142,12 @@ export const ProductVariantListPane = ({
                       type="button"
                     >
                       <ImagePlaceholder name={variant.name} size="m" />
-                      <div className="flex min-w-0 flex-1 flex-col gap-[var(--space-0-5)]">
+                      <div className="flex min-w-0 flex-1 flex-col">
                         <Typography variant="subtitle2">
                           <span className="block truncate">{variant.name}</span>
                         </Typography>
                         <Typography color="text-secondary" variant="caption">
-                          <span className="block truncate font-mono">
-                            {variant.sku}
-                          </span>
+                          <span className="block truncate">{variant.sku}</span>
                         </Typography>
                       </div>
                       <div className="flex shrink-0 items-center gap-[var(--space-1)]">

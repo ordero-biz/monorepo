@@ -133,9 +133,9 @@ export const ProductVariantDetailPane = ({
           >
             <ImagePlaceholder name={variant.name} size="xl" />
 
-            <div className="grid min-w-0 flex-1 items-start gap-[var(--space-3)] break-words lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
-              <dl className="flex min-w-0 flex-col gap-[var(--space-2)]">
-                <div className="flex flex-col gap-[var(--space-0-5)]">
+            <div className="grid min-w-0 flex-1 items-start gap-[var(--space-2)] break-words lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
+              <dl className="flex min-w-0 flex-col gap-[var(--space-1-5)]">
+                <div className="flex flex-col gap-[var(--space-2px)]">
                   <dt>
                     <Typography color="text-secondary" variant="caption">
                       Variant name
@@ -146,49 +146,47 @@ export const ProductVariantDetailPane = ({
                   </dd>
                 </div>
 
-                <div className="flex flex-col gap-[var(--space-0-5)]">
+                <div className="flex flex-col gap-[var(--space-2px)]">
                   <dt>
                     <Typography color="text-secondary" variant="caption">
                       SKU
                     </Typography>
                   </dt>
-                  <dd className="flex items-center gap-[var(--space-1)]">
-                    <Typography variant="subtitle2">
-                      <span className="font-mono">{variant.sku}</span>
-                    </Typography>
+                  <dd className="flex items-center gap-[var(--space-0-5)]">
+                    <Typography variant="subtitle2">{variant.sku}</Typography>
                     <CopyButton
                       copyLabel="Copy SKU"
-                      size="s"
+                      size="xs"
                       value={variant.sku}
                     />
                   </dd>
                 </div>
 
-                <div className="flex flex-col gap-[var(--space-0-5)]">
+                <div className="flex flex-col gap-[var(--space-2px)]">
                   <dt>
                     <Typography color="text-secondary" variant="caption">
                       Barcode
                     </Typography>
                   </dt>
-                  <dd className="flex items-center gap-[var(--space-1)]">
+                  <dd className="flex items-center gap-[var(--space-0-5)]">
                     <Typography variant="subtitle2">
-                      <span className="font-mono">{variant.barcode}</span>
+                      {variant.barcode}
                     </Typography>
                     <CopyButton
                       copyLabel="Copy barcode"
-                      size="s"
+                      size="xs"
                       value={variant.barcode}
                     />
                   </dd>
                 </div>
 
-                <div className="flex flex-col gap-[var(--space-0-5)]">
+                <div className="flex flex-col gap-[var(--space-2px)]">
                   <dt>
                     <Typography color="text-secondary" variant="caption">
                       Category
                     </Typography>
                   </dt>
-                  <dd className="flex flex-col gap-[var(--space-0-5)]">
+                  <dd className="flex flex-col gap-[var(--space-2px)]">
                     <Typography variant="subtitle2">
                       {product.category.name}
                     </Typography>
@@ -199,8 +197,8 @@ export const ProductVariantDetailPane = ({
                 </div>
               </dl>
 
-              <dl className="flex min-w-0 flex-col gap-[var(--space-2)]">
-                <div className="flex flex-col gap-[var(--space-0-5)]">
+              <dl className="flex min-w-0 flex-col gap-[var(--space-1-5)]">
+                <div className="flex flex-col gap-[var(--space-2px)]">
                   <dt>
                     <Typography color="text-secondary" variant="caption">
                       Attributes
@@ -212,7 +210,12 @@ export const ProductVariantDetailPane = ({
                         {variant.productVariantAttributeValues.map(
                           ({ attribute, attributeValue, id }) => (
                             <Chip key={id} size="s" variant="soft">
-                              {attribute.name}: {attributeValue.name}
+                              <span className="font-normal">
+                                {attribute.name}:
+                              </span>{' '}
+                              <span className="font-600">
+                                {attributeValue.name}
+                              </span>
                             </Chip>
                           )
                         )}
@@ -225,7 +228,7 @@ export const ProductVariantDetailPane = ({
                   </dd>
                 </div>
 
-                <div className="flex flex-col gap-[var(--space-0-5)]">
+                <div className="flex flex-col gap-[var(--space-2px)]">
                   <dt>
                     <Typography color="text-secondary" variant="caption">
                       Description
