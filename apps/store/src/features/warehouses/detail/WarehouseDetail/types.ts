@@ -1,5 +1,8 @@
 import type { ReactNode } from 'react';
-import type { Warehouse } from '@/lib/domain/warehouses/types';
+import type {
+  Warehouse,
+  WarehouseTransferFilter,
+} from '@/lib/domain/warehouses/types';
 import type { PaginationSearchInput } from '@/lib/utils/url';
 
 export type WarehouseDetailProps = {
@@ -29,6 +32,12 @@ export type WarehouseDetailInventoryValueProps = {
   totalPrice: number;
 };
 
+export type WarehouseDetailTransfersSummaryProps = {
+  warehouseId: string;
+  filter?: WarehouseTransferFilter;
+  onFilterChange: (filter?: WarehouseTransferFilter) => void;
+};
+
 export type WarehouseDetailField = {
   label: string;
   value: Warehouse[keyof Warehouse];
@@ -48,4 +57,6 @@ export type WarehouseDetailListHeaderProps = {
   title: string;
   total?: number;
   actions?: ReactNode;
+  /** Rendered below the title row, e.g. a list summary. */
+  children?: ReactNode;
 };
