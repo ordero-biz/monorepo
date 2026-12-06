@@ -1,10 +1,16 @@
-import { Alert, Button, Textarea, TextField, Typography } from '@ordero/ui';
+import {
+  Alert,
+  Button,
+  ImagePlaceholder,
+  Textarea,
+  TextField,
+  Typography,
+} from '@ordero/ui';
 import { useStore } from '@tanstack/react-form';
 import { PRODUCT_STATUS } from '@/lib/domain/products/constants';
 import { useInitialFocus } from '@/lib/hooks/accessibility/useInitialFocus';
 import { getFieldSubmitChangeErrorText } from '@/lib/utils/form/error/field';
 import { ProductCategoryCombobox } from '../../shared/ProductCategoryCombobox';
-import { ProductImagePlaceholder } from '../../shared/ProductImagePlaceholder';
 import {
   validateProductCategory,
   validateProductName,
@@ -34,6 +40,7 @@ export const ProductDetailsEditor = ({
   );
 
   const initialFocusRef = useInitialFocus({ preferInvalid: true });
+  const name = useStore(form.store, (state) => state.values.name);
   const status = useStore(form.store, (state) => state.values.status);
 
   const willSetVariantsToDraft =
@@ -45,7 +52,7 @@ export const ProductDetailsEditor = ({
   return (
     <div ref={initialFocusRef} className="flex flex-col gap-[var(--space-2)]">
       <div className="flex flex-wrap items-start gap-[var(--space-2)]">
-        <ProductImagePlaceholder />
+        <ImagePlaceholder name={name} size="xl" />
         <div className="grid min-w-0 flex-1 items-start gap-[var(--space-3)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
           <div className="flex min-w-0 flex-col gap-[var(--space-2)]">
             <form.Field

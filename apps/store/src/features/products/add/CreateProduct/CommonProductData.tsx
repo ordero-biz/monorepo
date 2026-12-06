@@ -1,7 +1,6 @@
-import { Button, Card, Typography } from '@ordero/ui';
+import { Button, Card, ImagePlaceholder, Typography } from '@ordero/ui';
 import { useId } from 'react';
 import { useRestoreFocus } from '@/lib/hooks/accessibility/useRestoreFocus';
-import { ProductImagePlaceholder } from '../../shared/ProductImagePlaceholder';
 import { ProductDetailsEditor } from './ProductDetailsEditor';
 import type { CommonProductDataProps } from './types';
 
@@ -58,7 +57,7 @@ export const CommonProductData = ({
                 aria-label="Product summary"
                 className="flex flex-wrap items-start gap-[var(--space-2)]"
               >
-                <ProductImagePlaceholder />
+                <ImagePlaceholder name={name} size="xl" />
                 <div className="grid min-w-0 flex-1 items-start gap-[var(--space-3)] break-words lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
                   <dl className="flex min-w-0 flex-col gap-[var(--space-2)]">
                     <div className="flex flex-col gap-[var(--space-0-5)]">

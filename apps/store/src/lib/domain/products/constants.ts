@@ -9,6 +9,7 @@ export const PRODUCT_STATUS = {
 } as const;
 
 export const PRODUCTS_LIST_MODE_SEARCH_PARAM = 'listMode';
+export const PRODUCT_VARIANT_SEARCH_PARAM = 'variant';
 
 export const getProductsListMode = (value?: string | string[] | null) => {
   const listMode = Array.isArray(value) ? value[0] : value;
