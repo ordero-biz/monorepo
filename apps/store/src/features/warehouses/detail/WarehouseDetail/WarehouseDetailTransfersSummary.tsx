@@ -90,7 +90,7 @@ export const WarehouseDetailTransfersSummary = ({
   if (!visibleItems.length) return null;
 
   return (
-    <section aria-label="Transfers summary" className="grid min-w-0">
+    <section aria-label="Transfers summary" className="grid w-full min-w-0">
       <Card.Root variant="outlined">
         <dl className="flex flex-wrap">
           {visibleItems.map(({ direction, status, count }, index) => {

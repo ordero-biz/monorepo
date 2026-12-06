@@ -1,4 +1,7 @@
-import { WAREHOUSE_STATUS } from '@/lib/domain/warehouses/constants';
+import {
+  WAREHOUSE_STATUS,
+  WAREHOUSE_TRANSFER_SUMMARY_STATUSES,
+} from '@/lib/domain/warehouses/constants';
 import {
   createWarehouse,
   getWarehouse,
@@ -6,6 +9,8 @@ import {
   getWarehouseStockPath,
   getWarehouses,
   getWarehousesPath,
+  getWarehouseTransfersSummary,
+  getWarehouseTransfersSummaryPath,
   updateWarehouse,
 } from '.';
 
@@ -231,6 +236,29 @@ describe('warehouse client helpers', () => {
         method: 'PATCH',
         body: JSON.stringify({ address: null }),
       })
+    );
+  });
+
+  it('gets warehouse transfer summary with repeated statuses params', async () => {
+    const fetchMock = vi.mocked(fetch);
+    const summary = {
+      incoming: [{ status: 'IN_TRANSIT' as const, count: 2 }],
+      outgoing: [{ status: 'DRAFT' as const, count: 1 }],
+    };
+    fetchMock.mockResolvedValue(new Response(JSON.stringify(summary)));
+
+    expect(
+      getWarehouseTransfersSummaryPath(7, WAREHOUSE_TRANSFER_SUMMARY_STATUSES)
+    ).toBe(
+      '/api/backend/api/v1/warehouses/7/transfers/summary?statuses=IN_TRANSIT&statuses=REJECTED&statuses=DRAFT'
+    );
+
+    await expect(
+      getWarehouseTransfersSummary(7, WAREHOUSE_TRANSFER_SUMMARY_STATUSES)
+    ).resolves.toEqual({ ok: true, data: summary });
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/backend/api/v1/warehouses/7/transfers/summary?statuses=IN_TRANSIT&statuses=REJECTED&statuses=DRAFT',
+      expect.objectContaining({ method: 'GET', cache: 'no-store' })
     );
   });
 });

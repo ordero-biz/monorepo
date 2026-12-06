@@ -52,6 +52,4 @@ export type WarehouseDetailListHeaderProps = {
   title: string;
   total?: number;
   actions?: ReactNode;
-  /** Rendered below the title row, e.g. a list summary. */
-  children?: ReactNode;
 };

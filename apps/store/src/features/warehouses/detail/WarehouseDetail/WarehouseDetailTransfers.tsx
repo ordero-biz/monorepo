@@ -28,13 +28,14 @@ export const WarehouseDetailTransfers = ({
   });
 
   const header = (
-    <WarehouseDetailListHeader
-      title="Transfers"
-      total={transfersQuery.data?.page.totalElements}
-      actions={headerActions}
-    >
+    <>
+      <WarehouseDetailListHeader
+        title="Transfers"
+        total={transfersQuery.data?.page.totalElements}
+        actions={headerActions}
+      />
       <WarehouseDetailTransfersSummary warehouseId={warehouseId} />
-    </WarehouseDetailListHeader>
+    </>
   );
 
   if (transfersQuery.isPending || transfersQuery.isError) {
