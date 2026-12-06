@@ -4,13 +4,14 @@ import { useLocalization } from '@ordero/localization/react';
 import { Alert, Card, Chip, DataTable, Typography } from '@ordero/ui';
 import { ArrowUpRight, ChevronRight, Truck, Warehouse } from 'lucide-react';
 import Link from 'next/link';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { getWarehouseDetailRoute } from '@/lib/client/routes';
 import type { TransferEntry } from '@/lib/domain/transfers/types';
 import { formatDateTime } from '@/lib/utils/formatDate';
 import { getColumns } from './columns';
 import { useReceiveTransferForm } from './hooks/useReceiveTransferForm';
 import { ReceiveTransferActions } from './ReceiveTransferActions';
+import { ReceiveTransferDialog } from './ReceiveTransferDialog';
 import './styles.css';
 import type { TransferInProgressDetailProps } from './types';
 
@@ -26,9 +27,15 @@ const formatAuditEntry = (timestamp: string | null, actor: string | null) => {
 
 export const TransferInProgressDetail = ({
   transfer,
+  onReceived,
 }: TransferInProgressDetailProps) => {
   const { formatNumber } = useLocalization();
-  const form = useReceiveTransferForm(transfer);
+  const [receiveDialogOpen, setReceiveDialogOpen] = useState(false);
+  const { form, submit, pendingIntent } = useReceiveTransferForm({
+    transfer,
+    onConfirmRequired: () => setReceiveDialogOpen(true),
+    onReceived,
+  });
   const columns = useMemo(
     () => getColumns({ form, formatNumber }),
     [form, formatNumber]
@@ -214,7 +221,17 @@ export const TransferInProgressDetail = ({
         </div>
       </div>
 
-      <ReceiveTransferActions />
+      <ReceiveTransferActions
+        onReceive={() => submit('review')}
+        pendingIntent={pendingIntent}
+      />
+      <ReceiveTransferDialog
+        destinationWarehouseName={transfer.destinationWarehouse.name}
+        disabled={pendingIntent !== null}
+        onConfirm={() => submit('receive')}
+        onOpenChange={setReceiveDialogOpen}
+        open={receiveDialogOpen}
+      />
     </div>
   );
 };

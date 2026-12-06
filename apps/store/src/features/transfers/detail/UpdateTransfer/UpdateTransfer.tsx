@@ -31,39 +31,41 @@ export const UpdateTransfer = ({
   // The PATCH baseline and expected version must advance together, only after
   // a successful save or an accepted refresh of the editor.
   const [baseline, setBaseline] = useState(transfer);
+  const syncSavedTransfer = async (updatedTransfer: TransferDetails) => {
+    queryClient.setQueryData<TransferDetails>(
+      transfersQueryKeys.detail(updatedTransfer.id),
+      (cachedTransfer) =>
+        cachedTransfer && cachedTransfer.version > updatedTransfer.version
+          ? cachedTransfer
+          : updatedTransfer
+    );
+
+    const warehouseIds =
+      updatedTransfer.status === TRANSFER_STATUS.DRAFT
+        ? []
+        : [
+            updatedTransfer.sourceWarehouse.id,
+            updatedTransfer.destinationWarehouse.id,
+          ];
+
+    await Promise.all([
+      queryClient.invalidateQueries({
+        queryKey: transfersQueryKeys.list,
+      }),
+      ...warehouseIds.flatMap((warehouseId) => [
+        queryClient.invalidateQueries({
+          queryKey: warehousesQueryKeys.stock(warehouseId),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: warehousesQueryKeys.detail(warehouseId),
+        }),
+      ]),
+    ]);
+  };
   const { form, submit, pendingIntent } = useUpdateTransferForm({
     transfer: baseline,
     onUpdated: async (updatedTransfer) => {
-      queryClient.setQueryData<TransferDetails>(
-        transfersQueryKeys.detail(updatedTransfer.id),
-        (cachedTransfer) =>
-          cachedTransfer && cachedTransfer.version > updatedTransfer.version
-            ? cachedTransfer
-            : updatedTransfer
-      );
-
-      const warehouseIds =
-        updatedTransfer.status === TRANSFER_STATUS.DRAFT
-          ? []
-          : [
-              updatedTransfer.sourceWarehouse.id,
-              updatedTransfer.destinationWarehouse.id,
-            ];
-
-      await Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: transfersQueryKeys.list,
-        }),
-        ...warehouseIds.flatMap((warehouseId) => [
-          queryClient.invalidateQueries({
-            queryKey: warehousesQueryKeys.stock(warehouseId),
-          }),
-          queryClient.invalidateQueries({
-            queryKey: warehousesQueryKeys.detail(warehouseId),
-          }),
-        ]),
-      ]);
-
+      await syncSavedTransfer(updatedTransfer);
       form.reset(getTransferFormDefaults(updatedTransfer));
       setBaseline(updatedTransfer);
     },
@@ -81,7 +83,13 @@ export const UpdateTransfer = ({
           referenceTime={referenceTime}
           transfer={baseline}
         />
-        <TransferInProgressDetail transfer={baseline} />
+        <TransferInProgressDetail
+          onReceived={async (receivedTransfer) => {
+            await syncSavedTransfer(receivedTransfer);
+            setBaseline(receivedTransfer);
+          }}
+          transfer={baseline}
+        />
       </div>
     );
   }
