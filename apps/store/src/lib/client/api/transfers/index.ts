@@ -41,6 +41,18 @@ export type UpdateTransferData = UpdateTransferFieldData & {
   expectedVersion: number;
 };
 
+export type AcceptTransferEntryData = {
+  transferEntryId: number;
+  sentQuantity: number;
+  receivedQuantity: number;
+  surplusUnitCost?: number;
+};
+
+export type AcceptTransferData = {
+  transferId: string | number;
+  transferEntries: AcceptTransferEntryData[];
+};
+
 export const getTransfersPath = (input?: PaginationSearchInput) =>
   `${CLIENT_BACKEND_PATHS.transfers}?${getPaginationSearch(input)}`;
 
@@ -65,6 +77,15 @@ export const updateTransfer = ({ transferId, ...input }: UpdateTransferData) =>
     tokenizePath(CLIENT_BACKEND_PATHS.transfer, { id: transferId }),
     {
       method: 'PATCH',
+      body: input,
+    }
+  );
+
+export const acceptTransfer = ({ transferId, ...input }: AcceptTransferData) =>
+  apiFetch<TransferDetails>(
+    tokenizePath(CLIENT_BACKEND_PATHS.transferAccept, { id: transferId }),
+    {
+      method: 'POST',
       body: input,
     }
   );
