@@ -124,6 +124,10 @@ export const ProductVariantListPane = ({
               {filteredVariants.map((variant) => {
                 const isSelected = variant.id === activeVariantId;
                 const status = normalizeVariantStatus(variant.status);
+                const selectedBorderClassName =
+                  status === PRODUCT_STATUS.ACTIVE
+                    ? 'border-l-[var(--primary-main)]'
+                    : 'border-l-[var(--warning-main)]';
 
                 return (
                   <li
@@ -135,7 +139,10 @@ export const ProductVariantListPane = ({
                       className={cn(
                         'flex w-full cursor-pointer items-center gap-[var(--space-1-5)] border-l-2 border-l-transparent px-[var(--space-1-5)] py-[var(--space-1-5)] text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
                         isSelected
-                          ? 'border-l-[var(--primary-main)] bg-[var(--color-primary-8)]'
+                          ? [
+                              selectedBorderClassName,
+                              'bg-[var(--color-grey-8)]',
+                            ]
                           : 'hover:bg-[var(--action-hover)]'
                       )}
                       onClick={() => onSelectVariant(variant.id)}
