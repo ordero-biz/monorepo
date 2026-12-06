@@ -1,0 +1,77 @@
+import { useLocalization } from '@ordero/localization/react';
+import { Button, Chip, DataTable, Dialog, Typography } from '@ordero/ui';
+import { useMemo } from 'react';
+import type { ReceiveDiscrepancy } from '../types';
+import { getLossColumns, getSurplusColumns } from './columns';
+import type { ReceiveDiscrepancyDialogFormContentProps } from './types';
+
+const getRowId = ({ entry }: ReceiveDiscrepancy) => String(entry.id);
+
+export const ReceiveDiscrepancyDialogFormContent = ({
+  discrepancies: { surpluses, losses },
+  disabled,
+  form,
+}: ReceiveDiscrepancyDialogFormContentProps) => {
+  const { formatNumber } = useLocalization();
+  const surplusColumns = useMemo(
+    () => getSurplusColumns({ form, formatNumber }),
+    [form, formatNumber]
+  );
+  const lossColumns = useMemo(
+    () => getLossColumns({ formatNumber }),
+    [formatNumber]
+  );
+  const getCountLabel = (count: number) =>
+    `${formatNumber(count)} ${count === 1 ? 'item' : 'items'}`;
+
+  return (
+    <>
+      <Dialog.Content scrollable>
+        <div className="flex flex-col gap-[var(--space-3)]">
+          {surpluses.length > 0 ? (
+            <div className="flex flex-col gap-[var(--space-1)]">
+              <div className="flex flex-wrap items-center gap-[var(--space-1)]">
+                <Chip color="info" size="s" variant="soft">
+                  {`Surplus · ${getCountLabel(surpluses.length)}`}
+                </Chip>
+                <Typography color="text-secondary" variant="body2">
+                  Received more · set the price for the extra units
+                </Typography>
+              </div>
+              <DataTable
+                ariaLabel="Surplus"
+                columns={surplusColumns}
+                data={surpluses}
+                getRowId={getRowId}
+              />
+            </div>
+          ) : null}
+          {losses.length > 0 ? (
+            <div className="flex flex-col gap-[var(--space-1)]">
+              <div className="flex flex-wrap items-center gap-[var(--space-1)]">
+                <Chip color="warning" size="s" variant="soft">
+                  {`Shortage · ${getCountLabel(losses.length)}`}
+                </Chip>
+                <Typography color="text-secondary" variant="body2">
+                  Received less · valued at the transfer price
+                </Typography>
+              </div>
+              <DataTable
+                ariaLabel="Shortage"
+                columns={lossColumns}
+                data={losses}
+                getRowId={getRowId}
+              />
+            </div>
+          ) : null}
+        </div>
+      </Dialog.Content>
+
+      <Dialog.Footer closeButtonLabel="Cancel">
+        <Button color="primary" disabled={disabled} type="submit">
+          Receive and create act
+        </Button>
+      </Dialog.Footer>
+    </>
+  );
+};

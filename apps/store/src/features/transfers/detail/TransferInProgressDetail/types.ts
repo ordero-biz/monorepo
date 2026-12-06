@@ -1,4 +1,7 @@
-import type { TransferDetails } from '@/lib/domain/transfers/types';
+import type {
+  TransferDetails,
+  TransferEntry,
+} from '@/lib/domain/transfers/types';
 import type { useReceiveTransferForm } from './hooks/useReceiveTransferForm';
 
 export type TransferInProgressDetailProps = {
@@ -15,12 +18,32 @@ export type ReceiveTransferFormValues = {
   entries: ReceiveTransferEntryFormValues[];
 };
 
+export type ReceivedTransferEntry = {
+  entry: TransferEntry;
+  receivedQuantity: number;
+};
+
+export type ReceiveDiscrepancy = ReceivedTransferEntry & {
+  difference: number;
+};
+
+export type ReceiveSurplusUnitCost = {
+  entryId: number;
+  surplusUnitCost: number;
+};
+
+export type ReceiveDiscrepancies = {
+  surpluses: ReceiveDiscrepancy[];
+  losses: ReceiveDiscrepancy[];
+};
+
 /** `review` validates and asks for confirmation; `receive` accepts the transfer. */
 export type ReceiveTransferSubmitIntent = 'review' | 'receive';
 
 export type UseReceiveTransferFormArgs = {
   transfer: TransferDetails;
   onConfirmRequired: () => void;
+  onDifferencesFound: (value: ReceiveTransferFormValues) => void;
   onReceived: (transfer: TransferDetails) => Promise<void> | void;
 };
 

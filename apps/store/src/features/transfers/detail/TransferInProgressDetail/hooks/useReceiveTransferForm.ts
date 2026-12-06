@@ -5,6 +5,7 @@ import { useForm } from '@tanstack/react-form';
 import { useState } from 'react';
 import type { TransferDetails } from '@/lib/domain/transfers/types';
 import type {
+  ReceiveSurplusUnitCost,
   ReceiveTransferFormValues,
   ReceiveTransferSubmitIntent,
   UseReceiveTransferFormArgs,
@@ -15,7 +16,10 @@ import {
 } from '../utils/getReceiveData';
 import { submitReceiveTransfer } from '../utils/submitAction';
 
-type ReceiveTransferSubmitMeta = { intent: ReceiveTransferSubmitIntent };
+type ReceiveTransferSubmitMeta = {
+  intent: ReceiveTransferSubmitIntent;
+  surplusUnitCosts?: ReceiveSurplusUnitCost[];
+};
 
 const defaultSubmitMeta: ReceiveTransferSubmitMeta = { intent: 'review' };
 
@@ -32,6 +36,7 @@ const getReceiveTransferFormDefaults = (
 export const useReceiveTransferForm = ({
   transfer,
   onConfirmRequired,
+  onDifferencesFound,
   onReceived,
 }: UseReceiveTransferFormArgs) => {
   const { add: addToast } = useToastManager();
@@ -41,20 +46,18 @@ export const useReceiveTransferForm = ({
     defaultValues: getReceiveTransferFormDefaults(transfer),
     onSubmitMeta: defaultSubmitMeta,
     onSubmit: async ({ value, meta }) => {
-      const transferEntries = getReceiveTransferEntries(transfer, value);
-
-      if (hasReceivedDifference(transferEntries)) {
-        // Receiving with shortages or surpluses ships separately.
-        addToast({
-          description:
-            'Receiving with quantity differences is not available yet.',
-          type: 'info',
-        });
-        return;
-      }
+      const transferEntries = getReceiveTransferEntries(
+        transfer,
+        value,
+        meta.surplusUnitCosts
+      );
 
       if (meta.intent === 'review') {
-        onConfirmRequired();
+        if (hasReceivedDifference(transferEntries)) {
+          onDifferencesFound(value);
+        } else {
+          onConfirmRequired();
+        }
         return;
       }
 
@@ -81,14 +84,17 @@ export const useReceiveTransferForm = ({
     },
   });
 
-  const submit = async (intent: ReceiveTransferSubmitIntent) => {
+  const submit = async (
+    intent: ReceiveTransferSubmitIntent,
+    surplusUnitCosts?: ReceiveSurplusUnitCost[]
+  ) => {
     if (form.state.isSubmitting) {
       return;
     }
 
     setPendingIntent(intent);
     try {
-      await form.handleSubmit({ intent });
+      await form.handleSubmit({ intent, surplusUnitCosts });
     } finally {
       setPendingIntent(null);
     }

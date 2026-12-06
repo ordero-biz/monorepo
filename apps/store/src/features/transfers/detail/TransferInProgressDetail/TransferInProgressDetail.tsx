@@ -10,10 +10,15 @@ import type { TransferEntry } from '@/lib/domain/transfers/types';
 import { formatDateTime } from '@/lib/utils/formatDate';
 import { getColumns } from './columns';
 import { useReceiveTransferForm } from './hooks/useReceiveTransferForm';
+import { ReceiveDiscrepancyDialog } from './ReceiveDiscrepancyDialog';
 import { ReceiveTransferActions } from './ReceiveTransferActions';
 import { ReceiveTransferDialog } from './ReceiveTransferDialog';
 import './styles.css';
-import type { TransferInProgressDetailProps } from './types';
+import type {
+  ReceiveDiscrepancies,
+  TransferInProgressDetailProps,
+} from './types';
+import { getReceiveDiscrepancies } from './utils/getReceiveDiscrepancies';
 
 const getRowId = (entry: TransferEntry) => String(entry.id);
 
@@ -31,9 +36,20 @@ export const TransferInProgressDetail = ({
 }: TransferInProgressDetailProps) => {
   const { formatNumber } = useLocalization();
   const [receiveDialogOpen, setReceiveDialogOpen] = useState(false);
+  const [discrepancies, setDiscrepancies] = useState<ReceiveDiscrepancies>({
+    surpluses: [],
+    losses: [],
+  });
+  const [discrepancyDialogOpen, setDiscrepancyDialogOpen] = useState(false);
   const { form, submit, pendingIntent } = useReceiveTransferForm({
     transfer,
     onConfirmRequired: () => setReceiveDialogOpen(true),
+    onDifferencesFound: ({ entries }) => {
+      setDiscrepancies(
+        getReceiveDiscrepancies(transfer.transferEntries, entries)
+      );
+      setDiscrepancyDialogOpen(true);
+    },
     onReceived,
   });
   const columns = useMemo(
@@ -231,6 +247,13 @@ export const TransferInProgressDetail = ({
         onConfirm={() => submit('receive')}
         onOpenChange={setReceiveDialogOpen}
         open={receiveDialogOpen}
+      />
+      <ReceiveDiscrepancyDialog
+        disabled={pendingIntent !== null}
+        discrepancies={discrepancies}
+        onConfirm={(surplusUnitCosts) => submit('receive', surplusUnitCosts)}
+        onOpenChange={setDiscrepancyDialogOpen}
+        open={discrepancyDialogOpen}
       />
     </div>
   );

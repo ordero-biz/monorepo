@@ -1,6 +1,7 @@
 import { TRANSFER_STATUS } from '@/lib/domain/transfers/constants';
 import type { TransferDetails } from '@/lib/domain/transfers/types';
 import {
+  getReceivedTransferEntries,
   getReceiveTransferEntries,
   hasReceivedDifference,
 } from './getReceiveData';
@@ -60,6 +61,42 @@ describe('getReceiveTransferEntries', () => {
       { transferEntryId: 17, sentQuantity: 1200, receivedQuantity: 1200 },
       { transferEntryId: 18, sentQuantity: 5, receivedQuantity: 4 },
     ]);
+  });
+
+  it('matches received quantities by entry id and adds surplus unit costs', () => {
+    expect(
+      getReceiveTransferEntries(
+        transfer,
+        {
+          entries: [
+            { entryId: 18, receivedQuantity: 6 },
+            { entryId: 99, receivedQuantity: 1 },
+            { entryId: 17, receivedQuantity: 1200 },
+          ],
+        },
+        [{ entryId: 18, surplusUnitCost: 2.5 }]
+      )
+    ).toEqual([
+      {
+        transferEntryId: 18,
+        sentQuantity: 5,
+        receivedQuantity: 6,
+        surplusUnitCost: 2.5,
+      },
+      { transferEntryId: 17, sentQuantity: 1200, receivedQuantity: 1200 },
+    ]);
+  });
+});
+
+describe('getReceivedTransferEntries', () => {
+  it('skips unknown entries and entries without a received quantity', () => {
+    expect(
+      getReceivedTransferEntries(transfer.transferEntries, [
+        { entryId: 17, receivedQuantity: undefined },
+        { entryId: 99, receivedQuantity: 3 },
+        { entryId: 18, receivedQuantity: 0 },
+      ])
+    ).toEqual([{ entry: transfer.transferEntries[1], receivedQuantity: 0 }]);
   });
 });
 
