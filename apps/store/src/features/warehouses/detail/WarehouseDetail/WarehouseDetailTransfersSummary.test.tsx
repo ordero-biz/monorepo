@@ -1,6 +1,5 @@
 import { screen, within } from '@testing-library/react';
 import { getWarehouseTransfersSummary } from '@/lib/client/api/warehouses';
-import type { WarehouseTransferSummary } from '@/lib/domain/warehouses/types';
 import { prepareStoreSetup } from '@/test/prepareSetup';
 import type { WarehouseDetailTransfersSummaryProps } from './types';
 import { WarehouseDetailTransfersSummary } from './WarehouseDetailTransfersSummary';
@@ -86,7 +85,7 @@ describe('WarehouseDetailTransfersSummary', () => {
       ok: true,
       data: {
         outgoing: [{ status: 'DRAFT', count: 4 }],
-      } as unknown as WarehouseTransferSummary,
+      },
     });
 
     setup();

@@ -47,8 +47,8 @@ export type WarehouseTransferSummaryEntry = {
 };
 
 export type WarehouseTransferSummary = {
-  incoming: WarehouseTransferSummaryEntry[];
-  outgoing: WarehouseTransferSummaryEntry[];
+  incoming?: WarehouseTransferSummaryEntry[];
+  outgoing?: WarehouseTransferSummaryEntry[];
 };
 
 export type WarehouseSelection = Pick<Warehouse, 'id' | 'name' | 'status'>;
