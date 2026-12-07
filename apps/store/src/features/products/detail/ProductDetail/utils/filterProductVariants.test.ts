@@ -97,6 +97,32 @@ describe('filterProductVariants', () => {
     ).toEqual([2]);
   });
 
+  it('matches multi-word queries across fields and ignores attribute names', () => {
+    expect(
+      filterProductVariants({
+        searchQuery: 'midnight   tee-nvy',
+        statusFilter: 'ALL',
+        variants,
+      }).map((variant) => variant.id)
+    ).toEqual([1]);
+
+    expect(
+      filterProductVariants({
+        searchQuery: 'midnight 1000002',
+        statusFilter: 'ALL',
+        variants,
+      }).map((variant) => variant.id)
+    ).toEqual([]);
+
+    expect(
+      filterProductVariants({
+        searchQuery: 'color',
+        statusFilter: 'ALL',
+        variants,
+      }).map((variant) => variant.id)
+    ).toEqual([]);
+  });
+
   it('computes all, active, and draft counts', () => {
     expect(getVariantStatusCounts(variants)).toEqual({
       active: 1,

@@ -17,12 +17,20 @@ export const normalizeVariantStatus = (status: string): ProductStatus =>
     ? PRODUCT_STATUS.ACTIVE
     : PRODUCT_STATUS.DRAFT;
 
+const matchesSearchToken = (variant: ProductVariant, token: string) =>
+  variant.name.toLowerCase().includes(token) ||
+  variant.sku.toLowerCase().includes(token) ||
+  variant.barcode.toLowerCase().includes(token) ||
+  variant.productVariantAttributeValues.some(({ attributeValue }) =>
+    attributeValue.name.toLowerCase().includes(token)
+  );
+
 export const filterProductVariants = ({
   searchQuery,
   statusFilter,
   variants,
 }: FilterProductVariantsArgs) => {
-  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const tokens = searchQuery.trim().toLowerCase().split(/\s+/).filter(Boolean);
 
   return variants.filter((variant) => {
     const normalizedStatus = normalizeVariantStatus(variant.status);
@@ -31,23 +39,11 @@ export const filterProductVariants = ({
       return false;
     }
 
-    if (!normalizedQuery) {
+    if (tokens.length === 0) {
       return true;
     }
 
-    if (
-      variant.name.toLowerCase().includes(normalizedQuery) ||
-      variant.sku.toLowerCase().includes(normalizedQuery) ||
-      variant.barcode.toLowerCase().includes(normalizedQuery)
-    ) {
-      return true;
-    }
-
-    return variant.productVariantAttributeValues.some(
-      ({ attribute, attributeValue }) =>
-        attribute.name.toLowerCase().includes(normalizedQuery) ||
-        attributeValue.name.toLowerCase().includes(normalizedQuery)
-    );
+    return tokens.every((token) => matchesSearchToken(variant, token));
   });
 };
 
