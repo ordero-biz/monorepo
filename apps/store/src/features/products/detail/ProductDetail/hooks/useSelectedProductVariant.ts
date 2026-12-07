@@ -1,4 +1,4 @@
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { PRODUCT_VARIANT_SEARCH_PARAM } from '@/lib/domain/products/constants';
 import type { ProductVariant } from '@/lib/domain/products/types';
 
@@ -10,7 +10,6 @@ export const useSelectedProductVariant = ({
   filteredVariants,
 }: UseSelectedProductVariantArgs) => {
   const pathname = usePathname();
-  const router = useRouter();
   const searchParams = useSearchParams();
 
   const rawVariantId = searchParams.get(PRODUCT_VARIANT_SEARCH_PARAM);
@@ -40,7 +39,7 @@ export const useSelectedProductVariant = ({
     const queryString = nextParams.toString();
     const nextUrl = queryString ? `${pathname}?${queryString}` : pathname;
 
-    router.push(nextUrl, { scroll: false });
+    window.history.pushState(null, '', nextUrl);
   };
 
   return {

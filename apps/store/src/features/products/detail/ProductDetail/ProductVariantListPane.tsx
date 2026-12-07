@@ -1,6 +1,7 @@
 import {
   Button,
   Card,
+  Chip,
   cn,
   IconButton,
   ImagePlaceholder,
@@ -42,9 +43,9 @@ export const ProductVariantListPane = ({
       <Card.Header>
         <div className="flex min-w-0 flex-wrap items-center gap-[var(--space-1)]">
           <Card.Title>Variants</Card.Title>
-          <Typography color="text-secondary" variant="body2">
+          <Chip size="s" variant="soft">
             {totalCount}
-          </Typography>
+          </Chip>
         </div>
       </Card.Header>
 

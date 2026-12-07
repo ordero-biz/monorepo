@@ -8,7 +8,6 @@ import type { ProductVariantsSectionProps } from './types';
 
 const navigationMocks = vi.hoisted(() => ({
   pathname: '/products/42',
-  push: vi.fn(),
   searchParams: new URLSearchParams(),
 }));
 
@@ -17,9 +16,6 @@ vi.mock('next/navigation', async () => ({
     'next/navigation'
   )),
   usePathname: () => navigationMocks.pathname,
-  useRouter: () => ({
-    push: navigationMocks.push,
-  }),
   useSearchParams: () => navigationMocks.searchParams,
 }));
 
@@ -85,9 +81,17 @@ const { setup } = prepareStoreSetup<ProductVariantsSectionProps>({
 });
 
 describe('ProductVariantsSection', () => {
+  let pushStateSpy: ReturnType<typeof vi.spyOn>;
+
   beforeEach(() => {
-    navigationMocks.push.mockReset();
+    pushStateSpy = vi
+      .spyOn(window.history, 'pushState')
+      .mockImplementation(() => {});
     navigationMocks.searchParams = new URLSearchParams();
+  });
+
+  afterEach(() => {
+    pushStateSpy.mockRestore();
   });
 
   it('pushes ?variant when selecting from the list and wraps around when stepping next and previous', async () => {
@@ -105,9 +109,10 @@ describe('ProductVariantsSection', () => {
       })
     );
 
-    expect(navigationMocks.push).toHaveBeenCalledExactlyOnceWith(
-      '/products/42?variant=102',
-      { scroll: false }
+    expect(pushStateSpy).toHaveBeenCalledExactlyOnceWith(
+      null,
+      '',
+      '/products/42?variant=102'
     );
 
     navigationMocks.searchParams = new URLSearchParams('variant=102');
@@ -117,10 +122,11 @@ describe('ProductVariantsSection', () => {
 
     await user.click(screen.getByRole('button', { name: 'Next variant' }));
 
-    expect(navigationMocks.push).toHaveBeenCalledTimes(2);
-    expect(navigationMocks.push).toHaveBeenLastCalledWith(
-      '/products/42?variant=101',
-      { scroll: false }
+    expect(pushStateSpy).toHaveBeenCalledTimes(2);
+    expect(pushStateSpy).toHaveBeenLastCalledWith(
+      null,
+      '',
+      '/products/42?variant=101'
     );
 
     navigationMocks.searchParams = new URLSearchParams('variant=101');
@@ -130,10 +136,11 @@ describe('ProductVariantsSection', () => {
 
     await user.click(screen.getByRole('button', { name: 'Previous variant' }));
 
-    expect(navigationMocks.push).toHaveBeenCalledTimes(3);
-    expect(navigationMocks.push).toHaveBeenLastCalledWith(
-      '/products/42?variant=102',
-      { scroll: false }
+    expect(pushStateSpy).toHaveBeenCalledTimes(3);
+    expect(pushStateSpy).toHaveBeenLastCalledWith(
+      null,
+      '',
+      '/products/42?variant=102'
     );
   });
 
@@ -148,9 +155,10 @@ describe('ProductVariantsSection', () => {
       })
     );
 
-    expect(navigationMocks.push).toHaveBeenCalledExactlyOnceWith(
-      '/products/42?variant=102',
-      { scroll: false }
+    expect(pushStateSpy).toHaveBeenCalledExactlyOnceWith(
+      null,
+      '',
+      '/products/42?variant=102'
     );
   });
 
@@ -161,9 +169,7 @@ describe('ProductVariantsSection', () => {
 
     await user.click(screen.getByRole('button', { name: /Back to variants/i }));
 
-    expect(navigationMocks.push).toHaveBeenCalledWith('/products/42', {
-      scroll: false,
-    });
+    expect(pushStateSpy).toHaveBeenCalledWith(null, '', '/products/42');
   });
 
   it('filters variants by search query and status, and resets via Clear filters', async () => {
@@ -228,9 +234,10 @@ describe('ProductVariantsSection', () => {
 
     await user.click(screen.getByRole('button', { name: 'Next variant' }));
 
-    expect(navigationMocks.push).toHaveBeenCalledExactlyOnceWith(
-      '/products/42?variant=103',
-      { scroll: false }
+    expect(pushStateSpy).toHaveBeenCalledExactlyOnceWith(
+      null,
+      '',
+      '/products/42?variant=103'
     );
   });
 
@@ -243,7 +250,7 @@ describe('ProductVariantsSection', () => {
       screen.getByRole('button', { name: /Classic Cotton Tee Navy S/i })
     );
 
-    expect(navigationMocks.push).not.toHaveBeenCalled();
+    expect(pushStateSpy).not.toHaveBeenCalled();
   });
 
   it('shows Draft explanation only for Draft variants and adapts copy when product is Draft', () => {
