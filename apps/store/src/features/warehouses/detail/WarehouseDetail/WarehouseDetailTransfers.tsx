@@ -4,6 +4,7 @@ import { Button, Card, DataTable, Typography } from '@ordero/ui';
 import { useMemo } from 'react';
 import { useTablePagination } from '@/lib/hooks/useTablePagination';
 import { useWarehouseTransfersQuery } from '@/lib/hooks/warehouses/useWarehouseTransfersQuery';
+import { useWarehouseTransferFilter } from './hooks/useWarehouseTransferFilter';
 import { createWarehouseTransferColumns } from './transferColumns';
 import type { WarehouseDetailTransfersProps } from './types';
 import { WarehouseDetailListHeader } from './WarehouseDetailListHeader';
@@ -14,9 +15,13 @@ export const WarehouseDetailTransfers = ({
   paginationInput,
   headerActions,
 }: WarehouseDetailTransfersProps) => {
+  const { filter, setFilter } = useWarehouseTransferFilter({
+    paginationInput,
+  });
   const transfersQuery = useWarehouseTransfersQuery(
     warehouseId,
-    paginationInput
+    paginationInput,
+    filter
   );
   const columns = useMemo(
     () => createWarehouseTransferColumns(warehouseId),
@@ -34,7 +39,11 @@ export const WarehouseDetailTransfers = ({
         total={transfersQuery.data?.page.totalElements}
         actions={headerActions}
       />
-      <WarehouseDetailTransfersSummary warehouseId={warehouseId} />
+      <WarehouseDetailTransfersSummary
+        filter={filter}
+        onFilterChange={setFilter}
+        warehouseId={warehouseId}
+      />
     </div>
   );
 
@@ -81,7 +90,11 @@ export const WarehouseDetailTransfers = ({
       ariaLabel="Warehouse transfers"
       columns={columns}
       data={transfersQuery.data.content}
-      emptyMessage="No transfers for this warehouse yet."
+      emptyMessage={
+        filter
+          ? 'No transfers match this filter.'
+          : 'No transfers for this warehouse yet.'
+      }
       getRowId={(transfer) => String(transfer.id)}
       header={header}
       manualPagination

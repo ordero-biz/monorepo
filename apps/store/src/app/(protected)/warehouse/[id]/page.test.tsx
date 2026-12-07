@@ -167,10 +167,11 @@ describe('WarehouseDetailPage', () => {
       }),
       { wrapper: createTestQueryProvider(queryClient) }
     );
-    expect(getServerWarehouseTransfers).toHaveBeenCalledExactlyOnceWith('7', {
-      page: 2,
-      size: 25,
-    });
+    expect(getServerWarehouseTransfers).toHaveBeenCalledExactlyOnceWith(
+      '7',
+      { page: 2, size: 25 },
+      undefined
+    );
     expect(getServerWarehouseTransfersSummary).toHaveBeenCalledExactlyOnceWith(
       '7',
       WAREHOUSE_TRANSFER_SUMMARY_STATUSES
@@ -190,5 +191,47 @@ describe('WarehouseDetailPage', () => {
         )
       )
     ).toEqual(summary);
+  });
+
+  it('prefetches filtered transfers when a summary filter is in the URL', async () => {
+    const data = {
+      content: [],
+      page: { number: 0, size: 10, totalElements: 0, totalPages: 0 },
+    };
+    const filter = { direction: 'outgoing', status: 'DRAFT' } as const;
+    getServerWarehouseMock.mockResolvedValue({
+      ok: false,
+      error: { status: 503, message: 'Unavailable' },
+    });
+    vi.mocked(getServerWarehouseTransfers).mockResolvedValue({
+      ok: true,
+      data,
+    });
+    vi.mocked(getServerWarehouseTransfersSummary).mockResolvedValue({
+      ok: true,
+      data: {},
+    });
+    const queryClient = createTestQueryClient();
+    render(
+      await WarehouseDetailPage({
+        params: Promise.resolve({ id: '7' }),
+        searchParams: Promise.resolve({
+          view: 'transfers',
+          direction: 'outgoing',
+          status: 'DRAFT',
+        }),
+      }),
+      { wrapper: createTestQueryProvider(queryClient) }
+    );
+    expect(getServerWarehouseTransfers).toHaveBeenCalledExactlyOnceWith(
+      '7',
+      { page: 1, size: 10 },
+      filter
+    );
+    expect(
+      queryClient.getQueryData(
+        transfersQueryKeys.warehouseListPage('7', { page: 1, size: 10 }, filter)
+      )
+    ).toEqual(data);
   });
 });

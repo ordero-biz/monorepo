@@ -1,4 +1,5 @@
 import type { TransferStatus } from '@/lib/domain/transfers/types';
+import type { WarehouseTransferFilter } from '@/lib/domain/warehouses/types';
 import type { PaginationSearchInput } from '@/lib/utils/url';
 
 export const transfersQueryKeys = {
@@ -10,8 +11,14 @@ export const transfersQueryKeys = {
     [...transfersQueryKeys.list, 'warehouse', String(warehouseId)] as const,
   warehouseListPage: (
     warehouseId: string | number,
-    input?: PaginationSearchInput
-  ) => [...transfersQueryKeys.warehouseList(warehouseId), input ?? {}] as const,
+    input?: PaginationSearchInput,
+    filter?: WarehouseTransferFilter
+  ) =>
+    [
+      ...transfersQueryKeys.warehouseList(warehouseId),
+      input ?? {},
+      filter ?? {},
+    ] as const,
   warehouseSummary: (
     warehouseId: string | number,
     statuses: readonly TransferStatus[]

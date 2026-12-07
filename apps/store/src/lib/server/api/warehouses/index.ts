@@ -5,12 +5,15 @@ import {
 } from '@ordero/next-api/server';
 import { cookies } from 'next/headers';
 import type { Transfer, TransferStatus } from '@/lib/domain/transfers/types';
+import { WAREHOUSE_TRANSFER_DIRECTION } from '@/lib/domain/warehouses/constants';
 import type {
   Warehouse,
   WarehouseStockItem,
   WarehouseSupply,
+  WarehouseTransferFilter,
   WarehouseTransferSummary,
 } from '@/lib/domain/warehouses/types';
+import { getWarehouseTransfersSearch } from '@/lib/domain/warehouses/url';
 import { BACKEND_WAREHOUSE_PATHS } from '@/lib/server/api/path';
 import { fetchBackendResponse } from '@/lib/server/fetch';
 import type { PaginatedResponse } from '@/lib/server/types';
@@ -90,15 +93,26 @@ export const getServerWarehouseSupplies = (
     getPaginationSearch(input)
   );
 
+const warehouseTransfersPaths = {
+  [WAREHOUSE_TRANSFER_DIRECTION.incoming]:
+    BACKEND_WAREHOUSE_PATHS.warehouseIncomingTransfers,
+  [WAREHOUSE_TRANSFER_DIRECTION.outgoing]:
+    BACKEND_WAREHOUSE_PATHS.warehouseOutgoingTransfers,
+} as const;
+
 export const getServerWarehouseTransfers = (
   warehouseId: string | number,
-  input?: PaginationSearchInput
+  input?: PaginationSearchInput,
+  filter?: WarehouseTransferFilter
 ) =>
   fetchWarehouseResource<PaginatedResponse<Transfer>>(
-    tokenizePath(BACKEND_WAREHOUSE_PATHS.warehouseTransfers, {
-      id: warehouseId,
-    }),
-    getPaginationSearch(input)
+    tokenizePath(
+      filter
+        ? warehouseTransfersPaths[filter.direction]
+        : BACKEND_WAREHOUSE_PATHS.warehouseTransfers,
+      { id: warehouseId }
+    ),
+    getWarehouseTransfersSearch(input, filter)
   );
 
 export const getServerWarehouseTransfersSummary = (

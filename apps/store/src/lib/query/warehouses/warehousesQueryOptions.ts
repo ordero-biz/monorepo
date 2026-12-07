@@ -5,6 +5,7 @@ import type {
   Warehouse,
   WarehouseStockItem,
   WarehouseSupply,
+  WarehouseTransferFilter,
   WarehouseTransferSummary,
 } from '@/lib/domain/warehouses/types';
 import type { PaginatedResponse } from '@/lib/server/types';
@@ -26,9 +27,11 @@ type WarehouseTransfersQueryOptionsArgs = {
   warehouseId: string | number;
   fetchWarehouseTransfers: (
     warehouseId: string | number,
-    input?: PaginationSearchInput
+    input?: PaginationSearchInput,
+    filter?: WarehouseTransferFilter
   ) => Promise<ApiResult<PaginatedResponse<Transfer>>>;
   input?: PaginationSearchInput;
+  filter?: WarehouseTransferFilter;
 };
 
 type WarehouseTransfersSummaryQueryOptionsArgs = {
@@ -111,10 +114,12 @@ export const warehouseTransfersQueryOptions = ({
   warehouseId,
   fetchWarehouseTransfers,
   input,
+  filter,
 }: WarehouseTransfersQueryOptionsArgs) =>
   queryOptions({
-    queryKey: transfersQueryKeys.warehouseListPage(warehouseId, input),
-    queryFn: () => unwrapApiResult(fetchWarehouseTransfers(warehouseId, input)),
+    queryKey: transfersQueryKeys.warehouseListPage(warehouseId, input, filter),
+    queryFn: () =>
+      unwrapApiResult(fetchWarehouseTransfers(warehouseId, input, filter)),
   });
 
 export const warehouseTransfersSummaryQueryOptions = ({

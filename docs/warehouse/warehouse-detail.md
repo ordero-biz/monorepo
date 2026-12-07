@@ -37,8 +37,8 @@ product pages. Changing the table page or page size must not change its scope.
 | Quantity and unit | `content[].quantity` and `content[].unitOfMeasurement` | Keep the quantity associated with its unit. |
 | List totals | Selected response → `page.totalElements` | Pagination shows the total number of matching records across pages. |
 | Supply value for a row | `GET /api/v1/warehouses/{id}/supplies` → `content[].totalPrice` | Show the supply document value, labelled **Supply value**. This is not current stock value. |
-| Warehouse transfers | `GET /api/v1/warehouses/{id}/transfers` → `content[]` | Show transfers involving this warehouse with an **In** / **Out** direction chip and the counterpart warehouse name. |
-| Warehouse transfers summary | `GET /api/v1/warehouses/{id}/transfers/summary` (`statuses=IN_TRANSIT`, `REJECTED`, `DRAFT`) → `incoming[]`, `outgoing[]` | Show non-zero **Incoming** / **Outgoing** counts for transfers that still need attention. |
+| Warehouse transfers | `GET /api/v1/warehouses/{id}/transfers`, or `/transfers/incoming` and `/transfers/outgoing` under the same warehouse path with a `status` filter → `content[]` | Show the counterpart warehouse and an **In** / **Out** direction chip. |
+| Warehouse transfers summary | `GET /api/v1/warehouses/{id}/transfers/summary` (`statuses=DRAFT`, `IN_TRANSIT`, `REJECTED`) → optional `incoming[]` and `outgoing[]` | Show **Incoming** and **Outgoing** counts grouped by status for the whole warehouse. |
 | Currency | Existing app money formatter | Display dollar-formatted amounts and an explicit `USD` code in the summary. |
 
 Stock rows are identified by product variant and unit of measurement together.
@@ -103,17 +103,19 @@ usability on phone screens.
   Warehouse, Status, Created at. Instead of repeating the current warehouse, the
   Warehouse column shows an **In** or **Out** chip beside the counterpart
   warehouse name.
-- Below the Transfers title and switcher row, a supplementary **Transfers
-  summary** card surfaces transfers that still need attention (`IN_TRANSIT`,
-  `REJECTED`, `DRAFT`; `COMPLETED` is excluded), ordered by **Incoming** then
-  **Outgoing** (`In transit`, `Rejected`, `Draft`). Omitted directions, omitted
-  statuses, and zero counts are hidden; when every count is zero, the summary
-  card is not rendered.
+- Below the Transfers title and switcher, **Transfers summary** groups
+  warehouse-wide counts by **Draft**, **In transit**, and **Rejected**, with
+  **Incoming** and **Outgoing** counts in each group. Omitted directions and
+  statuses count as zero. Zero-count buttons are disabled unless selected.
+- Selecting a summary count filters the table by `direction` and `status` in
+  the URL and resets pagination to page 1. Selecting it again clears the
+  filter. Switching to another list also clears the transfer filter.
 - Inventory value and warehouse details remain visible with the same meaning
   in all views. Do not replace inventory value with a sum of supply values.
 - The switcher stays available while any list loads, fails, or is empty.
   An empty supplies response displays **No supplies for this warehouse yet.**
   An empty transfers response displays **No transfers for this warehouse yet.**
+  An empty filtered response displays **No transfers match this filter.**
 - Warehouse supply and transfer query keys—including the warehouse transfers
   summary key—nest under their respective list prefixes
   (`suppliesQueryKeys.list` and `transfersQueryKeys.list`). Supply and transfer
@@ -144,8 +146,7 @@ usability on phone screens.
 - **Units:** a name such as “100 g loose leaf” does not establish whether a
   quantity means grams or packs. The unit must match the quantity and valuation
   basis; pack conversion rules need an explicit domain contract.
-- **Search and filters:** the current page has neither. If introduced, keep the
-  warehouse summary global. Any separate filtered subtotal must have a distinct
+- **Additional search and filters:** any filtered subtotal needs a distinct
   label and a clear scope across all matching pages.
 - **Multiple currencies or retail valuation:** require explicit data contracts
   and visible labels before adding them to the UI.
@@ -171,8 +172,8 @@ usability on phone screens.
 - [Warehouse list switching tests](../../apps/store/src/features/warehouses/detail/WarehouseDetail/WarehouseDetailLists.test.tsx)
   cover selection, loading, empty/error states, supply fields, and pagination.
 - [Transfers summary tests](../../apps/store/src/features/warehouses/detail/WarehouseDetail/WarehouseDetailTransfersSummary.test.tsx)
-  cover actionable-status requests, direction/status ordering, omitted
-  directions, zero-count hiding, and silent failure fallback.
+  cover actionable-status requests, status grouping, omitted directions,
+  zero-count controls, selecting and clearing filters, and silent failure fallback.
 - [Warehouse supplies browser test](../../apps/store/e2e/WarehouseSupplies.spec.ts)
   covers switching, pagination, reload, detail links, and browser history.
 - [Warehouse supplies API](https://ordero-service-production.up.railway.app/swagger-ui/index.html#/warehouse-controller/getWarehouseStockSupplies)

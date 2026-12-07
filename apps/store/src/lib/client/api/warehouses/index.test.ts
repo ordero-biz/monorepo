@@ -9,6 +9,7 @@ import {
   getWarehouseStockPath,
   getWarehouses,
   getWarehousesPath,
+  getWarehouseTransfers,
   getWarehouseTransfersSummary,
   getWarehouseTransfersSummaryPath,
   updateWarehouse,
@@ -239,6 +240,29 @@ describe('warehouse client helpers', () => {
     );
   });
 
+  it.each([
+    'incoming',
+    'outgoing',
+  ] as const)('gets %s warehouse transfers using the status and pagination filter', async (direction) => {
+    const data = {
+      content: [],
+      page: { number: 1, size: 25, totalElements: 0, totalPages: 0 },
+    };
+    vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify(data)));
+
+    await expect(
+      getWarehouseTransfers(
+        7,
+        { page: 2, size: 25 },
+        { direction, status: 'DRAFT' }
+      )
+    ).resolves.toEqual({ ok: true, data });
+    expect(fetch).toHaveBeenCalledExactlyOnceWith(
+      `/api/backend/api/v1/warehouses/7/transfers/${direction}?page=1&size=25&status=DRAFT`,
+      expect.objectContaining({ method: 'GET', cache: 'no-store' })
+    );
+  });
+
   it('gets warehouse transfer summary with repeated statuses params', async () => {
     const fetchMock = vi.mocked(fetch);
     const summary = {
@@ -250,14 +274,14 @@ describe('warehouse client helpers', () => {
     expect(
       getWarehouseTransfersSummaryPath(7, WAREHOUSE_TRANSFER_SUMMARY_STATUSES)
     ).toBe(
-      '/api/backend/api/v1/warehouses/7/transfers/summary?statuses=IN_TRANSIT&statuses=REJECTED&statuses=DRAFT'
+      '/api/backend/api/v1/warehouses/7/transfers/summary?statuses=DRAFT&statuses=IN_TRANSIT&statuses=REJECTED'
     );
 
     await expect(
       getWarehouseTransfersSummary(7, WAREHOUSE_TRANSFER_SUMMARY_STATUSES)
     ).resolves.toEqual({ ok: true, data: summary });
     expect(fetchMock).toHaveBeenCalledWith(
-      '/api/backend/api/v1/warehouses/7/transfers/summary?statuses=IN_TRANSIT&statuses=REJECTED&statuses=DRAFT',
+      '/api/backend/api/v1/warehouses/7/transfers/summary?statuses=DRAFT&statuses=IN_TRANSIT&statuses=REJECTED',
       expect.objectContaining({ method: 'GET', cache: 'no-store' })
     );
   });
