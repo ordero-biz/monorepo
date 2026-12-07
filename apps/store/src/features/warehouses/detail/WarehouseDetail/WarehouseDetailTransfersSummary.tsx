@@ -103,7 +103,6 @@ export const WarehouseDetailTransfersSummary = ({
 }: WarehouseDetailTransfersSummaryProps) => {
   const summaryQuery = useWarehouseTransfersSummaryQuery(warehouseId);
 
-  // The summary is supplementary: the transfers list reports load errors.
   if (!summaryQuery.data) return null;
 
   return (
