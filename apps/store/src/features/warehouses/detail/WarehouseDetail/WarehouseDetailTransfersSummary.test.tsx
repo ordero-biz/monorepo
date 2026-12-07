@@ -72,12 +72,13 @@ describe('WarehouseDetailTransfersSummary', () => {
       .map((definition) => definition.textContent);
 
     expect(terms).toEqual([
-      'IncomingIn transit',
-      'IncomingRejected',
-      'IncomingDraft',
-      'OutgoingDraft',
+      'Incoming In transit',
+      'Incoming Rejected',
+      'Incoming Draft',
+      'Outgoing Draft',
     ]);
     expect(counts).toEqual(['2', '1', '5', '3']);
+    expect(within(summary).queryByRole('heading')).not.toBeInTheDocument();
   });
 
   it('ignores a direction missing from the response', async () => {

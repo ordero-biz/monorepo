@@ -10,15 +10,18 @@ import {
   Truck,
 } from 'lucide-react';
 import { TRANSFER_STATUS } from '@/lib/domain/transfers/constants';
+import { WAREHOUSE_TRANSFER_SUMMARY_STATUSES } from '@/lib/domain/warehouses/constants';
 import type { WarehouseTransferSummary } from '@/lib/domain/warehouses/types';
 import { useWarehouseTransfersSummaryQuery } from '@/lib/hooks/warehouses/useWarehouseTransfersSummaryQuery';
 import type { WarehouseDetailTransfersSummaryProps } from './types';
 
-type SummaryDirection = keyof WarehouseTransferSummary;
-type SummaryStatus =
-  | typeof TRANSFER_STATUS.IN_TRANSIT
-  | typeof TRANSFER_STATUS.REJECTED
-  | typeof TRANSFER_STATUS.DRAFT;
+const summaryDirections = [
+  'incoming',
+  'outgoing',
+] as const satisfies readonly (keyof WarehouseTransferSummary)[];
+
+type SummaryDirection = (typeof summaryDirections)[number];
+type SummaryStatus = (typeof WAREHOUSE_TRANSFER_SUMMARY_STATUSES)[number];
 
 const directionAppearance: Record<
   SummaryDirection,
@@ -40,31 +43,30 @@ const statusAppearance: Record<
   [TRANSFER_STATUS.IN_TRANSIT]: {
     label: 'In transit',
     Icon: Truck,
-    iconClassName: 'bg-[var(--color-info-12)] text-[var(--info-dark)]',
-    inkClassName: 'text-[var(--info-dark)]',
+    iconClassName: 'bg-[var(--color-info-12)] text-swap-dark-light-info',
+    inkClassName: 'text-swap-dark-light-info',
   },
   [TRANSFER_STATUS.REJECTED]: {
     label: 'Rejected',
     Icon: CircleX,
-    iconClassName: 'bg-[var(--color-error-12)] text-[var(--error-dark)]',
-    inkClassName: 'text-[var(--error-dark)]',
+    iconClassName: 'bg-[var(--color-error-12)] text-swap-dark-light-error',
+    inkClassName: 'text-swap-dark-light-error',
   },
   [TRANSFER_STATUS.DRAFT]: {
     label: 'Draft',
     Icon: Pencil,
-    iconClassName: 'bg-[var(--color-warning-16)] text-[var(--warning-dark)]',
-    inkClassName: 'text-[var(--warning-dark)]',
+    iconClassName:
+      'bg-[var(--color-warning-16)] text-swap-darker-lighter-warning',
+    inkClassName: 'text-swap-darker-lighter-warning',
   },
 };
 
-const summaryItems: { direction: SummaryDirection; status: SummaryStatus }[] = [
-  { direction: 'incoming', status: TRANSFER_STATUS.IN_TRANSIT },
-  { direction: 'incoming', status: TRANSFER_STATUS.REJECTED },
-  { direction: 'incoming', status: TRANSFER_STATUS.DRAFT },
-  { direction: 'outgoing', status: TRANSFER_STATUS.IN_TRANSIT },
-  { direction: 'outgoing', status: TRANSFER_STATUS.REJECTED },
-  { direction: 'outgoing', status: TRANSFER_STATUS.DRAFT },
-];
+const summaryItems = summaryDirections.flatMap((direction) =>
+  WAREHOUSE_TRANSFER_SUMMARY_STATUSES.map((status) => ({
+    direction,
+    status,
+  }))
+);
 
 // The endpoint may omit directions, statuses or return zero counts; all are hidden.
 const getVisibleItems = (summary: WarehouseTransferSummary) =>
@@ -92,8 +94,8 @@ export const WarehouseDetailTransfersSummary = ({
   return (
     <section aria-label="Transfers summary" className="grid w-full min-w-0">
       <Card.Root variant="outlined">
-        <dl className="flex flex-wrap">
-          {visibleItems.map(({ direction, status, count }, index) => {
+        <dl className="-mt-px -ml-px flex flex-wrap">
+          {visibleItems.map(({ direction, status, count }) => {
             const { label: directionLabel, Icon: DirectionIcon } =
               directionAppearance[direction];
             const {
@@ -105,23 +107,22 @@ export const WarehouseDetailTransfersSummary = ({
 
             return (
               <div
-                className={`flex min-w-[var(--space-20)] flex-[1_1_0] items-center gap-[var(--space-1-5)] px-[var(--space-2)] py-[var(--space-1-5)] ${
-                  index > 0
-                    ? 'border-l border-dashed border-[var(--border)]'
-                    : ''
-                }`}
+                className="flex min-w-[var(--space-20)] flex-[1_1_0] items-center gap-[var(--space-1-5)] border-t border-l border-dashed border-[var(--border)] px-[var(--space-2)] py-[var(--space-1-5)]"
                 key={`${direction}-${status}`}
               >
                 <span
                   aria-hidden="true"
                   className={`flex size-[var(--space-5)] flex-none items-center justify-center rounded-full ${iconClassName}`}
                 >
-                  <StatusIcon className="size-[18px]" strokeWidth={2} />
+                  <StatusIcon
+                    className="size-[var(--icon-button-xs-icon)]"
+                    strokeWidth={2}
+                  />
                 </span>
                 <dt className="flex min-w-0 flex-1 flex-col">
                   <Typography variant="subtitle2">
                     <span className="block truncate">{directionLabel}</span>
-                  </Typography>
+                  </Typography>{' '}
                   <Typography color="text-secondary" variant="caption">
                     <span className="inline-flex items-center gap-[var(--space-0-5)] whitespace-nowrap">
                       <DirectionIcon
@@ -134,9 +135,9 @@ export const WarehouseDetailTransfersSummary = ({
                   </Typography>
                 </dt>
                 <dd className="flex-none">
-                  <Typography variant="h5">
-                    <span className="tabular-nums">{count}</span>
-                  </Typography>
+                  <span className="text-[length:var(--h5-size-mobile)] leading-[var(--h5-line-height-mobile)] font-[var(--h5-weight)] text-[var(--text-primary)] tabular-nums [font-family:var(--h5-family)] tracking-[var(--h5-letter-spacing)] md:text-[length:var(--h5-size-desktop)] md:leading-[var(--h5-line-height-desktop)]">
+                    {count}
+                  </span>
                 </dd>
               </div>
             );
