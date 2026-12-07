@@ -1,4 +1,4 @@
-import { getTransferStatus } from '@/lib/domain/transfers/constants';
+import { getTransferStatus } from '@/lib/domain/transfers/url';
 import {
   getPaginationSearch,
   type PaginationSearchInput,

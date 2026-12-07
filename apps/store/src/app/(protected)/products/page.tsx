@@ -1,9 +1,7 @@
 import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
 import { ProductsListView } from '@/features/products';
-import {
-  getProductsListMode,
-  PRODUCTS_LIST_MODE,
-} from '@/lib/domain/products/constants';
+import { PRODUCTS_LIST_MODE } from '@/lib/domain/products/constants';
+import { getProductsListMode } from '@/lib/domain/products/url';
 import {
   productGroupsListQueryOptions,
   productVariantsListQueryOptions,
