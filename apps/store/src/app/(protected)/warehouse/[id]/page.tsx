@@ -7,8 +7,6 @@ import { WarehouseDetail } from '@/features/warehouses';
 import {
   WAREHOUSE_LIST_MODE,
   WAREHOUSE_LIST_MODE_SEARCH_PARAM,
-  WAREHOUSE_TRANSFER_DIRECTION_SEARCH_PARAM,
-  WAREHOUSE_TRANSFER_STATUS_SEARCH_PARAM,
   WAREHOUSE_TRANSFER_SUMMARY_STATUSES,
 } from '@/lib/domain/warehouses/constants';
 import type { WarehouseTransferFilter } from '@/lib/domain/warehouses/types';
@@ -111,10 +109,7 @@ export default async function WarehouseDetailPage({
   const listMode = getWarehouseListMode(
     resolvedSearchParams?.[WAREHOUSE_LIST_MODE_SEARCH_PARAM]
   );
-  const transferFilter = getWarehouseTransferFilter(
-    resolvedSearchParams?.[WAREHOUSE_TRANSFER_DIRECTION_SEARCH_PARAM],
-    resolvedSearchParams?.[WAREHOUSE_TRANSFER_STATUS_SEARCH_PARAM]
-  );
+  const transferFilter = getWarehouseTransferFilter(resolvedSearchParams);
   const queryClient = makeQueryClient();
 
   await Promise.all([

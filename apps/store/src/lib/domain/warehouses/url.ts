@@ -1,9 +1,16 @@
 import { getTransferStatus } from '@/lib/domain/transfers/url';
 import {
   getPaginationSearch,
+  getSearchParamValue,
   type PaginationSearchInput,
+  type SearchParamsLike,
 } from '@/lib/utils/url';
-import { WAREHOUSE_LIST_MODE, WAREHOUSE_TRANSFER_DIRECTION } from './constants';
+import {
+  WAREHOUSE_LIST_MODE,
+  WAREHOUSE_TRANSFER_DIRECTION,
+  WAREHOUSE_TRANSFER_DIRECTION_SEARCH_PARAM,
+  WAREHOUSE_TRANSFER_STATUS_SEARCH_PARAM,
+} from './constants';
 import type { WarehouseTransferFilter } from './types';
 
 export const getWarehouseTransfersSearch = (
@@ -21,14 +28,18 @@ export const getWarehouseTransfersSearch = (
 
 // The incoming/outgoing endpoints require both a direction and a status.
 export const getWarehouseTransferFilter = (
-  direction?: string | string[] | null,
-  status?: string | string[] | null
+  searchParams: SearchParamsLike = {}
 ): WarehouseTransferFilter | undefined => {
-  const rawDirection = Array.isArray(direction) ? direction[0] : direction;
+  const rawDirection = getSearchParamValue(
+    searchParams,
+    WAREHOUSE_TRANSFER_DIRECTION_SEARCH_PARAM
+  );
   const transferDirection = Object.values(WAREHOUSE_TRANSFER_DIRECTION).find(
     (item) => item === rawDirection
   );
-  const transferStatus = getTransferStatus(status);
+  const transferStatus = getTransferStatus(
+    getSearchParamValue(searchParams, WAREHOUSE_TRANSFER_STATUS_SEARCH_PARAM)
+  );
 
   return transferDirection && transferStatus
     ? { direction: transferDirection, status: transferStatus }

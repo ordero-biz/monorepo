@@ -13,7 +13,7 @@ export type QuerySearchParams = Record<
 
 export type SearchParamsInput = Record<string, string | string[] | undefined>;
 
-type SearchParamsLike =
+export type SearchParamsLike =
   | SearchParamsInput
   | Pick<URLSearchParams, 'get' | 'getAll'>;
 
@@ -42,12 +42,17 @@ const getSearchParamValues = (searchParams: SearchParamsLike, key: string) => {
   return value === undefined ? [] : [value];
 };
 
+export const getSearchParamValue = (
+  searchParams: SearchParamsLike,
+  key: string
+) => getSearchParamValues(searchParams, key)[0];
+
 const getIntegerSearchParam = (
   searchParams: SearchParamsLike,
   key: string,
   min: number
 ) => {
-  const [value] = getSearchParamValues(searchParams, key);
+  const value = getSearchParamValue(searchParams, key);
   const parsedValue = Number(value);
 
   return Number.isInteger(parsedValue) && parsedValue >= min

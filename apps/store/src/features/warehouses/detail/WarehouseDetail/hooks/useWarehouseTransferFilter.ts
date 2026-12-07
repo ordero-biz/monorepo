@@ -19,10 +19,7 @@ export const useWarehouseTransferFilter = ({
 }: UseWarehouseTransferFilterArgs) => {
   const searchParams = useSearchParams();
   const { resetPagination } = usePaginationSearchParams({ paginationInput });
-  const filter = getWarehouseTransferFilter(
-    searchParams.get(WAREHOUSE_TRANSFER_DIRECTION_SEARCH_PARAM),
-    searchParams.get(WAREHOUSE_TRANSFER_STATUS_SEARCH_PARAM)
-  );
+  const filter = getWarehouseTransferFilter(searchParams);
 
   const setFilter = (nextFilter?: WarehouseTransferFilter) => {
     resetPagination({
