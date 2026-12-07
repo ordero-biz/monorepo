@@ -2,10 +2,8 @@
 
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import {
-  getProductsListMode,
-  PRODUCTS_LIST_MODE_SEARCH_PARAM,
-} from '@/lib/domain/products/constants';
+import { PRODUCTS_LIST_MODE_SEARCH_PARAM } from '@/lib/domain/products/constants';
+import { getProductsListMode } from '@/lib/domain/products/url';
 import type { ResetPagination } from '@/lib/hooks/usePaginationSearchParams';
 import type { ProductsListMode } from '../types';
 

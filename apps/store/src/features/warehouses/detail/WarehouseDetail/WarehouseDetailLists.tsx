@@ -3,11 +3,13 @@
 import { ToggleButton } from '@ordero/ui';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
-  getWarehouseListMode,
   WAREHOUSE_LIST_MODE,
   WAREHOUSE_LIST_MODE_SEARCH_PARAM,
 } from '@/lib/domain/warehouses/constants';
-import { DEFAULT_PAGE } from '@/lib/utils/url';
+import {
+  getWarehouseListMode,
+  getWarehouseListSwitchSearchQuery,
+} from '@/lib/domain/warehouses/url';
 import type { WarehouseDetailListsProps } from './types';
 import { WarehouseDetailProducts } from './WarehouseDetailProducts';
 import { WarehouseDetailSupplies } from './WarehouseDetailSupplies';
@@ -34,14 +36,10 @@ export const WarehouseDetailLists = ({
     const nextListMode = value[0];
     if (!nextListMode || nextListMode === listMode) return;
 
-    const nextSearchParams = new URLSearchParams(searchParams.toString());
-    nextSearchParams.set(WAREHOUSE_LIST_MODE_SEARCH_PARAM, nextListMode);
-    nextSearchParams.set('page', String(DEFAULT_PAGE.page));
-    // Stock, transfers and supplies have different sortable fields.
-    nextSearchParams.delete('sort');
-    router.push(`${pathname}?${nextSearchParams.toString()}`, {
-      scroll: false,
-    });
+    router.push(
+      `${pathname}?${getWarehouseListSwitchSearchQuery(searchParams, nextListMode)}`,
+      { scroll: false }
+    );
   };
 
   const headerActions = (
