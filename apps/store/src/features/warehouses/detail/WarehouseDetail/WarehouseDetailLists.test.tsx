@@ -449,6 +449,26 @@ describe('WarehouseDetailLists', () => {
     expect(screen.getByRole('button', { name: 'Products' })).toBeEnabled();
   });
 
+  it('shows the filtered empty message when an active transfer filter returns no rows', async () => {
+    navigation.searchParams = new URLSearchParams(
+      'view=transfers&direction=incoming&status=IN_TRANSIT'
+    );
+    vi.mocked(getWarehouseTransfers).mockResolvedValue({
+      ok: true,
+      data: {
+        content: [],
+        page: { number: 0, size: 10, totalElements: 0, totalPages: 0 },
+      },
+    });
+    setup();
+    expect(
+      await screen.findByText('No transfers match this filter.')
+    ).toBeVisible();
+    expect(
+      screen.queryByText('No transfers for this warehouse yet.')
+    ).not.toBeInTheDocument();
+  });
+
   it('renders the server page without slicing it and preserves transfers mode during pagination', async () => {
     navigation.searchParams = new URLSearchParams(
       'view=transfers&page=2&size=10'
