@@ -1,9 +1,7 @@
 import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
 import { CreateTransfer } from '@/features/transfers';
-import {
-  getTransferSourceWarehouseId,
-  TRANSFER_SOURCE_WAREHOUSE_SEARCH_PARAM,
-} from '@/lib/domain/transfers/constants';
+import { TRANSFER_SOURCE_WAREHOUSE_SEARCH_PARAM } from '@/lib/domain/transfers/constants';
+import { getTransferSourceWarehouseId } from '@/lib/domain/transfers/url';
 import { makeQueryClient } from '@/lib/query/queryClient';
 import { warehouseQueryOptions } from '@/lib/query/warehouses/warehousesQueryOptions';
 import { getServerWarehouse } from '@/lib/server/api/warehouses';
