@@ -193,9 +193,7 @@ describe('WarehouseDetailProducts', () => {
     expect(screen.getByText('1-10 of 21')).toBeVisible();
     expect(screen.getByRole('heading', { name: 'Products' })).toBeVisible();
     expect(screen.getByText('21', { exact: true })).toBeVisible();
-    expect(
-      within(table).getByRole('img', { name: 'Product image unavailable' })
-    ).toBeVisible();
+    expect(within(table).getByText('BS')).toBeVisible();
     expect(
       within(table).getByRole('columnheader', { name: 'Stock value' })
     ).toBeVisible();

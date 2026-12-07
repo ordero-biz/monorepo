@@ -2,9 +2,24 @@ import {
   DEFAULT_PAGE,
   getPaginationSearch,
   getPaginationSearchInput,
+  getQuerySearch,
 } from './url';
 
 describe('url utils', () => {
+  it('serializes scalar and repeated array query params while omitting nullish values', () => {
+    expect(
+      getQuerySearch({
+        statuses: ['IN_TRANSIT', 'REJECTED', 'DRAFT'] as const,
+        supplierId: 5,
+        active: true,
+        search: undefined,
+        empty: null,
+      })
+    ).toBe(
+      'statuses=IN_TRANSIT&statuses=REJECTED&statuses=DRAFT&supplierId=5&active=true'
+    );
+    expect(getQuerySearch()).toBe('');
+  });
   it('builds default pagination search params', () => {
     expect(getPaginationSearch()).toBe('page=0&size=10');
     expect(DEFAULT_PAGE).toEqual({

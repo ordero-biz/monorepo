@@ -153,6 +153,18 @@ export type {
 } from './components/IconButton';
 export { IconButton } from './components/IconButton';
 export type {
+  ImagePlaceholderAutoColor,
+  ImagePlaceholderColor,
+  ImagePlaceholderProps,
+  ImagePlaceholderSize,
+} from './components/ImagePlaceholder';
+export {
+  getImagePlaceholderColor,
+  getImagePlaceholderInitials,
+  IMAGE_PLACEHOLDER_AUTO_COLORS,
+  ImagePlaceholder,
+} from './components/ImagePlaceholder';
+export type {
   InputProps,
   InputSize,
   InputVariant,
