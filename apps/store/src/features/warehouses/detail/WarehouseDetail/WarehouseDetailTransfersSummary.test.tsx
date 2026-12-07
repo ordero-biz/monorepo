@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import { getWarehouseTransfersSummary } from '@/lib/client/api/warehouses';
 import { prepareStoreSetup } from '@/test/prepareSetup';
 import type { WarehouseDetailTransfersSummaryProps } from './types';
@@ -26,14 +26,11 @@ describe('WarehouseDetailTransfersSummary', () => {
   });
 
   it('requests only the statuses that need attention', async () => {
-    getWarehouseTransfersSummaryMock.mockResolvedValue({
-      ok: true,
-      data: { incoming: [], outgoing: [] },
-    });
+    getWarehouseTransfersSummaryMock.mockReturnValue(new Promise(() => {}));
 
     setup();
 
-    await vi.waitFor(() =>
+    await waitFor(() =>
       expect(getWarehouseTransfersSummaryMock).toHaveBeenCalledWith('1', [
         'IN_TRANSIT',
         'REJECTED',
@@ -102,14 +99,54 @@ describe('WarehouseDetailTransfersSummary', () => {
   });
 
   it('renders nothing when every count is zero', async () => {
-    getWarehouseTransfersSummaryMock.mockResolvedValue({
-      ok: true,
-      data: { incoming: [{ status: 'IN_TRANSIT', count: 0 }], outgoing: [] },
+    let resolveSummary!: (
+      value: Awaited<ReturnType<typeof getWarehouseTransfersSummary>>
+    ) => void;
+    getWarehouseTransfersSummaryMock.mockReturnValue(
+      new Promise((resolve) => {
+        resolveSummary = resolve;
+      })
+    );
+
+    setup();
+    await waitFor(() =>
+      expect(getWarehouseTransfersSummaryMock).toHaveBeenCalledOnce()
+    );
+
+    await act(async () => {
+      resolveSummary({
+        ok: true,
+        data: { incoming: [{ status: 'IN_TRANSIT', count: 0 }], outgoing: [] },
+      });
     });
 
-    const { queryClient } = setup();
+    expect(
+      screen.queryByRole('region', { name: 'Transfers summary' })
+    ).not.toBeInTheDocument();
+  });
 
-    await vi.waitFor(() => expect(queryClient.isFetching()).toBe(0));
+  it('renders nothing when the summary request fails', async () => {
+    let resolveSummary!: (
+      value: Awaited<ReturnType<typeof getWarehouseTransfersSummary>>
+    ) => void;
+    getWarehouseTransfersSummaryMock.mockReturnValue(
+      new Promise((resolve) => {
+        resolveSummary = resolve;
+      })
+    );
+
+    setup();
+    await waitFor(() =>
+      expect(getWarehouseTransfersSummaryMock).toHaveBeenCalledOnce()
+    );
+
+    await act(async () => {
+      resolveSummary({
+        ok: false,
+        error: { status: 503, message: 'Summary unavailable.' },
+      });
+    });
+
     expect(
       screen.queryByRole('region', { name: 'Transfers summary' })
     ).not.toBeInTheDocument();
