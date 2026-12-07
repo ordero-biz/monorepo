@@ -17,6 +17,8 @@ export type SearchParamsLike =
   | SearchParamsInput
   | Pick<URLSearchParams, 'get' | 'getAll'>;
 
+export const SORT_SEARCH_PARAM = 'sort';
+
 export const DEFAULT_PAGE = {
   page: 1,
   size: 10,
@@ -63,7 +65,9 @@ const getIntegerSearchParam = (
 export const getPaginationSearchInput = (
   searchParams: SearchParamsLike = {}
 ): PaginationSearchInput => {
-  const sort = getSearchParamValues(searchParams, 'sort').filter(Boolean);
+  const sort = getSearchParamValues(searchParams, SORT_SEARCH_PARAM).filter(
+    Boolean
+  );
 
   return {
     page: getIntegerSearchParam(searchParams, 'page', 1) ?? DEFAULT_PAGE.page,

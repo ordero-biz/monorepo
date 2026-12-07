@@ -1,5 +1,6 @@
 import { getTransferStatus } from '@/lib/domain/transfers/url';
 import {
+  DEFAULT_PAGE,
   getPaginationSearch,
   getSearchParamValue,
   type PaginationSearchInput,
@@ -7,6 +8,8 @@ import {
 } from '@/lib/utils/url';
 import {
   WAREHOUSE_LIST_MODE,
+  WAREHOUSE_LIST_MODE_SEARCH_PARAM,
+  WAREHOUSE_LIST_SCOPED_SEARCH_PARAMS,
   WAREHOUSE_TRANSFER_DIRECTION,
   WAREHOUSE_TRANSFER_DIRECTION_SEARCH_PARAM,
   WAREHOUSE_TRANSFER_STATUS_SEARCH_PARAM,
@@ -53,4 +56,19 @@ export const getWarehouseListMode = (value?: string | string[] | null) => {
     Object.values(WAREHOUSE_LIST_MODE).find((mode) => mode === listMode) ??
     WAREHOUSE_LIST_MODE.products
   );
+};
+
+export const getWarehouseListSwitchSearchQuery = (
+  searchParams: Pick<URLSearchParams, 'toString'>,
+  nextListMode: string
+) => {
+  const nextSearchParams = new URLSearchParams(searchParams.toString());
+  nextSearchParams.set(WAREHOUSE_LIST_MODE_SEARCH_PARAM, nextListMode);
+  nextSearchParams.set('page', String(DEFAULT_PAGE.page));
+
+  for (const key of WAREHOUSE_LIST_SCOPED_SEARCH_PARAMS) {
+    nextSearchParams.delete(key);
+  }
+
+  return nextSearchParams.toString();
 };
