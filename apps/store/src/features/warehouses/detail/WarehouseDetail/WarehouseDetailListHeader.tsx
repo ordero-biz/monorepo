@@ -11,11 +11,11 @@ export const WarehouseDetailListHeader = ({
       <h2 className="text-[length:var(--subtitle1-size-desktop)] leading-[var(--subtitle1-line-height-desktop)] font-[var(--subtitle1-weight)] [font-family:var(--subtitle1-family)]">
         {title}
       </h2>
-      {total !== undefined ? (
+      {!!total && (
         <Chip size="s" variant="soft">
           {total}
         </Chip>
-      ) : null}
+      )}
     </div>
     {actions}
   </div>

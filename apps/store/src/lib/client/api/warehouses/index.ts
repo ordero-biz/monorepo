@@ -1,17 +1,22 @@
 'use client';
 
 import { apiFetch } from '@ordero/api-client';
-import type { Transfer } from '@/lib/domain/transfers/types';
+import type { Transfer, TransferStatus } from '@/lib/domain/transfers/types';
+import { WAREHOUSE_TRANSFER_DIRECTION } from '@/lib/domain/warehouses/constants';
 import type {
   Warehouse,
   WarehouseStatus,
   WarehouseStockItem,
   WarehouseSupply,
+  WarehouseTransferFilter,
+  WarehouseTransferSummary,
 } from '@/lib/domain/warehouses/types';
+import { getWarehouseTransfersSearch } from '@/lib/domain/warehouses/url';
 import type { PaginatedResponse } from '@/lib/server/types';
 import { tokenizePath } from '@/lib/utils/tokenizePath';
 import {
   getPaginationSearch,
+  getQuerySearch,
   type PaginationSearchInput,
 } from '@/lib/utils/url';
 import { CLIENT_BACKEND_PATHS } from '../path';
@@ -83,18 +88,47 @@ export const getWarehouseSupplies = (
     { method: 'GET' }
   );
 
+const warehouseTransfersPaths = {
+  [WAREHOUSE_TRANSFER_DIRECTION.incoming]:
+    CLIENT_BACKEND_PATHS.warehouseIncomingTransfers,
+  [WAREHOUSE_TRANSFER_DIRECTION.outgoing]:
+    CLIENT_BACKEND_PATHS.warehouseOutgoingTransfers,
+} as const;
+
 export const getWarehouseTransfersPath = (
   warehouseId: string | number,
-  input?: PaginationSearchInput
+  input?: PaginationSearchInput,
+  filter?: WarehouseTransferFilter
 ) =>
-  `${tokenizePath(CLIENT_BACKEND_PATHS.warehouseTransfers, { id: warehouseId })}?${getPaginationSearch(input)}`;
+  `${tokenizePath(
+    filter
+      ? warehouseTransfersPaths[filter.direction]
+      : CLIENT_BACKEND_PATHS.warehouseTransfers,
+    { id: warehouseId }
+  )}?${getWarehouseTransfersSearch(input, filter)}`;
 
 export const getWarehouseTransfers = (
   warehouseId: string | number,
-  input?: PaginationSearchInput
+  input?: PaginationSearchInput,
+  filter?: WarehouseTransferFilter
 ) =>
   apiFetch<PaginatedResponse<Transfer>>(
-    getWarehouseTransfersPath(warehouseId, input),
+    getWarehouseTransfersPath(warehouseId, input, filter),
+    { method: 'GET' }
+  );
+
+export const getWarehouseTransfersSummaryPath = (
+  warehouseId: string | number,
+  statuses: readonly TransferStatus[]
+) =>
+  `${tokenizePath(CLIENT_BACKEND_PATHS.warehouseTransfersSummary, { id: warehouseId })}?${getQuerySearch({ statuses })}`;
+
+export const getWarehouseTransfersSummary = (
+  warehouseId: string | number,
+  statuses: readonly TransferStatus[]
+) =>
+  apiFetch<WarehouseTransferSummary>(
+    getWarehouseTransfersSummaryPath(warehouseId, statuses),
     { method: 'GET' }
   );
 
