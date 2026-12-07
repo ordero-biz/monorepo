@@ -87,7 +87,7 @@ export const ProductDetailsCard = ({ product }: ProductDetailsCardProps) => {
                   <dl className="flex min-w-0 flex-col gap-[var(--space-2)]">
                     <div className="flex flex-col gap-[var(--space-0-5)]">
                       <dt>
-                        <Typography color="text-secondary" variant="caption">
+                        <Typography color="text-secondary" variant="body2">
                           Product name
                         </Typography>
                       </dt>
@@ -99,7 +99,7 @@ export const ProductDetailsCard = ({ product }: ProductDetailsCardProps) => {
                     </div>
                     <div className="flex flex-col gap-[var(--space-0-5)]">
                       <dt>
-                        <Typography color="text-secondary" variant="caption">
+                        <Typography color="text-secondary" variant="body2">
                           Category
                         </Typography>
                       </dt>
@@ -117,7 +117,7 @@ export const ProductDetailsCard = ({ product }: ProductDetailsCardProps) => {
                   <dl className="min-w-0">
                     <div className="flex flex-col gap-[var(--space-0-5)]">
                       <dt>
-                        <Typography color="text-secondary" variant="caption">
+                        <Typography color="text-secondary" variant="body2">
                           Description
                         </Typography>
                       </dt>

@@ -61,16 +61,20 @@ export const CommonProductData = ({
                 <div className="grid min-w-0 flex-1 items-start gap-[var(--space-3)] break-words lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
                   <dl className="flex min-w-0 flex-col gap-[var(--space-2)]">
                     <div className="flex flex-col gap-[var(--space-0-5)]">
-                      <dt className="text-[length:var(--caption-size-desktop)] leading-[var(--caption-line-height-desktop)] text-muted-foreground">
-                        Product name
+                      <dt>
+                        <Typography color="text-secondary" variant="body2">
+                          Product name
+                        </Typography>
                       </dt>
                       <dd>
                         <Typography variant="subtitle1">{name}</Typography>
                       </dd>
                     </div>
                     <div className="flex flex-col gap-[var(--space-0-5)]">
-                      <dt className="text-[length:var(--caption-size-desktop)] leading-[var(--caption-line-height-desktop)] text-muted-foreground">
-                        Category
+                      <dt>
+                        <Typography color="text-secondary" variant="body2">
+                          Category
+                        </Typography>
                       </dt>
                       <dd>
                         <Typography variant="subtitle2">
@@ -79,8 +83,10 @@ export const CommonProductData = ({
                       </dd>
                     </div>
                     <div className="flex flex-col gap-[var(--space-0-5)]">
-                      <dt className="text-[length:var(--caption-size-desktop)] leading-[var(--caption-line-height-desktop)] text-muted-foreground">
-                        Product status after creation
+                      <dt>
+                        <Typography color="text-secondary" variant="body2">
+                          Product status after creation
+                        </Typography>
                       </dt>
                       <dd>
                         <Typography variant="subtitle2">
@@ -96,8 +102,10 @@ export const CommonProductData = ({
                   </dl>
                   <dl className="min-w-0">
                     <div className="flex flex-col gap-[var(--space-0-5)]">
-                      <dt className="text-[length:var(--caption-size-desktop)] leading-[var(--caption-line-height-desktop)] text-muted-foreground">
-                        Description
+                      <dt>
+                        <Typography color="text-secondary" variant="body2">
+                          Description
+                        </Typography>
                       </dt>
                       <dd className="whitespace-pre-wrap text-[length:var(--body2-size-desktop)] leading-[var(--body2-line-height-desktop)]">
                         {description || (

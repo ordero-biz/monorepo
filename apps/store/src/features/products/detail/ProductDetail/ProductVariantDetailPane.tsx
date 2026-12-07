@@ -137,7 +137,7 @@ export const ProductVariantDetailPane = ({
               <dl className="flex min-w-0 flex-col gap-[var(--space-1-5)]">
                 <div className="flex flex-col gap-[var(--space-2px)]">
                   <dt>
-                    <Typography color="text-secondary" variant="caption">
+                    <Typography color="text-secondary" variant="body2">
                       Variant name
                     </Typography>
                   </dt>
@@ -148,7 +148,7 @@ export const ProductVariantDetailPane = ({
 
                 <div className="flex flex-col gap-[var(--space-2px)]">
                   <dt>
-                    <Typography color="text-secondary" variant="caption">
+                    <Typography color="text-secondary" variant="body2">
                       SKU
                     </Typography>
                   </dt>
@@ -164,7 +164,7 @@ export const ProductVariantDetailPane = ({
 
                 <div className="flex flex-col gap-[var(--space-2px)]">
                   <dt>
-                    <Typography color="text-secondary" variant="caption">
+                    <Typography color="text-secondary" variant="body2">
                       Barcode
                     </Typography>
                   </dt>
@@ -182,7 +182,7 @@ export const ProductVariantDetailPane = ({
 
                 <div className="flex flex-col gap-[var(--space-2px)]">
                   <dt>
-                    <Typography color="text-secondary" variant="caption">
+                    <Typography color="text-secondary" variant="body2">
                       Category
                     </Typography>
                   </dt>
@@ -200,7 +200,7 @@ export const ProductVariantDetailPane = ({
               <dl className="flex min-w-0 flex-col gap-[var(--space-1-5)]">
                 <div className="flex flex-col gap-[var(--space-2px)]">
                   <dt>
-                    <Typography color="text-secondary" variant="caption">
+                    <Typography color="text-secondary" variant="body2">
                       Attributes
                     </Typography>
                   </dt>
@@ -230,7 +230,7 @@ export const ProductVariantDetailPane = ({
 
                 <div className="flex flex-col gap-[var(--space-2px)]">
                   <dt>
-                    <Typography color="text-secondary" variant="caption">
+                    <Typography color="text-secondary" variant="body2">
                       Description
                     </Typography>
                   </dt>
