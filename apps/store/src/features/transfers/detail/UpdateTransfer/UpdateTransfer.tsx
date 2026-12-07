@@ -16,6 +16,7 @@ import {
   TransferEditorForm,
   useSourceWarehouseChange,
 } from '../../shared/TransferEditorForm';
+import { TransferCompletedDetail } from '../TransferCompletedDetail';
 import { TransferInProgressDetail } from '../TransferInProgressDetail';
 import { transferConflictPolicy } from './conflictPolicy';
 import { useUpdateTransferForm } from './hooks/useUpdateTransferForm';
@@ -94,8 +95,20 @@ export const UpdateTransfer = ({
     );
   }
 
+  if (baseline.status === TRANSFER_STATUS.COMPLETED) {
+    return (
+      <div className="flex flex-col gap-[var(--space-2)]">
+        <TransferDetailHeader
+          referenceTime={referenceTime}
+          transfer={baseline}
+        />
+        <TransferCompletedDetail transfer={baseline} />
+      </div>
+    );
+  }
+
   if (baseline.status !== TRANSFER_STATUS.DRAFT) {
-    // Completed and Rejected get their own views later.
+    // Statuses the store does not model yet (e.g. Rejected) get a placeholder.
     return (
       <div className="flex flex-col gap-[var(--space-2)]">
         <TransferDetailHeader

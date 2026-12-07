@@ -373,6 +373,7 @@ const server = createServer(async (request, response) => {
             },
             unitOfMeasurement: session.unit,
             quantity: entry.quantity,
+            receivedQuantity: null,
             comment: entry.comment ?? null,
           };
         }) ?? (request.method === 'POST' ? [] : savedTransfer.transferEntries);

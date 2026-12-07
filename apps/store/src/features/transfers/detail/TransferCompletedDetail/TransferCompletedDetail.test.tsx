@@ -1,0 +1,195 @@
+import { screen, within } from '@testing-library/react';
+import { getWarehouseDetailRoute } from '@/lib/client/routes';
+import { TRANSFER_STATUS } from '@/lib/domain/transfers/constants';
+import type { TransferDetails } from '@/lib/domain/transfers/types';
+import { WAREHOUSE_STATUS } from '@/lib/domain/warehouses/constants';
+import { prepareStoreSetup } from '@/test/prepareSetup';
+import { TransferCompletedDetail } from './TransferCompletedDetail';
+
+const transfer: TransferDetails = {
+  id: 5,
+  sourceWarehouse: {
+    id: 1,
+    name: 'Main Warehouse',
+    status: WAREHOUSE_STATUS.ACTIVE,
+  },
+  destinationWarehouse: {
+    id: 2,
+    name: 'East Warehouse',
+    status: WAREHOUSE_STATUS.ACTIVE,
+  },
+  transferNumber: 'Coffee top-up',
+  status: TRANSFER_STATUS.COMPLETED,
+  comment: null,
+  dispatchedAt: '2026-10-30T09:00:00Z',
+  dispatchedBy: 'sender@example.test',
+  completedAt: '2026-11-04T14:30:00Z',
+  completedBy: 'receiver@example.test',
+  createdAt: '2026-10-29T10:00:00Z',
+  createdBy: 'owner@example.test',
+  updatedAt: '2026-11-04T14:30:00Z',
+  updatedBy: 'receiver@example.test',
+  transferEntries: [
+    {
+      id: 17,
+      productVariant: {
+        id: 11,
+        name: 'Cane Sugar 1kg',
+        sku: 'GR-0904',
+        barcode: '4829000000608',
+      },
+      unitOfMeasurement: {
+        id: 4,
+        name: 'Pack',
+        symbol: 'pk',
+        status: 'ACTIVE',
+        comment: null,
+      },
+      quantity: 1200,
+      receivedQuantity: 1200,
+      comment: 'Keep dry',
+    },
+    {
+      id: 18,
+      productVariant: {
+        id: 12,
+        name: 'Ground Coffee 250g',
+        sku: 'BV-0612',
+        barcode: '',
+      },
+      unitOfMeasurement: {
+        id: 5,
+        name: 'Box',
+        symbol: null,
+        status: 'ACTIVE',
+        comment: null,
+      },
+      quantity: 18,
+      receivedQuantity: 17,
+      comment: null,
+    },
+    {
+      id: 19,
+      productVariant: {
+        id: 13,
+        name: 'Penne Pasta 500g',
+        sku: 'GR-3110',
+        barcode: '',
+      },
+      unitOfMeasurement: {
+        id: 5,
+        name: 'Box',
+        symbol: null,
+        status: 'ACTIVE',
+        comment: null,
+      },
+      quantity: 60,
+      receivedQuantity: 62,
+      comment: null,
+    },
+  ],
+  version: 4,
+};
+
+const { setup } = prepareStoreSetup({
+  component: TransferCompletedDetail,
+  props: { transfer },
+});
+
+describe('TransferCompletedDetail', () => {
+  it('displays the received route and the receive log next to the dispatch log', () => {
+    setup();
+
+    expect(
+      screen.getByRole('heading', { name: 'Transfer route & details' })
+    ).toBeVisible();
+    expect(screen.getAllByRole('term').map((term) => term.textContent)).toEqual(
+      [
+        'From warehouse',
+        'To warehouse',
+        'Comment',
+        'Created',
+        'Dispatched',
+        'Received',
+      ]
+    );
+    expect(
+      screen.getAllByRole('definition').map((item) => item.textContent)
+    ).toEqual([
+      'Main Warehouse',
+      'East Warehouse',
+      '-',
+      '29 Oct 2026, 10:00 · owner@example.test',
+      '30 Oct 2026, 09:00 · sender@example.test',
+      '04 Nov 2026, 14:30 · receiver@example.test',
+    ]);
+    expect(
+      screen.getByRole('link', { name: 'East Warehouse' })
+    ).toHaveAttribute('href', getWarehouseDetailRoute(2));
+    expect(screen.getByText('3 SKUs')).toBeVisible();
+    expect(screen.queryByText('Awaiting receipt')).not.toBeInTheDocument();
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
+  });
+
+  it('displays sent and received quantities with their difference without editing controls', () => {
+    setup();
+
+    const table = screen.getByRole('table', { name: 'Transfer entries' });
+    expect(within(table).getAllByRole('row')).toHaveLength(4);
+
+    const sugar = within(table).getByRole('row', { name: /Cane Sugar 1kg/ });
+    expect(
+      within(sugar)
+        .getAllByRole('cell')
+        .map((cell) => cell.textContent)
+    ).toEqual([
+      'Cane Sugar 1kgGR-0904',
+      '4829000000608',
+      'Pack (pk)',
+      '1,200',
+      '1,200',
+      '0',
+      'Keep dry',
+    ]);
+    const coffee = within(table).getByRole('row', {
+      name: /Ground Coffee 250g/,
+    });
+    expect(
+      within(coffee)
+        .getAllByRole('cell')
+        .map((cell) => cell.textContent)
+    ).toEqual(['Ground Coffee 250gBV-0612', '-', 'Box', '18', '17', '-1', '-']);
+    const pasta = within(table).getByRole('row', { name: /Penne Pasta 500g/ });
+    expect(within(pasta).getByText('+2')).toBeVisible();
+
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /Receive|Reject|Match sent/ })
+    ).not.toBeInTheDocument();
+  });
+
+  it('shows a dash when a received quantity is missing', () => {
+    setup({
+      transfer: {
+        ...transfer,
+        transferEntries: [
+          { ...transfer.transferEntries[0], receivedQuantity: null },
+        ],
+      },
+    });
+
+    const row = within(
+      screen.getByRole('table', { name: 'Transfer entries' })
+    ).getByRole('row', { name: /Cane Sugar 1kg/ });
+    const cells = within(row).getAllByRole('cell');
+    expect(cells[4]).toHaveTextContent(/^-$/);
+    expect(cells[5]).toHaveTextContent(/^-$/);
+  });
+
+  it('displays an empty entries table without adding a placeholder row', () => {
+    setup({ transfer: { ...transfer, transferEntries: [] } });
+
+    expect(screen.getByText('No products in this transfer.')).toBeVisible();
+    expect(screen.getByText('0 SKUs')).toBeVisible();
+  });
+});

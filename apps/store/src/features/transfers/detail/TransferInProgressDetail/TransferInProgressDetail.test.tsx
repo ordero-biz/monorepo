@@ -57,6 +57,7 @@ const transfer: TransferDetails = {
         comment: null,
       },
       quantity: 1200,
+      receivedQuantity: null,
       comment: 'Keep dry',
     },
     {
@@ -70,6 +71,7 @@ const transfer: TransferDetails = {
         comment: null,
       },
       quantity: 5,
+      receivedQuantity: null,
       comment: null,
     },
   ],
@@ -106,7 +108,7 @@ describe('TransferInProgressDetail', () => {
       screen.getByRole('heading', { name: 'Transfer route & details' })
     ).toBeVisible();
     expect(screen.getAllByRole('term').map((term) => term.textContent)).toEqual(
-      ['From warehouse', 'To warehouse', 'Comment', 'Dispatched', 'Created']
+      ['From warehouse', 'To warehouse', 'Comment', 'Created', 'Dispatched']
     );
     expect(
       screen.getAllByRole('definition').map((item) => item.textContent)
@@ -114,8 +116,8 @@ describe('TransferInProgressDetail', () => {
       'Main Warehouse',
       'East Warehouse',
       'Fragile items on top',
-      '30 Oct 2026, 09:00 · owner@example.test',
       '29 Oct 2026, 10:00 · owner@example.test',
+      '30 Oct 2026, 09:00 · owner@example.test',
     ]);
     expect(
       screen.getByRole('link', { name: 'Main Warehouse' })
