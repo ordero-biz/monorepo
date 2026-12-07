@@ -33,17 +33,18 @@ export const WarehouseDetailTransfers = ({
   });
 
   const header = (
-    <WarehouseDetailListHeader
-      title="Transfers"
-      total={transfersQuery.data?.page.totalElements}
-      actions={headerActions}
-    >
+    <div className="flex w-full min-w-0 flex-col gap-[var(--space-2)]">
+      <WarehouseDetailListHeader
+        title="Transfers"
+        total={transfersQuery.data?.page.totalElements}
+        actions={headerActions}
+      />
       <WarehouseDetailTransfersSummary
         filter={filter}
         onFilterChange={setFilter}
         warehouseId={warehouseId}
       />
-    </WarehouseDetailListHeader>
+    </div>
   );
 
   if (transfersQuery.isPending) {
