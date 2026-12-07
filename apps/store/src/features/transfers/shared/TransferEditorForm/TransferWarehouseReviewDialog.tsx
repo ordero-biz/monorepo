@@ -8,13 +8,13 @@ export const TransferWarehouseReviewDialog = ({
   onSelect,
   warehouse,
 }: TransferWarehouseReviewDialogProps) => {
-  const [isPublishing, setIsPublishing] = useState(false);
+  const [isActivating, setIsActivating] = useState(false);
 
   return (
     <Dialog.Root
       open={warehouse !== null}
       onOpenChange={(nextOpen) => {
-        if (!nextOpen && !isPublishing) onClose();
+        if (!nextOpen && !isActivating) onClose();
       }}
     >
       <Dialog.Portal>
@@ -24,7 +24,7 @@ export const TransferWarehouseReviewDialog = ({
             {warehouse ? (
               <ReviewTransferWarehouse
                 key={warehouse.id}
-                onBusyChange={setIsPublishing}
+                onBusyChange={setIsActivating}
                 onSelect={(selectedWarehouse) => {
                   onSelect(selectedWarehouse);
                   onClose();

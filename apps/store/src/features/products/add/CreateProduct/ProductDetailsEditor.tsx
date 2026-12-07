@@ -1,20 +1,19 @@
-import { Button, Textarea, TextField, Typography } from '@ordero/ui';
+import { Alert, Button, Textarea, TextField, Typography } from '@ordero/ui';
 import { useStore } from '@tanstack/react-form';
-import { Info } from 'lucide-react';
 import { PRODUCT_STATUS } from '@/lib/domain/products/constants';
 import { useInitialFocus } from '@/lib/hooks/accessibility/useInitialFocus';
 import { getFieldSubmitChangeErrorText } from '@/lib/utils/form/error/field';
 import { ProductCategoryCombobox } from '../../shared/ProductCategoryCombobox';
-import { productStatusDescriptions } from './constants';
-import { useProductDetailsForm } from './hooks/useProductDetailsForm';
-import { ProductImagePlaceholder } from './ProductImagePlaceholder';
-import { ProductStatusSelector } from './ProductStatusSelector';
-import type { ProductDetailsEditorProps } from './types';
+import { ProductImagePlaceholder } from '../../shared/ProductImagePlaceholder';
 import {
   validateProductCategory,
   validateProductName,
-  validateProductStatus,
-} from './utils/validations';
+} from '../../shared/validations';
+import { productStatusDescriptions } from './constants';
+import { useProductDetailsForm } from './hooks/useProductDetailsForm';
+import { ProductStatusSelector } from './ProductStatusSelector';
+import type { ProductDetailsEditorProps } from './types';
+import { validateProductStatus } from './utils/validations';
 
 export const ProductDetailsEditor = ({
   activeVariantCount,
@@ -170,17 +169,11 @@ export const ProductDetailsEditor = ({
         className={willSetVariantsToDraft ? undefined : 'sr-only'}
       >
         {willSetVariantsToDraft ? (
-          <div className="flex items-start gap-[var(--space-1)] rounded-[var(--radius)] bg-muted p-[var(--space-1-5)]">
-            <Info
-              aria-hidden="true"
-              className="size-[var(--space-2-5)] shrink-0 text-muted-foreground"
-            />
-            <Typography variant="body2">
-              {activeVariantCount === 1
-                ? '1 active variant will also be changed to Draft.'
-                : `${activeVariantCount} active variants will also be changed to Draft.`}
-            </Typography>
-          </div>
+          <Alert role="none" severity="neutral">
+            {activeVariantCount === 1
+              ? '1 active variant will also be changed to Draft.'
+              : `${activeVariantCount} active variants will also be changed to Draft.`}
+          </Alert>
         ) : null}
       </div>
       <div className="flex flex-wrap items-center justify-between gap-[var(--space-2)]">

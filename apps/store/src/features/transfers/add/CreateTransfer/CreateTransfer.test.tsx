@@ -128,7 +128,7 @@ describe('CreateTransfer', () => {
     setup({ sourceWarehouseId: draftWarehouse.id });
 
     const review = await screen.findByRole('dialog', {
-      name: 'Publish warehouse?',
+      name: 'Activate warehouse?',
     });
     await user.click(within(review).getByRole('button', { name: 'Cancel' }));
 
@@ -155,12 +155,12 @@ describe('CreateTransfer', () => {
     setup({ sourceWarehouseId: draftWarehouse.id });
 
     const review = await screen.findByRole('dialog', {
-      name: 'Publish warehouse?',
+      name: 'Activate warehouse?',
     });
-    const publish = within(review).getByRole('button', {
-      name: 'Publish and select',
+    const activate = within(review).getByRole('button', {
+      name: 'Activate and select',
     });
-    await waitFor(() => expect(publish).toBeEnabled());
+    await waitFor(() => expect(activate).toBeEnabled());
     getWarehouseMock.mockResolvedValueOnce({
       ok: true,
       data: { ...draftWarehouse, status: WAREHOUSE_STATUS.ACTIVE },
@@ -246,7 +246,7 @@ describe('CreateTransfer', () => {
     await user.click(draftOption);
     expect(picker).toHaveValue('');
     const review = await screen.findByRole('dialog', {
-      name: 'Publish warehouse?',
+      name: 'Activate warehouse?',
     });
     expect(
       within(review).getByRole('link', { name: /View warehouse details/ })
@@ -259,38 +259,40 @@ describe('CreateTransfer', () => {
     expect(picker).toHaveValue('Main Warehouse');
   });
 
-  it('opens review for a draft source ID and selects it after a successful publish retry', async () => {
+  it('opens review for a draft source ID and selects it after a successful activation retry', async () => {
     const user = userEvent.setup();
-    const publishedWarehouse = {
+    const activatedWarehouse = {
       ...draftWarehouse,
       status: WAREHOUSE_STATUS.ACTIVE,
     };
     updateWarehouseMock
       .mockResolvedValueOnce({
         ok: false,
-        error: { status: 409, message: 'Could not publish warehouse' },
+        error: { status: 409, message: 'Could not activate warehouse' },
       })
       .mockResolvedValueOnce({
         ok: true,
-        data: publishedWarehouse,
+        data: activatedWarehouse,
       });
     const { queryClient } = setup({ sourceWarehouseId: draftWarehouse.id });
     const invalidateQueries = vi.spyOn(queryClient, 'invalidateQueries');
 
     const review = await screen.findByRole('dialog', {
-      name: 'Publish warehouse?',
+      name: 'Activate warehouse?',
     });
-    const publish = within(review).getByRole('button', {
-      name: 'Publish and select',
+    const activate = within(review).getByRole('button', {
+      name: 'Activate and select',
     });
-    await waitFor(() => expect(publish).toBeEnabled());
+    await waitFor(() => expect(activate).toBeEnabled());
     expect(within(review).getByText('Draft')).toBeVisible();
 
-    await user.click(publish);
-    expect(await within(review).findByRole('alert')).toHaveTextContent(
-      'Could not publish warehouse'
-    );
-    await user.click(publish);
+    await user.click(activate);
+    expect(
+      await within(screen.getByLabelText('Notifications')).findByText(
+        'Could not activate warehouse'
+      )
+    ).toBeVisible();
+    await user.click(activate);
     const picker = await screen.findByRole('combobox', {
       name: 'From warehouse',
     });
@@ -301,13 +303,13 @@ describe('CreateTransfer', () => {
     });
     expect(
       queryClient.getQueryData(warehousesQueryKeys.detail(draftWarehouse.id))
-    ).toEqual(publishedWarehouse);
+    ).toEqual(activatedWarehouse);
     expect(invalidateQueries).toHaveBeenCalledWith({
       queryKey: warehousesQueryKeys.list,
     });
   });
 
-  it('selects a warehouse published elsewhere without publishing again', async () => {
+  it('selects a warehouse activated elsewhere without activating again', async () => {
     const user = userEvent.setup();
     getWarehouseMock.mockResolvedValueOnce({
       ok: true,

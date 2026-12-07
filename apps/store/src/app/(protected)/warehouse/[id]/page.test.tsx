@@ -1,5 +1,8 @@
 import { render, screen } from '@testing-library/react';
-import { WAREHOUSE_STATUS } from '@/lib/domain/warehouses/constants';
+import {
+  WAREHOUSE_STATUS,
+  WAREHOUSE_TRANSFER_SUMMARY_STATUSES,
+} from '@/lib/domain/warehouses/constants';
 import { suppliesQueryKeys } from '@/lib/query/supplies/suppliesQueryKeys';
 import { transfersQueryKeys } from '@/lib/query/transfers/transfersQueryKeys';
 import { warehousesQueryKeys } from '@/lib/query/warehouses/warehousesQueryKeys';
@@ -33,10 +36,7 @@ vi.mock('@/lib/server/api/warehouses', async () => ({
   getServerWarehouseStock: vi.fn(),
   getServerWarehouseSupplies: vi.fn(),
   getServerWarehouseTransfers: vi.fn(),
-  getServerWarehouseTransfersSummary: vi.fn().mockResolvedValue({
-    ok: true,
-    data: { incoming: [], outgoing: [] },
-  }),
+  getServerWarehouseTransfersSummary: vi.fn(),
 }));
 
 const getServerWarehouseMock = vi.mocked(getServerWarehouse);
@@ -46,7 +46,7 @@ describe('WarehouseDetailPage', () => {
     getServerWarehouseMock.mockReset();
     vi.mocked(getServerWarehouseSupplies).mockReset();
     vi.mocked(getServerWarehouseTransfers).mockReset();
-    vi.mocked(getServerWarehouseTransfersSummary).mockClear();
+    vi.mocked(getServerWarehouseTransfersSummary).mockReset();
     vi.mocked(getServerWarehouseStock).mockReset();
     vi.mocked(getServerWarehouseStock).mockResolvedValue({
       ok: true,
@@ -139,6 +139,10 @@ describe('WarehouseDetailPage', () => {
       content: [],
       page: { number: 1, size: 25, totalElements: 0, totalPages: 0 },
     };
+    const summary = {
+      incoming: [{ status: 'IN_TRANSIT' as const, count: 2 }],
+      outgoing: [{ status: 'DRAFT' as const, count: 1 }],
+    };
     getServerWarehouseMock.mockResolvedValue({
       ok: false,
       error: { status: 503, message: 'Unavailable' },
@@ -146,6 +150,10 @@ describe('WarehouseDetailPage', () => {
     vi.mocked(getServerWarehouseTransfers).mockResolvedValue({
       ok: true,
       data,
+    });
+    vi.mocked(getServerWarehouseTransfersSummary).mockResolvedValue({
+      ok: true,
+      data: summary,
     });
     const queryClient = createTestQueryClient();
     render(
@@ -166,7 +174,7 @@ describe('WarehouseDetailPage', () => {
     );
     expect(getServerWarehouseTransfersSummary).toHaveBeenCalledExactlyOnceWith(
       '7',
-      ['DRAFT', 'IN_TRANSIT', 'REJECTED']
+      WAREHOUSE_TRANSFER_SUMMARY_STATUSES
     );
     expect(getServerWarehouseStock).not.toHaveBeenCalled();
     expect(getServerWarehouseSupplies).not.toHaveBeenCalled();
@@ -175,6 +183,14 @@ describe('WarehouseDetailPage', () => {
         transfersQueryKeys.warehouseListPage('7', { page: 2, size: 25 })
       )
     ).toEqual(data);
+    expect(
+      queryClient.getQueryData(
+        transfersQueryKeys.warehouseSummary(
+          '7',
+          WAREHOUSE_TRANSFER_SUMMARY_STATUSES
+        )
+      )
+    ).toEqual(summary);
   });
 
   it('prefetches filtered transfers when a summary filter is in the URL', async () => {
@@ -190,6 +206,10 @@ describe('WarehouseDetailPage', () => {
     vi.mocked(getServerWarehouseTransfers).mockResolvedValue({
       ok: true,
       data,
+    });
+    vi.mocked(getServerWarehouseTransfersSummary).mockResolvedValue({
+      ok: true,
+      data: {},
     });
     const queryClient = createTestQueryClient();
     render(

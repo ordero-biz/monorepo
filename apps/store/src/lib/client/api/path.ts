@@ -16,6 +16,7 @@ export const CLIENT_BACKEND_PATHS = {
   category: '/api/backend/api/v1/categories/{id}',
   categoryChildren: '/api/backend/api/v1/categories/{parentId}/children',
   productGroups: '/api/backend/api/v1/products',
+  productGroup: '/api/backend/api/v1/products/{id}',
   productVariants: '/api/backend/api/v1/products/variants',
   supplies: '/api/backend/api/v1/supplies',
   supply: '/api/backend/api/v1/supplies/{id}',

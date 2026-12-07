@@ -33,17 +33,18 @@ const statusAppearance: Record<
 > = {
   [TRANSFER_STATUS.DRAFT]: {
     Icon: PenLine,
-    iconClassName: 'bg-[var(--color-warning-16)] text-[var(--warning-dark)]',
+    iconClassName:
+      'bg-[var(--color-warning-16)] text-swap-darker-lighter-warning',
     selectedClassName: 'border-[var(--color-warning-48)]',
   },
   [TRANSFER_STATUS.IN_TRANSIT]: {
     Icon: Truck,
-    iconClassName: 'bg-[var(--color-info-12)] text-[var(--info-dark)]',
+    iconClassName: 'bg-[var(--color-info-12)] text-swap-darker-lighter-info',
     selectedClassName: 'border-[var(--color-info-48)]',
   },
   [TRANSFER_STATUS.REJECTED]: {
     Icon: CircleX,
-    iconClassName: 'bg-[var(--color-error-12)] text-[var(--error-dark)]',
+    iconClassName: 'bg-[var(--color-error-12)] text-swap-darker-lighter-error',
     selectedClassName: 'border-[var(--color-error-48)]',
   },
 };
@@ -59,14 +60,14 @@ const directionAppearance: Record<
 > = {
   [WAREHOUSE_TRANSFER_DIRECTION.incoming]: {
     Icon: ArrowDownLeft,
-    className: 'text-[var(--success-dark)]',
+    className: 'text-swap-darker-lighter-success',
     defaultClassName:
       'border-transparent bg-[var(--color-success-12)] enabled:hover:bg-[var(--color-success-24)]',
     selectedClassName: 'border-current bg-[var(--color-success-24)]',
   },
   [WAREHOUSE_TRANSFER_DIRECTION.outgoing]: {
     Icon: ArrowUpRight,
-    className: 'text-[var(--info-dark)]',
+    className: 'text-swap-darker-lighter-info',
     defaultClassName:
       'border-transparent bg-[var(--color-info-12)] enabled:hover:bg-[var(--color-info-24)]',
     selectedClassName: 'border-current bg-[var(--color-info-24)]',
@@ -131,7 +132,10 @@ export const WarehouseDetailTransfersSummary = ({
                 aria-hidden="true"
                 className={`flex size-[var(--space-5)] flex-none items-center justify-center rounded-full ${iconClassName}`}
               >
-                <StatusIcon className="size-[18px]" strokeWidth={2} />
+                <StatusIcon
+                  className="size-[var(--icon-button-xs-icon)]"
+                  strokeWidth={2}
+                />
               </span>
               <div className="flex min-w-0 flex-1 flex-col">
                 <Typography variant="subtitle2">

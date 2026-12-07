@@ -1,7 +1,6 @@
-import { screen, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { getWarehouseTransfersSummary } from '@/lib/client/api/warehouses';
-import type { WarehouseTransferSummary } from '@/lib/domain/warehouses/types';
 import { prepareStoreSetup } from '@/test/prepareSetup';
 import type { WarehouseDetailTransfersSummaryProps } from './types';
 import { WarehouseDetailTransfersSummary } from './WarehouseDetailTransfersSummary';
@@ -35,14 +34,11 @@ describe('WarehouseDetailTransfersSummary', () => {
   });
 
   it('requests only the statuses that need attention', async () => {
-    getWarehouseTransfersSummaryMock.mockResolvedValue({
-      ok: true,
-      data: { incoming: [], outgoing: [] },
-    });
+    getWarehouseTransfersSummaryMock.mockReturnValue(new Promise(() => {}));
 
     setup();
 
-    await vi.waitFor(() =>
+    await waitFor(() =>
       expect(getWarehouseTransfersSummaryMock).toHaveBeenCalledWith('1', [
         'DRAFT',
         'IN_TRANSIT',
@@ -84,6 +80,11 @@ describe('WarehouseDetailTransfersSummary', () => {
     expect(screen.getByText('1 transfer')).toBeVisible();
     expect(screen.getByText('Rejected')).toBeVisible();
     expect(screen.getByText('0 transfers')).toBeVisible();
+    expect(
+      within(
+        screen.getByRole('region', { name: 'Transfers summary' })
+      ).queryByRole('heading')
+    ).not.toBeInTheDocument();
     for (const button of await getSummaryButtons()) {
       if (button.getAttribute('aria-label')?.endsWith(': 0')) {
         expect(button).toBeDisabled();
@@ -98,7 +99,7 @@ describe('WarehouseDetailTransfersSummary', () => {
       ok: true,
       data: {
         outgoing: [{ status: 'DRAFT', count: 4 }],
-      } as unknown as WarehouseTransferSummary,
+      },
     });
 
     setup();
@@ -187,14 +188,24 @@ describe('WarehouseDetailTransfersSummary', () => {
   });
 
   it('renders nothing when the summary fails to load', async () => {
-    getWarehouseTransfersSummaryMock.mockResolvedValue({
-      ok: false,
-      error: { status: 503, message: 'Unavailable' },
+    const summary =
+      Promise.withResolvers<
+        Awaited<ReturnType<typeof getWarehouseTransfersSummary>>
+      >();
+    getWarehouseTransfersSummaryMock.mockReturnValue(summary.promise);
+
+    setup();
+    await waitFor(() =>
+      expect(getWarehouseTransfersSummaryMock).toHaveBeenCalledOnce()
+    );
+
+    await act(async () => {
+      summary.resolve({
+        ok: false,
+        error: { status: 503, message: 'Unavailable' },
+      });
     });
 
-    const { queryClient } = setup();
-
-    await vi.waitFor(() => expect(queryClient.isFetching()).toBe(0));
     expect(
       screen.queryByRole('region', { name: 'Transfers summary' })
     ).not.toBeInTheDocument();

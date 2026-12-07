@@ -8,7 +8,7 @@ describe('getApiErrorMessage', () => {
         code: API_ERROR_CODES.ACTIVE_ATTRIBUTE_VALUE_REQUIRES_ACTIVE_ATTRIBUTE,
         message: 'Conflict',
       })
-    ).toBe('Publish the attribute first to publish its values');
+    ).toBe('Activate the attribute first to activate its values');
   });
 
   it('maps the active attribute modification error', () => {

@@ -1,10 +1,12 @@
-import { ProductImageTableCell } from '@/lib/components/TableCell';
+import Link from 'next/link';
+import { getProductDetailRoute } from '@/lib/client/routes';
 import type { ProductGroup, ProductVariant } from '@/lib/domain/products/types';
 import { formatDate } from '@/lib/utils/formatDate';
 import {
   DataTableCell,
   type DataTableColumnDef,
   DataTableColumnHeader,
+  ImagePlaceholder,
 } from '@/ui/index';
 
 const getProductVariantAttributesText = (productVariant: ProductVariant) => {
@@ -18,16 +20,20 @@ const getProductVariantAttributesText = (productVariant: ProductVariant) => {
 
 export const productGroupColumns: DataTableColumnDef<ProductGroup>[] = [
   {
-    id: 'image',
-    cell: () => <ProductImageTableCell />,
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Image" />
-    ),
-    meta: { width: 64, wrap: 'nowrap' },
-  },
-  {
     accessorKey: 'name',
-    cell: ({ row }) => <DataTableCell>{row.original.name}</DataTableCell>,
+    cell: ({ row }) => (
+      <DataTableCell>
+        <Link
+          className="group inline-flex max-w-full items-center gap-[var(--space-2)] rounded-[var(--radius-sm)] font-600 outline-none transition-colors hover:text-[var(--color-text-body)] focus-visible:ring-2 focus-visible:ring-ring"
+          href={getProductDetailRoute(row.original.id)}
+        >
+          <ImagePlaceholder name={row.original.name} />
+          <span className="min-w-0 group-hover:underline">
+            {row.original.name}
+          </span>
+        </Link>
+      </DataTableCell>
+    ),
     header: ({ column }) => (
       <DataTableColumnHeader column={column} title="Name" />
     ),
@@ -63,21 +69,20 @@ export const productGroupColumns: DataTableColumnDef<ProductGroup>[] = [
 
 export const productVariantColumns: DataTableColumnDef<ProductVariant>[] = [
   {
-    id: 'image',
-    cell: () => <ProductImageTableCell />,
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Image" />
-    ),
-    meta: { width: 64, wrap: 'nowrap' },
-  },
-  {
     accessorKey: 'name',
-    cell: ({ row }) => <DataTableCell>{row.original.name}</DataTableCell>,
+    cell: ({ row }) => (
+      <DataTableCell>
+        <div className="flex items-center gap-[var(--space-2)]">
+          <ImagePlaceholder name={row.original.name} />
+          <span className="min-w-0">{row.original.name}</span>
+        </div>
+      </DataTableCell>
+    ),
     header: ({ column }) => (
       <DataTableColumnHeader column={column} title="Name" />
     ),
     meta: {
-      width: '26%',
+      width: '32%',
     },
   },
   {

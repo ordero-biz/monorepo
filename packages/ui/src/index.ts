@@ -7,6 +7,13 @@ export type {
 } from './components/Accordion';
 export { Accordion } from './components/Accordion';
 export type {
+  AlertProps,
+  AlertRole,
+  AlertSeverity,
+  AlertVariant,
+} from './components/Alert';
+export { Alert } from './components/Alert';
+export type {
   BreadcrumbItem,
   BreadcrumbsProps,
   BreadcrumbsRenderLink,
@@ -145,6 +152,18 @@ export type {
   IconButtonVariant,
 } from './components/IconButton';
 export { IconButton } from './components/IconButton';
+export type {
+  ImagePlaceholderAutoColor,
+  ImagePlaceholderColor,
+  ImagePlaceholderProps,
+  ImagePlaceholderSize,
+} from './components/ImagePlaceholder';
+export {
+  getImagePlaceholderColor,
+  getImagePlaceholderInitials,
+  IMAGE_PLACEHOLDER_AUTO_COLORS,
+  ImagePlaceholder,
+} from './components/ImagePlaceholder';
 export type {
   InputProps,
   InputSize,

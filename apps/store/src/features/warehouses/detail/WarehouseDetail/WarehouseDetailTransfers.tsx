@@ -46,32 +46,39 @@ export const WarehouseDetailTransfers = ({
     </WarehouseDetailListHeader>
   );
 
-  if (transfersQuery.isPending || transfersQuery.isError) {
+  if (transfersQuery.isPending) {
     return (
-      <Card.Root>
+      <Card.Root variant="filled">
         <Card.Content>{header}</Card.Content>
         <Card.Content>
-          {transfersQuery.isPending ? (
-            <Typography color="text-secondary" variant="body2">
-              Loading warehouse transfers...
+          <Typography color="text-secondary" variant="body2">
+            Loading warehouse transfers...
+          </Typography>
+        </Card.Content>
+      </Card.Root>
+    );
+  }
+
+  if (transfersQuery.isError) {
+    return (
+      <Card.Root variant="filled">
+        <Card.Content>{header}</Card.Content>
+        <Card.Content>
+          <div className="flex flex-col gap-[var(--space-2)]">
+            <Typography variant="body2">
+              We couldn&apos;t load this warehouse&apos;s transfers right now.
             </Typography>
-          ) : (
-            <div className="flex flex-col gap-[var(--space-2)]">
-              <Typography variant="body2">
-                We couldn&apos;t load this warehouse&apos;s transfers right now.
-              </Typography>
-              <div>
-                <Button
-                  color="inherit"
-                  onClick={() => transfersQuery.refetch()}
-                  size="s"
-                  type="button"
-                >
-                  Retry
-                </Button>
-              </div>
+            <div>
+              <Button
+                color="inherit"
+                onClick={() => transfersQuery.refetch()}
+                size="s"
+                type="button"
+              >
+                Retry
+              </Button>
             </div>
-          )}
+          </div>
         </Card.Content>
       </Card.Root>
     );

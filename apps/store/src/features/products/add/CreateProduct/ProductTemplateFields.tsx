@@ -2,15 +2,15 @@ import { Textarea, TextField } from '@ordero/ui';
 import { useStore } from '@tanstack/react-form';
 import { getFieldSubmitChangeErrorText } from '@/lib/utils/form/error/field';
 import { ProductCategoryCombobox } from '../../shared/ProductCategoryCombobox';
+import {
+  validateProductCategory,
+  validateProductName,
+} from '../../shared/validations';
 import { productStatusDescriptions } from './constants';
 import { ProductImageDropzone } from './ProductImageDropzone';
 import { ProductStatusSelector } from './ProductStatusSelector';
 import type { ProductTemplateFieldsProps } from './types';
-import {
-  validateProductCategory,
-  validateProductName,
-  validateProductStatus,
-} from './utils/validations';
+import { validateProductStatus } from './utils/validations';
 
 export const ProductTemplateFields = ({
   productVariantsGenerationForm,

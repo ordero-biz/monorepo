@@ -46,7 +46,7 @@ export const useActivateAttribute = ({
         }),
       ]);
       addToast({
-        description: `Attribute ${attributeName} was published`,
+        description: `Attribute ${attributeName} was activated`,
         type: 'success',
       });
 

@@ -2,7 +2,6 @@ import {
   getTransferStatus,
   TRANSFER_STATUS,
 } from '@/lib/domain/transfers/constants';
-import type { TransferStatus } from '@/lib/domain/transfers/types';
 import {
   getPaginationSearch,
   type PaginationSearchInput,
@@ -20,18 +19,6 @@ export const WAREHOUSE_TRANSFER_SUMMARY_STATUSES = [
   TRANSFER_STATUS.IN_TRANSIT,
   TRANSFER_STATUS.REJECTED,
 ] as const;
-
-export const getWarehouseTransfersSummarySearch = (
-  statuses: readonly TransferStatus[]
-) => {
-  const searchParams = new URLSearchParams();
-
-  statuses.forEach((status) => {
-    searchParams.append('statuses', status);
-  });
-
-  return searchParams.toString();
-};
 
 export const WAREHOUSE_TRANSFER_DIRECTION = {
   incoming: 'incoming',

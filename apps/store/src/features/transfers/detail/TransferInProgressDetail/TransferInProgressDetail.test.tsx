@@ -109,9 +109,11 @@ describe('TransferInProgressDetail', () => {
     const table = screen.getByRole('table', { name: 'Transfer entries' });
     expect(within(table).getAllByRole('row')).toHaveLength(3);
     const rice = within(table).getByRole('row', { name: /Jasmine Rice 5kg/ });
-    expect(within(rice).getAllByRole('cell')[0]).toHaveTextContent(
-      /^Jasmine Rice 5kgGR-1042$/
+    const productCell = within(
+      within(rice).getByRole('cell', { name: /Jasmine Rice 5kg/ })
     );
+    expect(productCell.getByText('Jasmine Rice 5kg')).toBeVisible();
+    expect(productCell.getByText('GR-1042')).toBeVisible();
     expect(within(rice).getByText('4820019200014')).toBeVisible();
     expect(within(rice).getByText('Bag (bag)')).toBeVisible();
     expect(within(rice).getByText('1,200')).toBeVisible();

@@ -35,6 +35,11 @@ export type ProductGroup = {
   description: string;
   createdAt: string;
   category: ProductCategory;
+  productVariants?: ProductVariant[];
+};
+
+export type ProductGroupDetails = ProductGroup & {
+  status: ProductStatus;
 };
 
 export type ProductVariant = {

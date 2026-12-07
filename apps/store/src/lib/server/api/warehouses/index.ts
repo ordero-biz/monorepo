@@ -7,7 +7,6 @@ import { cookies } from 'next/headers';
 import type { Transfer, TransferStatus } from '@/lib/domain/transfers/types';
 import {
   getWarehouseTransfersSearch,
-  getWarehouseTransfersSummarySearch,
   WAREHOUSE_TRANSFER_DIRECTION,
 } from '@/lib/domain/warehouses/constants';
 import type {
@@ -23,6 +22,7 @@ import type { PaginatedResponse } from '@/lib/server/types';
 import { tokenizePath } from '@/lib/utils/tokenizePath';
 import {
   getPaginationSearch,
+  getQuerySearch,
   type PaginationSearchInput,
 } from '@/lib/utils/url';
 
@@ -125,5 +125,5 @@ export const getServerWarehouseTransfersSummary = (
     tokenizePath(BACKEND_WAREHOUSE_PATHS.warehouseTransfersSummary, {
       id: warehouseId,
     }),
-    getWarehouseTransfersSummarySearch(statuses)
+    getQuerySearch({ statuses })
   );

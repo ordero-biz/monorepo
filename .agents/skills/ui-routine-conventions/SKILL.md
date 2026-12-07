@@ -142,6 +142,7 @@ Required rules:
 - Keep raw imported Figma values in the `--figma-*` layer only.
 - Raw `--figma-*` tokens are forbidden in component code.
 - Use existing semantic or bridged tokens instead of raw Figma tokens in component code.
+- For soft semantic surfaces (`bg-*-16`, `bg-*-12`, `bg-*-8`), pair colored backgrounds with `text-swap-darker-lighter-*` (and `text-foreground` / `var(--text-primary)` for neutral) rather than static `var(--*-dark)` so contrast holds in both light and dark themes.
 - If a needed spacing, radius, color, typography, shadow, sizing, or component token already exists in `packages/ui/src/styles`, you must use it instead of introducing a hard-coded value.
 - Hard-coded px/rem/hex/rgba values in component code are forbidden when an existing token already represents that value or intent.
 - Do not introduce one-off semantic globals casually.

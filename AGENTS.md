@@ -20,3 +20,7 @@
 - Keep Next.js server/BFF helpers in `@ordero/next-api`.
 - Keep app-domain schemas, app routes, and feature request helpers app-owned unless multiple apps truly need them.
 - Browser code must not import server-only packages such as `@ordero/next-api`.
+
+## Backend API Contract
+
+- Inspect the live backend Swagger/OpenAPI spec through the repo's `ordero-openapi` MCP server (`search_endpoints`, `list_endpoints`, `get_endpoint`, `get_schema`, `refresh_spec`) before implementing or checking backend API calls, DTOs, query parameters, or route paths.

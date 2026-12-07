@@ -44,7 +44,7 @@ export const useActivateWarehouse = ({
         }),
       ]);
       addToast({
-        description: `Warehouse ${warehouseName} was published`,
+        description: `Warehouse ${warehouseName} was activated`,
         type: 'success',
       });
       await onActivated();

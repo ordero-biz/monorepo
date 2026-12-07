@@ -1,7 +1,11 @@
 import { AUTH_TOKEN_COOKIE_NAME } from '@ordero/next-api/server';
 import { cookies } from 'next/headers';
 import { fetchBackendResponse } from '@/lib/server/fetch';
-import { getServerProductGroups, getServerProductVariants } from '.';
+import {
+  getServerProductGroup,
+  getServerProductGroups,
+  getServerProductVariants,
+} from '.';
 
 vi.mock('next/headers', () => ({
   cookies: vi.fn(),
@@ -211,5 +215,40 @@ describe('product server helpers', () => {
       },
     });
     expect(fetchBackendResponseMock).not.toHaveBeenCalled();
+  });
+
+  it('gets a single product group with the server auth token', async () => {
+    const productGroup = {
+      id: 42,
+      name: 'Classic Cotton Tee',
+      description: 'Heavyweight cotton',
+      status: 'ACTIVE',
+      createdAt: '2026-07-03T07:20:30.291Z',
+      category: {
+        id: 2,
+        name: 'Apparel',
+        createdAt: '2026-07-01T07:20:30.291Z',
+      },
+    };
+
+    mockAuthCookie('server-token');
+    fetchBackendResponseMock.mockResolvedValue({
+      ok: true,
+      data: new Response(JSON.stringify(productGroup)),
+    });
+
+    await expect(getServerProductGroup(42)).resolves.toEqual({
+      ok: true,
+      data: productGroup,
+    });
+
+    expect(fetchBackendResponseMock).toHaveBeenCalledWith({
+      path: '/api/v1/products/42',
+      search: undefined,
+      token: 'server-token',
+      init: {
+        method: 'GET',
+      },
+    });
   });
 });

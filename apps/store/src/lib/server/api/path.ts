@@ -16,6 +16,7 @@ export const BACKEND_CATEGORY_PATHS = {
 
 export const BACKEND_PRODUCT_PATHS = {
   productGroups: '/api/v1/products',
+  productGroup: '/api/v1/products/{id}',
   productVariants: '/api/v1/products/variants',
 } as const;
 
