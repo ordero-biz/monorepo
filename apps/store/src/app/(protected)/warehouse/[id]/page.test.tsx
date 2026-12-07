@@ -1,5 +1,8 @@
 import { render, screen } from '@testing-library/react';
-import { WAREHOUSE_STATUS } from '@/lib/domain/warehouses/constants';
+import {
+  WAREHOUSE_STATUS,
+  WAREHOUSE_TRANSFER_SUMMARY_STATUSES,
+} from '@/lib/domain/warehouses/constants';
 import { suppliesQueryKeys } from '@/lib/query/supplies/suppliesQueryKeys';
 import { transfersQueryKeys } from '@/lib/query/transfers/transfersQueryKeys';
 import { warehousesQueryKeys } from '@/lib/query/warehouses/warehousesQueryKeys';
@@ -8,6 +11,7 @@ import {
   getServerWarehouseStock,
   getServerWarehouseSupplies,
   getServerWarehouseTransfers,
+  getServerWarehouseTransfersSummary,
 } from '@/lib/server/api/warehouses';
 import {
   createTestQueryClient,
@@ -32,6 +36,7 @@ vi.mock('@/lib/server/api/warehouses', async () => ({
   getServerWarehouseStock: vi.fn(),
   getServerWarehouseSupplies: vi.fn(),
   getServerWarehouseTransfers: vi.fn(),
+  getServerWarehouseTransfersSummary: vi.fn(),
 }));
 
 const getServerWarehouseMock = vi.mocked(getServerWarehouse);
@@ -41,6 +46,7 @@ describe('WarehouseDetailPage', () => {
     getServerWarehouseMock.mockReset();
     vi.mocked(getServerWarehouseSupplies).mockReset();
     vi.mocked(getServerWarehouseTransfers).mockReset();
+    vi.mocked(getServerWarehouseTransfersSummary).mockReset();
     vi.mocked(getServerWarehouseStock).mockReset();
     vi.mocked(getServerWarehouseStock).mockResolvedValue({
       ok: true,
@@ -92,6 +98,7 @@ describe('WarehouseDetailPage', () => {
     expect(queryClient.getQueryData(warehousesQueryKeys.detail('1'))).toEqual(
       warehouse
     );
+    expect(getServerWarehouseTransfersSummary).not.toHaveBeenCalled();
   });
   it('prefetches supplies instead of stock when the supplies view is requested', async () => {
     const data = {
@@ -132,6 +139,10 @@ describe('WarehouseDetailPage', () => {
       content: [],
       page: { number: 1, size: 25, totalElements: 0, totalPages: 0 },
     };
+    const summary = {
+      incoming: [{ status: 'IN_TRANSIT' as const, count: 2 }],
+      outgoing: [{ status: 'DRAFT' as const, count: 1 }],
+    };
     getServerWarehouseMock.mockResolvedValue({
       ok: false,
       error: { status: 503, message: 'Unavailable' },
@@ -139,6 +150,10 @@ describe('WarehouseDetailPage', () => {
     vi.mocked(getServerWarehouseTransfers).mockResolvedValue({
       ok: true,
       data,
+    });
+    vi.mocked(getServerWarehouseTransfersSummary).mockResolvedValue({
+      ok: true,
+      data: summary,
     });
     const queryClient = createTestQueryClient();
     render(
@@ -156,6 +171,10 @@ describe('WarehouseDetailPage', () => {
       page: 2,
       size: 25,
     });
+    expect(getServerWarehouseTransfersSummary).toHaveBeenCalledExactlyOnceWith(
+      '7',
+      WAREHOUSE_TRANSFER_SUMMARY_STATUSES
+    );
     expect(getServerWarehouseStock).not.toHaveBeenCalled();
     expect(getServerWarehouseSupplies).not.toHaveBeenCalled();
     expect(
@@ -163,5 +182,13 @@ describe('WarehouseDetailPage', () => {
         transfersQueryKeys.warehouseListPage('7', { page: 2, size: 25 })
       )
     ).toEqual(data);
+    expect(
+      queryClient.getQueryData(
+        transfersQueryKeys.warehouseSummary(
+          '7',
+          WAREHOUSE_TRANSFER_SUMMARY_STATUSES
+        )
+      )
+    ).toEqual(summary);
   });
 });

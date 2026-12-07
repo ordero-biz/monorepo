@@ -1,3 +1,4 @@
+import type { TransferStatus } from '@/lib/domain/transfers/types';
 import type { PaginationSearchInput } from '@/lib/utils/url';
 
 export const transfersQueryKeys = {
@@ -11,6 +12,15 @@ export const transfersQueryKeys = {
     warehouseId: string | number,
     input?: PaginationSearchInput
   ) => [...transfersQueryKeys.warehouseList(warehouseId), input ?? {}] as const,
+  warehouseSummary: (
+    warehouseId: string | number,
+    statuses: readonly TransferStatus[]
+  ) =>
+    [
+      ...transfersQueryKeys.warehouseList(warehouseId),
+      'summary',
+      [...statuses],
+    ] as const,
   detail: (transferId: string | number) =>
     ['transfers', 'detail', String(transferId)] as const,
 };

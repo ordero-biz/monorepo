@@ -29,6 +29,10 @@ export type WarehouseDetailInventoryValueProps = {
   totalPrice: number;
 };
 
+export type WarehouseDetailTransfersSummaryProps = {
+  warehouseId: string;
+};
+
 export type WarehouseDetailField = {
   label: string;
   value: Warehouse[keyof Warehouse];

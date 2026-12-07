@@ -46,4 +46,5 @@ export const BACKEND_WAREHOUSE_PATHS = {
   warehouseStock: '/api/v1/warehouses/{id}/stock',
   warehouseSupplies: '/api/v1/warehouses/{id}/supplies',
   warehouseTransfers: '/api/v1/warehouses/{id}/transfers',
+  warehouseTransfersSummary: '/api/v1/warehouses/{id}/transfers/summary',
 } as const;

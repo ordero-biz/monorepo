@@ -4,6 +4,13 @@ export type PaginationSearchInput = {
   sort?: string[];
 };
 
+type QueryParamPrimitive = string | number | boolean;
+
+export type QuerySearchParams = Record<
+  string,
+  QueryParamPrimitive | readonly QueryParamPrimitive[] | null | undefined
+>;
+
 export type SearchParamsInput = Record<string, string | string[] | undefined>;
 
 type SearchParamsLike =
@@ -60,19 +67,35 @@ export const getPaginationSearchInput = (
   };
 };
 
+const isQueryParamArray = (
+  value: QueryParamPrimitive | readonly QueryParamPrimitive[]
+): value is readonly QueryParamPrimitive[] => Array.isArray(value);
+
+export const getQuerySearch = (params: QuerySearchParams = {}) => {
+  const searchParams = new URLSearchParams();
+
+  for (const [key, value] of Object.entries(params)) {
+    if (value === undefined || value === null) continue;
+
+    if (isQueryParamArray(value)) {
+      for (const item of value) {
+        searchParams.append(key, String(item));
+      }
+    } else {
+      searchParams.set(key, String(value));
+    }
+  }
+
+  return searchParams.toString();
+};
+
 export const getPaginationSearch = ({
   page = DEFAULT_PAGE.page,
   size = DEFAULT_PAGE.size,
   sort,
-}: PaginationSearchInput = {}) => {
-  const searchParams = new URLSearchParams({
-    page: String(Math.max(0, page - 1)),
-    size: String(size),
+}: PaginationSearchInput = {}) =>
+  getQuerySearch({
+    page: Math.max(0, page - 1),
+    size,
+    sort,
   });
-
-  sort?.forEach((sortValue) => {
-    searchParams.append('sort', sortValue);
-  });
-
-  return searchParams.toString();
-};
