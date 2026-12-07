@@ -2,11 +2,11 @@
 
 import { useSearchParams } from 'next/navigation';
 import {
-  getWarehouseTransferFilter,
   WAREHOUSE_TRANSFER_DIRECTION_SEARCH_PARAM,
   WAREHOUSE_TRANSFER_STATUS_SEARCH_PARAM,
 } from '@/lib/domain/warehouses/constants';
 import type { WarehouseTransferFilter } from '@/lib/domain/warehouses/types';
+import { getWarehouseTransferFilter } from '@/lib/domain/warehouses/url';
 import { usePaginationSearchParams } from '@/lib/hooks/usePaginationSearchParams';
 import type { PaginationSearchInput } from '@/lib/utils/url';
 

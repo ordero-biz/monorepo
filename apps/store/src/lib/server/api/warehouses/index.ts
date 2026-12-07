@@ -5,10 +5,7 @@ import {
 } from '@ordero/next-api/server';
 import { cookies } from 'next/headers';
 import type { Transfer, TransferStatus } from '@/lib/domain/transfers/types';
-import {
-  getWarehouseTransfersSearch,
-  WAREHOUSE_TRANSFER_DIRECTION,
-} from '@/lib/domain/warehouses/constants';
+import { WAREHOUSE_TRANSFER_DIRECTION } from '@/lib/domain/warehouses/constants';
 import type {
   Warehouse,
   WarehouseStockItem,
@@ -16,6 +13,7 @@ import type {
   WarehouseTransferFilter,
   WarehouseTransferSummary,
 } from '@/lib/domain/warehouses/types';
+import { getWarehouseTransfersSearch } from '@/lib/domain/warehouses/url';
 import { BACKEND_WAREHOUSE_PATHS } from '@/lib/server/api/path';
 import { fetchBackendResponse } from '@/lib/server/fetch';
 import type { PaginatedResponse } from '@/lib/server/types';

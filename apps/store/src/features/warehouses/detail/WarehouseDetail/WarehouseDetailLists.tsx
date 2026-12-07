@@ -3,12 +3,12 @@
 import { ToggleButton } from '@ordero/ui';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
-  getWarehouseListMode,
   WAREHOUSE_LIST_MODE,
   WAREHOUSE_LIST_MODE_SEARCH_PARAM,
   WAREHOUSE_TRANSFER_DIRECTION_SEARCH_PARAM,
   WAREHOUSE_TRANSFER_STATUS_SEARCH_PARAM,
 } from '@/lib/domain/warehouses/constants';
+import { getWarehouseListMode } from '@/lib/domain/warehouses/url';
 import { DEFAULT_PAGE } from '@/lib/utils/url';
 import type { WarehouseDetailListsProps } from './types';
 import { WarehouseDetailProducts } from './WarehouseDetailProducts';

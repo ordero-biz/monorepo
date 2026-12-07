@@ -5,8 +5,6 @@ import {
 } from '@tanstack/react-query';
 import { WarehouseDetail } from '@/features/warehouses';
 import {
-  getWarehouseListMode,
-  getWarehouseTransferFilter,
   WAREHOUSE_LIST_MODE,
   WAREHOUSE_LIST_MODE_SEARCH_PARAM,
   WAREHOUSE_TRANSFER_DIRECTION_SEARCH_PARAM,
@@ -14,6 +12,10 @@ import {
   WAREHOUSE_TRANSFER_SUMMARY_STATUSES,
 } from '@/lib/domain/warehouses/constants';
 import type { WarehouseTransferFilter } from '@/lib/domain/warehouses/types';
+import {
+  getWarehouseListMode,
+  getWarehouseTransferFilter,
+} from '@/lib/domain/warehouses/url';
 import { makeQueryClient } from '@/lib/query/queryClient';
 import {
   warehouseQueryOptions,

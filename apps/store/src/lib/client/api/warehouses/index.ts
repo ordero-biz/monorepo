@@ -2,10 +2,7 @@
 
 import { apiFetch } from '@ordero/api-client';
 import type { Transfer, TransferStatus } from '@/lib/domain/transfers/types';
-import {
-  getWarehouseTransfersSearch,
-  WAREHOUSE_TRANSFER_DIRECTION,
-} from '@/lib/domain/warehouses/constants';
+import { WAREHOUSE_TRANSFER_DIRECTION } from '@/lib/domain/warehouses/constants';
 import type {
   Warehouse,
   WarehouseStatus,
@@ -14,6 +11,7 @@ import type {
   WarehouseTransferFilter,
   WarehouseTransferSummary,
 } from '@/lib/domain/warehouses/types';
+import { getWarehouseTransfersSearch } from '@/lib/domain/warehouses/url';
 import type { PaginatedResponse } from '@/lib/server/types';
 import { tokenizePath } from '@/lib/utils/tokenizePath';
 import {
