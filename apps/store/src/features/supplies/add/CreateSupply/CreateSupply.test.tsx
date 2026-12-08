@@ -630,8 +630,9 @@ describe('CreateSupply', () => {
     ).not.toBeInTheDocument();
     expect(addProduct).toBeEnabled();
     expect(
-      screen.getByRole('img', { name: 'Product image unavailable' })
-    ).toBeVisible();
+      screen.queryByRole('img', { name: 'Product image unavailable' })
+    ).not.toBeInTheDocument();
+    expect(screen.getByText('JR')).toBeVisible();
     expect(
       screen.getByRole('checkbox', { name: 'Select Jasmine Rice 5kg' })
     ).toBeVisible();

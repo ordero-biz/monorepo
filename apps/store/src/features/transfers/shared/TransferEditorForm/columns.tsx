@@ -9,9 +9,8 @@ import {
   TextField,
   Typography,
 } from '@ordero/ui';
-import { ArrowUpToLine, EllipsisVertical, Trash2 } from 'lucide-react';
+import { ArrowUpToLine, EllipsisVertical, Package, Trash2 } from 'lucide-react';
 import { WarehouseProductsAsyncCombobox } from '@/features/warehouses/shared/WarehouseProductsAsyncCombobox';
-import { ProductImagePlaceholder } from '@/lib/components/TableCell';
 import { getFieldSubmitChangeErrorText } from '@/lib/utils/form/error/field';
 import type { TransferEntryFormValues, TransferForm } from './types';
 import {
@@ -87,11 +86,13 @@ export const getColumns = ({
         return (
           <DataTableCell width="full">
             <div className="flex w-full items-center gap-[var(--space-2)]">
-              {selectedProductName ? (
-                <ImagePlaceholder name={selectedProductName} />
-              ) : (
-                <ProductImagePlaceholder />
-              )}
+              <ImagePlaceholder
+                aria-label={
+                  selectedProductName ? undefined : 'Product image unavailable'
+                }
+                icon={<Package aria-hidden="true" />}
+                name={selectedProductName}
+              />
               <div className="min-w-0 flex-1">
                 <form.Field
                   listeners={getEntryListeners(index)}

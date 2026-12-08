@@ -7,7 +7,7 @@ import {
 } from './utils';
 
 const imagePlaceholderVariants = cva(
-  'inline-flex shrink-0 select-none items-center justify-center overflow-hidden [font-family:var(--font-family-primary)] uppercase leading-none',
+  'inline-flex shrink-0 select-none items-center justify-center overflow-hidden [font-family:var(--font-family-primary)] uppercase leading-none [&_svg]:pointer-events-none [&_svg]:size-[60%] [&_svg]:shrink-0',
   {
     variants: {
       color: {
@@ -37,8 +37,9 @@ const imagePlaceholderVariants = cva(
 export const ImagePlaceholder = ({
   'aria-label': ariaLabel,
   color,
+  icon,
   id,
-  name,
+  name = '',
   ref,
   seed,
   size = 'm',
@@ -46,6 +47,7 @@ export const ImagePlaceholder = ({
 }: ImagePlaceholderProps) => {
   const resolvedColor = resolveImagePlaceholderColor({ color, name, seed });
   const initials = getImagePlaceholderInitials(name);
+  const content = initials || icon;
   const accessibleLabel = ariaLabel?.trim();
   const rootClassName = cn(
     imagePlaceholderVariants({
@@ -65,7 +67,7 @@ export const ImagePlaceholder = ({
         role="img"
         title={title}
       >
-        {initials}
+        {content}
       </span>
     );
   }
@@ -79,7 +81,7 @@ export const ImagePlaceholder = ({
       ref={ref}
       title={title}
     >
-      {initials}
+      {content}
     </span>
   );
 };

@@ -1,4 +1,4 @@
-import type { Ref } from 'react';
+import type { ReactNode, Ref } from 'react';
 
 export type ImagePlaceholderAutoColor =
   | 'primary'
@@ -17,8 +17,9 @@ export type ImagePlaceholderSize = 'xs' | 's' | 'm' | 'l' | 'xl';
 export type ImagePlaceholderProps = {
   'aria-label'?: string;
   color?: ImagePlaceholderColor;
+  icon?: ReactNode;
   id?: string;
-  name: string;
+  name?: string;
   ref?: Ref<HTMLSpanElement>;
   seed?: string;
   size?: ImagePlaceholderSize;

@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { Package } from 'lucide-react';
 import {
   IMAGE_PLACEHOLDER_AUTO_COLORS,
   ImagePlaceholder,
@@ -195,5 +196,14 @@ export const StandaloneAccessible: Story = {
     'aria-label': 'Basmati Rice 1 kg',
     name: 'Basmati Rice 1 kg',
     size: 'l',
+  },
+};
+
+export const IconFallback: Story = {
+  args: {
+    'aria-label': 'Product image unavailable',
+    icon: <Package aria-hidden="true" />,
+    name: '',
+    size: 'm',
   },
 };

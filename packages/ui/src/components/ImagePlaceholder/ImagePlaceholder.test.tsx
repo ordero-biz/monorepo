@@ -1,5 +1,6 @@
 import { prepareSetup } from '@ordero/test-config/react';
 import { screen } from '@testing-library/react';
+import { Package } from 'lucide-react';
 import { ImagePlaceholder } from './ImagePlaceholder';
 import type { ImagePlaceholderProps } from './types';
 import {
@@ -86,6 +87,32 @@ describe('ImagePlaceholder', () => {
 
     expect(screen.queryByRole('img')).not.toBeInTheDocument();
     expect(screen.getByText('BR')).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('renders the fallback icon when name is omitted or blank', () => {
+    setup({
+      'aria-label': 'Product image unavailable',
+      icon: <Package aria-hidden="true" data-testid="placeholder-icon" />,
+      name: undefined,
+    });
+
+    const placeholder = screen.getByRole('img', {
+      name: 'Product image unavailable',
+    });
+
+    expect(placeholder).toContainElement(
+      screen.getByTestId('placeholder-icon')
+    );
+  });
+
+  it('prefers initials over the fallback icon when name produces initials', () => {
+    setup({
+      icon: <Package aria-hidden="true" data-testid="placeholder-icon" />,
+      name: 'Penne Pasta 500 g',
+    });
+
+    expect(screen.getByText('PP')).toBeInTheDocument();
+    expect(screen.queryByTestId('placeholder-icon')).not.toBeInTheDocument();
   });
 });
 
