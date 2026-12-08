@@ -1,7 +1,7 @@
 import { prepareSetup } from '@ordero/test-config/react';
-import { cleanup, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { CopyButton } from './CopyButton';
+import { Copy, CopyButton } from './index';
 import type { CopyButtonProps } from './types';
 
 describe('CopyButton', () => {
@@ -165,5 +165,43 @@ describe('CopyButton', () => {
     await Promise.resolve();
 
     expect(onCopy).not.toHaveBeenCalled();
+  });
+
+  it('renders Copy.Root with Copy.Button and copies the value', async () => {
+    const user = userEvent.setup();
+
+    render(
+      <Copy.Root>
+        <span>4820019200014</span>
+        <Copy.Button copyLabel="Copy barcode" value="4820019200014" />
+      </Copy.Root>
+    );
+
+    expect(screen.getByText('4820019200014')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Copy barcode' }));
+
+    expect(await navigator.clipboard.readText()).toBe('4820019200014');
+    expect(screen.getByRole('button', { name: 'Copied' })).toBeInTheDocument();
+  });
+
+  it('marks the hover wrapper as copied when Copy.Button is clicked', async () => {
+    const user = userEvent.setup();
+
+    render(
+      <Copy.Root>
+        <span>4820019200014</span>
+        <Copy.Button copyLabel="Copy barcode" value="4820019200014" />
+      </Copy.Root>
+    );
+
+    const button = screen.getByRole('button', { name: 'Copy barcode' });
+    const wrapper = button.parentElement;
+
+    expect(wrapper).not.toHaveAttribute('data-copied');
+
+    await user.click(button);
+
+    expect(wrapper).toHaveAttribute('data-copied', '');
   });
 });

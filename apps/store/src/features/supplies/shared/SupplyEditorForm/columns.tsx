@@ -2,6 +2,7 @@ import {
   DataTableCell,
   type DataTableColumnDef,
   DataTableColumnHeader,
+  ImagePlaceholder,
   Menu,
   NumericField,
   TextField,
@@ -81,11 +82,16 @@ export const getColumns = ({
       id: 'product',
       cell: ({ row }) => {
         const index = row.index;
+        const selectedProductName = row.original.productVariant?.name;
 
         return (
           <DataTableCell width="full">
             <div className="flex w-full items-center gap-[var(--space-2)]">
-              <ProductImagePlaceholder />
+              {selectedProductName ? (
+                <ImagePlaceholder name={selectedProductName} />
+              ) : (
+                <ProductImagePlaceholder />
+              )}
               <div className="min-w-0 flex-1">
                 <form.Field
                   listeners={getEntryListeners(index)}

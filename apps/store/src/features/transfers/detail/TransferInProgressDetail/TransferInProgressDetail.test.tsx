@@ -51,7 +51,12 @@ const transfer: TransferDetails = {
     },
     {
       id: 18,
-      productVariant: { id: 12, name: 'Rice sample', sku: '', barcode: '' },
+      productVariant: {
+        id: 12,
+        name: 'Rice sample',
+        sku: 'GR-1043',
+        barcode: '4820019200021',
+      },
       unitOfMeasurement: {
         id: 5,
         name: 'Box',
@@ -114,7 +119,11 @@ describe('TransferInProgressDetail', () => {
     );
     expect(productCell.getByText('Jasmine Rice 5kg')).toBeVisible();
     expect(productCell.getByText('GR-1042')).toBeVisible();
+    expect(productCell.getByRole('button', { name: 'Copy SKU' })).toBeVisible();
     expect(within(rice).getByText('4820019200014')).toBeVisible();
+    expect(
+      within(rice).getByRole('button', { name: 'Copy barcode' })
+    ).toBeVisible();
     expect(within(rice).getByText('Bag (bag)')).toBeVisible();
     expect(within(rice).getByText('1,200')).toBeVisible();
     expect(
@@ -130,13 +139,21 @@ describe('TransferInProgressDetail', () => {
     expect(within(rice).getByText('0')).toBeVisible();
     expect(within(rice).getByText('Keep dry')).toBeVisible();
     const sample = within(table).getByRole('row', { name: /Rice sample/ });
+    expect(within(sample).getByText('GR-1043')).toBeVisible();
+    expect(
+      within(sample).getByRole('button', { name: 'Copy SKU' })
+    ).toBeVisible();
+    expect(within(sample).getByText('4820019200021')).toBeVisible();
+    expect(
+      within(sample).getByRole('button', { name: 'Copy barcode' })
+    ).toBeVisible();
     expect(within(sample).getByText('Box')).toBeVisible();
     expect(
       within(sample).getByRole('textbox', {
         name: 'Received quantity of Rice sample',
       })
     ).toHaveValue('5');
-    expect(within(sample).getAllByText('-')).toHaveLength(2);
+    expect(within(sample).getByText('-')).toBeVisible();
     expect(
       within(table).queryByRole('row', { name: /Total/ })
     ).not.toBeInTheDocument();
