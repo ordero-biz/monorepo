@@ -82,19 +82,24 @@ const { setup } = prepareStoreSetup<ProductVariantsSectionProps>({
 
 describe('ProductVariantsSection', () => {
   let pushStateSpy: ReturnType<typeof vi.spyOn>;
+  let replaceStateSpy: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
     pushStateSpy = vi
       .spyOn(window.history, 'pushState')
+      .mockImplementation(() => {});
+    replaceStateSpy = vi
+      .spyOn(window.history, 'replaceState')
       .mockImplementation(() => {});
     navigationMocks.searchParams = new URLSearchParams();
   });
 
   afterEach(() => {
     pushStateSpy.mockRestore();
+    replaceStateSpy.mockRestore();
   });
 
-  it('pushes ?variant when selecting from the list and wraps around when stepping next and previous', async () => {
+  it('pushes ?variant when selecting from the list and replaces ?variant when stepping next and previous', async () => {
     const user = userEvent.setup();
     const { renderResult } = setup();
 
@@ -114,6 +119,7 @@ describe('ProductVariantsSection', () => {
       '',
       '/products/42?variant=102'
     );
+    expect(replaceStateSpy).not.toHaveBeenCalled();
 
     navigationMocks.searchParams = new URLSearchParams('variant=102');
     renderResult.rerender({});
@@ -122,8 +128,8 @@ describe('ProductVariantsSection', () => {
 
     await user.click(screen.getByRole('button', { name: 'Next variant' }));
 
-    expect(pushStateSpy).toHaveBeenCalledTimes(2);
-    expect(pushStateSpy).toHaveBeenLastCalledWith(
+    expect(pushStateSpy).toHaveBeenCalledTimes(1);
+    expect(replaceStateSpy).toHaveBeenCalledExactlyOnceWith(
       null,
       '',
       '/products/42?variant=101'
@@ -136,15 +142,16 @@ describe('ProductVariantsSection', () => {
 
     await user.click(screen.getByRole('button', { name: 'Previous variant' }));
 
-    expect(pushStateSpy).toHaveBeenCalledTimes(3);
-    expect(pushStateSpy).toHaveBeenLastCalledWith(
+    expect(pushStateSpy).toHaveBeenCalledTimes(1);
+    expect(replaceStateSpy).toHaveBeenCalledTimes(2);
+    expect(replaceStateSpy).toHaveBeenLastCalledWith(
       null,
       '',
       '/products/42?variant=102'
     );
   });
 
-  it('pushes ?variant when jumping to a variant from the combobox', async () => {
+  it('replaces ?variant when jumping to a variant from the combobox', async () => {
     const user = userEvent.setup();
     setup();
 
@@ -155,21 +162,27 @@ describe('ProductVariantsSection', () => {
       })
     );
 
-    expect(pushStateSpy).toHaveBeenCalledExactlyOnceWith(
+    expect(pushStateSpy).not.toHaveBeenCalled();
+    expect(replaceStateSpy).toHaveBeenCalledExactlyOnceWith(
       null,
       '',
       '/products/42?variant=102'
     );
   });
 
-  it('clears ?variant when clicking Back to variants', async () => {
+  it('replaces URL to clear ?variant when clicking Back to variants', async () => {
     navigationMocks.searchParams = new URLSearchParams('variant=102');
     const user = userEvent.setup();
     setup();
 
     await user.click(screen.getByRole('button', { name: /Back to variants/i }));
 
-    expect(pushStateSpy).toHaveBeenCalledWith(null, '', '/products/42');
+    expect(pushStateSpy).not.toHaveBeenCalled();
+    expect(replaceStateSpy).toHaveBeenCalledExactlyOnceWith(
+      null,
+      '',
+      '/products/42'
+    );
   });
 
   it('filters variants by search query and status, and resets via Clear filters', async () => {
@@ -234,7 +247,8 @@ describe('ProductVariantsSection', () => {
 
     await user.click(screen.getByRole('button', { name: 'Next variant' }));
 
-    expect(pushStateSpy).toHaveBeenCalledExactlyOnceWith(
+    expect(pushStateSpy).not.toHaveBeenCalled();
+    expect(replaceStateSpy).toHaveBeenCalledExactlyOnceWith(
       null,
       '',
       '/products/42?variant=103'
@@ -251,6 +265,7 @@ describe('ProductVariantsSection', () => {
     );
 
     expect(pushStateSpy).not.toHaveBeenCalled();
+    expect(replaceStateSpy).not.toHaveBeenCalled();
   });
 
   it('shows Draft explanation only for Draft variants and adapts copy when product is Draft', () => {
