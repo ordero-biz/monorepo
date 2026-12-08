@@ -2,7 +2,7 @@
 
 import { useLocalization } from '@ordero/localization/react';
 import { Card, Chip, cn, Typography } from '@ordero/ui';
-import { ChevronRight, Truck } from 'lucide-react';
+import { ChevronRight, CircleCheck, Truck } from 'lucide-react';
 import { TRANSFER_STATUS } from '@/lib/domain/transfers/constants';
 import { formatDateTime } from '@/lib/utils/formatDate';
 import { TransferRouteWarehouse } from './TransferRouteWarehouse';
@@ -22,6 +22,7 @@ export const TransferRouteDetails = ({
 }: TransferRouteDetailsProps) => {
   const { formatNumber } = useLocalization();
   const isCompleted = transfer.status === TRANSFER_STATUS.COMPLETED;
+  const ChipIcon = isCompleted ? CircleCheck : Truck;
   const skuCount = transfer.transferEntries.length;
   const skuCountLabel = `${formatNumber(skuCount)} ${
     skuCount === 1 ? 'SKU' : 'SKUs'
@@ -69,10 +70,10 @@ export const TransferRouteDetails = ({
           <div className="flex items-center justify-center gap-[var(--space-1)] py-[var(--space-0-5)] md:flex-col md:px-[var(--space-1)]">
             <div className={cn(!isCompleted && 'transfer-route-chip')}>
               <Chip
-                color="info"
+                color={isCompleted ? 'success' : 'info'}
                 size="s"
                 startIcon={
-                  <Truck
+                  <ChipIcon
                     aria-hidden="true"
                     className="size-[var(--space-1-75)]"
                   />
@@ -87,7 +88,7 @@ export const TransferRouteDetails = ({
               className={cn(
                 'hidden items-center md:flex',
                 isCompleted
-                  ? 'text-[var(--text-disabled)]'
+                  ? 'text-swap-dark-light-success'
                   : 'text-[var(--info-main)]'
               )}
             >
