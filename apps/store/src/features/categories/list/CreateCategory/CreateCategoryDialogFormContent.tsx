@@ -152,7 +152,7 @@ export const CreateCategoryDialogFormContent = ({
                       >
                         {hasDraftParent
                           ? 'Parent category is a draft. Choose an active parent to enable this'
-                          : 'Fully functional. Can be assigned to products and tracked in analytics. Cannot be edited after publishing'}
+                          : 'Fully functional. Can be assigned to products and tracked in analytics. Cannot be edited after activation'}
                       </Typography>
                     </div>
                   </Radio>
@@ -174,10 +174,10 @@ export const CreateCategoryDialogFormContent = ({
               {isSubmitting
                 ? status === CATEGORY_STATUS.DRAFT
                   ? 'Saving...'
-                  : 'Publishing...'
+                  : 'Activating...'
                 : status === CATEGORY_STATUS.DRAFT
                   ? 'Save draft'
-                  : 'Publish'}
+                  : 'Activate'}
             </Button>
           )}
         </form.Subscribe>

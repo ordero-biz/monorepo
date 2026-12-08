@@ -16,6 +16,7 @@ export const BACKEND_CATEGORY_PATHS = {
 
 export const BACKEND_PRODUCT_PATHS = {
   productGroups: '/api/v1/products',
+  productGroup: '/api/v1/products/{id}',
   productVariants: '/api/v1/products/variants',
 } as const;
 
@@ -45,4 +46,7 @@ export const BACKEND_WAREHOUSE_PATHS = {
   warehouseStock: '/api/v1/warehouses/{id}/stock',
   warehouseSupplies: '/api/v1/warehouses/{id}/supplies',
   warehouseTransfers: '/api/v1/warehouses/{id}/transfers',
+  warehouseIncomingTransfers: '/api/v1/warehouses/{id}/transfers/incoming',
+  warehouseOutgoingTransfers: '/api/v1/warehouses/{id}/transfers/outgoing',
+  warehouseTransfersSummary: '/api/v1/warehouses/{id}/transfers/summary',
 } as const;

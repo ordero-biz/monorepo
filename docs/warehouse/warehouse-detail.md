@@ -1,6 +1,6 @@
 # Warehouse Detail Business Rules and UX Decisions
 
-Status: accepted for the current implementation. Updated: 2026-11-29.
+Status: accepted for the current implementation. Updated: 2026-12-07.
 
 The warehouse detail page helps store operators see the value of stock held in
 one warehouse and inspect the products contributing to that value. It shows
@@ -37,7 +37,8 @@ product pages. Changing the table page or page size must not change its scope.
 | Quantity and unit | `content[].quantity` and `content[].unitOfMeasurement` | Keep the quantity associated with its unit. |
 | List totals | Selected response → `page.totalElements` | Pagination shows the total number of matching records across pages. |
 | Supply value for a row | `GET /api/v1/warehouses/{id}/supplies` → `content[].totalPrice` | Show the supply document value, labelled **Supply value**. This is not current stock value. |
-| Warehouse transfers | `GET /api/v1/warehouses/{id}/transfers` → `content[]` | Show transfers involving this warehouse with an **In** / **Out** direction chip and the counterpart warehouse name. |
+| Warehouse transfers | `GET /api/v1/warehouses/{id}/transfers`, or `/transfers/incoming` and `/transfers/outgoing` under the same warehouse path with a `status` filter → `content[]` | Show the counterpart warehouse and an **In** / **Out** direction chip. |
+| Warehouse transfers summary | `GET /api/v1/warehouses/{id}/transfers/summary` (`statuses=DRAFT`, `IN_TRANSIT`, `REJECTED`) → optional `incoming[]` and `outgoing[]` | Show **Incoming** and **Outgoing** counts grouped by status for the whole warehouse. |
 | Currency | Existing app money formatter | Display dollar-formatted amounts and an explicit `USD` code in the summary. |
 
 Stock rows are identified by product variant and unit of measurement together.
@@ -85,6 +86,9 @@ usability on phone screens.
   reset-on-switch behavior; independent remembered pages are not implemented.
 - Only the selected list is fetched and prefetched on the server. All lists
   use the existing same-origin authenticated proxy and pagination conventions.
+  When `view=transfers` is active, the transfers summary is prefetched and
+  queried alongside the transfers page; it is not requested in the Products or
+  Supplies views.
 - The supplies endpoint defines warehouse membership. Do not filter a global
   supplies page in the browser or repeat the Warehouse column.
 - Supply numbers link to supply details. Both supply tables share the order:
@@ -99,15 +103,24 @@ usability on phone screens.
   Warehouse, Status, Created at. Instead of repeating the current warehouse, the
   Warehouse column shows an **In** or **Out** chip beside the counterpart
   warehouse name.
+- Below the Transfers title and switcher, **Transfers summary** groups
+  warehouse-wide counts by **Draft**, **In transit**, and **Rejected**, with
+  **Incoming** and **Outgoing** counts in each group. Omitted directions and
+  statuses count as zero. Zero-count buttons are disabled unless selected.
+- Selecting a summary count filters the table by `direction` and `status` in
+  the URL and resets pagination to page 1. Selecting it again clears the
+  filter. Switching to another list also clears the transfer filter.
 - Inventory value and warehouse details remain visible with the same meaning
   in all views. Do not replace inventory value with a sum of supply values.
 - The switcher stays available while any list loads, fails, or is empty.
   An empty supplies response displays **No supplies for this warehouse yet.**
   An empty transfers response displays **No transfers for this warehouse yet.**
-- Warehouse supply and transfer query keys include warehouse id and pagination
-  under their respective list prefixes (`suppliesQueryKeys.list` and
-  `transfersQueryKeys.list`). Supply and transfer writes therefore invalidate
-  these warehouse lists along with the global lists.
+  An empty filtered response displays **No transfers match this filter.**
+- Warehouse supply and transfer query keys—including the warehouse transfers
+  summary key—nest under their respective list prefixes
+  (`suppliesQueryKeys.list` and `transfersQueryKeys.list`). Supply and transfer
+  writes therefore invalidate warehouse lists and transfer summaries along with
+  the global lists.
 
 ## Empty and error states
 
@@ -119,6 +132,8 @@ usability on phone screens.
   warehouse request shows an error and a Retry action.
 - Stock-list loading and failure states belong to the products section. A
   stock-list failure must not hide an already loaded warehouse inventory value.
+- The transfers summary is supplementary: while loading or if its request fails,
+  it renders nothing and leaves load-error reporting to the transfers list.
 - Empty address, comment, or barcode values display a dash. Empty SKU or missing
   unit-symbol values are omitted. SKU and barcode are required strings;
   address is required but nullable.
@@ -131,8 +146,7 @@ usability on phone screens.
 - **Units:** a name such as “100 g loose leaf” does not establish whether a
   quantity means grams or packs. The unit must match the quantity and valuation
   basis; pack conversion rules need an explicit domain contract.
-- **Search and filters:** the current page has neither. If introduced, keep the
-  warehouse summary global. Any separate filtered subtotal must have a distinct
+- **Additional search and filters:** any filtered subtotal needs a distinct
   label and a clear scope across all matching pages.
 - **Multiple currencies or retail valuation:** require explicit data contracts
   and visible labels before adding them to the UI.
@@ -157,6 +171,9 @@ usability on phone screens.
   checks the aggregate while navigating product pages.
 - [Warehouse list switching tests](../../apps/store/src/features/warehouses/detail/WarehouseDetail/WarehouseDetailLists.test.tsx)
   cover selection, loading, empty/error states, supply fields, and pagination.
+- [Transfers summary tests](../../apps/store/src/features/warehouses/detail/WarehouseDetail/WarehouseDetailTransfersSummary.test.tsx)
+  cover actionable-status requests, status grouping, omitted directions,
+  zero-count controls, selecting and clearing filters, and silent failure fallback.
 - [Warehouse supplies browser test](../../apps/store/e2e/WarehouseSupplies.spec.ts)
   covers switching, pagination, reload, detail links, and browser history.
 - [Warehouse supplies API](https://ordero-service-production.up.railway.app/swagger-ui/index.html#/warehouse-controller/getWarehouseStockSupplies)

@@ -16,7 +16,7 @@ export type ApiErrorCode =
 
 export const API_ERROR_MESSAGES: Record<ApiErrorCode, string> = {
   [API_ERROR_CODES.ACTIVE_ATTRIBUTE_VALUE_REQUIRES_ACTIVE_ATTRIBUTE]:
-    'Publish the attribute first to publish its values',
+    'Activate the attribute first to activate its values',
   [API_ERROR_CODES.ATTRIBUTE_MODIFICATION_NOT_ALLOWED]:
     'Active attributes cannot be edited',
   [API_ERROR_CODES.ATTRIBUTE_VALUE_MODIFICATION_NOT_ALLOWED]:

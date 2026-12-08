@@ -18,7 +18,7 @@ export const ActivateCategoryDialogTrigger = ({
         size="m"
         type="button"
       >
-        Publish
+        Activate
       </Button>
 
       <ActivateCategoryDialog

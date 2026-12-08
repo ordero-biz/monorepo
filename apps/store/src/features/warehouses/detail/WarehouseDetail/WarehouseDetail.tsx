@@ -7,7 +7,6 @@ import { WarehouseDetailHeader } from './WarehouseDetailHeader';
 import { WarehouseDetailInfo } from './WarehouseDetailInfo';
 import { WarehouseDetailInventoryValue } from './WarehouseDetailInventoryValue';
 import { WarehouseDetailLists } from './WarehouseDetailLists';
-
 export const WarehouseDetail = ({
   warehouseId,
   paginationInput,

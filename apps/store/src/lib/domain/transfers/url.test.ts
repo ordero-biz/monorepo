@@ -1,4 +1,4 @@
-import { getTransferSourceWarehouseId } from './constants';
+import { getTransferSourceWarehouseId } from './url';
 
 describe('getTransferSourceWarehouseId', () => {
   it.each([

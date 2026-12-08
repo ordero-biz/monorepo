@@ -70,6 +70,7 @@ That means the architecture is:
 - Keep raw Figma tokens in a dedicated `--figma-*` layer.
 - Do not use raw `--figma-*` tokens in component code.
 - Prefer semantic tokens like `--background`, `--foreground`, `--primary`, `--border`, `--input`, `--ring`, and `--radius`.
+- For soft semantic surfaces (`bg-*-16`, `bg-*-12`, `bg-*-8`), pair colored backgrounds with theme-adaptive `text-swap-darker-lighter-*` tokens (and `text-foreground` / `--text-primary` for neutral surfaces) rather than static `--*-dark` tokens, so text stays WCAG AA/AAA accessible in both light and dark themes.
 - Keep the semantic layer stable even if raw Figma token names evolve.
 - Export semantic tokens to Tailwind through `@theme inline`.
 - Preserve shadcn compatibility by keeping the semantic token set that shadcn expects.

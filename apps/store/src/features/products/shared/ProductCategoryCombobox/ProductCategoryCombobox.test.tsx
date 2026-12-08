@@ -227,9 +227,11 @@ describe('Product category selection', () => {
     });
     await waitFor(() => expect(button).toBeEnabled());
     await user.click(button);
-    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
-      'You cannot activate this category.'
-    );
+    expect(
+      await within(screen.getByLabelText('Notifications')).findByText(
+        'You cannot activate this category.'
+      )
+    ).toBeVisible();
     expect(onValueChange).not.toHaveBeenCalled();
     await user.click(button);
     await waitFor(() => expect(onValueChange).toHaveBeenCalledTimes(1));
@@ -375,9 +377,12 @@ describe('Product category selection', () => {
     });
     await waitFor(() => expect(button).toBeEnabled());
     await user.click(button);
-    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
-      'Activation could not be confirmed'
-    );
+    expect(
+      await within(screen.getByLabelText('Notifications')).findByText(
+        'Activation could not be confirmed',
+        { exact: false }
+      )
+    ).toBeVisible();
     expect(onValueChange).not.toHaveBeenCalled();
   });
 

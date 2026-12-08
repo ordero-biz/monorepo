@@ -1,6 +1,10 @@
 import type { AttributeDropdown } from '@/lib/domain/attributes/types';
 import { PRODUCT_STATUS } from '@/lib/domain/products/constants';
 import {
+  validateProductCategory,
+  validateProductName,
+} from '../../../shared/validations';
+import {
   DEFAULT_MAX_GENERATED_PRODUCT_VARIANTS,
   PRODUCT_GENERATION_MODE,
 } from '../constants';
@@ -10,9 +14,7 @@ import type {
 } from '../types';
 import {
   validateProductAttributes,
-  validateProductCategory,
   validateProductConfiguration,
-  validateProductName,
   validateProductStatus,
   validateProductTemplate,
   validateProductVariants,

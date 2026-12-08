@@ -1,6 +1,9 @@
 import { AUTH_TOKEN_COOKIE_NAME } from '@ordero/next-api/server';
 import { cookies } from 'next/headers';
-import { WAREHOUSE_STATUS } from '@/lib/domain/warehouses/constants';
+import {
+  WAREHOUSE_STATUS,
+  WAREHOUSE_TRANSFER_SUMMARY_STATUSES,
+} from '@/lib/domain/warehouses/constants';
 import { fetchBackendResponse } from '@/lib/server/fetch';
 import {
   getServerWarehouse,
@@ -8,6 +11,7 @@ import {
   getServerWarehouseSupplies,
   getServerWarehouses,
   getServerWarehouseTransfers,
+  getServerWarehouseTransfersSummary,
 } from '.';
 
 vi.mock('next/headers', () => ({
@@ -275,5 +279,56 @@ describe('warehouse server helpers', () => {
       },
     });
     expect(fetchBackendResponseMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    'incoming',
+    'outgoing',
+  ] as const)('gets %s warehouse transfers using the status and pagination filter', async (direction) => {
+    const data = {
+      content: [],
+      page: { number: 1, size: 25, totalElements: 0, totalPages: 0 },
+    };
+    mockAuthCookie('server-token');
+    fetchBackendResponseMock.mockResolvedValue({
+      ok: true,
+      data: new Response(JSON.stringify(data)),
+    });
+
+    await expect(
+      getServerWarehouseTransfers(
+        7,
+        { page: 2, size: 25 },
+        { direction, status: 'DRAFT' }
+      )
+    ).resolves.toEqual({ ok: true, data });
+    expect(fetchBackendResponseMock).toHaveBeenCalledExactlyOnceWith({
+      path: `/api/v1/warehouses/7/transfers/${direction}`,
+      search: 'page=1&size=25&status=DRAFT',
+      token: 'server-token',
+      init: { method: 'GET' },
+    });
+  });
+
+  it('gets warehouse transfer summary with repeated statuses params', async () => {
+    const summary = {
+      incoming: [{ status: 'IN_TRANSIT' as const, count: 2 }],
+      outgoing: [],
+    };
+    mockAuthCookie('server-token');
+    fetchBackendResponseMock.mockResolvedValue({
+      ok: true,
+      data: new Response(JSON.stringify(summary)),
+    });
+
+    await expect(
+      getServerWarehouseTransfersSummary(7, WAREHOUSE_TRANSFER_SUMMARY_STATUSES)
+    ).resolves.toEqual({ ok: true, data: summary });
+    expect(fetchBackendResponseMock).toHaveBeenCalledWith({
+      path: '/api/v1/warehouses/7/transfers/summary',
+      search: 'statuses=DRAFT&statuses=IN_TRANSIT&statuses=REJECTED',
+      token: 'server-token',
+      init: { method: 'GET' },
+    });
   });
 });

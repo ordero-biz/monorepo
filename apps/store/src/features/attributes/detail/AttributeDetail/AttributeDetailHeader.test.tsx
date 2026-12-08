@@ -83,14 +83,14 @@ describe('AttributeDetailHeader', () => {
       'page'
     );
     expect(screen.getByText('Draft')).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Publish' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Activate' })).toBeVisible();
     expect(screen.getByRole('button', { name: 'Add value' })).toBeVisible();
     expect(
       screen.getByRole('button', { name: 'Actions for Color' })
     ).toBeVisible();
   });
 
-  it('opens the publish dialog for draft attributes', async () => {
+  it('opens the activate dialog for draft attributes', async () => {
     getAttributeMock.mockResolvedValue({
       ok: true,
       data: {
@@ -105,14 +105,14 @@ describe('AttributeDetailHeader', () => {
 
     setup();
 
-    await user.click(await screen.findByRole('button', { name: 'Publish' }));
+    await user.click(await screen.findByRole('button', { name: 'Activate' }));
 
     expect(
-      screen.getByRole('dialog', { name: 'Publish attribute' })
+      screen.getByRole('dialog', { name: 'Activate attribute' })
     ).toBeVisible();
   });
 
-  it('refreshes the attribute once after publishing', async () => {
+  it('refreshes the attribute once after activation', async () => {
     const draftAttribute = {
       id: 7,
       name: 'Color',
@@ -143,11 +143,11 @@ describe('AttributeDetailHeader', () => {
 
     setup();
 
-    await user.click(await screen.findByRole('button', { name: 'Publish' }));
+    await user.click(await screen.findByRole('button', { name: 'Activate' }));
     await user.click(
       within(
-        screen.getByRole('dialog', { name: 'Publish attribute' })
-      ).getByRole('button', { name: 'Publish' })
+        screen.getByRole('dialog', { name: 'Activate attribute' })
+      ).getByRole('button', { name: 'Activate' })
     );
 
     expect(updateAttributeMock).toHaveBeenCalledWith({
@@ -156,7 +156,7 @@ describe('AttributeDetailHeader', () => {
     });
     await waitFor(() =>
       expect(
-        screen.queryByRole('button', { name: 'Publish' })
+        screen.queryByRole('button', { name: 'Activate' })
       ).not.toBeInTheDocument()
     );
     expect(screen.getByText('Active')).toBeVisible();
@@ -256,7 +256,7 @@ describe('AttributeDetailHeader', () => {
       screen.queryByRole('menuitem', { name: 'Edit attribute name' })
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: 'Publish' })
+      screen.queryByRole('button', { name: 'Activate' })
     ).not.toBeInTheDocument();
     expect(
       await screen.findByRole('menuitem', { name: 'Delete attribute' })

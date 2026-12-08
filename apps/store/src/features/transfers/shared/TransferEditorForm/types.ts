@@ -109,7 +109,7 @@ export type TransferWarehouseReviewDialogProps = {
 };
 
 export type ReviewTransferWarehouseProps = {
-  onBusyChange: (isPublishing: boolean) => void;
+  onBusyChange: (isActivating: boolean) => void;
   onSelect: (warehouse: TransferWarehouseSelection) => void;
   warehouse: TransferWarehouseSelection;
 };

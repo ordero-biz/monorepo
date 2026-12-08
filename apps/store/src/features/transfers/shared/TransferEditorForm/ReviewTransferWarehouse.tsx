@@ -1,5 +1,6 @@
-import { Button, Chip, Dialog, Skeleton, Typography } from '@ordero/ui';
+import { Alert, Button, Dialog, Skeleton, Typography } from '@ordero/ui';
 import { SquareArrowOutUpRight } from 'lucide-react';
+import { WarehouseStatusChip } from '@/features/warehouses/shared/WarehouseStatusChip';
 import { getWarehouseDetailRoute } from '@/lib/client/routes';
 import { WAREHOUSE_STATUS } from '@/lib/domain/warehouses/constants';
 import { getApiErrorMessage } from '@/lib/utils/apiError';
@@ -11,7 +12,7 @@ export const ReviewTransferWarehouse = ({
   onSelect,
   warehouse,
 }: ReviewTransferWarehouseProps) => {
-  const { warehouseQuery, publishWarehouse } = useReviewTransferWarehouse(
+  const { warehouseQuery, activateWarehouse } = useReviewTransferWarehouse(
     warehouse.id
   );
   const currentWarehouse = warehouseQuery.data;
@@ -19,18 +20,18 @@ export const ReviewTransferWarehouse = ({
   const isActive = currentWarehouse?.status === WAREHOUSE_STATUS.ACTIVE;
   const canSelect =
     !warehouseQuery.isFetching && !warehouseQuery.isError && isActive;
-  const canPublish =
+  const canActivate =
     !warehouseQuery.isFetching &&
     !warehouseQuery.isError &&
     currentWarehouse?.status === WAREHOUSE_STATUS.DRAFT;
 
-  const publishAndSelect = async () => {
+  const activateAndSelect = async () => {
     onBusyChange(true);
     try {
-      const publishedWarehouse = await publishWarehouse.mutateAsync();
-      onSelect(publishedWarehouse);
+      const activatedWarehouse = await activateWarehouse.mutateAsync();
+      onSelect(activatedWarehouse);
     } catch {
-      // Keep the review open so the user can see the mutation error.
+      // Keep the review open so the user can retry.
     } finally {
       onBusyChange(false);
     }
@@ -39,8 +40,8 @@ export const ReviewTransferWarehouse = ({
   const handleSelect = async () => {
     if (canSelect && currentWarehouse) {
       onSelect(currentWarehouse);
-    } else if (canPublish) {
-      await publishAndSelect();
+    } else if (canActivate) {
+      await activateAndSelect();
     }
   };
 
@@ -48,7 +49,7 @@ export const ReviewTransferWarehouse = ({
     <>
       <Dialog.Header>
         <Dialog.Title>
-          {isActive ? 'Select warehouse' : 'Publish warehouse?'}
+          {isActive ? 'Select warehouse' : 'Activate warehouse?'}
         </Dialog.Title>
       </Dialog.Header>
       <Dialog.Content scrollable>
@@ -59,20 +60,26 @@ export const ReviewTransferWarehouse = ({
           <section
             aria-busy={warehouseQuery.isFetching}
             aria-label="Warehouse details"
-            className="flex min-h-[var(--space-7)] items-center sm:min-h-[var(--space-3)]"
+            className="grid min-h-[var(--space-7)] items-center sm:min-h-[var(--space-3)]"
           >
             {warehouseQuery.isError ? (
-              <div role="alert">
-                <p>{getApiErrorMessage(warehouseQuery.error)}</p>
-                <Button
-                  disabled={warehouseQuery.isFetching}
-                  onClick={() => warehouseQuery.refetch()}
-                  type="button"
-                  variant="text"
-                >
-                  Try again
-                </Button>
-              </div>
+              <Alert
+                action={
+                  <Button
+                    color="inherit"
+                    disabled={warehouseQuery.isFetching}
+                    onClick={() => warehouseQuery.refetch()}
+                    size="s"
+                    type="button"
+                    variant="text"
+                  >
+                    Try again
+                  </Button>
+                }
+                severity="error"
+              >
+                {getApiErrorMessage(warehouseQuery.error)}
+              </Alert>
             ) : (
               <div className="flex flex-wrap items-center gap-[var(--space-1)]">
                 <Skeleton loading={!currentWarehouse}>
@@ -82,9 +89,7 @@ export const ReviewTransferWarehouse = ({
                 </Skeleton>
                 {displayWarehouse.status === WAREHOUSE_STATUS.DRAFT ? (
                   <Skeleton loading={!currentWarehouse}>
-                    <Chip size="s" variant="soft">
-                      Draft
-                    </Chip>
+                    <WarehouseStatusChip status={displayWarehouse.status} />
                   </Skeleton>
                 ) : null}
               </div>
@@ -94,25 +99,21 @@ export const ReviewTransferWarehouse = ({
             <Dialog.Description>
               {isActive
                 ? 'This warehouse is active and can be selected.'
-                : 'Publish this warehouse to use it for this transfer.'}
+                : 'Activate this warehouse to use it for this transfer.'}
             </Dialog.Description>
-            <div className="flex flex-col gap-[var(--space-0-5)] rounded-[var(--radius)] bg-muted p-[var(--space-1-5)]">
-              <Typography variant="body2">
-                <strong>
-                  {isActive
-                    ? 'The warehouse name and status are locked.'
-                    : 'Publishing locks the warehouse name and status.'}
-                </strong>
-              </Typography>
-              <Typography variant="body2">
-                Publishing is permanent, even if you cancel this transfer. You
-                can still update the address and comments.
-              </Typography>
-            </div>
+            <Alert
+              icon={false}
+              severity="neutral"
+              title={
+                isActive
+                  ? 'The warehouse name and status are locked.'
+                  : 'Activating locks the warehouse name and status.'
+              }
+            >
+              Activation is permanent, even if you cancel this transfer. You can
+              still update the address and comments.
+            </Alert>
           </div>
-          {publishWarehouse.isError ? (
-            <p role="alert">{getApiErrorMessage(publishWarehouse.error)}</p>
-          ) : null}
           <Typography variant="body2">
             <a
               className="inline-flex items-center gap-[var(--space-0-5)] text-primary underline"
@@ -132,19 +133,19 @@ export const ReviewTransferWarehouse = ({
       </Dialog.Content>
       <Dialog.Footer
         closeButtonLabel="Cancel"
-        closeDisabled={publishWarehouse.isPending}
+        closeDisabled={activateWarehouse.isPending}
       >
         <Button
           color="primary"
-          disabled={publishWarehouse.isPending || (!canSelect && !canPublish)}
+          disabled={activateWarehouse.isPending || (!canSelect && !canActivate)}
           onClick={handleSelect}
           type="button"
         >
-          {publishWarehouse.isPending
-            ? 'Publishing...'
+          {activateWarehouse.isPending
+            ? 'Activating...'
             : isActive
               ? 'Select warehouse'
-              : 'Publish and select'}
+              : 'Activate and select'}
         </Button>
       </Dialog.Footer>
     </>

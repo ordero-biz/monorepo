@@ -39,3 +39,7 @@ Next.js automatically generates a local development certificate in `certificates
 
 Both backend URLs use the server-only `BACKEND_API_URL` variable. Do not
 prefix it with `NEXT_PUBLIC_`.
+
+## Backend OpenAPI / Swagger for AI Agents
+
+The repository includes a shared repo-local MCP server (`tools/openapi-mcp/server.mjs`) so AI coding agents can inspect the live backend OpenAPI contract automatically. See `docs/openapi-mcp.md` for the full file map, supported agents, and configuration options.

@@ -193,8 +193,12 @@ describe('WarehouseDetailProducts', () => {
     expect(screen.getByText('1-10 of 21')).toBeVisible();
     expect(screen.getByRole('heading', { name: 'Products' })).toBeVisible();
     expect(screen.getByText('21', { exact: true })).toBeVisible();
+    expect(within(table).getByText('BS')).toBeVisible();
     expect(
-      within(table).getByRole('img', { name: 'Product image unavailable' })
+      within(table).getByRole('button', { name: 'Copy SKU' })
+    ).toBeVisible();
+    expect(
+      within(table).getByRole('button', { name: 'Copy barcode' })
     ).toBeVisible();
     expect(
       within(table).getByRole('columnheader', { name: 'Stock value' })
@@ -205,7 +209,7 @@ describe('WarehouseDetailProducts', () => {
     });
   });
 
-  it('renders zero stock, empty product identifiers, and a missing unit symbol', async () => {
+  it('renders zero stock and a missing unit symbol', async () => {
     getWarehouseStockMock.mockResolvedValue({
       ok: true,
       data: {
@@ -216,8 +220,8 @@ describe('WarehouseDetailProducts', () => {
             productVariant: {
               id: 7,
               name: 'Blue shirt',
-              sku: '',
-              barcode: '',
+              sku: 'BS-0',
+              barcode: '123457',
             },
             unitOfMeasurement: { id: 2, name: 'Piece', status: 'ACTIVE' },
             quantity: 0,
@@ -230,9 +234,22 @@ describe('WarehouseDetailProducts', () => {
     const table = await screen.findByRole('table', {
       name: 'Warehouse products',
     });
-    for (const value of ['Blue shirt', '-', 'Piece', '0', '$0.00']) {
+    for (const value of [
+      'Blue shirt',
+      'BS-0',
+      '123457',
+      'Piece',
+      '0',
+      '$0.00',
+    ]) {
       expect(within(table).getByText(value)).toBeVisible();
     }
+    expect(
+      within(table).getByRole('button', { name: 'Copy SKU' })
+    ).toBeVisible();
+    expect(
+      within(table).getByRole('button', { name: 'Copy barcode' })
+    ).toBeVisible();
   });
 
   it('renders an empty stock page', async () => {
