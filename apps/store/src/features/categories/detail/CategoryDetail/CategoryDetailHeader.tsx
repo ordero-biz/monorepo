@@ -1,9 +1,10 @@
 'use client';
 
-import { Menu, PageHeader, Typography } from '@ordero/ui';
+import { Button, Menu, PageHeader, Typography } from '@ordero/ui';
 import { EllipsisVertical, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { UpdateCategoryDialog } from '@/features/categories/detail/UpdateCategory';
+import { CreateCategoryDialog } from '@/features/categories/list/CreateCategory';
 import { AppBreadcrumbs } from '@/lib/components/AppBreadcrumbs';
 import { CATEGORY_STATUS } from '@/lib/domain/categories/constants';
 import { DeleteCategoriesDialog } from '../../shared';
@@ -16,6 +17,7 @@ export const CategoryDetailHeader = ({
   category,
   onDeleted,
 }: CategoryDetailHeaderProps) => {
+  const [isAddChildDialogOpen, setIsAddChildDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [isUpdateDialogOpen, setIsUpdateDialogOpen] = useState(false);
   const isCategoryActive = category.status === CATEGORY_STATUS.ACTIVE;
@@ -41,6 +43,15 @@ export const CategoryDetailHeader = ({
         {!isCategoryActive ? (
           <ActivateCategoryDialogTrigger category={category} />
         ) : null}
+
+        <Button
+          color="inherit"
+          onClick={() => setIsAddChildDialogOpen(true)}
+          type="button"
+          variant="soft"
+        >
+          Add child category
+        </Button>
 
         <Menu.Root>
           <Menu.Trigger
@@ -78,6 +89,11 @@ export const CategoryDetailHeader = ({
           </Menu.Portal>
         </Menu.Root>
 
+        <CreateCategoryDialog
+          onOpenChange={setIsAddChildDialogOpen}
+          open={isAddChildDialogOpen}
+          parentCategory={category}
+        />
         <DeleteCategoriesDialog
           categories={[category]}
           onDeleted={onDeleted}

@@ -9,7 +9,10 @@ import type {
   UpdateTransferFieldData,
 } from '../../src/lib/client/api/transfers/index';
 import type { Category } from '../../src/lib/domain/categories/types';
-import type { ProductVariant } from '../../src/lib/domain/products/types';
+import type {
+  ProductGroupDetails,
+  ProductVariant,
+} from '../../src/lib/domain/products/types';
 import type { SupplyDetails } from '../../src/lib/domain/supplies/types';
 import type { TransferDetails } from '../../src/lib/domain/transfers/types';
 import type {
@@ -28,6 +31,7 @@ type Session = {
   warehouseSupplies?: WarehouseSupply[];
   saved: SupplyDetails;
   savedTransfer?: TransferDetails;
+  productGroup?: ProductGroupDetails;
   products: ProductVariant[];
   unit: SupplyDetails['supplyEntries'][number]['unitOfMeasurement'];
   readError?: boolean;
@@ -389,6 +393,16 @@ const server = createServer(async (request, response) => {
         version: request.method === 'POST' ? 1 : savedTransfer.version + 1,
       };
       respond({ response, body: session.savedTransfer });
+      return;
+    }
+    const productGroupMatch = path.match(/^\/api\/v1\/products\/(\d+)$/);
+    if (
+      request.method === 'GET' &&
+      productGroupMatch &&
+      session.productGroup &&
+      String(session.productGroup.id) === productGroupMatch[1]
+    ) {
+      respond({ response, body: session.productGroup });
       return;
     }
     const lists: Record<string, unknown[]> = {
