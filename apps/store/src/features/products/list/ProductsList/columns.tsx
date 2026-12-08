@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { getProductDetailRoute } from '@/lib/client/routes';
+import { ProductExtendedTableCell } from '@/lib/components/TableCell';
 import type { ProductGroup, ProductVariant } from '@/lib/domain/products/types';
 import { formatDate } from '@/lib/utils/formatDate';
 import {
@@ -71,29 +72,16 @@ export const productVariantColumns: DataTableColumnDef<ProductVariant>[] = [
   {
     accessorKey: 'name',
     cell: ({ row }) => (
-      <DataTableCell>
-        <div className="flex items-center gap-[var(--space-2)]">
-          <ImagePlaceholder name={row.original.name} />
-          <span className="min-w-0">{row.original.name}</span>
-        </div>
-      </DataTableCell>
+      <ProductExtendedTableCell
+        name={row.original.name}
+        sku={row.original.sku}
+      />
     ),
     header: ({ column }) => (
       <DataTableColumnHeader column={column} title="Name" />
     ),
     meta: {
-      width: '32%',
-    },
-  },
-  {
-    accessorKey: 'sku',
-    cell: ({ row }) => <DataTableCell>{row.original.sku}</DataTableCell>,
-    enableSorting: false,
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="SKU" />
-    ),
-    meta: {
-      width: '14%',
+      width: '46%',
     },
   },
   {

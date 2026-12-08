@@ -174,7 +174,7 @@ describe('ProductsList', () => {
     expect(screen.getByText('Color: Blue')).toBeVisible();
     expect(screen.getByText('20 Jul 2026')).toBeVisible();
     expect(
-      screen.queryByRole('button', { name: /SKU/ })
+      screen.queryByRole('columnheader', { name: /SKU/ })
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: /Barcode/ })
