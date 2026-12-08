@@ -100,7 +100,7 @@ The dark theme reuses the same token layers. Figma dark-mode values override the
 - The theme is a `dark` class on `<html>`. Keep it there: semantic tokens resolve on `:root`, so a `.dark` class on a nested element does not switch them.
 - `color-scheme` follows the class (`light` on `:root`, `dark` on `.dark`), so scrollbars and native form controls match.
 - Tailwind `dark:` utilities follow the class through `@custom-variant dark` in `globals.css`.
-- For text that must stay readable on both themes, prefer the Figma swap tokens (`text-swap-dark-light-*`, `text-swap-darker-lighter-*`) over fixed `--*-dark` / `--*-darker` values, and semantic tokens such as `foreground`, `background`, `popover` or `action-active` over raw grey or white values.
+- For text that must stay readable on both themes, prefer the Figma swap tokens (`text-swap-main-light-*`, `text-swap-dark-light-*`, `text-swap-darker-lighter-*`) over fixed `--*-main` / `--*-dark` / `--*-darker` values, and semantic tokens such as `foreground`, `background`, `popover` or `action-active` over raw grey or white values.
 
 Apps wire it in three places, all from `@ordero/ui`:
 

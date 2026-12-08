@@ -99,12 +99,12 @@ const alertVariants = cva(
       {
         severity: 'info',
         variant: 'filled',
-        class: 'bg-[var(--info-main)] text-grey-800',
+        class: 'bg-[var(--info-main)] text-[var(--white-main)]',
       },
       {
         severity: 'success',
         variant: 'filled',
-        class: 'bg-[var(--success-main)] text-grey-800',
+        class: 'bg-[var(--success-main)] text-[var(--white-main)]',
       },
       {
         severity: 'warning',
@@ -114,7 +114,7 @@ const alertVariants = cva(
       {
         severity: 'error',
         variant: 'filled',
-        class: 'bg-[var(--error-main)] text-grey-800',
+        class: 'bg-[var(--error-main)] text-[var(--white-main)]',
       },
     ],
     defaultVariants: {
@@ -126,11 +126,11 @@ const alertVariants = cva(
 );
 
 const iconColorClassNames: Record<AlertSeverity, string> = {
-  error: 'text-[var(--error-main)]',
-  info: 'text-[var(--info-main)]',
+  error: 'text-swap-main-light-error',
+  info: 'text-swap-main-light-info',
   neutral: 'text-[var(--text-secondary)]',
-  success: 'text-[var(--success-main)]',
-  warning: 'text-[var(--warning-main)]',
+  success: 'text-swap-main-light-success',
+  warning: 'text-swap-main-light-warning',
 };
 
 const defaultIcons: Record<AlertSeverity, typeof Info> = {
@@ -194,7 +194,14 @@ export const Alert = ({
       </div>
 
       {action || onClose ? (
-        <div className="flex shrink-0 items-center gap-[var(--space-1)] self-center">
+        <div
+          className={cn(
+            'flex shrink-0 items-center gap-[var(--space-1)] self-center',
+            // Inherit-colored actions follow the filled surface text color.
+            variant === 'filled' &&
+              '[&_[data-slot=button]]:text-current [&_[data-slot=icon-button]]:text-current'
+          )}
+        >
           {action}
           {onClose ? (
             <IconButton

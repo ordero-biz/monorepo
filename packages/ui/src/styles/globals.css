@@ -58,8 +58,8 @@
   --muted-foreground: var(--text-secondary);
   --accent: var(--grey-700);
   --accent-foreground: var(--white-main);
-  --destructive: var(--error-dark);
-  --destructive-foreground: var(--figma-error-contrast-text);
+  --destructive: var(--error-light);
+  --destructive-foreground: var(--grey-900);
   --border: var(--paper-outlined);
   --input: var(--outline);
   --ring: var(--primary-light);

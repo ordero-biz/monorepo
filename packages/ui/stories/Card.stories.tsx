@@ -94,13 +94,13 @@ const CardBalanceTemplate = (args: CardProps) => (
         <div className="flex gap-[var(--spacing-1-5)] w-full items-center justify-center">
           <button
             type="button"
-            className="flex-1 rounded-[var(--button-radius)] bg-[var(--warning-main)] text-[color:var(--warning-contrast-text)] hover:bg-[var(--warning-dark)] h-[36px] font-bold text-sm flex items-center justify-center"
+            className="flex-1 rounded-[var(--button-radius)] bg-[var(--warning-main)] text-[var(--grey-800)] hover:bg-[var(--warning-dark)] h-[36px] font-bold text-sm flex items-center justify-center"
           >
             Request
           </button>
           <button
             type="button"
-            className="flex-1 rounded-[var(--button-radius)] bg-[var(--primary-main)] text-[color:var(--primary-contrast-text)] hover:bg-[var(--primary-dark)] h-[36px] font-bold text-sm flex items-center justify-center"
+            className="flex-1 rounded-[var(--button-radius)] bg-[var(--primary-main)] text-primary-foreground hover:bg-[var(--primary-dark)] h-[36px] font-bold text-sm flex items-center justify-center"
           >
             Send
           </button>
@@ -211,8 +211,8 @@ export const JobCardFigmaReplica: Story = {
 
             {/* Candidates Status */}
             <div className="flex items-center gap-[var(--spacing-0-5)] mt-[4px]">
-              <Users className="size-[16px] text-[var(--primary-dark)]" />
-              <span className="text-[length:var(--caption-size-desktop)] leading-[var(--caption-line-height-desktop)] text-[color:var(--primary-dark)] font-semibold">
+              <Users className="size-[16px] text-swap-dark-light-primary" />
+              <span className="text-[length:var(--caption-size-desktop)] leading-[var(--caption-line-height-desktop)] text-swap-dark-light-primary font-semibold">
                 223 candidates
               </span>
             </div>

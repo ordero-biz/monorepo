@@ -142,7 +142,7 @@ const stockToneClassNames = {
 
 const publishToneClassNames = {
   Draft: 'bg-[var(--color-grey-16)] text-card-foreground',
-  Published: 'bg-[var(--color-info-16)] text-[var(--info-dark)]',
+  Published: 'bg-[var(--color-info-16)] text-swap-dark-light-info',
 } as const;
 
 const productColumnHeader = ({ column }: HeaderContext<ProductRow, unknown>) => (
@@ -169,7 +169,7 @@ const renderTextCell = (value: string) => (
 const renderLinkCell = (row: ProductRow) => (
   <DataTableCell>
     <a
-      className="inline-flex max-w-full rounded-[var(--radius-sm)] text-[var(--primary-dark)] outline-none transition-colors hover:text-[var(--primary-darker)] hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+      className="inline-flex max-w-full rounded-[var(--radius-sm)] text-swap-dark-light-primary outline-none transition-colors hover:text-swap-darker-lighter-primary hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
       href={`/products/${row.id}`}
     >
       {row.name}

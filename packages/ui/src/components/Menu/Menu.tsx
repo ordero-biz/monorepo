@@ -29,7 +29,7 @@ const menuItemVariants = cva(
         info: 'text-swap-dark-light-info',
         inherit: 'text-foreground',
         primary: 'text-swap-dark-light-primary',
-        secondary: 'text-[var(--secondary-main)]',
+        secondary: 'text-swap-main-light-secondary',
         success: 'text-swap-darker-lighter-success',
         warning: 'text-swap-darker-lighter-warning',
       },
