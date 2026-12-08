@@ -7,6 +7,7 @@ import {
   Typography,
 } from '@ordero/ui';
 import { useStore } from '@tanstack/react-form';
+import { Package } from 'lucide-react';
 import { PRODUCT_STATUS } from '@/lib/domain/products/constants';
 import { useInitialFocus } from '@/lib/hooks/accessibility/useInitialFocus';
 import { getFieldSubmitChangeErrorText } from '@/lib/utils/form/error/field';
@@ -52,7 +53,12 @@ export const ProductDetailsEditor = ({
   return (
     <div ref={initialFocusRef} className="flex flex-col gap-[var(--space-2)]">
       <div className="flex flex-wrap items-start gap-[var(--space-2)]">
-        <ImagePlaceholder name={name} size="xl" />
+        <ImagePlaceholder
+          aria-label={name.trim() ? undefined : 'Product image unavailable'}
+          icon={<Package aria-hidden="true" />}
+          name={name}
+          size="xl"
+        />
         <div className="grid min-w-0 flex-1 items-start gap-[var(--space-3)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
           <div className="flex min-w-0 flex-col gap-[var(--space-2)]">
             <form.Field
