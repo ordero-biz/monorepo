@@ -119,4 +119,55 @@ describe('CategoryDetailHeader', () => {
       await screen.findByRole('menuitem', { name: 'Delete category' })
     ).toBeVisible();
   });
+
+  it('opens Add new child category without parent field and disables Active for a draft parent', async () => {
+    const user = userEvent.setup();
+
+    setup();
+
+    await user.click(
+      screen.getByRole('button', { name: 'Add child category' })
+    );
+
+    const dialog = screen.getByRole('dialog', {
+      name: 'Add new child category for Sneakers',
+    });
+
+    expect(
+      within(dialog).queryByRole('combobox', { name: 'Parent category' })
+    ).not.toBeInTheDocument();
+    expect(
+      within(dialog).getByRole('radio', { name: /^Active\b/ })
+    ).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('opens Add new child category with Active enabled when the current category is active', async () => {
+    const user = userEvent.setup();
+
+    setup({
+      category: {
+        id: 2,
+        name: 'Sneakers',
+        sortOrder: 15,
+        status: CATEGORY_STATUS.ACTIVE,
+        createdAt: '2026-07-01T11:22:53.562Z',
+        parentCategory: null,
+      },
+    });
+
+    await user.click(
+      screen.getByRole('button', { name: 'Add child category' })
+    );
+
+    const dialog = screen.getByRole('dialog', {
+      name: 'Add new child category for Sneakers',
+    });
+
+    expect(
+      within(dialog).queryByRole('combobox', { name: 'Parent category' })
+    ).not.toBeInTheDocument();
+    expect(
+      within(dialog).getByRole('radio', { name: /^Active\b/ })
+    ).not.toHaveAttribute('aria-disabled', 'true');
+  });
 });
