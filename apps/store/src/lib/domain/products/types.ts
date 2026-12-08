@@ -33,20 +33,19 @@ export type ProductGroup = {
   id: number;
   name: string;
   description: string;
+  status: ProductStatus;
   createdAt: string;
   category: ProductCategory;
   productVariants?: ProductVariant[];
 };
 
-export type ProductGroupDetails = ProductGroup & {
-  status: ProductStatus;
-};
+export type ProductGroupDetails = ProductGroup;
 
 export type ProductVariant = {
   id: number;
   name: string;
   description: string;
-  status: string;
+  status: ProductStatus;
   sku: string;
   barcode: string;
   createdAt: string;

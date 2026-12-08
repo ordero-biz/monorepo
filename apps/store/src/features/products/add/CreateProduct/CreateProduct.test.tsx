@@ -808,6 +808,7 @@ describe('Product creation', () => {
         id: 3,
         name: 'Shirt',
         description: '',
+        status: 'ACTIVE',
         createdAt: '2026-10-25T00:00:00Z',
         category: {
           id: 2,
@@ -1287,7 +1288,7 @@ describe('Product creation', () => {
     expect(within(summary).getByText('Coffee and tea')).toBeVisible();
     expect(within(summary).getByText('Freshly roasted coffee.')).toBeVisible();
     expect(within(product).getByText('1 variant')).toBeVisible();
-    expect(within(product).getByText('No image')).toBeVisible();
+    expect(within(product).getByText('KC')).toBeVisible();
     expect(within(product).queryByRole('textbox')).not.toBeInTheDocument();
 
     await user.click(

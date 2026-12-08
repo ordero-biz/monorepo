@@ -20,6 +20,7 @@ import type { CreateCategoryDialogFormContentProps } from './types';
 
 export const CreateCategoryDialogFormContent = ({
   form,
+  hideParentCategoryField = false,
 }: CreateCategoryDialogFormContentProps) => {
   const submissionAttempts = useStore(
     form.store,
@@ -65,44 +66,46 @@ export const CreateCategoryDialogFormContent = ({
             }}
           </form.Field>
 
-          <form.Field
-            name="parentCategory"
-            validators={{
-              onChange: validateCategoryParent,
-              onSubmit: validateCategoryParent,
-            }}
-          >
-            {(field) => {
-              const errorText = getFieldSubmitChangeErrorText(
-                field.state.meta,
-                submissionAttempts
-              );
+          {!hideParentCategoryField ? (
+            <form.Field
+              name="parentCategory"
+              validators={{
+                onChange: validateCategoryParent,
+                onSubmit: validateCategoryParent,
+              }}
+            >
+              {(field) => {
+                const errorText = getFieldSubmitChangeErrorText(
+                  field.state.meta,
+                  submissionAttempts
+                );
 
-              return (
-                <CategoriesAsyncCombobox
-                  errorText={errorText}
-                  invalid={Boolean(errorText)}
-                  label="Parent category"
-                  name={field.name}
-                  onBlur={field.handleBlur}
-                  onValueChange={(category) => {
-                    field.handleChange(category);
+                return (
+                  <CategoriesAsyncCombobox
+                    errorText={errorText}
+                    invalid={Boolean(errorText)}
+                    label="Parent category"
+                    name={field.name}
+                    onBlur={field.handleBlur}
+                    onValueChange={(category) => {
+                      field.handleChange(category);
 
-                    if (
-                      category?.status?.toLowerCase() ===
-                      CATEGORY_STATUS.DRAFT.toLowerCase()
-                    ) {
-                      form.setFieldValue('status', CATEGORY_STATUS.DRAFT);
-                    }
-                  }}
-                  placeholder=""
-                  size="s"
-                  allowNoParent
-                  value={field.state.value}
-                />
-              );
-            }}
-          </form.Field>
+                      if (
+                        category?.status?.toLowerCase() ===
+                        CATEGORY_STATUS.DRAFT.toLowerCase()
+                      ) {
+                        form.setFieldValue('status', CATEGORY_STATUS.DRAFT);
+                      }
+                    }}
+                    placeholder=""
+                    size="s"
+                    allowNoParent
+                    value={field.state.value}
+                  />
+                );
+              }}
+            </form.Field>
+          ) : null}
 
           <form.Field
             name="status"
@@ -151,7 +154,9 @@ export const CreateCategoryDialogFormContent = ({
                         variant="caption"
                       >
                         {hasDraftParent
-                          ? 'Parent category is a draft. Choose an active parent to enable this'
+                          ? hideParentCategoryField
+                            ? 'Parent category is a draft. Activate the parent category to enable this'
+                            : 'Parent category is a draft. Choose an active parent to enable this'
                           : 'Fully functional. Can be assigned to products and tracked in analytics. Cannot be edited after activation'}
                       </Typography>
                     </div>

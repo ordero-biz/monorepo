@@ -378,6 +378,7 @@ describe('incrementally loaded variant rows', () => {
         id: 1,
         name: 'Coffee',
         description: '',
+        status: 'ACTIVE',
         createdAt: '2026-10-21T00:00:00Z',
         category: {
           id: 1,
