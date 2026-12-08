@@ -75,6 +75,7 @@ const productGroup = {
   id: 2,
   name: 'Running Shoes',
   description: 'Lightweight daily trainer',
+  status: 'ACTIVE' as const,
   createdAt: '2026-07-03T07:20:30.291Z',
   category: {
     id: 2,
@@ -171,6 +172,7 @@ describe('ProductsList', () => {
     ).not.toBeInTheDocument();
     expect(screen.getByText('RUN-BLU-42')).toBeVisible();
     expect(screen.getByText('1234567890')).toBeVisible();
+    expect(screen.getByText('Active')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Copy SKU' })).toBeVisible();
     expect(screen.getByRole('button', { name: 'Copy barcode' })).toBeVisible();
     expect(screen.getByText('Color: Blue')).toBeVisible();
@@ -207,6 +209,7 @@ describe('ProductsList', () => {
     expect(
       screen.queryByText('Lightweight daily trainer')
     ).not.toBeInTheDocument();
+    expect(screen.getByText('Active')).toBeVisible();
     expect(screen.getByText('Footwear')).toBeVisible();
     expect(screen.getByText('03 Jul 2026')).toBeVisible();
     expect(getProductVariantsMock).not.toHaveBeenCalled();

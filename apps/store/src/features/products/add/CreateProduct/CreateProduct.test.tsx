@@ -808,6 +808,7 @@ describe('Product creation', () => {
         id: 3,
         name: 'Shirt',
         description: '',
+        status: 'ACTIVE',
         createdAt: '2026-10-25T00:00:00Z',
         category: {
           id: 2,

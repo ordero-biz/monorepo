@@ -22,6 +22,7 @@ describe('productGroupsListQueryOptions', () => {
           id: 1,
           name: 'Canvas Tote',
           description: 'Reusable bag',
+          status: PRODUCT_STATUS.ACTIVE,
           createdAt: '2026-07-01T10:54:34.839Z',
           category: {
             id: 2,
