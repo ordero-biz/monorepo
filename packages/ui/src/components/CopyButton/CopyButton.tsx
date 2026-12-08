@@ -4,7 +4,8 @@ import { Check, Copy } from 'lucide-react';
 import type { MouseEvent } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { IconButton } from '@/ui/components/IconButton';
-import type { CopyButtonProps } from './types';
+import { cn } from '@/ui/lib/utils';
+import type { CopyButtonProps, CopyRootProps } from './types';
 
 const DEFAULT_COPIED_DURATION_MS = 2000;
 
@@ -20,6 +21,7 @@ export const CopyButton = ({
   onCopy,
   onCopyError,
   ref,
+  revealOnHover = false,
   size = 'm',
   title,
   value,
@@ -88,19 +90,39 @@ export const CopyButton = ({
   };
 
   return (
-    <IconButton
-      {...props}
-      aria-label={resolvedAriaLabel}
-      color={copied ? 'success' : color}
-      disabled={disabled}
-      onClick={handleClick}
-      ref={ref}
-      size={size}
-      title={resolvedTitle}
-      type="button"
-      variant={variant}
+    <span
+      className={cn(
+        'inline-flex shrink-0',
+        revealOnHover &&
+          'transition-opacity duration-150 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/copy:opacity-100 [@media(hover:hover)]:group-focus-within/copy:opacity-100 [@media(hover:hover)]:data-[copied]:opacity-100'
+      )}
+      data-copied={copied ? '' : undefined}
     >
-      {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
-    </IconButton>
+      <IconButton
+        {...props}
+        aria-label={resolvedAriaLabel}
+        color={copied ? 'success' : color}
+        disabled={disabled}
+        onClick={handleClick}
+        ref={ref}
+        size={size}
+        title={resolvedTitle}
+        type="button"
+        variant={variant}
+      >
+        {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+      </IconButton>
+    </span>
   );
 };
+
+export const CopyRoot = ({ children }: CopyRootProps) => (
+  <div className="group/copy flex items-center gap-[var(--space-1)]">
+    {children}
+  </div>
+);
+
+export const CopyHoverButton = ({
+  revealOnHover = true,
+  ...props
+}: CopyButtonProps) => <CopyButton {...props} revealOnHover={revealOnHover} />;

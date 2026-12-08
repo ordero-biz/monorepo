@@ -88,8 +88,9 @@ export type {
   CopyButtonProps,
   CopyButtonSize,
   CopyButtonVariant,
+  CopyRootProps,
 } from './components/CopyButton';
-export { CopyButton } from './components/CopyButton';
+export { Copy, CopyButton } from './components/CopyButton';
 export type {
   DataTableCellProps,
   DataTableCellVariant,
