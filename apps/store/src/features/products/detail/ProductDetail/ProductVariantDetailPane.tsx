@@ -88,7 +88,7 @@ export const ProductVariantDetailPane = ({
           ) : null}
 
           {filteredVariants.length > 1 ? (
-            <div className="min-w-[14rem] flex-1 sm:max-w-[20rem]">
+            <div className="min-w-[14rem] flex-1 sm:max-w-[20rem] lg:hidden">
               <Combobox
                 aria-label="Jump to variant"
                 getOptionLabel={(option) => `${option.sku} — ${option.name}`}
