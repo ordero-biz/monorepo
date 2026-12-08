@@ -49,7 +49,7 @@ describe('ProductVariantsAsyncCombobox', () => {
       name: 'Jasmine Rice 5kg',
       productVariantAttributeValues: [],
       sku,
-      status: 'ACTIVE',
+      status: 'ACTIVE' as const,
     };
     getProductVariantsMock.mockResolvedValue({
       ok: true,

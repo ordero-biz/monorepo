@@ -1,8 +1,17 @@
+import type { VARIANT_STATUS_FILTER } from '@/lib/domain/products/constants';
 import type {
   ProductGroupDetails,
   ProductVariant,
 } from '@/lib/domain/products/types';
-import type { VariantStatusFilter } from './utils/filterProductVariants';
+
+export type VariantStatusFilter =
+  (typeof VARIANT_STATUS_FILTER)[keyof typeof VARIANT_STATUS_FILTER];
+
+export type VariantStatusCounts = {
+  active: number;
+  all: number;
+  draft: number;
+};
 
 export type ProductDetailProps = {
   productId: string;
@@ -38,11 +47,7 @@ export type ProductVariantListPaneProps = {
   onSelectVariant: (variantId: number) => void;
   onStatusFilterChange: (status: VariantStatusFilter) => void;
   searchQuery: string;
-  statusCounts: {
-    active: number;
-    all: number;
-    draft: number;
-  };
+  statusCounts: VariantStatusCounts;
   statusFilter: VariantStatusFilter;
   totalCount: number;
 };

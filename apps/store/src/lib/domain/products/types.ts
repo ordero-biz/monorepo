@@ -46,7 +46,7 @@ export type ProductVariant = {
   id: number;
   name: string;
   description: string;
-  status: string;
+  status: ProductStatus;
   sku: string;
   barcode: string;
   createdAt: string;

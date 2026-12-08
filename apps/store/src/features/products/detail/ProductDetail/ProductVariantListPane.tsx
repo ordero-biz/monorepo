@@ -10,13 +10,19 @@ import {
   Typography,
 } from '@ordero/ui';
 import { ChevronRight, Search, X } from 'lucide-react';
-import { PRODUCT_STATUS } from '@/lib/domain/products/constants';
-import { ProductStatusChip } from '../../shared/ProductStatusChip';
-import type { ProductVariantListPaneProps } from './types';
 import {
-  normalizeVariantStatus,
-  type VariantStatusFilter,
-} from './utils/filterProductVariants';
+  PRODUCT_STATUS,
+  VARIANT_STATUS_FILTER,
+} from '@/lib/domain/products/constants';
+import { ProductStatusChip } from '../../shared/ProductStatusChip';
+import type { ProductVariantListPaneProps, VariantStatusFilter } from './types';
+
+const isVariantStatusFilter = (
+  value: string | undefined
+): value is VariantStatusFilter =>
+  value === VARIANT_STATUS_FILTER.ALL ||
+  value === PRODUCT_STATUS.ACTIVE ||
+  value === PRODUCT_STATUS.DRAFT;
 
 export const ProductVariantListPane = ({
   activeVariantId,
@@ -31,11 +37,13 @@ export const ProductVariantListPane = ({
   totalCount,
 }: ProductVariantListPaneProps) => {
   const hasActiveFilters =
-    Boolean(searchQuery.trim()) || statusFilter !== 'ALL';
+    Boolean(searchQuery.trim()) || statusFilter !== VARIANT_STATUS_FILTER.ALL;
 
   const handleStatusFilterChange = (value: string[]) => {
-    const nextFilter = (value[0] as VariantStatusFilter | undefined) ?? 'ALL';
-    onStatusFilterChange(nextFilter);
+    const [nextValue] = value;
+    onStatusFilterChange(
+      isVariantStatusFilter(nextValue) ? nextValue : VARIANT_STATUS_FILTER.ALL
+    );
   };
 
   return (
@@ -82,7 +90,7 @@ export const ProductVariantListPane = ({
               size="s"
               value={[statusFilter]}
             >
-              <ToggleButton.Item value="ALL">
+              <ToggleButton.Item value={VARIANT_STATUS_FILTER.ALL}>
                 All ({statusCounts.all})
               </ToggleButton.Item>
               <ToggleButton.Item value={PRODUCT_STATUS.ACTIVE}>
@@ -118,13 +126,9 @@ export const ProductVariantListPane = ({
               ) : null}
             </div>
           ) : (
-            <ul
-              aria-label="Product variants"
-              className="flex max-h-[34rem] flex-col overflow-y-auto rounded-[var(--radius)] border border-border"
-            >
+            <ul className="flex max-h-[34rem] flex-col overflow-y-auto rounded-[var(--radius)] border border-border">
               {filteredVariants.map((variant) => {
                 const isSelected = variant.id === activeVariantId;
-                const status = normalizeVariantStatus(variant.status);
 
                 return (
                   <li
@@ -152,7 +156,7 @@ export const ProductVariantListPane = ({
                         </Typography>
                       </div>
                       <div className="flex shrink-0 items-center gap-[var(--space-1)]">
-                        <ProductStatusChip status={status} />
+                        <ProductStatusChip status={variant.status} />
                         <ChevronRight
                           aria-hidden="true"
                           className="size-[var(--space-2)] text-muted-foreground lg:hidden"

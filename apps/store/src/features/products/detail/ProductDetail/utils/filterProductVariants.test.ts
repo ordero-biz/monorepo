@@ -1,4 +1,7 @@
-import { PRODUCT_STATUS } from '@/lib/domain/products/constants';
+import {
+  PRODUCT_STATUS,
+  VARIANT_STATUS_FILTER,
+} from '@/lib/domain/products/constants';
 import type { ProductVariant } from '@/lib/domain/products/types';
 import {
   filterProductVariants,
@@ -75,7 +78,7 @@ describe('filterProductVariants', () => {
     expect(
       filterProductVariants({
         searchQuery: 'tee-nvy',
-        statusFilter: 'ALL',
+        statusFilter: VARIANT_STATUS_FILTER.ALL,
         variants,
       }).map((variant) => variant.id)
     ).toEqual([1]);
@@ -83,7 +86,7 @@ describe('filterProductVariants', () => {
     expect(
       filterProductVariants({
         searchQuery: '1000002',
-        statusFilter: 'ALL',
+        statusFilter: VARIANT_STATUS_FILTER.ALL,
         variants,
       }).map((variant) => variant.id)
     ).toEqual([2]);
@@ -91,7 +94,7 @@ describe('filterProductVariants', () => {
     expect(
       filterProductVariants({
         searchQuery: 'washed olive',
-        statusFilter: 'ALL',
+        statusFilter: VARIANT_STATUS_FILTER.ALL,
         variants,
       }).map((variant) => variant.id)
     ).toEqual([2]);
@@ -101,7 +104,7 @@ describe('filterProductVariants', () => {
     expect(
       filterProductVariants({
         searchQuery: 'midnight   tee-nvy',
-        statusFilter: 'ALL',
+        statusFilter: VARIANT_STATUS_FILTER.ALL,
         variants,
       }).map((variant) => variant.id)
     ).toEqual([1]);
@@ -109,7 +112,7 @@ describe('filterProductVariants', () => {
     expect(
       filterProductVariants({
         searchQuery: 'midnight 1000002',
-        statusFilter: 'ALL',
+        statusFilter: VARIANT_STATUS_FILTER.ALL,
         variants,
       }).map((variant) => variant.id)
     ).toEqual([]);
@@ -117,7 +120,7 @@ describe('filterProductVariants', () => {
     expect(
       filterProductVariants({
         searchQuery: 'color',
-        statusFilter: 'ALL',
+        statusFilter: VARIANT_STATUS_FILTER.ALL,
         variants,
       }).map((variant) => variant.id)
     ).toEqual([]);

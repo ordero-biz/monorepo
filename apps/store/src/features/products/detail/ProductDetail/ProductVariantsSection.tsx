@@ -1,14 +1,14 @@
 import { cn } from '@ordero/ui';
 import { useMemo, useState } from 'react';
+import { VARIANT_STATUS_FILTER } from '@/lib/domain/products/constants';
 import type { ProductVariant } from '@/lib/domain/products/types';
 import { useSelectedProductVariant } from './hooks/useSelectedProductVariant';
 import { ProductVariantDetailPane } from './ProductVariantDetailPane';
 import { ProductVariantListPane } from './ProductVariantListPane';
-import type { ProductVariantsSectionProps } from './types';
+import type { ProductVariantsSectionProps, VariantStatusFilter } from './types';
 import {
   filterProductVariants,
   getVariantStatusCounts,
-  type VariantStatusFilter,
 } from './utils/filterProductVariants';
 
 const EMPTY_VARIANTS: ProductVariant[] = [];
@@ -18,7 +18,9 @@ export const ProductVariantsSection = ({
 }: ProductVariantsSectionProps) => {
   const variants = product.productVariants ?? EMPTY_VARIANTS;
   const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState<VariantStatusFilter>('ALL');
+  const [statusFilter, setStatusFilter] = useState<VariantStatusFilter>(
+    VARIANT_STATUS_FILTER.ALL
+  );
 
   const statusCounts = useMemo(
     () => getVariantStatusCounts(variants),
@@ -65,7 +67,7 @@ export const ProductVariantsSection = ({
 
   const handleClearFilters = () => {
     setSearchQuery('');
-    setStatusFilter('ALL');
+    setStatusFilter(VARIANT_STATUS_FILTER.ALL);
   };
 
   return (
@@ -91,25 +93,27 @@ export const ProductVariantsSection = ({
         />
       </section>
 
-      <section
-        aria-label="Selected variant details"
-        className={cn(
-          'col-span-12 lg:col-span-8',
-          hasExplicitSelection ? 'block' : 'hidden lg:block'
-        )}
-      >
-        <ProductVariantDetailPane
-          activeIndex={activeIndex}
-          filteredVariants={filteredVariants}
-          onBackToVariants={clearVariantSelection}
-          onSelectVariant={(variantId) =>
-            selectVariant(variantId, { replace: true })
-          }
-          onStepVariant={handleStepVariant}
-          product={product}
-          variant={activeVariant}
-        />
-      </section>
+      {variants.length > 0 ? (
+        <section
+          aria-label="Selected variant details"
+          className={cn(
+            'col-span-12 lg:col-span-8',
+            hasExplicitSelection ? 'block' : 'hidden lg:block'
+          )}
+        >
+          <ProductVariantDetailPane
+            activeIndex={activeIndex}
+            filteredVariants={filteredVariants}
+            onBackToVariants={clearVariantSelection}
+            onSelectVariant={(variantId) =>
+              selectVariant(variantId, { replace: true })
+            }
+            onStepVariant={handleStepVariant}
+            product={product}
+            variant={activeVariant}
+          />
+        </section>
+      ) : null}
     </div>
   );
 };

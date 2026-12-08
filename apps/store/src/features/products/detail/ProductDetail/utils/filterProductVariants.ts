@@ -1,21 +1,15 @@
-import { PRODUCT_STATUS } from '@/lib/domain/products/constants';
-import type {
-  ProductStatus,
-  ProductVariant,
-} from '@/lib/domain/products/types';
-
-export type VariantStatusFilter = 'ALL' | ProductStatus;
+import {
+  PRODUCT_STATUS,
+  VARIANT_STATUS_FILTER,
+} from '@/lib/domain/products/constants';
+import type { ProductVariant } from '@/lib/domain/products/types';
+import type { VariantStatusCounts, VariantStatusFilter } from '../types';
 
 type FilterProductVariantsArgs = {
   searchQuery: string;
   statusFilter: VariantStatusFilter;
   variants: ProductVariant[];
 };
-
-export const normalizeVariantStatus = (status: string): ProductStatus =>
-  status === PRODUCT_STATUS.ACTIVE
-    ? PRODUCT_STATUS.ACTIVE
-    : PRODUCT_STATUS.DRAFT;
 
 const matchesSearchToken = (variant: ProductVariant, token: string) =>
   variant.name.toLowerCase().includes(token) ||
@@ -33,9 +27,10 @@ export const filterProductVariants = ({
   const tokens = searchQuery.trim().toLowerCase().split(/\s+/).filter(Boolean);
 
   return variants.filter((variant) => {
-    const normalizedStatus = normalizeVariantStatus(variant.status);
-
-    if (statusFilter !== 'ALL' && normalizedStatus !== statusFilter) {
+    if (
+      statusFilter !== VARIANT_STATUS_FILTER.ALL &&
+      variant.status !== statusFilter
+    ) {
       return false;
     }
 
@@ -47,12 +42,14 @@ export const filterProductVariants = ({
   });
 };
 
-export const getVariantStatusCounts = (variants: ProductVariant[]) => {
+export const getVariantStatusCounts = (
+  variants: ProductVariant[]
+): VariantStatusCounts => {
   let active = 0;
   let draft = 0;
 
   for (const variant of variants) {
-    if (normalizeVariantStatus(variant.status) === PRODUCT_STATUS.ACTIVE) {
+    if (variant.status === PRODUCT_STATUS.ACTIVE) {
       active += 1;
     } else {
       draft += 1;

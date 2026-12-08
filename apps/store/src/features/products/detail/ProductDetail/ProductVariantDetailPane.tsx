@@ -13,7 +13,6 @@ import { ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react';
 import { PRODUCT_STATUS } from '@/lib/domain/products/constants';
 import { ProductStatusChip } from '../../shared/ProductStatusChip';
 import type { ProductVariantDetailPaneProps } from './types';
-import { normalizeVariantStatus } from './utils/filterProductVariants';
 
 export const ProductVariantDetailPane = ({
   activeIndex,
@@ -36,8 +35,7 @@ export const ProductVariantDetailPane = ({
     );
   }
 
-  const variantStatus = normalizeVariantStatus(variant.status);
-  const isVariantDraft = variantStatus === PRODUCT_STATUS.DRAFT;
+  const isVariantDraft = variant.status === PRODUCT_STATUS.DRAFT;
   const isProductDraft = product.status === PRODUCT_STATUS.DRAFT;
   const canStep = filteredVariants.length > 1 && activeIndex >= 0;
   const displayIndex = activeIndex + 1;
@@ -112,7 +110,7 @@ export const ProductVariantDetailPane = ({
         </div>
 
         <div className="flex min-h-[var(--button-sm-height)] shrink-0 items-center">
-          <ProductStatusChip status={variantStatus} />
+          <ProductStatusChip status={variant.status} />
         </div>
       </Card.Header>
 

@@ -309,4 +309,20 @@ describe('ProductVariantsSection', () => {
       )
     ).toBeVisible();
   });
+
+  it('hides the detail pane when the product has no variants', () => {
+    setup({
+      product: createProductFixture({ productVariants: [] }),
+    });
+
+    expect(
+      screen.getByText('No variants found for this product.')
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('region', { name: 'Selected variant details' })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('Select a variant to view its details.')
+    ).not.toBeInTheDocument();
+  });
 });
