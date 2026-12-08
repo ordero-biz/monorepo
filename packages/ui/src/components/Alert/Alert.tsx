@@ -48,7 +48,7 @@ const alertVariants = cva(
       {
         severity: 'neutral',
         variant: 'filled',
-        class: 'bg-[var(--grey-800)] text-[var(--white-main)]',
+        class: 'bg-foreground text-background',
       },
       {
         severity: 'info',
