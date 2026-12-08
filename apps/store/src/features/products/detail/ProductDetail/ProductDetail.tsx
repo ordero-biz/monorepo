@@ -4,6 +4,7 @@ import { Button, Card, Typography } from '@ordero/ui';
 import { useProductGroupQuery } from '@/lib/hooks/products/useProductGroupQuery';
 import { ProductDetailHeader } from './ProductDetailHeader';
 import { ProductDetailsCard } from './ProductDetailsCard';
+import { ProductVariantsSection } from './ProductVariantsSection';
 import type { ProductDetailProps } from './types';
 
 export const ProductDetail = ({ productId }: ProductDetailProps) => {
@@ -49,6 +50,7 @@ export const ProductDetail = ({ productId }: ProductDetailProps) => {
     <div className="flex flex-col gap-[var(--space-2)]">
       <ProductDetailHeader product={productQuery.data} />
       <ProductDetailsCard product={productQuery.data} />
+      <ProductVariantsSection product={productQuery.data} />
     </div>
   );
 };

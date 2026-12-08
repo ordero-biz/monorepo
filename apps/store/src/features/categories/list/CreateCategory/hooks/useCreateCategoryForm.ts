@@ -3,17 +3,20 @@ import { useForm } from '@tanstack/react-form';
 import type { Category } from '@/lib/domain/categories/types';
 import { createCategoryDefaultValues } from '../constants';
 import { submitCreateCategory } from '../utils/submitAction';
+import type { CreateCategoryFormValues } from '../utils/validations';
 
 type UseCreateCategoryFormArgs = {
+  defaultValues?: CreateCategoryFormValues;
   onCreated: (category: Category) => Promise<void> | void;
 };
 
 export const useCreateCategoryForm = ({
+  defaultValues = createCategoryDefaultValues,
   onCreated,
 }: UseCreateCategoryFormArgs) => {
   const { add: addToast } = useToastManager();
   const form = useForm({
-    defaultValues: createCategoryDefaultValues,
+    defaultValues,
     onSubmit: async ({ formApi, value }) => {
       const result = await submitCreateCategory(value);
 
@@ -46,7 +49,7 @@ export const useCreateCategoryForm = ({
         type: 'success',
       });
 
-      formApi.reset();
+      formApi.reset(defaultValues);
       await onCreated(result.data);
     },
   });
