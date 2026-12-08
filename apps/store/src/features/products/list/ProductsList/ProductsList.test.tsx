@@ -171,10 +171,12 @@ describe('ProductsList', () => {
     ).not.toBeInTheDocument();
     expect(screen.getByText('RUN-BLU-42')).toBeVisible();
     expect(screen.getByText('1234567890')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Copy SKU' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Copy barcode' })).toBeVisible();
     expect(screen.getByText('Color: Blue')).toBeVisible();
     expect(screen.getByText('20 Jul 2026')).toBeVisible();
     expect(
-      screen.queryByRole('button', { name: /SKU/ })
+      screen.queryByRole('columnheader', { name: /SKU/ })
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: /Barcode/ })
