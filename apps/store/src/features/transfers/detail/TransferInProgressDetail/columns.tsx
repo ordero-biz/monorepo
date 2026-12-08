@@ -1,5 +1,6 @@
 import type { Localization } from '@ordero/localization';
 import {
+  Copy,
   DataTableCell,
   type DataTableColumnDef,
   DataTableColumnHeader,
@@ -45,7 +46,15 @@ export const getColumns = ({
     ),
     cell: ({ row }) => (
       <DataTableCell>
-        {row.original.productVariant.barcode || '-'}
+        <Copy.Root>
+          <span>{row.original.productVariant.barcode}</span>
+          <Copy.Button
+            copyLabel="Copy barcode"
+            onClick={(event) => event.stopPropagation()}
+            size="xs"
+            value={row.original.productVariant.barcode}
+          />
+        </Copy.Root>
       </DataTableCell>
     ),
   },

@@ -164,19 +164,19 @@ describe('ProductsList', () => {
     expect(
       await screen.findByRole('table', { name: 'Products list' })
     ).toBeVisible();
-    expect(
-      screen.getByRole('img', { name: 'Product image unavailable' })
-    ).toBeVisible();
+    expect(screen.getByText('RS')).toBeVisible();
     expect(screen.getByText('Running Shoes / Blue / 42')).toBeVisible();
     expect(
       screen.queryByText('Lightweight daily trainer')
     ).not.toBeInTheDocument();
     expect(screen.getByText('RUN-BLU-42')).toBeVisible();
     expect(screen.getByText('1234567890')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Copy SKU' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Copy barcode' })).toBeVisible();
     expect(screen.getByText('Color: Blue')).toBeVisible();
     expect(screen.getByText('20 Jul 2026')).toBeVisible();
     expect(
-      screen.queryByRole('button', { name: /SKU/ })
+      screen.queryByRole('columnheader', { name: /SKU/ })
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: /Barcode/ })
@@ -203,9 +203,7 @@ describe('ProductsList', () => {
     });
 
     expect(await screen.findByText('Running Shoes')).toBeVisible();
-    expect(
-      screen.getByRole('img', { name: 'Product image unavailable' })
-    ).toBeVisible();
+    expect(screen.getByText('RS')).toBeVisible();
     expect(
       screen.queryByText('Lightweight daily trainer')
     ).not.toBeInTheDocument();

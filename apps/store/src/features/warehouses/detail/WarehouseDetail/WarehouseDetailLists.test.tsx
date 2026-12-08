@@ -4,6 +4,7 @@ import {
   getWarehouseStock,
   getWarehouseSupplies,
   getWarehouseTransfers,
+  getWarehouseTransfersSummary,
 } from '@/lib/client/api/warehouses';
 import type { Transfer } from '@/lib/domain/transfers/types';
 import type { WarehouseSupply } from '@/lib/domain/warehouses/types';
@@ -28,6 +29,7 @@ vi.mock('@/lib/client/api/warehouses', async () => ({
   getWarehouseStock: vi.fn(),
   getWarehouseSupplies: vi.fn(),
   getWarehouseTransfers: vi.fn(),
+  getWarehouseTransfersSummary: vi.fn(),
 }));
 
 const supply: WarehouseSupply = {
@@ -91,6 +93,12 @@ describe('WarehouseDetailLists', () => {
     vi.mocked(getWarehouseTransfers)
       .mockReset()
       .mockResolvedValue({ ok: true, data: transfers });
+    vi.mocked(getWarehouseTransfersSummary)
+      .mockReset()
+      .mockResolvedValue({
+        ok: true,
+        data: { incoming: [{ status: 'IN_TRANSIT', count: 1 }], outgoing: [] },
+      });
   });
 
   it.each([
@@ -299,10 +307,11 @@ describe('WarehouseDetailLists', () => {
     expect(within(incomingRow).getByText('In')).toBeVisible();
     expect(within(incomingRow).getByText('Supplier hub')).toBeVisible();
     expect(within(table).queryByText('Main')).not.toBeInTheDocument();
-    expect(getWarehouseTransfers).toHaveBeenCalledExactlyOnceWith('7', {
-      page: 1,
-      size: 10,
-    });
+    expect(getWarehouseTransfers).toHaveBeenCalledExactlyOnceWith(
+      '7',
+      { page: 1, size: 10 },
+      undefined
+    );
     expect(screen.getByRole('heading', { name: 'Transfers' })).toBeVisible();
     expect(screen.getByText('4', { exact: true })).toBeVisible();
     expect(
@@ -317,6 +326,96 @@ describe('WarehouseDetailLists', () => {
     expect(getWarehouseSupplies).not.toHaveBeenCalled();
   });
 
+  it('shows the transfers summary in the transfers list header', async () => {
+    navigation.searchParams = new URLSearchParams('view=transfers');
+    setup();
+
+    await screen.findByRole('table', { name: 'Warehouse transfers' });
+    expect(
+      await screen.findByRole('region', { name: 'Transfers summary' })
+    ).toBeVisible();
+  });
+
+  it('does not request the transfers summary outside the transfers view', async () => {
+    setup();
+
+    await screen.findByRole('table', { name: 'Warehouse products' });
+    expect(getWarehouseTransfersSummary).not.toHaveBeenCalled();
+  });
+
+  it('filters transfers by the summary pair from the URL', async () => {
+    navigation.searchParams = new URLSearchParams(
+      'view=transfers&direction=incoming&status=IN_TRANSIT'
+    );
+    setup();
+
+    await screen.findByRole('table', { name: 'Warehouse transfers' });
+    expect(getWarehouseTransfers).toHaveBeenCalledExactlyOnceWith(
+      '7',
+      { page: 1, size: 10 },
+      { direction: 'incoming', status: 'IN_TRANSIT' }
+    );
+    expect(
+      await screen.findByRole('button', {
+        name: /Incoming.*In transit/,
+        pressed: true,
+      })
+    ).toBeVisible();
+  });
+
+  it('applies a summary pair as the filter from the first page', async () => {
+    const user = userEvent.setup();
+    navigation.searchParams = new URLSearchParams('view=transfers&page=2');
+    setup();
+
+    await screen.findByRole('table', { name: 'Warehouse transfers' });
+    await user.click(
+      await screen.findByRole('button', { name: /Incoming.*In transit/ })
+    );
+
+    expect(navigation.push).toHaveBeenCalledExactlyOnceWith(
+      '/warehouse/7?view=transfers&page=1&direction=incoming&status=IN_TRANSIT&size=10',
+      { scroll: false }
+    );
+  });
+
+  it('clears the filter when the selected summary pair is clicked again', async () => {
+    const user = userEvent.setup();
+    navigation.searchParams = new URLSearchParams(
+      'view=transfers&direction=incoming&status=IN_TRANSIT'
+    );
+    setup();
+
+    await screen.findByRole('table', { name: 'Warehouse transfers' });
+    await user.click(
+      await screen.findByRole('button', {
+        name: /Incoming.*In transit/,
+        pressed: true,
+      })
+    );
+
+    expect(navigation.push).toHaveBeenCalledExactlyOnceWith(
+      '/warehouse/7?view=transfers&page=1&size=10',
+      { scroll: false }
+    );
+  });
+
+  it('drops the transfer filter when switching lists', async () => {
+    const user = userEvent.setup();
+    navigation.searchParams = new URLSearchParams(
+      'view=transfers&direction=incoming&status=IN_TRANSIT'
+    );
+    setup();
+
+    await screen.findByRole('table', { name: 'Warehouse transfers' });
+    await user.click(screen.getByRole('button', { name: 'Products' }));
+
+    expect(navigation.push).toHaveBeenCalledExactlyOnceWith(
+      '/warehouse/7?view=products&page=1',
+      { scroll: false }
+    );
+  });
+
   it('keeps the switcher available while transfers load', () => {
     navigation.searchParams = new URLSearchParams('view=transfers');
     vi.mocked(getWarehouseTransfers).mockReturnValue(new Promise(() => {}));
@@ -329,6 +428,11 @@ describe('WarehouseDetailLists', () => {
 
   it('keeps the switcher available for empty transfers', async () => {
     navigation.searchParams = new URLSearchParams('view=transfers');
+    // Hides the summary so its zero counts do not match the total.
+    vi.mocked(getWarehouseTransfersSummary).mockResolvedValue({
+      ok: false,
+      error: { status: 503, message: 'Unavailable' },
+    });
     vi.mocked(getWarehouseTransfers).mockResolvedValue({
       ok: true,
       data: {
@@ -343,6 +447,26 @@ describe('WarehouseDetailLists', () => {
     expect(screen.getByRole('heading', { name: 'Transfers' })).toBeVisible();
     expect(screen.getByText('0', { exact: true })).toBeVisible();
     expect(screen.getByRole('button', { name: 'Products' })).toBeEnabled();
+  });
+
+  it('shows the filtered empty message when an active transfer filter returns no rows', async () => {
+    navigation.searchParams = new URLSearchParams(
+      'view=transfers&direction=incoming&status=IN_TRANSIT'
+    );
+    vi.mocked(getWarehouseTransfers).mockResolvedValue({
+      ok: true,
+      data: {
+        content: [],
+        page: { number: 0, size: 10, totalElements: 0, totalPages: 0 },
+      },
+    });
+    setup();
+    expect(
+      await screen.findByText('No transfers match this filter.')
+    ).toBeVisible();
+    expect(
+      screen.queryByText('No transfers for this warehouse yet.')
+    ).not.toBeInTheDocument();
   });
 
   it('renders the server page without slicing it and preserves transfers mode during pagination', async () => {
@@ -362,7 +486,11 @@ describe('WarehouseDetailLists', () => {
     });
     expect(await screen.findByRole('link', { name: 'TR-0031' })).toBeVisible();
     expect(screen.getByText('11-20 of 21')).toBeVisible();
-    expect(getWarehouseTransfers).toHaveBeenCalledWith('7', paginationInput);
+    expect(getWarehouseTransfers).toHaveBeenCalledWith(
+      '7',
+      paginationInput,
+      undefined
+    );
     await user.click(screen.getByRole('button', { name: 'Go to next page' }));
     expect(navigation.push).toHaveBeenCalledWith(
       '/warehouse/7?view=transfers&page=3&size=10',

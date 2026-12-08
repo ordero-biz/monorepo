@@ -88,8 +88,9 @@ export type {
   CopyButtonProps,
   CopyButtonSize,
   CopyButtonVariant,
+  CopyRootProps,
 } from './components/CopyButton';
-export { CopyButton } from './components/CopyButton';
+export { Copy, CopyButton } from './components/CopyButton';
 export type {
   DataTableCellProps,
   DataTableCellVariant,
@@ -152,6 +153,18 @@ export type {
   IconButtonVariant,
 } from './components/IconButton';
 export { IconButton } from './components/IconButton';
+export type {
+  ImagePlaceholderAutoColor,
+  ImagePlaceholderColor,
+  ImagePlaceholderProps,
+  ImagePlaceholderSize,
+} from './components/ImagePlaceholder';
+export {
+  getImagePlaceholderColor,
+  getImagePlaceholderInitials,
+  IMAGE_PLACEHOLDER_AUTO_COLORS,
+  ImagePlaceholder,
+} from './components/ImagePlaceholder';
 export type {
   InputProps,
   InputSize,

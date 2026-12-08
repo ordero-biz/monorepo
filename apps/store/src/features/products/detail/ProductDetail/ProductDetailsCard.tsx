@@ -1,8 +1,7 @@
-import { Alert, Button, Card, Typography } from '@ordero/ui';
+import { Alert, Button, Card, ImagePlaceholder, Typography } from '@ordero/ui';
 import { useId, useState } from 'react';
 import { PRODUCT_STATUS } from '@/lib/domain/products/constants';
 import { useRestoreFocus } from '@/lib/hooks/accessibility/useRestoreFocus';
-import { ProductImagePlaceholder } from '../../shared/ProductImagePlaceholder';
 import { ProductStatusChip } from '../../shared/ProductStatusChip';
 import { UpdateProductForm } from '../UpdateProduct';
 import { ActivateProductDialogTrigger } from './ActivateProductDialogTrigger';
@@ -83,7 +82,7 @@ export const ProductDetailsCard = ({ product }: ProductDetailsCardProps) => {
                 aria-label="Product summary"
                 className="flex flex-wrap items-start gap-[var(--space-2)]"
               >
-                <ProductImagePlaceholder />
+                <ImagePlaceholder name={product.name} size="xl" />
                 <div className="grid min-w-0 flex-1 items-start gap-[var(--space-3)] break-words lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
                   <dl className="flex min-w-0 flex-col gap-[var(--space-2)]">
                     <div className="flex flex-col gap-[var(--space-0-5)]">

@@ -1,5 +1,4 @@
-import { DataTableCell, Typography } from '@ordero/ui';
-import { ProductImagePlaceholder } from './ProductImagePlaceholder';
+import { Copy, DataTableCell, ImagePlaceholder, Typography } from '@ordero/ui';
 import type { ProductExtendedTableCellProps } from './types';
 
 export const ProductExtendedTableCell = ({
@@ -8,14 +7,20 @@ export const ProductExtendedTableCell = ({
 }: ProductExtendedTableCellProps) => (
   <DataTableCell>
     <div className="flex items-center gap-[var(--space-2)]">
-      <ProductImagePlaceholder />
-      <div className="flex flex-col gap-[var(--space-0-5)]">
+      <ImagePlaceholder name={name} />
+      <div className="flex min-w-0 flex-col">
         <Typography variant="body2">{name}</Typography>
-        {sku ? (
+        <Copy.Root>
           <Typography color="text-secondary" variant="body2">
             {sku}
           </Typography>
-        ) : null}
+          <Copy.Button
+            copyLabel="Copy SKU"
+            onClick={(event) => event.stopPropagation()}
+            size="xs"
+            value={sku}
+          />
+        </Copy.Root>
       </div>
     </div>
   </DataTableCell>
