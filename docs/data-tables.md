@@ -56,6 +56,10 @@ column's available width inside the standard cell padding. The default cell
 width fits its content. Define column sizing through `meta.width` or
 `meta.minWidth`, rather than a wrapper around the control.
 
+For form-backed editable tables in `apps/store` that add/delete rows and clear
+selection, use `useEditableTableRows` (see [Form Architecture](forms.md#editable-table-rows--scroll-on-append))
+so row handlers stay referentially stable for `columns` memoization.
+
 ## Header content
 
 Use `header` for a title, count, or feature-owned controls above the column

@@ -1,7 +1,8 @@
 import { Button, FieldHelperText } from '@ordero/ui';
 import { useStore } from '@tanstack/react-form';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId, useState } from 'react';
 import type { AttributeValue } from '@/lib/domain/attributes/types';
+import { useScrollAfterAppend } from '@/lib/hooks/useScrollAfterAppend';
 import { getFieldSubmitChangeErrorText } from '@/lib/utils/form/error/field';
 import { AttributeValuesRow } from '../../shared/ProductAttributeFields';
 import { ProductAttributesCombobox } from '../../shared/ProductAttributesCombobox';
@@ -23,26 +24,15 @@ export const ProductAttributeValuesField = ({
   const [focusAttributeId, setFocusAttributeId] = useState<number | null>(null);
   const [announcement, setAnnouncement] = useState('');
 
-  const addAttributeButtonRef = useRef<HTMLButtonElement>(null);
-  const scrollAfterAttributeCount = useRef<number | null>(null);
-
   const attributeCount = useStore(
     productVariantsGenerationForm.store,
     (state) => state.values.attributes.length
   );
 
-  useEffect(() => {
-    if (scrollAfterAttributeCount.current !== attributeCount) {
-      return;
-    }
-
-    scrollAfterAttributeCount.current = null;
-
-    addAttributeButtonRef.current?.scrollIntoView?.({
-      block: 'center',
-      inline: 'nearest',
-    });
-  }, [attributeCount]);
+  const {
+    targetRef: addAttributeButtonRef,
+    scheduleScroll: scheduleScrollAfterAttributeAdd,
+  } = useScrollAfterAppend<HTMLButtonElement>(attributeCount);
 
   return (
     <productVariantsGenerationForm.Field name="attributes">
@@ -175,8 +165,9 @@ export const ProductAttributeValuesField = ({
                               return;
                             }
                             const nextAttributes = [...attributes, attribute];
-                            scrollAfterAttributeCount.current =
-                              nextAttributes.length;
+                            scheduleScrollAfterAttributeAdd(
+                              nextAttributes.length
+                            );
                             attributesField.handleChange(nextAttributes);
                             valuesField.handleChange(
                               getAttributeValueSelections(
