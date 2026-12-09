@@ -18,7 +18,9 @@ export const columns: DataTableColumnDef<Surplus>[] = [
     ),
     cell: ({ row }) => (
       <DataTableCell>
-        <Typography variant="subtitle2">{row.original.surplusNumber}</Typography>
+        <Typography variant="subtitle2">
+          {row.original.surplusNumber}
+        </Typography>
       </DataTableCell>
     ),
   },
@@ -34,7 +36,6 @@ export const columns: DataTableColumnDef<Surplus>[] = [
   },
   {
     accessorKey: 'totalPrice',
-    enableSorting: false,
     meta: { align: 'left', wrap: 'nowrap' },
     header: ({ column }) => (
       <DataTableColumnHeader column={column} title="Surplus value" />
@@ -61,7 +62,6 @@ export const columns: DataTableColumnDef<Surplus>[] = [
   },
   {
     accessorKey: 'createdAt',
-    enableSorting: false,
     header: ({ column }) => (
       <DataTableColumnHeader column={column} title="Created at" />
     ),

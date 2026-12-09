@@ -178,4 +178,61 @@ describe('SurplusesList', () => {
       { scroll: false }
     );
   });
+
+  it('sorts rows by Surplus value and Created at', async () => {
+    const firstSurplus = {
+      ...surplus,
+      id: 1,
+      surplusNumber: 'SUR-001',
+      totalPrice: 50,
+      createdAt: '2026-12-05T10:30:00.000Z',
+    } satisfies Surplus;
+    const secondSurplus = {
+      ...surplus,
+      id: 2,
+      surplusNumber: 'SUR-002',
+      totalPrice: 20,
+      createdAt: '2026-12-06T10:30:00.000Z',
+    } satisfies Surplus;
+    getSurplusesMock.mockResolvedValue({
+      ok: true,
+      data: {
+        content: [firstSurplus, secondSurplus],
+        page: { size: 10, number: 0, totalElements: 2, totalPages: 1 },
+      },
+    });
+    const user = userEvent.setup();
+
+    setup();
+
+    await screen.findByText('SUR-001');
+
+    expect(
+      screen.queryByRole('button', { name: /Surplus number/i })
+    ).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Surplus value/i }));
+
+    let rowsByValue = screen.getAllByRole('row').slice(1);
+    expect(rowsByValue[0]).toHaveTextContent('SUR-001');
+    expect(rowsByValue[1]).toHaveTextContent('SUR-002');
+
+    await user.click(screen.getByRole('button', { name: /Surplus value/i }));
+
+    rowsByValue = screen.getAllByRole('row').slice(1);
+    expect(rowsByValue[0]).toHaveTextContent('SUR-002');
+    expect(rowsByValue[1]).toHaveTextContent('SUR-001');
+
+    await user.click(screen.getByRole('button', { name: /Created at/i }));
+
+    let rowsByDate = screen.getAllByRole('row').slice(1);
+    expect(rowsByDate[0]).toHaveTextContent('SUR-001');
+    expect(rowsByDate[1]).toHaveTextContent('SUR-002');
+
+    await user.click(screen.getByRole('button', { name: /Created at/i }));
+
+    rowsByDate = screen.getAllByRole('row').slice(1);
+    expect(rowsByDate[0]).toHaveTextContent('SUR-002');
+    expect(rowsByDate[1]).toHaveTextContent('SUR-001');
+  });
 });
