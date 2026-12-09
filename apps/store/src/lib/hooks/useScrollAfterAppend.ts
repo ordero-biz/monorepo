@@ -1,17 +1,19 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 
 export const useScrollAfterAppend = <TElement extends HTMLElement>(
   count: number
 ) => {
   const targetRef = useRef<TElement>(null);
+  const countRef = useRef(count);
   const pendingCountRef = useRef<number | null>(null);
 
-  const scheduleScroll = useCallback(
-    (nextCount = count + 1) => {
-      pendingCountRef.current = nextCount;
-    },
-    [count]
-  );
+  useLayoutEffect(() => {
+    countRef.current = count;
+  }, [count]);
+
+  const scheduleScroll = useCallback((nextCount?: number) => {
+    pendingCountRef.current = nextCount ?? countRef.current + 1;
+  }, []);
 
   useEffect(() => {
     if (pendingCountRef.current !== count) {

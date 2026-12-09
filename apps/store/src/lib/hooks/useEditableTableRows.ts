@@ -1,4 +1,4 @@
-import { useCallback, useRef } from 'react';
+import { useCallback, useLayoutEffect, useRef } from 'react';
 import { useScrollAfterAppend } from './useScrollAfterAppend';
 
 type UseEditableTableRowsArgs<TRow extends { clientId: string }> = {
@@ -35,7 +35,17 @@ export const useEditableTableRows = <TRow extends { clientId: string }>({
     hasOnlyBlankRow,
     clearSelection,
   });
-  latestRef.current = {
+  useLayoutEffect(() => {
+    latestRef.current = {
+      getRows,
+      isSubmitting,
+      pushRow,
+      removeRow,
+      createEmptyRow,
+      hasOnlyBlankRow,
+      clearSelection,
+    };
+  }, [
     getRows,
     isSubmitting,
     pushRow,
@@ -43,7 +53,7 @@ export const useEditableTableRows = <TRow extends { clientId: string }>({
     createEmptyRow,
     hasOnlyBlankRow,
     clearSelection,
-  };
+  ]);
 
   const appendRow = useCallback(() => {
     const { createEmptyRow: createRow, pushRow: push } = latestRef.current;

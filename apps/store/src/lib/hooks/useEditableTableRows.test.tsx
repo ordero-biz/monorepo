@@ -42,6 +42,9 @@ describe('useEditableTableRows', () => {
     );
 
     result.current.addRowButtonRef.current = button;
+    const initialAppendRowAndScroll = result.current.appendRowAndScroll;
+    const initialDeleteRow = result.current.deleteRow;
+    const initialDeleteRows = result.current.deleteRows;
 
     act(() => {
       result.current.appendRowAndScroll();
@@ -55,6 +58,9 @@ describe('useEditableTableRows', () => {
     rerender({ currentRows: rows });
 
     expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(result.current.appendRowAndScroll).toBe(initialAppendRowAndScroll);
+    expect(result.current.deleteRow).toBe(initialDeleteRow);
+    expect(result.current.deleteRows).toBe(initialDeleteRows);
   });
 
   it('deletes multiple rows in reverse index order and clears selection', async () => {

@@ -55,4 +55,31 @@ describe('useScrollAfterAppend', () => {
     rerender({ count: 4 });
     expect(scrollIntoView).toHaveBeenCalledTimes(1);
   });
+
+  it('keeps scheduleScroll referentially stable and uses the latest count', () => {
+    const scrollIntoView = vi.fn();
+    const element = document.createElement('button');
+    element.scrollIntoView = scrollIntoView;
+
+    const { result, rerender } = renderHook(
+      ({ count }) => useScrollAfterAppend<HTMLButtonElement>(count),
+      { initialProps: { count: 1 } }
+    );
+
+    result.current.targetRef.current = element;
+    const initialScheduleScroll = result.current.scheduleScroll;
+    rerender({ count: 2 });
+
+    expect(result.current.scheduleScroll).toBe(initialScheduleScroll);
+
+    act(() => {
+      initialScheduleScroll();
+    });
+
+    expect(scrollIntoView).not.toHaveBeenCalled();
+
+    rerender({ count: 3 });
+
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+  });
 });
