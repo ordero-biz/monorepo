@@ -7,7 +7,8 @@ import {
   Typography,
   useDataTableSelection,
 } from '@ordero/ui';
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useMemo } from 'react';
+import { useEditableTableRows } from '@/lib/hooks/useEditableTableRows';
 import { getColumns } from './columns';
 import { SurplusActions } from './SurplusActions';
 import type { SurplusEntriesProps, SurplusEntryFormValues } from './types';
@@ -30,9 +31,6 @@ export const SurplusEntries = ({
   onComplete,
   pendingIntent,
 }: SurplusEntriesProps) => {
-  const nextClientId = useRef(0);
-  const addProductButtonRef = useRef<HTMLButtonElement>(null);
-  const scrollAfterEntryCount = useRef<number | null>(null);
   const lastEntry = entries.at(-1);
   const { clearSelection, selectedRows, selection } = useDataTableSelection({
     data: entries,
@@ -41,55 +39,21 @@ export const SurplusEntries = ({
     selectAllCheckboxAriaLabel: 'Select all surplus entries',
   });
 
-  const appendEntry = useCallback(() => {
-    form.pushFieldValue(
-      'surplusEntries',
-      createEmptySurplusEntry(`new-${nextClientId.current++}`)
-    );
-  }, [form]);
-
-  const scheduleScrollAfterAppend = () => {
-    scrollAfterEntryCount.current = entries.length + 1;
-  };
-
-  useEffect(() => {
-    if (scrollAfterEntryCount.current !== entries.length) {
-      return;
-    }
-
-    scrollAfterEntryCount.current = null;
-    addProductButtonRef.current?.scrollIntoView?.({
-      block: 'center',
-      inline: 'nearest',
-    });
-  }, [entries.length]);
-
-  const deleteRows = useCallback(
-    async (clientIds: Set<string>) => {
-      if (
-        form.state.isSubmitting ||
-        hasOnlyBlankSurplusEntry(form.state.values.surplusEntries)
-      ) {
-        return;
-      }
-      const indexes = form.state.values.surplusEntries.flatMap(
-        (entry, index) => (clientIds.has(entry.clientId) ? [index] : [])
-      );
-      for (const index of indexes.reverse()) {
-        await form.removeFieldValue('surplusEntries', index);
-      }
-      if (form.state.values.surplusEntries.length === 0) {
-        appendEntry();
-      }
-      clearSelection();
-    },
-    [appendEntry, clearSelection, form]
-  );
-
-  const deleteEntry = useCallback(
-    (clientId: string) => deleteRows(new Set([clientId])),
-    [deleteRows]
-  );
+  const {
+    addRowButtonRef: addProductButtonRef,
+    appendRowAndScroll,
+    deleteRow: deleteEntry,
+    deleteRows,
+  } = useEditableTableRows({
+    rowsCount: entries.length,
+    getRows: () => form.state.values.surplusEntries,
+    isSubmitting: () => form.state.isSubmitting,
+    pushRow: (entry) => form.pushFieldValue('surplusEntries', entry),
+    removeRow: (index) => form.removeFieldValue('surplusEntries', index),
+    createEmptyRow: createEmptySurplusEntry,
+    hasOnlyBlankRow: hasOnlyBlankSurplusEntry,
+    clearSelection,
+  });
 
   const columns = useMemo(
     () =>
@@ -127,10 +91,7 @@ export const SurplusEntries = ({
                       isSubmitting ||
                       Boolean(lastEntry && !lastEntry.productVariant)
                     }
-                    onClick={() => {
-                      scheduleScrollAfterAppend();
-                      appendEntry();
-                    }}
+                    onClick={appendRowAndScroll}
                     ref={addProductButtonRef}
                     type="button"
                     variant="text"
