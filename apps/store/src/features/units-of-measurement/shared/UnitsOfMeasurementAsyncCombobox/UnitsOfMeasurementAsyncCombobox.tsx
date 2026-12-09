@@ -8,15 +8,15 @@ import {
   type AsyncComboboxLoadOptionsResult,
 } from '@/lib/components/AsyncCombobox';
 import { UNIT_OF_MEASUREMENT_STATUS } from '@/lib/domain/units-of-measurement/constants';
+import type { UnitOfMeasurementSelection } from '@/lib/domain/units-of-measurement/types';
 import { unitsOfMeasurementQueryKeys } from '@/lib/query/units-of-measurement/unitsOfMeasurementQueryKeys';
-import type { SupplyUnitOfMeasurementSelection } from '../types';
 import type { UnitsOfMeasurementAsyncComboboxProps } from './types';
 
 const loadUnitOfMeasurementOptions = async ({
   page,
   pageSize,
 }: AsyncComboboxLoadOptionsArgs): Promise<
-  AsyncComboboxLoadOptionsResult<SupplyUnitOfMeasurementSelection>
+  AsyncComboboxLoadOptionsResult<UnitOfMeasurementSelection>
 > => {
   const result = await getUnitsOfMeasurement({
     page,
@@ -39,13 +39,11 @@ const loadUnitOfMeasurementOptions = async ({
   };
 };
 
-const getUnitOfMeasurementValue = (unit: SupplyUnitOfMeasurementSelection) =>
+const getUnitOfMeasurementValue = (unit: UnitOfMeasurementSelection) =>
   String(unit.id);
-const getUnitOfMeasurementLabel = (unit: SupplyUnitOfMeasurementSelection) =>
+const getUnitOfMeasurementLabel = (unit: UnitOfMeasurementSelection) =>
   unit.symbol ? `${unit.name} (${unit.symbol})` : unit.name;
-const renderUnitOfMeasurementOption = (
-  unit: SupplyUnitOfMeasurementSelection
-) => (
+const renderUnitOfMeasurementOption = (unit: UnitOfMeasurementSelection) => (
   <span className="flex min-w-0 items-center gap-[var(--space-1)]">
     <span className="truncate">{getUnitOfMeasurementLabel(unit)}</span>
     {unit.status === UNIT_OF_MEASUREMENT_STATUS.DRAFT ? (

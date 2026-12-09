@@ -116,6 +116,11 @@ Extract dense or repeated field groups into local components or field-section ho
 
 Keep this logic near the field section, not in the main form hook. For example, an attribute-values row factory should move with an `AttributeValuesField`, not into `useCreateAttributeForm`.
 
+In `apps/store`, reuse the shared field-section hooks instead of duplicating row-array or scroll boilerplate:
+
+- Use `useEditableTableRows` (`@/lib/hooks/useEditableTableRows`) for form-owned `DataTable` entry arrays that append rows with generated `clientId`s, delete single/selected rows in reverse index order, restore a blank placeholder row when emptied, and clear table selection.
+- Use `useScrollAfterAppend` (`@/lib/hooks/useScrollAfterAppend`) when a dynamic field list needs to scroll its "Add" trigger into view after the item count increases (already composed into `useEditableTableRows`).
+
 ### Combobox Fields
 
 Use `Select` for short, fixed option sets where search is not needed. Use

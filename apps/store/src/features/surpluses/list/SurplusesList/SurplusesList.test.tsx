@@ -114,8 +114,8 @@ describe('SurplusesList', () => {
     ).toEqual([
       'Surplus number',
       'Warehouse',
-      'Surplus value',
       'Status',
+      'Surplus value',
       'Created at',
     ]);
   });

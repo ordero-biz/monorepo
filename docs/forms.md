@@ -150,6 +150,26 @@ Common controls can be moved into `packages/ui` as shared presentational compone
 
 Keep the component in the local feature if it requires knowledge of TanStack Form state, submit state, schema knowledge, or backend response formats.
 
+### Editable Table Rows & Scroll-on-Append
+
+In `apps/store`, use the shared hooks in `src/lib/hooks/` instead of duplicating
+`clientId` counters, reverse-index deletion, blank-row fallback, or
+`scrollIntoView` effects across feature field sections:
+
+- **`useEditableTableRows`** (`@/lib/hooks/useEditableTableRows`): Use in
+  form-owned `DataTable` sections (such as supply, surplus, and transfer entries)
+  that support appending blank rows, deleting single or selected rows, keeping at
+  least one blank placeholder row when all rows are removed, and scrolling the
+  add button into view after append. Pass narrow form callbacks (`getRows`,
+  `isSubmitting`, `pushRow`, `removeRow`), feature-owned `createEmptyRow` /
+  `hasOnlyBlankRow` helpers, and `clearSelection` from `useDataTableSelection`.
+  Returned handlers (`appendRow`, `appendRowAndScroll`, `deleteRow`,
+  `deleteRows`) keep stable references so memoized `columns` stay stable.
+- **`useScrollAfterAppend`** (`@/lib/hooks/useScrollAfterAppend`): Use directly
+  when a non-table dynamic field section (such as `ProductAttributeValuesField`)
+  needs to scroll an "Add" button into view (`block: 'center'`,
+  `inline: 'nearest'`) once the rendered item count reaches the scheduled count.
+
 ### Combobox Fields
 
 Use `Select` for short, fixed option sets where search is not needed. Use
