@@ -3,7 +3,7 @@
 import { useLossQuery } from '@/lib/hooks/losses/useLossQuery';
 import { isTerminalQueryError } from '@/lib/utils/isTerminalQueryError';
 import { Button, Card, Typography } from '@/ui/index';
-import { LossReadOnly } from '../LossReadOnly';
+import { UpdateLoss } from '../UpdateLoss';
 import type { LossDetailProps } from './types';
 
 export const LossDetail = ({ lossId }: LossDetailProps) => {
@@ -48,5 +48,5 @@ export const LossDetail = ({ lossId }: LossDetailProps) => {
     );
   }
 
-  return <LossReadOnly loss={lossQuery.data} />;
+  return <UpdateLoss key={lossQuery.data.id} loss={lossQuery.data} />;
 };
