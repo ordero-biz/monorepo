@@ -62,3 +62,8 @@ export const updateLoss = ({ lossId, ...input }: UpdateLossData) =>
       body: input,
     }
   );
+
+export const deleteLoss = (lossId: string | number) =>
+  apiFetch<void>(tokenizePath(CLIENT_BACKEND_PATHS.loss, { id: lossId }), {
+    method: 'DELETE',
+  });

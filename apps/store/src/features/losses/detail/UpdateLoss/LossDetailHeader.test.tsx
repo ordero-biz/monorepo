@@ -1,48 +1,72 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { clientRoutes } from '@/lib/client/routes';
 import { LOSS_STATUS } from '@/lib/domain/losses/constants';
 import type { LossDetails } from '@/lib/domain/losses/types';
 import { prepareStoreSetup } from '@/test/prepareSetup';
 import { LossDetailHeader } from './LossDetailHeader';
+import type { LossDetailHeaderProps } from './types';
 
 const loss: LossDetails = {
+  id: 5,
+  warehouse: { id: 1, name: 'Main Warehouse', status: 'ACTIVE' },
+  lossNumber: 'LOS-005',
+  status: LOSS_STATUS.DRAFT,
+  comment: null,
+  totalPrice: 0,
   completedAt: null,
   completedBy: null,
   createdAt: '2026-12-05T10:00:00Z',
   createdBy: 'owner@example.test',
   updatedAt: '2026-12-05T10:00:00Z',
   updatedBy: 'owner@example.test',
-
-  id: 9,
-  warehouse: { id: 4, name: 'Main Warehouse', status: 'ACTIVE' },
-  status: LOSS_STATUS.DRAFT,
-  lossNumber: 'LOS-009',
-  comment: null,
-
-  totalPrice: 0,
-  version: 2,
   lossEntries: [],
+  version: 1,
 };
 
-const { setup } = prepareStoreSetup({
+const { setup } = prepareStoreSetup<LossDetailHeaderProps>({
   component: LossDetailHeader,
-  props: { loss },
+  props: {
+    onDeleted: vi.fn(),
+    loss,
+  },
 });
 
 describe('LossDetailHeader', () => {
-  it('shows the loss number, status, and breadcrumb back to the list', () => {
+  it('shows the title, status and breadcrumb', () => {
     setup();
 
-    expect(screen.getByRole('heading', { name: 'LOS-009' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'LOS-005' })).toBeVisible();
     expect(screen.getByText('Draft')).toBeVisible();
-    expect(screen.getByRole('link', { name: 'Losses' })).toHaveAttribute(
-      'href',
-      '/warehouse/losses'
+    const breadcrumbs = screen.getByRole('navigation', { name: 'Breadcrumb' });
+    expect(
+      within(breadcrumbs).getByRole('link', { name: 'Losses' })
+    ).toHaveAttribute('href', clientRoutes.losses);
+    expect(within(breadcrumbs).getByText('LOS-005')).toHaveAttribute(
+      'aria-current',
+      'page'
     );
   });
 
-  it('falls back to a generic title without a loss number', () => {
+  it('falls back to a generic title when the loss has no number', () => {
     setup({ loss: { ...loss, lossNumber: '' } });
 
     expect(screen.getByRole('heading', { name: 'Loss' })).toBeVisible();
+  });
+
+  it('opens the delete dialog from the actions menu', async () => {
+    const user = userEvent.setup();
+    setup();
+
+    await user.click(
+      screen.getByRole('button', { name: 'Actions for LOS-005' })
+    );
+    await user.click(
+      await screen.findByRole('menuitem', { name: 'Delete loss' })
+    );
+
+    expect(
+      screen.getByRole('dialog', { name: 'Delete loss' })
+    ).toHaveTextContent('Are you sure you want to delete the "LOS-005" loss?');
   });
 });
