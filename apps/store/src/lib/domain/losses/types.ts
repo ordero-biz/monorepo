@@ -1,3 +1,4 @@
+import type { UnitOfMeasurement } from '@/lib/domain/units-of-measurement/types';
 import type { WarehouseStatus } from '@/lib/domain/warehouses/types';
 import type { LOSS_STATUS } from './constants';
 
@@ -19,4 +20,28 @@ export type Loss = {
   completedAt: string | null;
   completedBy: string | null;
   createdAt: string;
+};
+
+export type LossProductVariantSummary = {
+  id: number;
+  name: string;
+  sku: string;
+  barcode: string;
+};
+
+export type LossEntry = {
+  id: number;
+  productVariant: LossProductVariantSummary;
+  unitOfMeasurement: UnitOfMeasurement;
+  quantity: number;
+  totalPrice: number;
+  comment: string | null;
+};
+
+export type LossDetails = Loss & {
+  createdBy: string;
+  updatedAt: string;
+  updatedBy: string;
+  lossEntries: LossEntry[];
+  version: number;
 };
