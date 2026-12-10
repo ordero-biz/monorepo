@@ -1,6 +1,12 @@
 import { SURPLUS_STATUS } from '@/lib/domain/surpluses/constants';
 import type { SurplusDetails } from '@/lib/domain/surpluses/types';
-import { getSurplus, getSurpluses, getSurplusesPath, updateSurplus } from '.';
+import {
+  deleteSurplus,
+  getSurplus,
+  getSurpluses,
+  getSurplusesPath,
+  updateSurplus,
+} from '.';
 
 const surplusDetails = {
   comment: null,
@@ -156,6 +162,17 @@ describe('surplus client helpers', () => {
           ],
         }),
       })
+    );
+  });
+
+  it('deletes a surplus through the backend proxy', async () => {
+    const fetchMock = vi.mocked(fetch);
+    fetchMock.mockResolvedValue(new Response(null, { status: 200 }));
+
+    await expect(deleteSurplus(5)).resolves.toMatchObject({ ok: true });
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/backend/api/v1/inventory-surpluses/5',
+      expect.objectContaining({ method: 'DELETE' })
     );
   });
 });
