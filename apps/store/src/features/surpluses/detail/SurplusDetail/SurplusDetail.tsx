@@ -1,0 +1,48 @@
+'use client';
+
+import { useSurplusQuery } from '@/lib/hooks/surpluses/useSurplusQuery';
+import { Button, Card, Typography } from '@/ui/index';
+import { SurplusReadOnly } from '../SurplusReadOnly';
+import type { SurplusDetailProps } from './types';
+
+export const SurplusDetail = ({ surplusId }: SurplusDetailProps) => {
+  const surplusQuery = useSurplusQuery(surplusId);
+
+  if (surplusQuery.isPending) {
+    return (
+      <Card.Root variant="filled">
+        <Card.Content>
+          <Typography color="text-secondary" variant="body2">
+            Loading surplus...
+          </Typography>
+        </Card.Content>
+      </Card.Root>
+    );
+  }
+
+  if (surplusQuery.isError && !surplusQuery.data) {
+    return (
+      <Card.Root variant="filled">
+        <Card.Content>
+          <div className="flex flex-col gap-[var(--space-2)]">
+            <Typography variant="body2">
+              We couldn&apos;t load this surplus right now.
+            </Typography>
+            <div>
+              <Button
+                color="inherit"
+                onClick={() => surplusQuery.refetch()}
+                size="s"
+                type="button"
+              >
+                Retry
+              </Button>
+            </div>
+          </div>
+        </Card.Content>
+      </Card.Root>
+    );
+  }
+
+  return <SurplusReadOnly surplus={surplusQuery.data} />;
+};

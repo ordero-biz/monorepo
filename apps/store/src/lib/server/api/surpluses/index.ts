@@ -4,10 +4,11 @@ import {
   parseBackendResponseData,
 } from '@ordero/next-api/server';
 import { cookies } from 'next/headers';
-import type { Surplus } from '@/lib/domain/surpluses/types';
+import type { Surplus, SurplusDetails } from '@/lib/domain/surpluses/types';
 import { BACKEND_SURPLUS_PATHS } from '@/lib/server/api/path';
 import { fetchBackendResponse } from '@/lib/server/fetch';
 import type { PaginatedResponse } from '@/lib/server/types';
+import { tokenizePath } from '@/lib/utils/tokenizePath';
 import {
   getPaginationSearch,
   type PaginationSearchInput,
@@ -52,4 +53,9 @@ export const getServerSurpluses = (input?: PaginationSearchInput) =>
   fetchSurplusResource<PaginatedResponse<Surplus>>(
     BACKEND_SURPLUS_PATHS.surpluses,
     getPaginationSearch(input)
+  );
+
+export const getServerSurplus = (surplusId: string | number) =>
+  fetchSurplusResource<SurplusDetails>(
+    tokenizePath(BACKEND_SURPLUS_PATHS.surplus, { id: surplusId })
   );
