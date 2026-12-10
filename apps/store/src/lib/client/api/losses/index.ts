@@ -27,6 +27,13 @@ export type CreateLossData = {
   lossEntries?: LossEntryData[];
 };
 
+export type UpdateLossFieldData = Partial<CreateLossData>;
+
+export type UpdateLossData = UpdateLossFieldData & {
+  lossId: string | number;
+  expectedVersion: number;
+};
+
 export const getLossesPath = (input?: PaginationSearchInput) =>
   `${CLIENT_BACKEND_PATHS.losses}?${getPaginationSearch(input)}`;
 
@@ -46,3 +53,12 @@ export const createLoss = (input: CreateLossData) =>
     method: 'POST',
     body: input,
   });
+
+export const updateLoss = ({ lossId, ...input }: UpdateLossData) =>
+  apiFetch<LossDetails>(
+    tokenizePath(CLIENT_BACKEND_PATHS.loss, { id: lossId }),
+    {
+      method: 'PATCH',
+      body: input,
+    }
+  );
