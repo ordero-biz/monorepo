@@ -1,7 +1,11 @@
 'use client';
 
 import { apiFetch } from '@ordero/api-client';
-import type { Surplus } from '@/lib/domain/surpluses/types';
+import type {
+  Surplus,
+  SurplusDetails,
+  SurplusStatus,
+} from '@/lib/domain/surpluses/types';
 import type { PaginatedResponse } from '@/lib/server/types';
 import {
   getPaginationSearch,
@@ -11,10 +15,32 @@ import { CLIENT_BACKEND_PATHS } from '../path';
 
 type SurplusesListResponse = PaginatedResponse<Surplus>;
 
+export type SurplusEntryData = {
+  productVariantId: number;
+  unitOfMeasurementId: number;
+  quantity: number;
+  unitCost: number;
+  comment?: string | null;
+};
+
+export type CreateSurplusData = {
+  warehouseId: number;
+  surplusNumber: string;
+  status: SurplusStatus;
+  comment?: string | null;
+  surplusEntries?: SurplusEntryData[];
+};
+
 export const getSurplusesPath = (input?: PaginationSearchInput) =>
   `${CLIENT_BACKEND_PATHS.surpluses}?${getPaginationSearch(input)}`;
 
 export const getSurpluses = (input?: PaginationSearchInput) =>
   apiFetch<SurplusesListResponse>(getSurplusesPath(input), {
     method: 'GET',
+  });
+
+export const createSurplus = (input: CreateSurplusData) =>
+  apiFetch<SurplusDetails>(CLIENT_BACKEND_PATHS.surpluses, {
+    method: 'POST',
+    body: input,
   });

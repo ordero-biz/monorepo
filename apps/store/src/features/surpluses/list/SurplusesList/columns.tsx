@@ -35,6 +35,18 @@ export const columns: DataTableColumnDef<Surplus>[] = [
     ),
   },
   {
+    accessorKey: 'status',
+    enableSorting: false,
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} title="Status" />
+    ),
+    cell: ({ row }) => (
+      <DataTableCell>
+        <SurplusStatusChip status={row.original.status} />
+      </DataTableCell>
+    ),
+  },
+  {
     accessorKey: 'totalPrice',
     meta: { align: 'left', wrap: 'nowrap' },
     header: ({ column }) => (
@@ -45,18 +57,6 @@ export const columns: DataTableColumnDef<Surplus>[] = [
         <span className="tabular-nums">
           <CurrencyValue currency="USD" value={row.original.totalPrice} />
         </span>
-      </DataTableCell>
-    ),
-  },
-  {
-    accessorKey: 'status',
-    enableSorting: false,
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Status" />
-    ),
-    cell: ({ row }) => (
-      <DataTableCell>
-        <SurplusStatusChip status={row.original.status} />
       </DataTableCell>
     ),
   },

@@ -7,7 +7,8 @@ import {
   Typography,
   useDataTableSelection,
 } from '@ordero/ui';
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useMemo } from 'react';
+import { useEditableTableRows } from '@/lib/hooks/useEditableTableRows';
 import { getColumns } from './columns';
 import { TransferActions } from './TransferActions';
 import type { TransferEntriesProps, TransferEntryFormValues } from './types';
@@ -30,9 +31,6 @@ export const TransferEntries = ({
   onTransfer,
   pendingIntent,
 }: TransferEntriesProps) => {
-  const nextClientId = useRef(0);
-  const addProductButtonRef = useRef<HTMLButtonElement>(null);
-  const scrollAfterEntryCount = useRef<number | null>(null);
   const lastEntry = entries.at(-1);
   const { clearSelection, selectedRows, selection } = useDataTableSelection({
     data: entries,
@@ -41,55 +39,21 @@ export const TransferEntries = ({
     selectAllCheckboxAriaLabel: 'Select all transfer entries',
   });
 
-  const appendEntry = useCallback(() => {
-    form.pushFieldValue(
-      'transferEntries',
-      createEmptyTransferEntry(`new-${nextClientId.current++}`)
-    );
-  }, [form]);
-
-  const scheduleScrollAfterAppend = () => {
-    scrollAfterEntryCount.current = entries.length + 1;
-  };
-
-  useEffect(() => {
-    if (scrollAfterEntryCount.current !== entries.length) {
-      return;
-    }
-
-    scrollAfterEntryCount.current = null;
-    addProductButtonRef.current?.scrollIntoView?.({
-      block: 'center',
-      inline: 'nearest',
-    });
-  }, [entries.length]);
-
-  const deleteRows = useCallback(
-    async (clientIds: Set<string>) => {
-      if (
-        form.state.isSubmitting ||
-        hasOnlyBlankTransferEntry(form.state.values.transferEntries)
-      ) {
-        return;
-      }
-      const indexes = form.state.values.transferEntries.flatMap(
-        (entry, index) => (clientIds.has(entry.clientId) ? [index] : [])
-      );
-      for (const index of indexes.reverse()) {
-        await form.removeFieldValue('transferEntries', index);
-      }
-      if (form.state.values.transferEntries.length === 0) {
-        appendEntry();
-      }
-      clearSelection();
-    },
-    [appendEntry, clearSelection, form]
-  );
-
-  const deleteEntry = useCallback(
-    (clientId: string) => deleteRows(new Set([clientId])),
-    [deleteRows]
-  );
+  const {
+    addRowButtonRef: addProductButtonRef,
+    appendRowAndScroll,
+    deleteRow: deleteEntry,
+    deleteRows,
+  } = useEditableTableRows({
+    rowsCount: entries.length,
+    getRows: () => form.state.values.transferEntries,
+    isSubmitting: () => form.state.isSubmitting,
+    pushRow: (entry) => form.pushFieldValue('transferEntries', entry),
+    removeRow: (index) => form.removeFieldValue('transferEntries', index),
+    createEmptyRow: createEmptyTransferEntry,
+    hasOnlyBlankRow: hasOnlyBlankTransferEntry,
+    clearSelection,
+  });
 
   const columns = useMemo(
     () => getColumns({ form, onDeleteEntry: deleteEntry }),
@@ -119,10 +83,7 @@ export const TransferEntries = ({
                 disabled={
                   disabled || Boolean(lastEntry && !lastEntry.stockItem)
                 }
-                onClick={() => {
-                  scheduleScrollAfterAppend();
-                  appendEntry();
-                }}
+                onClick={appendRowAndScroll}
                 ref={addProductButtonRef}
                 type="button"
                 variant="text"
