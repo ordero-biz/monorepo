@@ -16,6 +16,7 @@ export const BACKEND_CATEGORY_PATHS = {
 
 export const BACKEND_LOSS_PATHS = {
   losses: '/api/v1/inventory-losses',
+  loss: '/api/v1/inventory-losses/{id}',
 } as const;
 
 export const BACKEND_PRODUCT_PATHS = {

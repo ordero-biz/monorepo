@@ -4,10 +4,11 @@ import {
   parseBackendResponseData,
 } from '@ordero/next-api/server';
 import { cookies } from 'next/headers';
-import type { Loss } from '@/lib/domain/losses/types';
+import type { Loss, LossDetails } from '@/lib/domain/losses/types';
 import { BACKEND_LOSS_PATHS } from '@/lib/server/api/path';
 import { fetchBackendResponse } from '@/lib/server/fetch';
 import type { PaginatedResponse } from '@/lib/server/types';
+import { tokenizePath } from '@/lib/utils/tokenizePath';
 import {
   getPaginationSearch,
   type PaginationSearchInput,
@@ -52,4 +53,9 @@ export const getServerLosses = (input?: PaginationSearchInput) =>
   fetchLossResource<PaginatedResponse<Loss>>(
     BACKEND_LOSS_PATHS.losses,
     getPaginationSearch(input)
+  );
+
+export const getServerLoss = (lossId: string | number) =>
+  fetchLossResource<LossDetails>(
+    tokenizePath(BACKEND_LOSS_PATHS.loss, { id: lossId })
   );
