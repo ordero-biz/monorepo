@@ -1,0 +1,325 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { createLoss } from '@/lib/client/api/losses';
+import { getWarehouseStock, getWarehouses } from '@/lib/client/api/warehouses';
+import { LOSS_STATUS } from '@/lib/domain/losses/constants';
+import type { LossDetails } from '@/lib/domain/losses/types';
+import { WAREHOUSE_STATUS } from '@/lib/domain/warehouses/constants';
+import { lossesQueryKeys } from '@/lib/query/losses/lossesQueryKeys';
+import { warehousesQueryKeys } from '@/lib/query/warehouses/warehousesQueryKeys';
+import { prepareStoreSetup } from '@/test/prepareSetup';
+import { CreateLoss } from './CreateLoss';
+
+const mocks = vi.hoisted(() => ({ replace: vi.fn() }));
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ replace: mocks.replace }),
+}));
+
+vi.mock('@/lib/client/api/warehouses', async () => ({
+  ...(await vi.importActual<typeof import('@/lib/client/api/warehouses')>(
+    '@/lib/client/api/warehouses'
+  )),
+  getWarehouses: vi.fn(),
+  getWarehouseStock: vi.fn(),
+}));
+
+vi.mock('@/lib/client/api/losses', async () => ({
+  ...(await vi.importActual<typeof import('@/lib/client/api/losses')>(
+    '@/lib/client/api/losses'
+  )),
+  createLoss: vi.fn(),
+}));
+
+const getWarehousesMock = vi.mocked(getWarehouses);
+const getWarehouseStockMock = vi.mocked(getWarehouseStock);
+const createLossMock = vi.mocked(createLoss);
+
+const createWarehouse = (id: number, name: string) => ({
+  id,
+  name,
+  address: '14 Holovna St',
+  comment: '',
+  phone: null,
+  status: WAREHOUSE_STATUS.ACTIVE,
+  totalItemQuantity: 0,
+  totalPrice: 0,
+});
+
+const mainWarehouse = createWarehouse(1, 'Main Warehouse');
+const northWarehouse = createWarehouse(3, 'North Hub');
+
+const bag = { id: 4, name: 'Bag', status: 'ACTIVE' as const, symbol: 'bag' };
+
+const stockItem = (
+  id: number,
+  name: string,
+  sku: string,
+  quantity: number,
+  barcode = ''
+) => ({
+  productVariant: { id, name, sku, barcode },
+  unitOfMeasurement: bag,
+  quantity,
+  totalPrice: 0,
+});
+
+const stockByWarehouse: Record<number, ReturnType<typeof stockItem>[]> = {
+  [mainWarehouse.id]: [
+    stockItem(11, 'Jasmine Rice 5kg', 'GR-1042', 120, '4820019200014'),
+    stockItem(12, 'Sunflower Oil 1L', 'OL-0318', 80),
+  ],
+  [northWarehouse.id]: [stockItem(21, 'Penne Pasta 500g', 'GR-3110', 40)],
+};
+
+const createdLoss = (status: LossDetails['status']): LossDetails => ({
+  id: 5,
+  warehouse: { id: 1, name: 'Main Warehouse', status: 'ACTIVE' },
+  lossNumber: 'LOS-001',
+  status,
+  comment: null,
+  totalPrice: status === LOSS_STATUS.COMPLETED ? 336 : 0,
+  completedAt: null,
+  completedBy: null,
+  createdAt: '2026-12-05T10:00:00Z',
+  createdBy: 'owner@example.test',
+  updatedAt: '2026-12-05T10:00:00Z',
+  updatedBy: 'owner@example.test',
+  lossEntries: [],
+  version: 0,
+});
+
+const { setup } = prepareStoreSetup({
+  component: CreateLoss,
+});
+
+type User = ReturnType<typeof userEvent.setup>;
+
+const pickOption = async (user: User, combobox: HTMLElement, name: RegExp) => {
+  await user.click(combobox);
+  await user.click(await screen.findByRole('option', { name }));
+};
+
+const getWarehouse = () => screen.getByRole('combobox', { name: /Warehouse/ });
+const getProduct = (row: number) =>
+  screen.getByRole('combobox', { name: `Product for row ${row}` });
+const getQuantity = (row: number) =>
+  screen.getByRole('textbox', { name: `Quantity for row ${row}` });
+
+const fillLoss = async (user: User) => {
+  await pickOption(user, getWarehouse(), /Main Warehouse/);
+  await user.type(
+    screen.getByRole('textbox', { name: /Loss number/ }),
+    ' LOS-001 '
+  );
+  await pickOption(user, getProduct(1), /Jasmine Rice 5kg/);
+  await user.type(getQuantity(1), '12');
+};
+
+describe('CreateLoss', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    getWarehousesMock.mockResolvedValue({
+      ok: true,
+      data: {
+        content: [mainWarehouse, northWarehouse],
+        page: { number: 0, size: 100, totalElements: 2, totalPages: 1 },
+      },
+    });
+    getWarehouseStockMock.mockImplementation(async (warehouseId) => {
+      const content = stockByWarehouse[Number(warehouseId)] ?? [];
+      return {
+        ok: true,
+        data: {
+          content,
+          page: {
+            number: 0,
+            size: 100,
+            totalElements: content.length,
+            totalPages: 1,
+          },
+        },
+      };
+    });
+  });
+
+  it('asks for a warehouse before products can be picked', () => {
+    setup();
+
+    expect(screen.getByRole('heading', { name: 'Create loss' })).toBeVisible();
+    expect(getProduct(1)).toBeDisabled();
+    expect(getProduct(1)).toHaveAttribute(
+      'placeholder',
+      'Select a warehouse first'
+    );
+    expect(getWarehouseStockMock).not.toHaveBeenCalled();
+  });
+
+  it('lists warehouse stock and limits the quantity to the available amount', async () => {
+    const user = userEvent.setup();
+    setup();
+    await pickOption(user, getWarehouse(), /Main Warehouse/);
+
+    await pickOption(user, getProduct(1), /Jasmine Rice 5kg/);
+    const row = getProduct(1).closest('tr') as HTMLElement;
+    expect(within(row).getByText('4820019200014')).toBeVisible();
+    expect(within(row).getByText('Bag (bag)')).toBeVisible();
+    expect(within(row).getByText('120')).toBeVisible();
+
+    await user.type(getQuantity(1), '121');
+    await user.tab();
+    expect(getQuantity(1)).toHaveAccessibleDescription('Only 120 available');
+  });
+
+  it('confirms before a warehouse change removes picked products', async () => {
+    const user = userEvent.setup();
+    setup();
+    await pickOption(user, getWarehouse(), /Main Warehouse/);
+    await pickOption(user, getProduct(1), /Jasmine Rice 5kg/);
+
+    await pickOption(user, getWarehouse(), /North Hub/);
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Change warehouse?',
+    });
+    expect(dialog).toHaveTextContent(
+      'Switching to North Hub will remove the products from this loss.'
+    );
+
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(getWarehouse()).toHaveValue('Main Warehouse');
+    expect(getProduct(1)).toHaveValue('Jasmine Rice 5kg · GR-1042');
+    await waitFor(() => expect(getWarehouse()).toHaveFocus());
+
+    await pickOption(user, getWarehouse(), /North Hub/);
+    await user.click(
+      await screen.findByRole('button', { name: 'Change and remove products' })
+    );
+    expect(getWarehouse()).toHaveValue('North Hub');
+    expect(getProduct(1)).toHaveValue('');
+  });
+
+  it('creates a draft, refreshes losses, and returns to the list', async () => {
+    const user = userEvent.setup();
+    createLossMock.mockResolvedValue({
+      ok: true,
+      data: createdLoss(LOSS_STATUS.DRAFT),
+    });
+    const { queryClient } = setup();
+    const invalidateQueries = vi.spyOn(queryClient, 'invalidateQueries');
+    await fillLoss(user);
+
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+
+    await waitFor(() =>
+      expect(mocks.replace).toHaveBeenCalledWith('/warehouse/losses')
+    );
+    expect(createLossMock).toHaveBeenCalledExactlyOnceWith({
+      warehouseId: 1,
+      lossNumber: 'LOS-001',
+      status: LOSS_STATUS.DRAFT,
+      lossEntries: [
+        { productVariantId: 11, unitOfMeasurementId: 4, quantity: 12 },
+      ],
+    });
+    expect(queryClient.getQueryData(lossesQueryKeys.detail(5))).toEqual(
+      createdLoss(LOSS_STATUS.DRAFT)
+    );
+    expect(invalidateQueries).toHaveBeenCalledWith({
+      queryKey: lossesQueryKeys.list,
+    });
+    expect(invalidateQueries).not.toHaveBeenCalledWith({
+      queryKey: warehousesQueryKeys.stock(1),
+    });
+    expect(await screen.findByText('Loss draft created.')).toBeVisible();
+  });
+
+  it('finalizes after confirmation and refreshes the warehouse stock', async () => {
+    const user = userEvent.setup();
+    createLossMock.mockResolvedValue({
+      ok: true,
+      data: createdLoss(LOSS_STATUS.COMPLETED),
+    });
+    const { queryClient } = setup();
+    const invalidateQueries = vi.spyOn(queryClient, 'invalidateQueries');
+    await fillLoss(user);
+
+    await user.click(screen.getByRole('button', { name: 'Finalize loss' }));
+    await user.click(
+      within(screen.getByRole('dialog', { name: 'Finalize loss' })).getByRole(
+        'button',
+        { name: 'Finalize loss' }
+      )
+    );
+
+    await waitFor(() =>
+      expect(mocks.replace).toHaveBeenCalledWith('/warehouse/losses')
+    );
+    expect(createLossMock).toHaveBeenCalledWith(
+      expect.objectContaining({ status: LOSS_STATUS.COMPLETED })
+    );
+    expect(invalidateQueries).toHaveBeenCalledWith({
+      queryKey: warehousesQueryKeys.stock(1),
+    });
+    expect(invalidateQueries).toHaveBeenCalledWith({
+      queryKey: warehousesQueryKeys.detail(1),
+    });
+  });
+
+  it('does not submit a loss with missing required fields', async () => {
+    const user = userEvent.setup();
+    setup();
+
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+
+    expect(getWarehouse()).toHaveAccessibleDescription('Select a warehouse');
+    expect(
+      screen.getByRole('textbox', { name: /Loss number/ })
+    ).toHaveAccessibleDescription('Loss number is required');
+    expect(createLossMock).not.toHaveBeenCalled();
+  });
+
+  it('requires a product before finalizing', async () => {
+    const user = userEvent.setup();
+    setup();
+    await pickOption(user, getWarehouse(), /Main Warehouse/);
+    await user.type(
+      screen.getByRole('textbox', { name: /Loss number/ }),
+      'LOS-001'
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Finalize loss' }));
+    await user.click(
+      within(screen.getByRole('dialog', { name: 'Finalize loss' })).getByRole(
+        'button',
+        { name: 'Finalize loss' }
+      )
+    );
+
+    expect(
+      await screen.findByText('Add at least one product before completing.')
+    ).toBeVisible();
+    expect(createLossMock).not.toHaveBeenCalled();
+  });
+
+  it('keeps the form and maps backend row errors after a failed save', async () => {
+    const user = userEvent.setup();
+    createLossMock.mockResolvedValue({
+      ok: false,
+      error: {
+        status: 409,
+        message: 'The warehouse has insufficient stock.',
+        fieldErrors: { 'lossEntries[0].quantity': 'Not enough stock' },
+      },
+    });
+    setup();
+    await fillLoss(user);
+
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+
+    expect(
+      await screen.findByText('The warehouse has insufficient stock.')
+    ).toBeVisible();
+    expect(getQuantity(1)).toHaveAccessibleDescription('Not enough stock');
+    expect(mocks.replace).not.toHaveBeenCalled();
+  });
+});

@@ -1,5 +1,5 @@
 import { LOSS_STATUS } from '@/lib/domain/losses/constants';
-import { getLosses, getLossesPath } from '.';
+import { createLoss, getLosses, getLossesPath } from '.';
 
 describe('loss client helpers', () => {
   beforeEach(() => {
@@ -76,5 +76,31 @@ describe('loss client helpers', () => {
         status: 503,
       },
     });
+  });
+
+  it('creates a loss through the backend proxy', async () => {
+    const fetchMock = vi.mocked(fetch);
+    const input = {
+      warehouseId: 3,
+      lossNumber: 'LOS-001',
+      status: LOSS_STATUS.DRAFT,
+      lossEntries: [
+        { productVariantId: 21, unitOfMeasurementId: 4, quantity: 2 },
+      ],
+    };
+    const response = { id: 7, ...input };
+    fetchMock.mockResolvedValue(new Response(JSON.stringify(response)));
+
+    await expect(createLoss(input)).resolves.toEqual({
+      ok: true,
+      data: response,
+    });
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/backend/api/v1/inventory-losses',
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify(input),
+      })
+    );
   });
 });
