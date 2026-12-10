@@ -2,7 +2,7 @@
 
 import { useSurplusQuery } from '@/lib/hooks/surpluses/useSurplusQuery';
 import { Button, Card, Typography } from '@/ui/index';
-import { SurplusReadOnly } from '../SurplusReadOnly';
+import { UpdateSurplus } from '../UpdateSurplus';
 import type { SurplusDetailProps } from './types';
 
 export const SurplusDetail = ({ surplusId }: SurplusDetailProps) => {
@@ -44,5 +44,7 @@ export const SurplusDetail = ({ surplusId }: SurplusDetailProps) => {
     );
   }
 
-  return <SurplusReadOnly surplus={surplusQuery.data} />;
+  return (
+    <UpdateSurplus surplus={surplusQuery.data} key={surplusQuery.data.id} />
+  );
 };
