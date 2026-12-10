@@ -1,8 +1,9 @@
-import { screen } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { getLoss } from '@/lib/client/api/losses';
+import { getLoss, updateLoss } from '@/lib/client/api/losses';
 import { LOSS_STATUS } from '@/lib/domain/losses/constants';
 import type { LossDetails } from '@/lib/domain/losses/types';
+import { lossesQueryKeys } from '@/lib/query/losses/lossesQueryKeys';
 import { prepareStoreSetup } from '@/test/prepareSetup';
 import { LossDetail } from './LossDetail';
 
@@ -11,9 +12,11 @@ vi.mock('@/lib/client/api/losses', async () => ({
     '@/lib/client/api/losses'
   )),
   getLoss: vi.fn(),
+  updateLoss: vi.fn(),
 }));
 
 const getLossMock = vi.mocked(getLoss);
+const updateLossMock = vi.mocked(updateLoss);
 
 const { setup } = prepareStoreSetup({
   component: LossDetail,
@@ -44,6 +47,7 @@ const loss = {
 describe('LossDetail', () => {
   beforeEach(() => {
     getLossMock.mockReset();
+    updateLossMock.mockReset();
   });
 
   it('shows a loading state while the loss is requested', () => {
@@ -90,5 +94,127 @@ describe('LossDetail', () => {
       await screen.findByRole('heading', { name: 'LOS-009' })
     ).toBeVisible();
     expect(getLossMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('preserves edits and the original PATCH baseline when a newer loss arrives', async () => {
+    getLossMock.mockResolvedValue({ ok: true, data: loss });
+    const user = userEvent.setup();
+    const { queryClient } = setup();
+    await user.type(
+      await screen.findByRole('textbox', { name: 'Comment' }),
+      'UNSAVED-COMMENT'
+    );
+    getLossMock.mockResolvedValue({
+      ok: true,
+      data: { ...loss, lossNumber: 'SERVER-UPDATE', version: 2 },
+    });
+
+    await act(() =>
+      queryClient.invalidateQueries({ queryKey: lossesQueryKeys.detail(9) })
+    );
+
+    const notice = await screen.findByRole('dialog', { name: 'Loss changed' });
+    expect(notice).toHaveAccessibleDescription(
+      /A newer version of this loss is available/
+    );
+    await user.click(
+      within(notice).getByRole('button', { name: 'Keep editing' })
+    );
+    expect(screen.getByRole('textbox', { name: 'Comment' })).toHaveValue(
+      'UNSAVED-COMMENT'
+    );
+    expect(screen.getByRole('textbox', { name: /Loss number/ })).toHaveValue(
+      'LOS-009'
+    );
+    expect(
+      screen.getByRole('button', { name: 'Review updates' })
+    ).toBeVisible();
+
+    updateLossMock.mockResolvedValue({
+      ok: false,
+      error: { status: 409, message: 'Loss was modified by another request.' },
+    });
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+
+    expect(updateLossMock).toHaveBeenCalledExactlyOnceWith({
+      lossId: 9,
+      expectedVersion: 1,
+      comment: 'UNSAVED-COMMENT',
+    });
+    expect(
+      await screen.findByText('Loss was modified by another request.')
+    ).toBeVisible();
+  });
+
+  it('refreshes an untouched editor and saves against the refreshed version', async () => {
+    getLossMock.mockResolvedValue({ ok: true, data: loss });
+    const user = userEvent.setup();
+    const { queryClient } = setup();
+    await screen.findByRole('textbox', { name: /Loss number/ });
+    getLossMock.mockResolvedValue({
+      ok: true,
+      data: { ...loss, lossNumber: 'LOS-010', version: 2 },
+    });
+
+    await act(() =>
+      queryClient.invalidateQueries({ queryKey: lossesQueryKeys.detail(9) })
+    );
+
+    expect(
+      await screen.findByRole('heading', { name: 'LOS-010' })
+    ).toBeVisible();
+    expect(screen.getByRole('textbox', { name: /Loss number/ })).toHaveValue(
+      'LOS-010'
+    );
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    updateLossMock.mockResolvedValue({
+      ok: true,
+      data: { ...loss, lossNumber: 'LOS-010', comment: 'Note', version: 3 },
+    });
+    await user.type(screen.getByRole('textbox', { name: 'Comment' }), 'Note');
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+
+    expect(updateLossMock).toHaveBeenCalledExactlyOnceWith({
+      lossId: 9,
+      expectedVersion: 2,
+      comment: 'Note',
+    });
+  });
+
+  it('keeps edits read-only after the loss is finalized elsewhere', async () => {
+    getLossMock.mockResolvedValue({ ok: true, data: loss });
+    const user = userEvent.setup();
+    const { queryClient } = setup();
+    await user.type(
+      await screen.findByRole('textbox', { name: 'Comment' }),
+      'Unsaved comment'
+    );
+    getLossMock.mockResolvedValue({
+      ok: true,
+      data: { ...loss, status: LOSS_STATUS.COMPLETED, version: 2 },
+    });
+
+    await act(() =>
+      queryClient.invalidateQueries({ queryKey: lossesQueryKeys.detail(9) })
+    );
+
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Loss finalized',
+    });
+    expect(dialog).toHaveAccessibleDescription(
+      'This loss was finalized elsewhere. Your unsaved edits remain on this page, but can no longer be saved.'
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }));
+
+    expect(screen.getByRole('textbox', { name: 'Comment' })).toHaveValue(
+      'Unsaved comment'
+    );
+    expect(screen.getByRole('button', { name: 'Save draft' })).toBeDisabled();
+    expect(
+      screen.getByRole('button', { name: 'Finalize loss' })
+    ).toBeDisabled();
+    fireEvent.submit(screen.getByRole('form', { name: 'Loss' }));
+    expect(updateLossMock).not.toHaveBeenCalled();
   });
 });

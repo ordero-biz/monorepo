@@ -1,7 +1,9 @@
 'use client';
 
+import { useStore } from '@tanstack/react-form';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { FormConflictResolver } from '@/lib/components/FormConflictResolver';
 import { LOSS_STATUS } from '@/lib/domain/losses/constants';
 import type { LossDetails } from '@/lib/domain/losses/types';
 import { useRestoreFocus } from '@/lib/hooks/accessibility/useRestoreFocus';
@@ -14,6 +16,7 @@ import {
   WarehouseChangeDialog,
 } from '../../shared/LossEditorForm';
 import { LossReadOnly } from '../LossReadOnly';
+import { lossConflictPolicy } from './conflictPolicy';
 import { useUpdateLossForm } from './hooks/useUpdateLossForm';
 import { LossDetailHeader } from './LossDetailHeader';
 import type { UpdateLossProps } from './types';
@@ -21,7 +24,7 @@ import type { UpdateLossProps } from './types';
 export const UpdateLoss = ({ loss }: UpdateLossProps) => {
   const queryClient = useQueryClient();
   // The PATCH baseline and expected version must advance together, only after
-  // a successful save.
+  // a successful save or an accepted refresh of the editor.
   const [baseline, setBaseline] = useState(loss);
   const { form, submit, pendingIntent } = useUpdateLossForm({
     loss: baseline,
@@ -51,6 +54,7 @@ export const UpdateLoss = ({ loss }: UpdateLossProps) => {
     },
   });
 
+  const isPristine = useStore(form.store, (state) => state.isPristine);
   const warehouseChange = useWarehouseChange(form);
   const warehouseRef = useRestoreFocus<HTMLInputElement>(
     warehouseChange.pendingChange !== null
@@ -61,21 +65,40 @@ export const UpdateLoss = ({ loss }: UpdateLossProps) => {
   }
 
   return (
-    <div className="flex flex-col gap-[var(--space-2)]">
-      <LossDetailHeader loss={baseline} />
-      <LossEditorForm
-        form={form}
-        onWarehouseChange={warehouseChange.requestChange}
-        pendingIntent={pendingIntent}
-        submit={submit}
-        warehouseRef={warehouseRef}
-      >
-        <WarehouseChangeDialog
-          onCancel={warehouseChange.cancelChange}
-          onConfirm={warehouseChange.confirmChange}
-          pendingChange={warehouseChange.pendingChange}
-        />
-      </LossEditorForm>
-    </div>
+    <FormConflictResolver.Provider
+      baseline={baseline}
+      form={{
+        isPristine,
+        isSubmitting: pendingIntent !== null,
+        getValues: () => form.state.values,
+        reset: (defaults) => form.reset(defaults),
+        setFieldValue: (field, value) => {
+          form.setFieldValue(field, value, {
+            dontRunListeners: true,
+            dontValidate: true,
+          });
+        },
+      }}
+      latest={loss}
+      onBaselineChange={setBaseline}
+      policy={lossConflictPolicy}
+    >
+      <div className="flex flex-col gap-[var(--space-2)]">
+        <LossDetailHeader loss={baseline} />
+        <LossEditorForm
+          form={form}
+          onWarehouseChange={warehouseChange.requestChange}
+          pendingIntent={pendingIntent}
+          submit={submit}
+          warehouseRef={warehouseRef}
+        >
+          <WarehouseChangeDialog
+            onCancel={warehouseChange.cancelChange}
+            onConfirm={warehouseChange.confirmChange}
+            pendingChange={warehouseChange.pendingChange}
+          />
+        </LossEditorForm>
+      </div>
+    </FormConflictResolver.Provider>
   );
 };
