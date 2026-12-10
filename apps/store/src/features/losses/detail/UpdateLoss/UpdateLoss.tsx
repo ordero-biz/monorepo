@@ -21,7 +21,7 @@ import { useUpdateLossForm } from './hooks/useUpdateLossForm';
 import { LossDetailHeader } from './LossDetailHeader';
 import type { UpdateLossProps } from './types';
 
-export const UpdateLoss = ({ loss }: UpdateLossProps) => {
+export const UpdateLoss = ({ loss, onDeleted }: UpdateLossProps) => {
   const queryClient = useQueryClient();
   // The PATCH baseline and expected version must advance together, only after
   // a successful save or an accepted refresh of the editor.
@@ -84,7 +84,7 @@ export const UpdateLoss = ({ loss }: UpdateLossProps) => {
       policy={lossConflictPolicy}
     >
       <div className="flex flex-col gap-[var(--space-2)]">
-        <LossDetailHeader loss={baseline} />
+        <LossDetailHeader loss={baseline} onDeleted={onDeleted} />
         <LossEditorForm
           form={form}
           onWarehouseChange={warehouseChange.requestChange}
