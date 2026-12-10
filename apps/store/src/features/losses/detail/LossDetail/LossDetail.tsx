@@ -1,0 +1,48 @@
+'use client';
+
+import { useLossQuery } from '@/lib/hooks/losses/useLossQuery';
+import { Button, Card, Typography } from '@/ui/index';
+import { LossReadOnly } from '../LossReadOnly';
+import type { LossDetailProps } from './types';
+
+export const LossDetail = ({ lossId }: LossDetailProps) => {
+  const lossQuery = useLossQuery(lossId);
+
+  if (lossQuery.isPending) {
+    return (
+      <Card.Root variant="filled">
+        <Card.Content>
+          <Typography color="text-secondary" variant="body2">
+            Loading loss...
+          </Typography>
+        </Card.Content>
+      </Card.Root>
+    );
+  }
+
+  if (lossQuery.isError && !lossQuery.data) {
+    return (
+      <Card.Root variant="filled">
+        <Card.Content>
+          <div className="flex flex-col gap-[var(--space-2)]">
+            <Typography variant="body2">
+              We couldn&apos;t load this loss right now.
+            </Typography>
+            <div>
+              <Button
+                color="inherit"
+                onClick={() => lossQuery.refetch()}
+                size="s"
+                type="button"
+              >
+                Retry
+              </Button>
+            </div>
+          </div>
+        </Card.Content>
+      </Card.Root>
+    );
+  }
+
+  return <LossReadOnly loss={lossQuery.data} />;
+};

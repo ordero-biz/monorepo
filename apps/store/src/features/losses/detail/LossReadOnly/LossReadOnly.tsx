@@ -1,0 +1,92 @@
+'use client';
+
+import { Card, DataTable, PageHeader, Typography } from '@ordero/ui';
+import { AppBreadcrumbs } from '@/lib/components/AppBreadcrumbs';
+import { CurrencyValue } from '@/lib/components/CurrencyValue';
+import type { LossEntry } from '@/lib/domain/losses/types';
+import { lossesRootBreadcrumb } from '../../shared/breadcrumbs';
+import { LossStatusChip } from '../../shared/LossStatusChip';
+import { columns } from './columns';
+import type { LossReadOnlyProps } from './types';
+
+const getRowId = (entry: LossEntry) => String(entry.id);
+
+export const LossReadOnly = ({ loss }: LossReadOnlyProps) => {
+  const information = [
+    { label: 'Warehouse', value: loss.warehouse.name },
+    { label: 'Loss number', value: loss.lossNumber },
+    { label: 'Comment', value: loss.comment },
+  ];
+
+  return (
+    <div className="flex flex-col gap-[var(--space-2)]">
+      <PageHeader.Root>
+        <PageHeader.Left>
+          <div className="flex min-w-0 flex-col gap-[var(--space-0-5)]">
+            <div className="flex min-w-0 items-center gap-[var(--space-1)]">
+              <Typography variant="h5">{loss.lossNumber || 'Loss'}</Typography>
+              <LossStatusChip status={loss.status} />
+            </div>
+            <AppBreadcrumbs
+              items={[
+                lossesRootBreadcrumb,
+                {
+                  id: 'current-loss',
+                  label: loss.lossNumber || 'Loss',
+                },
+              ]}
+            />
+          </div>
+        </PageHeader.Left>
+      </PageHeader.Root>
+
+      <div className="flex flex-col gap-[var(--space-3)]">
+        <Card.Root variant="filled">
+          <Card.Header>
+            <Card.Title>Loss information</Card.Title>
+          </Card.Header>
+          <Card.Content>
+            <div className="flex flex-col gap-[var(--space-3)]">
+              <dl className="grid gap-[var(--space-3)] md:grid-cols-2">
+                {information.map(({ label, value }) => (
+                  <div
+                    className="flex min-w-0 flex-col gap-[var(--space-1)]"
+                    key={label}
+                  >
+                    <dt>
+                      <Typography color="text-secondary" variant="body2">
+                        {label}
+                      </Typography>
+                    </dt>
+                    <dd className="min-w-0 whitespace-pre-wrap break-words">
+                      <Typography variant="body1">{value || '-'}</Typography>
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          </Card.Content>
+        </Card.Root>
+
+        <div className="flex flex-col gap-[var(--space-2)]">
+          <Typography variant="h6">Loss entries</Typography>
+          <DataTable
+            ariaLabel="Loss entries"
+            columns={columns}
+            data={loss.lossEntries}
+            emptyMessage="No products in this loss."
+            footerColumns={{
+              product: <Typography variant="subtitle1">Total</Typography>,
+              total: (
+                <Typography variant="subtitle1">
+                  <CurrencyValue currency="USD" value={loss.totalPrice} />
+                </Typography>
+              ),
+            }}
+            getRowId={getRowId}
+          />
+        </div>
+      </div>
+    </div>
+  );
+};

@@ -1,6 +1,7 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { getLosses } from '@/lib/client/api/losses';
+import { getLossDetailRoute } from '@/lib/client/routes';
 import { LOSS_STATUS } from '@/lib/domain/losses/constants';
 import type { Loss } from '@/lib/domain/losses/types';
 import { prepareStoreSetup } from '@/test/prepareSetup';
@@ -102,7 +103,10 @@ describe('LossesList', () => {
     expect(
       await screen.findByRole('table', { name: 'Losses list' })
     ).toBeVisible();
-    expect(screen.getByText('LOS-001')).toBeVisible();
+    expect(screen.getByRole('link', { name: 'LOS-001' })).toHaveAttribute(
+      'href',
+      getLossDetailRoute(1)
+    );
     expect(screen.queryByText('Damaged in storage')).not.toBeInTheDocument();
     expect(screen.getByText('Main warehouse')).toBeVisible();
     expect(screen.getByText('$36.40')).toBeVisible();
