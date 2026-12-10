@@ -7,9 +7,11 @@ import type { SurplusActionsProps } from './types';
 const { setup } = prepareStoreSetup<SurplusActionsProps>({
   component: SurplusActions,
   props: {
+    count: 1,
     selectedCount: 0,
     onClearSelection: vi.fn(),
     onDeleteSelected: vi.fn(),
+    total: 560,
     pendingIntent: null,
     onSaveDraft: vi.fn(),
     onComplete: vi.fn(),
@@ -33,7 +35,7 @@ describe('SurplusActions', () => {
       screen.queryByRole('button', { name: 'Save draft' })
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: 'Complete surplus' })
+      screen.queryByRole('button', { name: 'Finalize surplus' })
     ).not.toBeInTheDocument();
 
     await user.click(
@@ -62,24 +64,24 @@ describe('SurplusActions', () => {
     const user = userEvent.setup();
     const { onComplete } = setup({ onComplete: vi.fn() });
 
-    await user.click(screen.getByRole('button', { name: 'Complete surplus' }));
-    const dialog = screen.getByRole('dialog', { name: 'Complete surplus' });
+    await user.click(screen.getByRole('button', { name: 'Finalize surplus' }));
+    const dialog = screen.getByRole('dialog', { name: 'Finalize surplus' });
     expect(onComplete).not.toHaveBeenCalled();
     await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     expect(onComplete).not.toHaveBeenCalled();
 
-    await user.click(screen.getByRole('button', { name: 'Complete surplus' }));
+    await user.click(screen.getByRole('button', { name: 'Finalize surplus' }));
     await user.click(
       within(
-        screen.getByRole('dialog', { name: 'Complete surplus' })
-      ).getByRole('button', { name: 'Complete surplus' })
+        screen.getByRole('dialog', { name: 'Finalize surplus' })
+      ).getByRole('button', { name: 'Finalize surplus' })
     );
     expect(onComplete).toHaveBeenCalledOnce();
   });
 
   it.each([
-    ['draft', 'Saving...', 'Complete surplus'],
-    ['complete', 'Save draft', 'Completing...'],
+    ['draft', 'Saving...', 'Finalize surplus'],
+    ['complete', 'Save draft', 'Finalizing...'],
   ] as const)('shows progress and disables actions while %s is pending', (pendingIntent, draftLabel, completeLabel) => {
     setup({ pendingIntent });
 
@@ -93,13 +95,13 @@ describe('SurplusActions', () => {
 
     expect(screen.getByRole('button', { name: 'Save draft' })).toBeEnabled();
     expect(
-      screen.getByRole('button', { name: 'Complete surplus' })
+      screen.getByRole('button', { name: 'Finalize surplus' })
     ).toBeEnabled();
 
-    await user.click(screen.getByRole('button', { name: 'Complete surplus' }));
+    await user.click(screen.getByRole('button', { name: 'Finalize surplus' }));
     const confirm = within(
-      screen.getByRole('dialog', { name: 'Complete surplus' })
-    ).getByRole('button', { name: 'Complete surplus' });
+      screen.getByRole('dialog', { name: 'Finalize surplus' })
+    ).getByRole('button', { name: 'Finalize surplus' });
     expect(confirm).toBeEnabled();
     await user.click(confirm);
     expect(onComplete).toHaveBeenCalledOnce();

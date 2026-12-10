@@ -42,10 +42,12 @@ export type SurplusEntriesProps = {
 export type SurplusSubmitIntent = 'draft' | 'complete';
 
 export type SurplusActionsProps = {
+  count: number;
   deleteDisabled?: boolean;
   selectedCount: number;
   onClearSelection: () => void;
   onDeleteSelected: () => void;
+  total: number;
   pendingIntent: SurplusSubmitIntent | null;
   onSaveDraft: () => void;
   onComplete: () => void;

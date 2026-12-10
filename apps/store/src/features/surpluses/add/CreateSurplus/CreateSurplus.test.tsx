@@ -218,7 +218,7 @@ const addCompleteEntry = async (user: ReturnType<typeof userEvent.setup>) => {
     '20'
   );
   await user.type(
-    screen.getByRole('textbox', { name: 'Unit cost for row 1' }),
+    screen.getByRole('textbox', { name: 'Unit price for row 1' }),
     '28'
   );
 };
@@ -277,7 +277,7 @@ describe('CreateSurplus', () => {
       name: 'Quantity for row 1',
     });
     const unitCost = screen.getByRole('textbox', {
-      name: 'Unit cost for row 1',
+      name: 'Unit price for row 1',
     });
 
     await user.click(product);
@@ -316,7 +316,7 @@ describe('CreateSurplus', () => {
     expect(screen.getByText('Select a product')).toBeVisible();
     expect(screen.getByText('Select a unit')).toBeVisible();
     expect(screen.getByText('Quantity is required')).toBeVisible();
-    expect(screen.getByText('Unit cost is required')).toBeVisible();
+    expect(screen.getByText('Unit price is required')).toBeVisible();
 
     const quantity = screen.getByRole('textbox', {
       name: 'Quantity for row 1',
@@ -334,7 +334,9 @@ describe('CreateSurplus', () => {
     expect(screen.queryByText('Select a product')).not.toBeInTheDocument();
     expect(screen.queryByText('Select a unit')).not.toBeInTheDocument();
     expect(screen.queryByText('Quantity is required')).not.toBeInTheDocument();
-    expect(screen.queryByText('Unit cost is required')).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('Unit price is required')
+    ).not.toBeInTheDocument();
     expect(createSurplusMock).not.toHaveBeenCalled();
   });
 
@@ -349,11 +351,11 @@ describe('CreateSurplus', () => {
     );
     const comment = screen.getByRole('textbox', { name: 'Comment for row 2' });
     await user.type(comment, 'Incomplete extra row');
-    await user.click(screen.getByRole('button', { name: 'Complete surplus' }));
+    await user.click(screen.getByRole('button', { name: 'Finalize surplus' }));
     await user.click(
       within(
-        screen.getByRole('dialog', { name: 'Complete surplus' })
-      ).getByRole('button', { name: 'Complete surplus' })
+        screen.getByRole('dialog', { name: 'Finalize surplus' })
+      ).getByRole('button', { name: 'Finalize surplus' })
     );
 
     expect(
@@ -369,11 +371,11 @@ describe('CreateSurplus', () => {
     expect(screen.queryByText('Quantity is required')).not.toBeInTheDocument();
     expect(screen.queryByText('Select a product')).not.toBeInTheDocument();
     await user.clear(comment);
-    await user.click(screen.getByRole('button', { name: 'Complete surplus' }));
+    await user.click(screen.getByRole('button', { name: 'Finalize surplus' }));
     await user.click(
       within(
-        screen.getByRole('dialog', { name: 'Complete surplus' })
-      ).getByRole('button', { name: 'Complete surplus' })
+        screen.getByRole('dialog', { name: 'Finalize surplus' })
+      ).getByRole('button', { name: 'Finalize surplus' })
     );
 
     await waitFor(() =>
@@ -413,15 +415,15 @@ describe('CreateSurplus', () => {
       screen.getByRole('checkbox', { name: 'Select surplus entry' })
     ).toBeEnabled();
     expect(
-      screen.getByRole('button', { name: 'Complete surplus' })
+      screen.getByRole('button', { name: 'Finalize surplus' })
     ).toBeEnabled();
 
     await fillMetadata(user);
-    await user.click(screen.getByRole('button', { name: 'Complete surplus' }));
+    await user.click(screen.getByRole('button', { name: 'Finalize surplus' }));
     await user.click(
       within(
-        screen.getByRole('dialog', { name: 'Complete surplus' })
-      ).getByRole('button', { name: 'Complete surplus' })
+        screen.getByRole('dialog', { name: 'Finalize surplus' })
+      ).getByRole('button', { name: 'Finalize surplus' })
     );
 
     expect(
@@ -434,11 +436,11 @@ describe('CreateSurplus', () => {
     const user = userEvent.setup();
     setup();
     await fillMetadata(user);
-    await user.click(screen.getByRole('button', { name: 'Complete surplus' }));
+    await user.click(screen.getByRole('button', { name: 'Finalize surplus' }));
     await user.click(
       within(
-        screen.getByRole('dialog', { name: 'Complete surplus' })
-      ).getByRole('button', { name: 'Complete surplus' })
+        screen.getByRole('dialog', { name: 'Finalize surplus' })
+      ).getByRole('button', { name: 'Finalize surplus' })
     );
     expect(
       await screen.findByText('Add at least one product before completing.')
@@ -448,28 +450,34 @@ describe('CreateSurplus', () => {
     await user.selectOptions(product, '11');
     expect(screen.queryByText('Select a unit')).not.toBeInTheDocument();
     expect(screen.queryByText('Quantity is required')).not.toBeInTheDocument();
-    expect(screen.queryByText('Unit cost is required')).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('Unit price is required')
+    ).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Complete surplus' }));
+    await user.click(screen.getByRole('button', { name: 'Finalize surplus' }));
     await user.click(
       within(
-        screen.getByRole('dialog', { name: 'Complete surplus' })
-      ).getByRole('button', { name: 'Complete surplus' })
+        screen.getByRole('dialog', { name: 'Finalize surplus' })
+      ).getByRole('button', { name: 'Finalize surplus' })
     );
     expect(screen.getByText('Select a unit')).toBeVisible();
     expect(screen.getByText('Quantity is required')).toBeVisible();
-    expect(screen.getByText('Unit cost is required')).toBeVisible();
+    expect(screen.getByText('Unit price is required')).toBeVisible();
     expect(createSurplusMock).not.toHaveBeenCalled();
 
     await user.selectOptions(product, '');
     expect(screen.queryByText('Select a unit')).not.toBeInTheDocument();
     expect(screen.queryByText('Quantity is required')).not.toBeInTheDocument();
-    expect(screen.queryByText('Unit cost is required')).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('Unit price is required')
+    ).not.toBeInTheDocument();
 
     await user.selectOptions(product, '11');
     expect(screen.queryByText('Select a unit')).not.toBeInTheDocument();
     expect(screen.queryByText('Quantity is required')).not.toBeInTheDocument();
-    expect(screen.queryByText('Unit cost is required')).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('Unit price is required')
+    ).not.toBeInTheDocument();
   });
 
   it('disables deletion of the only blank row and enables it once the row has data', async () => {
@@ -594,8 +602,8 @@ describe('CreateSurplus', () => {
     ).not.toBeInTheDocument();
     expect(addProduct).toBeEnabled();
     expect(
-      screen.getByRole('img', { name: 'Product image unavailable' })
-    ).toBeVisible();
+      screen.queryByRole('img', { name: 'Product image unavailable' })
+    ).not.toBeInTheDocument();
     expect(
       screen.getByRole('checkbox', { name: 'Select Jasmine Rice 5kg' })
     ).toBeVisible();
@@ -731,14 +739,14 @@ describe('CreateSurplus', () => {
     await fillMetadata(user);
     await addCompleteEntry(user);
 
-    await user.click(screen.getByRole('button', { name: 'Complete surplus' }));
+    await user.click(screen.getByRole('button', { name: 'Finalize surplus' }));
 
-    const dialog = screen.getByRole('dialog', { name: 'Complete surplus' });
+    const dialog = screen.getByRole('dialog', { name: 'Finalize surplus' });
     expect(dialog).toBeVisible();
     expect(createSurplusMock).not.toHaveBeenCalled();
 
     await user.click(
-      within(dialog).getByRole('button', { name: 'Complete surplus' })
+      within(dialog).getByRole('button', { name: 'Finalize surplus' })
     );
 
     await waitFor(() => {
@@ -781,11 +789,11 @@ describe('CreateSurplus', () => {
     await addCompleteEntry(user);
     const number = screen.getByRole('textbox', { name: /Surplus number/ });
     await user.clear(number);
-    await user.click(screen.getByRole('button', { name: 'Complete surplus' }));
+    await user.click(screen.getByRole('button', { name: 'Finalize surplus' }));
     await user.click(
       within(
-        screen.getByRole('dialog', { name: 'Complete surplus' })
-      ).getByRole('button', { name: 'Complete surplus' })
+        screen.getByRole('dialog', { name: 'Finalize surplus' })
+      ).getByRole('button', { name: 'Finalize surplus' })
     );
     expect(number).toHaveAccessibleDescription('Surplus number is required');
     expect(createSurplusMock).not.toHaveBeenCalled();
@@ -855,7 +863,7 @@ describe('CreateSurplus', () => {
       await screen.findByRole('button', { name: 'Saving...' })
     ).toBeDisabled();
     expect(
-      screen.getByRole('button', { name: 'Complete surplus' })
+      screen.getByRole('button', { name: 'Finalize surplus' })
     ).toBeDisabled();
     expect(mocks.replace).not.toHaveBeenCalled();
     expect(addProduct).toBeDisabled();

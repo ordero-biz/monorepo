@@ -23,6 +23,21 @@ export const isBlankSurplusEntry = (entry: SurplusEntryFormValues) =>
 export const hasOnlyBlankSurplusEntry = (entries: SurplusEntryFormValues[]) =>
   entries.length === 1 && isBlankSurplusEntry(entries[0]);
 
+const hasPositiveId = (value: string | number | null) =>
+  value !== null && Number.isInteger(Number(value)) && Number(value) > 0;
+
+const isPositiveNumber = (value: number | undefined) =>
+  value !== undefined && Number.isFinite(value) && value > 0;
+
+const isNonnegativeNumber = (value: number | undefined) =>
+  value !== undefined && Number.isFinite(value) && value >= 0;
+
+const isCompleteSurplusEntry = (entry: SurplusEntryFormValues) =>
+  hasPositiveId(entry.productVariant?.id ?? null) &&
+  hasPositiveId(entry.unitOfMeasurement?.id ?? null) &&
+  isPositiveNumber(entry.quantity) &&
+  isNonnegativeNumber(entry.unitCost);
+
 export const getSurplusFormDefaults = (
   initialSurplus?: SurplusDetails
 ): SurplusFormValues => ({
@@ -68,3 +83,18 @@ export const getSurplusEntriesPayload = (
       unitCost: Number(entry.unitCost),
       comment: entry.comment.trim() || null,
     }));
+
+export const getSurplusTotal = (
+  value: SurplusFormValues
+): { count: number; total: number } => {
+  const completeEntries = value.surplusEntries.filter(isCompleteSurplusEntry);
+
+  return {
+    count: completeEntries.length,
+    total: completeEntries.reduce(
+      (total, entry) =>
+        total + Number(entry.quantity) * Number(entry.unitCost),
+      0
+    ),
+  };
+};

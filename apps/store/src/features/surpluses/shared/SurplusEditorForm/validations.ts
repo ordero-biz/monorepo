@@ -31,10 +31,10 @@ export const surplusEntrySchema = z.object({
     .optional()
     .refine((value) => value !== undefined, 'Quantity is required'),
   unitCost: z
-    .number({ error: 'Unit cost must be 0 or greater' })
-    .min(0, 'Unit cost must be 0 or greater')
+    .number({ error: 'Unit price must be 0 or greater' })
+    .min(0, 'Unit price must be 0 or greater')
     .optional()
-    .refine((value) => value !== undefined, 'Unit cost is required'),
+    .refine((value) => value !== undefined, 'Unit price is required'),
 });
 
 export const validateSurplusWarehouse = ({

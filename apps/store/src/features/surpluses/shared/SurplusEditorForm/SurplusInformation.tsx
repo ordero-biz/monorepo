@@ -21,7 +21,7 @@ export const SurplusInformation = ({
         <Card.Title>Surplus information</Card.Title>
       </Card.Header>
       <Card.Content>
-        <div className="grid gap-[var(--space-2)] md:grid-cols-3">
+        <div className="grid gap-[var(--space-2)] sm:grid-cols-2">
           <form.Field
             name="warehouse"
             validators={{
@@ -78,14 +78,8 @@ export const SurplusInformation = ({
               );
             }}
           </form.Field>
-          <TextField
-            disabled
-            helperText="Surpluses from transfers are created on receiving"
-            label="Source"
-            size="s"
-            value="Manual"
-          />
-          <div className="md:col-span-3">
+          <TextField disabled label="Source" size="s" value="Manual" />
+          <div className="sm:col-span-2">
             <form.Field name="comment">
               {(field) => (
                 <Textarea
@@ -94,7 +88,6 @@ export const SurplusInformation = ({
                   name={field.name}
                   onBlur={field.handleBlur}
                   onValueChange={field.handleChange}
-                  placeholder="Where and why the extra stock was found"
                   resize="none"
                   rows={2}
                   value={field.state.value}
