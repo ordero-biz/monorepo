@@ -6,21 +6,39 @@ import {
   within,
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { getSurplus, updateSurplus } from '@/lib/client/api/surpluses';
+import {
+  deleteSurplus,
+  getSurplus,
+  updateSurplus,
+} from '@/lib/client/api/surpluses';
+import { clientRoutes } from '@/lib/client/routes';
 import { SURPLUS_STATUS } from '@/lib/domain/surpluses/constants';
 import type { SurplusDetails } from '@/lib/domain/surpluses/types';
 import { surplusesQueryKeys } from '@/lib/query/surpluses/surplusesQueryKeys';
 import { prepareStoreSetup } from '@/test/prepareSetup';
 import { SurplusDetail } from './SurplusDetail';
 
+const routerPushMock = vi.fn();
+
+vi.mock('next/navigation', async () => ({
+  ...(await vi.importActual<typeof import('next/navigation')>(
+    'next/navigation'
+  )),
+  useRouter: () => ({
+    push: routerPushMock,
+  }),
+}));
+
 vi.mock('@/lib/client/api/surpluses', async () => ({
   ...(await vi.importActual<typeof import('@/lib/client/api/surpluses')>(
     '@/lib/client/api/surpluses'
   )),
+  deleteSurplus: vi.fn(),
   getSurplus: vi.fn(),
   updateSurplus: vi.fn(),
 }));
 
+const deleteSurplusMock = vi.mocked(deleteSurplus);
 const getSurplusMock = vi.mocked(getSurplus);
 const updateSurplusMock = vi.mocked(updateSurplus);
 
@@ -68,7 +86,9 @@ const surplus = {
 
 describe('SurplusDetail', () => {
   beforeEach(() => {
+    deleteSurplusMock.mockReset();
     getSurplusMock.mockReset();
+    routerPushMock.mockReset();
     updateSurplusMock.mockReset();
   });
 
@@ -222,6 +242,67 @@ describe('SurplusDetail', () => {
       expectedVersion: 1,
       surplusNumber: 'SUR-010',
     });
+  });
+
+  it('deletes the draft and navigates to the surplus list', async () => {
+    getSurplusMock.mockResolvedValue({ ok: true, data: surplus });
+    deleteSurplusMock.mockResolvedValue({ ok: true, data: undefined });
+    const user = userEvent.setup();
+    setup();
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Actions for SUR-009' })
+    );
+    await user.click(
+      await screen.findByRole('menuitem', { name: 'Delete surplus' })
+    );
+    await user.click(
+      within(screen.getByRole('dialog', { name: 'Delete surplus' })).getByRole(
+        'button',
+        { name: 'Delete' }
+      )
+    );
+
+    expect(deleteSurplusMock).toHaveBeenCalledWith(9);
+    await waitFor(() =>
+      expect(routerPushMock).toHaveBeenCalledWith(clientRoutes.surpluses)
+    );
+  });
+
+  it('blocks an already open delete confirmation when the surplus becomes read-only', async () => {
+    getSurplusMock.mockResolvedValue({ ok: true, data: surplus });
+    const user = userEvent.setup();
+    const { queryClient } = setup();
+    await user.type(
+      await screen.findByRole('textbox', { name: 'Comment' }),
+      'Unsaved comment'
+    );
+    await user.click(
+      screen.getByRole('button', { name: 'Actions for SUR-009' })
+    );
+    await user.click(
+      await screen.findByRole('menuitem', { name: 'Delete surplus' })
+    );
+    getSurplusMock.mockResolvedValue({
+      ok: true,
+      data: { ...surplus, status: SURPLUS_STATUS.COMPLETED, version: 2 },
+    });
+
+    await act(() =>
+      queryClient.invalidateQueries({ queryKey: surplusesQueryKeys.detail(9) })
+    );
+    await user.click(
+      within(
+        await screen.findByRole('dialog', { name: 'Surplus finalized' })
+      ).getByRole('button', { name: 'Close' })
+    );
+
+    const deleteButton = within(
+      screen.getByRole('dialog', { name: 'Delete surplus' })
+    ).getByRole('button', { name: 'Delete' });
+    expect(deleteButton).toBeDisabled();
+    await user.click(deleteButton);
+    expect(deleteSurplusMock).not.toHaveBeenCalled();
   });
 
   it('retries when the surplus cannot be loaded', async () => {
