@@ -140,8 +140,8 @@ describe('surplus validation', () => {
       })
     ).toBe(
       unitCost === undefined
-        ? 'Unit cost is required'
-        : 'Unit cost must be 0 or greater'
+        ? 'Unit price is required'
+        : 'Unit price must be 0 or greater'
     );
   });
 
@@ -160,7 +160,7 @@ describe('surplus validation', () => {
     ['productVariant', 'Select a product'],
     ['unitOfMeasurement', 'Select a unit'],
     ['quantity', 'Quantity is required'],
-    ['unitCost', 'Unit cost is required'],
+    ['unitCost', 'Unit price is required'],
   ] as const)('makes %s optional for blank rows and required for populated rows', (field, message) => {
     const blank = {
       ...createEmptySurplusEntry('blank'),

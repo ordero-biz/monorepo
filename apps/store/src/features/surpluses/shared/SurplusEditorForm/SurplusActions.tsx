@@ -4,14 +4,17 @@ import { Button, ContextualActionBar, Dialog, Typography } from '@ordero/ui';
 import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { BaseLayoutContextualActionBar } from '@/features/app-shell';
+import { CurrencyValue } from '@/lib/components/CurrencyValue';
 import { FormConflictResolver } from '@/lib/components/FormConflictResolver';
 import type { SurplusActionsProps } from './types';
 
 export const SurplusActions = ({
+  count,
   deleteDisabled = false,
   selectedCount,
   onClearSelection,
   onDeleteSelected,
+  total,
   pendingIntent,
   onSaveDraft,
   onComplete,
@@ -55,7 +58,12 @@ export const SurplusActions = ({
           </ContextualActionBar.Root>
         ) : (
           <ContextualActionBar.Root ariaLabel="Surplus creation actions">
-            <ContextualActionBar.Left>{null}</ContextualActionBar.Left>
+            <ContextualActionBar.Left>
+              <Typography variant="body2">
+                {count} {count === 1 ? 'product' : 'products'} · Total{' '}
+                <CurrencyValue currency="USD" value={total} />
+              </Typography>
+            </ContextualActionBar.Left>
             <ContextualActionBar.Right>
               <div className="flex items-center gap-[var(--space-1)]">
                 <FormConflictResolver.ReviewButton />
@@ -77,8 +85,8 @@ export const SurplusActions = ({
                   type="button"
                 >
                   {pendingIntent === 'complete'
-                    ? 'Completing...'
-                    : 'Complete surplus'}
+                    ? 'Finalizing...'
+                    : 'Finalize surplus'}
                 </Button>
               </div>
             </ContextualActionBar.Right>
@@ -94,12 +102,12 @@ export const SurplusActions = ({
           <Dialog.Viewport>
             <Dialog.Popup size="xs">
               <Dialog.Header>
-                <Dialog.Title>Complete surplus</Dialog.Title>
+                <Dialog.Title>Finalize surplus</Dialog.Title>
               </Dialog.Header>
               <Dialog.Content>
                 <div className="flex flex-col gap-[var(--space-2)]">
                   <Typography variant="body1">
-                    Are you sure you want to complete this surplus?
+                    Are you sure you want to finalize this surplus?
                   </Typography>
                   <Typography variant="body1">
                     <strong>
@@ -119,7 +127,7 @@ export const SurplusActions = ({
                   }}
                   type="button"
                 >
-                  Complete surplus
+                  Finalize surplus
                 </Button>
               </Dialog.Footer>
             </Dialog.Popup>

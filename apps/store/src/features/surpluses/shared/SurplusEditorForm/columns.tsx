@@ -2,6 +2,7 @@ import {
   DataTableCell,
   type DataTableColumnDef,
   DataTableColumnHeader,
+  ImagePlaceholder,
   Menu,
   NumericField,
   TextField,
@@ -79,11 +80,16 @@ export const getColumns = ({
       id: 'product',
       cell: ({ row }) => {
         const index = row.index;
+        const selectedProductName = row.original.productVariant?.name;
 
         return (
           <DataTableCell width="full">
             <div className="flex w-full items-center gap-[var(--space-2)]">
-              <ProductImagePlaceholder />
+              {selectedProductName ? (
+                <ImagePlaceholder name={selectedProductName} />
+              ) : (
+                <ProductImagePlaceholder />
+              )}
               <div className="min-w-0 flex-1">
                 <form.Field
                   listeners={getEntryListeners(index)}
@@ -247,7 +253,7 @@ export const getColumns = ({
                   return (
                     <NumericField
                       disabled={disabled}
-                      aria-label={`Unit cost for row ${row.index + 1}`}
+                      aria-label={`Unit price for row ${row.index + 1}`}
                       errorText={errorText}
                       invalid={Boolean(errorText)}
                       name={field.name}
@@ -265,7 +271,7 @@ export const getColumns = ({
         </DataTableCell>
       ),
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Unit cost" />
+        <DataTableColumnHeader column={column} title="Unit price" />
       ),
       meta: { minWidth: 112 },
     },

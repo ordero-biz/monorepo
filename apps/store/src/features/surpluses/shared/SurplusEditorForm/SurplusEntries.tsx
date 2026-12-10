@@ -14,6 +14,7 @@ import { SurplusActions } from './SurplusActions';
 import type { SurplusEntriesProps, SurplusEntryFormValues } from './types';
 import {
   createEmptySurplusEntry,
+  getSurplusTotal,
   hasOnlyBlankSurplusEntry,
   isBlankSurplusEntry,
 } from './utils/entries';
@@ -108,6 +109,7 @@ export const SurplusEntries = ({
       </div>
 
       <SurplusActions
+        {...getSurplusTotal(form.state.values)}
         deleteDisabled={disabled || hasOnlyBlankSurplusEntry(entries)}
         onClearSelection={clearSelection}
         onComplete={onComplete}
