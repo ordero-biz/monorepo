@@ -1,6 +1,6 @@
 import { LOSS_STATUS } from '@/lib/domain/losses/constants';
 import type { LossDetails } from '@/lib/domain/losses/types';
-import { createLoss, getLoss, getLosses, getLossesPath } from '.';
+import { createLoss, getLoss, getLosses, getLossesPath, updateLoss } from '.';
 
 const lossDetails = {
   comment: null,
@@ -134,6 +134,50 @@ describe('loss client helpers', () => {
       expect.objectContaining({
         method: 'POST',
         body: JSON.stringify(input),
+      })
+    );
+  });
+
+  it('patches the latest version with replacement entries and completion status', async () => {
+    const fetchMock = vi.mocked(fetch);
+    const completedLoss = {
+      ...lossDetails,
+      status: LOSS_STATUS.COMPLETED,
+      version: 2,
+    };
+    fetchMock.mockResolvedValue(new Response(JSON.stringify(completedLoss)));
+
+    await expect(
+      updateLoss({
+        lossId: 7,
+        expectedVersion: 1,
+        status: LOSS_STATUS.COMPLETED,
+        lossEntries: [
+          {
+            productVariantId: 21,
+            unitOfMeasurementId: 4,
+            quantity: 12,
+            comment: 'Water damage',
+          },
+        ],
+      })
+    ).resolves.toEqual({ ok: true, data: completedLoss });
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/backend/api/v1/inventory-losses/7',
+      expect.objectContaining({
+        method: 'PATCH',
+        body: JSON.stringify({
+          expectedVersion: 1,
+          status: LOSS_STATUS.COMPLETED,
+          lossEntries: [
+            {
+              productVariantId: 21,
+              unitOfMeasurementId: 4,
+              quantity: 12,
+              comment: 'Water damage',
+            },
+          ],
+        }),
       })
     );
   });
