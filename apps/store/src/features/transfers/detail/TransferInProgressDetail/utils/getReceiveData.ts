@@ -27,21 +27,26 @@ export const getReceiveTransferEntries = (
   transfer: TransferDetails,
   value: ReceiveTransferFormValues,
   surplusUnitCosts: ReceiveSurplusUnitCost[] = []
-): AcceptTransferEntryData[] =>
-  getReceivedTransferEntries(transfer.transferEntries, value.entries).map(
-    ({ entry, receivedQuantity }) => {
-      const surplusUnitCost = surplusUnitCosts.find(
-        ({ entryId }) => entryId === entry.id
-      )?.surplusUnitCost;
-
-      return {
-        transferEntryId: entry.id,
-        sentQuantity: entry.quantity,
-        receivedQuantity,
-        ...(surplusUnitCost === undefined ? {} : { surplusUnitCost }),
-      };
-    }
+): AcceptTransferEntryData[] => {
+  const receivedByEntryId = new Map(
+    value.entries.map((entry) => [entry.entryId, entry.receivedQuantity])
   );
+  const surplusUnitCostByEntryId = new Map(
+    surplusUnitCosts.map((item) => [item.entryId, item.surplusUnitCost])
+  );
+
+  return transfer.transferEntries.map((entry) => {
+    const surplusUnitCost = surplusUnitCostByEntryId.get(entry.id);
+
+    return {
+      transferEntryId: entry.id,
+      sentQuantity: entry.quantity,
+      // Submit validation guarantees a received quantity for every entry.
+      receivedQuantity: receivedByEntryId.get(entry.id) ?? 0,
+      ...(surplusUnitCost === undefined ? {} : { surplusUnitCost }),
+    };
+  });
+};
 
 export const hasReceivedDifference = (entries: AcceptTransferEntryData[]) =>
   entries.some((entry) => entry.receivedQuantity !== entry.sentQuantity);
