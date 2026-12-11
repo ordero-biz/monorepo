@@ -1,11 +1,21 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { acceptTransfer } from '@/lib/client/api/transfers';
 import { getWarehouseDetailRoute } from '@/lib/client/routes';
 import { TRANSFER_STATUS } from '@/lib/domain/transfers/constants';
 import type { TransferDetails } from '@/lib/domain/transfers/types';
 import { WAREHOUSE_STATUS } from '@/lib/domain/warehouses/constants';
 import { prepareStoreSetup } from '@/test/prepareSetup';
 import { TransferInProgressDetail } from './TransferInProgressDetail';
+
+vi.mock('@/lib/client/api/transfers', async () => ({
+  ...(await vi.importActual<typeof import('@/lib/client/api/transfers')>(
+    '@/lib/client/api/transfers'
+  )),
+  acceptTransfer: vi.fn(),
+}));
+
+const acceptTransferMock = vi.mocked(acceptTransfer);
 
 const transfer: TransferDetails = {
   id: 5,
@@ -71,12 +81,26 @@ const transfer: TransferDetails = {
   version: 2,
 };
 
+const matchAllSentQuantities = async (
+  user: ReturnType<typeof userEvent.setup>
+) => {
+  for (const name of ['Jasmine Rice 5kg', 'Rice sample']) {
+    await user.click(
+      screen.getByRole('button', { name: `Match sent quantity for ${name}` })
+    );
+  }
+};
+
 const { setup } = prepareStoreSetup({
   component: TransferInProgressDetail,
-  props: { transfer },
+  props: { transfer, onReceived: vi.fn() },
 });
 
 describe('TransferInProgressDetail', () => {
+  beforeEach(() => {
+    acceptTransferMock.mockReset();
+  });
+
   it('displays the transfer route, audit details and every entry with received quantities', () => {
     setup();
 
@@ -130,13 +154,13 @@ describe('TransferInProgressDetail', () => {
       within(rice).getByRole('textbox', {
         name: 'Received quantity of Jasmine Rice 5kg',
       })
-    ).toHaveValue('1,200');
+    ).toHaveValue('');
     expect(
       within(rice).getByRole('button', {
         name: 'Match sent quantity for Jasmine Rice 5kg',
       })
-    ).toBeDisabled();
-    expect(within(rice).getByText('0')).toBeVisible();
+    ).toBeEnabled();
+    expect(within(rice).getByText('-')).toBeVisible();
     expect(within(rice).getByText('Keep dry')).toBeVisible();
     const sample = within(table).getByRole('row', { name: /Rice sample/ });
     expect(within(sample).getByText('GR-1043')).toBeVisible();
@@ -152,7 +176,7 @@ describe('TransferInProgressDetail', () => {
       within(sample).getByRole('textbox', {
         name: 'Received quantity of Rice sample',
       })
-    ).toHaveValue('5');
+    ).toHaveValue('');
     expect(within(sample).getByText('-')).toBeVisible();
     expect(
       within(table).queryByRole('row', { name: /Total/ })
@@ -168,7 +192,10 @@ describe('TransferInProgressDetail', () => {
     const actions = screen.getByRole('complementary', {
       name: 'Transfer receive actions',
     });
-    expect(within(actions).getAllByRole('button')).toHaveLength(1);
+    expect(within(actions).getAllByRole('button')).toHaveLength(2);
+    expect(
+      within(actions).getByRole('button', { name: 'Match all sent' })
+    ).toBeEnabled();
     expect(
       within(actions).getByRole('button', { name: 'Receive' })
     ).toBeEnabled();
@@ -216,6 +243,7 @@ describe('TransferInProgressDetail', () => {
     const input = within(sample).getByRole('textbox', {
       name: 'Received quantity of Rice sample',
     });
+    await user.type(input, '1');
     await user.clear(input);
     expect(
       screen.queryByText('Received quantity is required')
@@ -251,6 +279,9 @@ describe('TransferInProgressDetail', () => {
     expect(
       screen.queryByRole('row', { name: /Total/ })
     ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Match all sent' })
+    ).toBeDisabled();
   });
 
   it('shows singular SKU count and the dispatched date-time alone when the sender is unknown', () => {
@@ -265,5 +296,147 @@ describe('TransferInProgressDetail', () => {
     expect(screen.getByText('1 SKU')).toBeVisible();
     expect(screen.getByText('1')).toBeVisible();
     expect(screen.getByText('30 Oct 2026, 09:00')).toBeVisible();
+  });
+
+  it('starts received quantities empty and requires them before confirming', async () => {
+    const user = userEvent.setup();
+    setup();
+
+    await user.click(screen.getByRole('button', { name: 'Receive' }));
+
+    expect(
+      await screen.findAllByText('Received quantity is required')
+    ).toHaveLength(2);
+    expect(
+      screen.queryByRole('dialog', { name: 'Receive transfer' })
+    ).not.toBeInTheDocument();
+    expect(acceptTransferMock).not.toHaveBeenCalled();
+  });
+
+  it('fills every received quantity when Match all sent is clicked without submitting', async () => {
+    const user = userEvent.setup();
+    setup();
+
+    const matchAllButton = screen.getByRole('button', {
+      name: 'Match all sent',
+    });
+    expect(matchAllButton).toBeEnabled();
+
+    await user.click(matchAllButton);
+
+    expect(
+      screen.getByRole('textbox', {
+        name: 'Received quantity of Jasmine Rice 5kg',
+      })
+    ).toHaveValue('1,200');
+    expect(
+      screen.getByRole('textbox', {
+        name: 'Received quantity of Rice sample',
+      })
+    ).toHaveValue('5');
+    expect(matchAllButton).toBeDisabled();
+    expect(
+      screen.queryByRole('dialog', { name: 'Receive transfer' })
+    ).not.toBeInTheDocument();
+    expect(acceptTransferMock).not.toHaveBeenCalled();
+  });
+
+  it('allows receiving after filling in required errors shown on submit', async () => {
+    const user = userEvent.setup();
+    setup();
+
+    await user.click(screen.getByRole('button', { name: 'Receive' }));
+    expect(
+      await screen.findAllByText('Received quantity is required')
+    ).toHaveLength(2);
+
+    await matchAllSentQuantities(user);
+    await user.click(screen.getByRole('button', { name: 'Receive' }));
+
+    expect(
+      await screen.findByRole('dialog', { name: 'Receive transfer' })
+    ).toBeVisible();
+  });
+
+  it('asks to confirm finalizing before receiving a transfer with matching quantities', async () => {
+    const user = userEvent.setup();
+    const { onReceived } = setup({ onReceived: vi.fn() });
+
+    await matchAllSentQuantities(user);
+    await user.click(screen.getByRole('button', { name: 'Receive' }));
+
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Receive transfer',
+    });
+    expect(dialog).toHaveTextContent(
+      'Are you sure you want to receive and finalize this transfer? The products will be added to East Warehouse stock.'
+    );
+    expect(dialog).toHaveTextContent(
+      'This action cannot be undone. The transfer will no longer be editable.'
+    );
+
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('dialog', { name: 'Receive transfer' })
+      ).not.toBeInTheDocument()
+    );
+    expect(acceptTransferMock).not.toHaveBeenCalled();
+    expect(onReceived).not.toHaveBeenCalled();
+  });
+
+  it('accepts the transfer with its sent and received quantities once confirmed', async () => {
+    const receivedTransfer = {
+      ...transfer,
+      status: TRANSFER_STATUS.COMPLETED,
+      version: 3,
+    };
+    acceptTransferMock.mockResolvedValue({ ok: true, data: receivedTransfer });
+    const user = userEvent.setup();
+    const { onReceived } = setup({ onReceived: vi.fn() });
+
+    await matchAllSentQuantities(user);
+    await user.click(screen.getByRole('button', { name: 'Receive' }));
+    await user.click(
+      within(
+        await screen.findByRole('dialog', { name: 'Receive transfer' })
+      ).getByRole('button', { name: 'Receive transfer' })
+    );
+
+    await waitFor(() =>
+      expect(onReceived).toHaveBeenCalledWith(receivedTransfer)
+    );
+    expect(acceptTransferMock).toHaveBeenCalledExactlyOnceWith({
+      transferId: 5,
+      transferEntries: [
+        { transferEntryId: 17, sentQuantity: 1200, receivedQuantity: 1200 },
+        { transferEntryId: 18, sentQuantity: 5, receivedQuantity: 5 },
+      ],
+    });
+    expect(
+      await screen.findByText(
+        'Transfer received. Products were added to stock.'
+      )
+    ).toBeVisible();
+  });
+
+  it('shows the required error instead of confirming when a received quantity is empty', async () => {
+    const user = userEvent.setup();
+    setup();
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Match sent quantity for Jasmine Rice 5kg',
+      })
+    );
+    await user.click(screen.getByRole('button', { name: 'Receive' }));
+
+    expect(
+      await screen.findByText('Received quantity is required')
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('dialog', { name: 'Receive transfer' })
+    ).not.toBeInTheDocument();
   });
 });

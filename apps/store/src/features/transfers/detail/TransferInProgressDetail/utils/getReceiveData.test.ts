@@ -1,0 +1,95 @@
+import { TRANSFER_STATUS } from '@/lib/domain/transfers/constants';
+import type { TransferDetails } from '@/lib/domain/transfers/types';
+import {
+  getReceiveTransferEntries,
+  hasReceivedDifference,
+} from './getReceiveData';
+
+const unitOfMeasurement = {
+  id: 4,
+  name: 'Bag',
+  symbol: 'bag',
+  status: 'ACTIVE',
+  comment: null,
+} as const;
+
+const transfer: TransferDetails = {
+  id: 5,
+  sourceWarehouse: { id: 1, name: 'Main Warehouse', status: 'ACTIVE' },
+  destinationWarehouse: { id: 2, name: 'East Warehouse', status: 'ACTIVE' },
+  transferNumber: 'Weekend restock',
+  status: TRANSFER_STATUS.IN_TRANSIT,
+  comment: null,
+  dispatchedAt: '2026-10-30T09:00:00Z',
+  dispatchedBy: 'owner@example.test',
+  completedAt: null,
+  completedBy: null,
+  createdAt: '2026-10-29T10:00:00Z',
+  createdBy: 'owner@example.test',
+  updatedAt: '2026-10-30T09:00:00Z',
+  updatedBy: 'owner@example.test',
+  transferEntries: [
+    {
+      id: 17,
+      productVariant: { id: 11, name: 'Rice', sku: 'GR-1', barcode: '' },
+      unitOfMeasurement,
+      quantity: 1200,
+      comment: null,
+    },
+    {
+      id: 18,
+      productVariant: { id: 12, name: 'Beans', sku: 'GR-2', barcode: '' },
+      unitOfMeasurement,
+      quantity: 5,
+      comment: null,
+    },
+  ],
+  version: 2,
+};
+
+describe('getReceiveTransferEntries', () => {
+  it('pairs each transfer entry with its sent and received quantities', () => {
+    expect(
+      getReceiveTransferEntries(transfer, {
+        entries: [
+          { entryId: 17, receivedQuantity: 1200 },
+          { entryId: 18, receivedQuantity: 4 },
+        ],
+      })
+    ).toEqual([
+      { transferEntryId: 17, sentQuantity: 1200, receivedQuantity: 1200 },
+      { transferEntryId: 18, sentQuantity: 5, receivedQuantity: 4 },
+    ]);
+  });
+
+  it('matches by entry id and defaults missing entries to zero', () => {
+    expect(
+      getReceiveTransferEntries(transfer, {
+        entries: [{ entryId: 18, receivedQuantity: 5 }],
+      })
+    ).toEqual([
+      { transferEntryId: 17, sentQuantity: 1200, receivedQuantity: 0 },
+      { transferEntryId: 18, sentQuantity: 5, receivedQuantity: 5 },
+    ]);
+  });
+});
+
+describe('hasReceivedDifference', () => {
+  it('is false when every received quantity matches the sent quantity', () => {
+    expect(
+      hasReceivedDifference([
+        { transferEntryId: 17, sentQuantity: 1200, receivedQuantity: 1200 },
+        { transferEntryId: 18, sentQuantity: 5, receivedQuantity: 5 },
+      ])
+    ).toBe(false);
+  });
+
+  it('is true when any entry has a shortage or surplus', () => {
+    expect(
+      hasReceivedDifference([
+        { transferEntryId: 17, sentQuantity: 1200, receivedQuantity: 1200 },
+        { transferEntryId: 18, sentQuantity: 5, receivedQuantity: 6 },
+      ])
+    ).toBe(true);
+  });
+});

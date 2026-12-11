@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { updateTransfer } from '@/lib/client/api/transfers';
+import { acceptTransfer, updateTransfer } from '@/lib/client/api/transfers';
 import { clientRoutes } from '@/lib/client/routes';
 import { TRANSFER_STATUS } from '@/lib/domain/transfers/constants';
 import type { TransferDetails } from '@/lib/domain/transfers/types';
@@ -14,9 +14,11 @@ vi.mock('@/lib/client/api/transfers', async () => ({
   ...(await vi.importActual<typeof import('@/lib/client/api/transfers')>(
     '@/lib/client/api/transfers'
   )),
+  acceptTransfer: vi.fn(),
   updateTransfer: vi.fn(),
 }));
 
+const acceptTransferMock = vi.mocked(acceptTransfer);
 const updateTransferMock = vi.mocked(updateTransfer);
 
 const transfer: TransferDetails = {
@@ -67,6 +69,7 @@ const { setup } = prepareStoreSetup({
 
 describe('UpdateTransfer', () => {
   beforeEach(() => {
+    acceptTransferMock.mockReset();
     updateTransferMock.mockReset();
   });
 
@@ -199,6 +202,53 @@ describe('UpdateTransfer', () => {
     expect(
       await screen.findByRole('table', { name: 'Transfer entries' })
     ).toBeVisible();
+    for (const warehouseId of [1, 2]) {
+      expect(invalidateQueries).toHaveBeenCalledWith({
+        queryKey: warehousesQueryKeys.stock(warehouseId),
+      });
+      expect(invalidateQueries).toHaveBeenCalledWith({
+        queryKey: warehousesQueryKeys.detail(warehouseId),
+      });
+    }
+  });
+
+  it('caches the received transfer and refreshes both warehouses after receiving', async () => {
+    const inTransitTransfer = {
+      ...transfer,
+      status: TRANSFER_STATUS.IN_TRANSIT,
+      version: 2,
+    };
+    const receivedTransfer = {
+      ...transfer,
+      status: TRANSFER_STATUS.COMPLETED,
+      version: 3,
+    };
+    acceptTransferMock.mockResolvedValue({ ok: true, data: receivedTransfer });
+    const user = userEvent.setup();
+    const { queryClient } = setup({ transfer: inTransitTransfer });
+    const invalidateQueries = vi.spyOn(queryClient, 'invalidateQueries');
+
+    await user.click(
+      screen.getByRole('button', { name: 'Match sent quantity for Rice' })
+    );
+    await user.click(screen.getByRole('button', { name: 'Receive' }));
+    await user.click(
+      within(
+        await screen.findByRole('dialog', { name: 'Receive transfer' })
+      ).getByRole('button', { name: 'Receive transfer' })
+    );
+
+    expect(
+      await screen.findByText(
+        'Details for this transfer status are not available yet.'
+      )
+    ).toBeVisible();
+    expect(
+      queryClient.getQueryData(transfersQueryKeys.detail(transfer.id))
+    ).toEqual(receivedTransfer);
+    expect(invalidateQueries).toHaveBeenCalledWith({
+      queryKey: transfersQueryKeys.list,
+    });
     for (const warehouseId of [1, 2]) {
       expect(invalidateQueries).toHaveBeenCalledWith({
         queryKey: warehousesQueryKeys.stock(warehouseId),
