@@ -57,6 +57,7 @@ const transfer: TransferDetails = {
         comment: null,
       },
       quantity: 1200,
+      availableQuantity: null,
       comment: 'Keep dry',
     },
     {
@@ -75,6 +76,7 @@ const transfer: TransferDetails = {
         comment: null,
       },
       quantity: 5,
+      availableQuantity: null,
       comment: null,
     },
   ],

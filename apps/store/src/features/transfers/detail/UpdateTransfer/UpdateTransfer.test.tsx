@@ -56,6 +56,7 @@ const transfer: TransferDetails = {
         comment: null,
       },
       quantity: 5,
+      availableQuantity: null,
       comment: null,
     },
   ],
@@ -93,9 +94,46 @@ describe('UpdateTransfer', () => {
     );
     expect(screen.getByRole('form', { name: 'Transfer' })).toBeVisible();
     expect(
+      screen.getByText('Updated: 17 Nov 2026, 10:00 · owner@example.test')
+    ).toBeVisible();
+    expect(
       screen.getByRole('heading', { name: 'Products to transfer' })
     ).toBeVisible();
     expect(screen.getByText('1')).toBeVisible();
+  });
+
+  it('restores the available quantity of saved rows', async () => {
+    const user = userEvent.setup();
+    setup({
+      transfer: {
+        ...transfer,
+        transferEntries: [
+          { ...transfer.transferEntries[0], availableQuantity: 12 },
+        ],
+      },
+    });
+
+    const quantity = screen.getByRole('textbox', {
+      name: 'Quantity for row 1',
+    });
+    const row = quantity.closest('tr') as HTMLElement;
+    expect(within(row).getByText('12')).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Use all available for row 1' })
+    ).toBeVisible();
+
+    await user.clear(quantity);
+    await user.type(quantity, '13');
+    await user.tab();
+    expect(quantity).toHaveAccessibleDescription('Only 12 available');
+  });
+
+  it('does not limit saved rows without a known available quantity', () => {
+    setup();
+
+    expect(
+      screen.queryByRole('button', { name: 'Use all available for row 1' })
+    ).not.toBeInTheDocument();
   });
 
   it('shows a placeholder for statuses without a detail view yet', () => {

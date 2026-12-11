@@ -52,6 +52,7 @@ export type TransferEditorFormProps = {
     warehouse: TransferWarehouseSelection | null
   ) => void;
   sourceWarehouseRef?: Ref<HTMLInputElement>;
+  updated?: string | null;
   children?: ReactNode;
 };
 
@@ -62,6 +63,7 @@ export type TransferInformationProps = {
     warehouse: TransferWarehouseSelection | null
   ) => void;
   sourceWarehouseRef?: Ref<HTMLInputElement>;
+  updated?: string | null;
 };
 
 export type PendingSourceWarehouseChange = {

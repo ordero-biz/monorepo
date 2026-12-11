@@ -74,6 +74,42 @@ const mergeAddedEntries = (
     normalizeEntry: normalizeTransferEntry,
   });
 
+const getStockKey = (entry: TransferFormValues['transferEntries'][number]) =>
+  entry.stockItem
+    ? `${entry.stockItem.productVariant.id}:${entry.stockItem.unitOfMeasurement.id}`
+    : null;
+
+const withLatestAvailable = (
+  values: TransferFormValues,
+  latestValues: TransferFormValues
+): TransferFormValues => {
+  if (values.sourceWarehouse?.id !== latestValues.sourceWarehouse?.id) {
+    return values;
+  }
+
+  const latestAvailable = new Map(
+    latestValues.transferEntries.flatMap((entry) => {
+      const key = getStockKey(entry);
+      return key ? [[key, entry.stockItem?.available] as const] : [];
+    })
+  );
+
+  return {
+    ...values,
+    transferEntries: values.transferEntries.map((entry) => {
+      const key = getStockKey(entry);
+      if (!entry.stockItem || !key || !latestAvailable.has(key)) {
+        return entry;
+      }
+
+      return {
+        ...entry,
+        stockItem: { ...entry.stockItem, available: latestAvailable.get(key) },
+      };
+    }),
+  };
+};
+
 const fields: FormMergeFields<TransferFormValues> = {
   transferNumber: {
     label: 'Name',
@@ -155,20 +191,26 @@ export const mergeTransferChanges = ({
     (serverSourceChanged || serverEntriesChanged);
 
   if (!hasCoupledSourceAndEntriesConflict) {
-    return result;
+    return {
+      ...result,
+      values: withLatestAvailable(result.values, latestValues),
+    };
   }
 
   const coupledChoice = choices?.transferEntries ?? choices?.sourceWarehouse;
   const useServerSourceAndEntries = coupledChoice === 'server';
-  const values: TransferFormValues = {
-    ...result.values,
-    sourceWarehouse: useServerSourceAndEntries
-      ? latestValues.sourceWarehouse
-      : current.sourceWarehouse,
-    transferEntries: useServerSourceAndEntries
-      ? latestValues.transferEntries
-      : current.transferEntries,
-  };
+  const values = withLatestAvailable(
+    {
+      ...result.values,
+      sourceWarehouse: useServerSourceAndEntries
+        ? latestValues.sourceWarehouse
+        : current.sourceWarehouse,
+      transferEntries: useServerSourceAndEntries
+        ? latestValues.transferEntries
+        : current.transferEntries,
+    },
+    latestValues
+  );
   const coupledConflict = {
     field: 'transferEntries' as const,
     label: fields.transferEntries.label,

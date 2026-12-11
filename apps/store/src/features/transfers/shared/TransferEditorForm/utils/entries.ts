@@ -6,7 +6,6 @@ import type {
   TransferStockItemSelection,
 } from '../types';
 
-/** Saved rows have no known `available` until the stock line is re-picked. */
 export const getTransferFormDefaults = (
   initialTransfer?: TransferDetails
 ): TransferFormValues => ({
@@ -41,6 +40,7 @@ export const getTransferFormDefaults = (
             name: entry.unitOfMeasurement.name,
             symbol: entry.unitOfMeasurement.symbol,
           },
+          available: entry.availableQuantity ?? undefined,
         },
         quantity: entry.quantity,
         comment: entry.comment ?? '',
