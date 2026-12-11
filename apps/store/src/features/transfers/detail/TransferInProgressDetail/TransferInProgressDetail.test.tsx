@@ -681,10 +681,29 @@ describe('TransferInProgressDetail', () => {
     dialog = await screen.findByRole('dialog', {
       name: 'Received quantities differ from the plan',
     });
-    expect(
-      within(dialog).getByRole('textbox', {
-        name: 'Unit price for Rice sample',
+    const samplePriceInput = within(dialog).getByRole('textbox', {
+      name: 'Unit price for Rice sample',
+    });
+    expect(samplePriceInput).toHaveValue('');
+
+    await user.type(samplePriceInput, '4.5');
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Receive and create act' })
+    );
+
+    await waitFor(() =>
+      expect(acceptTransferMock).toHaveBeenLastCalledWith({
+        transferId: 5,
+        transferEntries: [
+          { transferEntryId: 17, sentQuantity: 1200, receivedQuantity: 1200 },
+          {
+            transferEntryId: 18,
+            sentQuantity: 5,
+            receivedQuantity: 6,
+            surplusUnitCost: 4.5,
+          },
+        ],
       })
-    ).toHaveValue('');
+    );
   });
 });

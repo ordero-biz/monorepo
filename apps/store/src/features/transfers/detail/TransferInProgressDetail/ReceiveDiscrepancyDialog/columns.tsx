@@ -93,7 +93,10 @@ export const getSurplusColumns = ({
       <DataTableCell width="full">
         <form.Field
           name={`surpluses[${row.index}].surplusUnitCost` as const}
-          validators={{ onChange: validateSurplusUnitCost }}
+          validators={{
+            onChange: validateSurplusUnitCost,
+            onSubmit: validateSurplusUnitCost,
+          }}
         >
           {(field) => (
             <form.Subscribe selector={(state) => state.submissionAttempts}>

@@ -1,6 +1,7 @@
 'use client';
 
 import { useForm } from '@tanstack/react-form';
+import { useEffect } from 'react';
 import type { ReceiveDiscrepancies } from '../../types';
 import type {
   ReceiveDiscrepancyFormValues,
@@ -24,13 +25,20 @@ export const useReceiveDiscrepancyForm = ({
     defaultValues: getReceiveDiscrepancyFormDefaults(discrepancies),
     onSubmit: ({ value }) => {
       onConfirm(
-        // Submit validation guarantees a unit cost for every surplus.
-        value.surpluses.flatMap(({ entryId, surplusUnitCost }) =>
-          surplusUnitCost === undefined ? [] : [{ entryId, surplusUnitCost }]
-        )
+        // Derive entryId from current discrepancies so re-opening after edits never sends stale ids.
+        discrepancies.surpluses.flatMap(({ entry }, index) => {
+          const surplusUnitCost = value.surpluses[index]?.surplusUnitCost;
+          return surplusUnitCost === undefined
+            ? []
+            : [{ entryId: entry.id, surplusUnitCost }];
+        })
       );
     },
   });
+
+  useEffect(() => {
+    form.reset(getReceiveDiscrepancyFormDefaults(discrepancies));
+  }, [discrepancies, form]);
 
   return { form };
 };
