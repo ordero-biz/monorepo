@@ -67,3 +67,9 @@ export const updateSurplus = ({ surplusId, ...input }: UpdateSurplusData) =>
       body: input,
     }
   );
+
+export const deleteSurplus = (surplusId: string | number) =>
+  apiFetch<void>(
+    tokenizePath(CLIENT_BACKEND_PATHS.surplus, { id: surplusId }),
+    { method: 'DELETE' }
+  );

@@ -1,11 +1,14 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
+import { clientRoutes } from '@/lib/client/routes';
 import { useSurplusQuery } from '@/lib/hooks/surpluses/useSurplusQuery';
 import { Button, Card, Typography } from '@/ui/index';
 import { UpdateSurplus } from '../UpdateSurplus';
 import type { SurplusDetailProps } from './types';
 
 export const SurplusDetail = ({ surplusId }: SurplusDetailProps) => {
+  const router = useRouter();
   const surplusQuery = useSurplusQuery(surplusId);
 
   if (surplusQuery.isPending) {
@@ -45,6 +48,12 @@ export const SurplusDetail = ({ surplusId }: SurplusDetailProps) => {
   }
 
   return (
-    <UpdateSurplus surplus={surplusQuery.data} key={surplusQuery.data.id} />
+    <UpdateSurplus
+      key={surplusQuery.data.id}
+      onDeleted={() => {
+        router.push(clientRoutes.surpluses);
+      }}
+      surplus={surplusQuery.data}
+    />
   );
 };
