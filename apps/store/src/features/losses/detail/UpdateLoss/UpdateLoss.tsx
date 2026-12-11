@@ -4,11 +4,14 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { LOSS_STATUS } from '@/lib/domain/losses/constants';
 import type { LossDetails } from '@/lib/domain/losses/types';
+import { useRestoreFocus } from '@/lib/hooks/accessibility/useRestoreFocus';
 import { lossesQueryKeys } from '@/lib/query/losses/lossesQueryKeys';
 import { warehousesQueryKeys } from '@/lib/query/warehouses/warehousesQueryKeys';
 import {
   getLossFormDefaults,
   LossEditorForm,
+  useWarehouseChange,
+  WarehouseChangeDialog,
 } from '../../shared/LossEditorForm';
 import { LossReadOnly } from '../LossReadOnly';
 import { useUpdateLossForm } from './hooks/useUpdateLossForm';
@@ -48,6 +51,11 @@ export const UpdateLoss = ({ loss }: UpdateLossProps) => {
     },
   });
 
+  const warehouseChange = useWarehouseChange(form);
+  const warehouseRef = useRestoreFocus<HTMLInputElement>(
+    warehouseChange.pendingChange !== null
+  );
+
   if (baseline.status === LOSS_STATUS.COMPLETED) {
     return <LossReadOnly loss={baseline} />;
   }
@@ -57,9 +65,17 @@ export const UpdateLoss = ({ loss }: UpdateLossProps) => {
       <LossDetailHeader loss={baseline} />
       <LossEditorForm
         form={form}
+        onWarehouseChange={warehouseChange.requestChange}
         pendingIntent={pendingIntent}
         submit={submit}
-      />
+        warehouseRef={warehouseRef}
+      >
+        <WarehouseChangeDialog
+          onCancel={warehouseChange.cancelChange}
+          onConfirm={warehouseChange.confirmChange}
+          pendingChange={warehouseChange.pendingChange}
+        />
+      </LossEditorForm>
     </div>
   );
 };
