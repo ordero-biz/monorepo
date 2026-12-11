@@ -7,6 +7,7 @@ import type {
   SurplusStatus,
 } from '@/lib/domain/surpluses/types';
 import type { PaginatedResponse } from '@/lib/server/types';
+import { tokenizePath } from '@/lib/utils/tokenizePath';
 import {
   getPaginationSearch,
   type PaginationSearchInput,
@@ -38,6 +39,12 @@ export const getSurpluses = (input?: PaginationSearchInput) =>
   apiFetch<SurplusesListResponse>(getSurplusesPath(input), {
     method: 'GET',
   });
+
+export const getSurplus = (surplusId: string | number) =>
+  apiFetch<SurplusDetails>(
+    tokenizePath(CLIENT_BACKEND_PATHS.surplus, { id: surplusId }),
+    { method: 'GET' }
+  );
 
 export const createSurplus = (input: CreateSurplusData) =>
   apiFetch<SurplusDetails>(CLIENT_BACKEND_PATHS.surpluses, {

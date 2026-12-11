@@ -1,5 +1,26 @@
 import { SURPLUS_STATUS } from '@/lib/domain/surpluses/constants';
-import { getSurpluses, getSurplusesPath } from '.';
+import type { SurplusDetails } from '@/lib/domain/surpluses/types';
+import { getSurplus, getSurpluses, getSurplusesPath } from '.';
+
+const surplusDetails = {
+  comment: null,
+  completedAt: null,
+  completedBy: null,
+  createdAt: '2026-12-05T10:00:00Z',
+  createdBy: 'owner@example.test',
+  updatedAt: '2026-12-05T10:00:00Z',
+  updatedBy: 'owner@example.test',
+
+  id: 7,
+  warehouse: { id: 3, name: 'Main warehouse', status: 'ACTIVE' },
+  warehouseTransferId: null,
+  status: SURPLUS_STATUS.DRAFT,
+  surplusNumber: 'SUR-007',
+
+  totalPrice: 0,
+  surplusEntries: [],
+  version: 1,
+} satisfies SurplusDetails;
 
 describe('surplus client helpers', () => {
   beforeEach(() => {
@@ -77,5 +98,19 @@ describe('surplus client helpers', () => {
         status: 503,
       },
     });
+  });
+
+  it('gets a surplus detail from the backend proxy', async () => {
+    const fetchMock = vi.mocked(fetch);
+    fetchMock.mockResolvedValue(new Response(JSON.stringify(surplusDetails)));
+
+    await expect(getSurplus(7)).resolves.toEqual({
+      ok: true,
+      data: surplusDetails,
+    });
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/backend/api/v1/inventory-surpluses/7',
+      expect.objectContaining({ method: 'GET', cache: 'no-store' })
+    );
   });
 });

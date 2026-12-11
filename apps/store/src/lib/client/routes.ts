@@ -39,6 +39,9 @@ export const getSupplierDetailRoute = (supplierId: string | number) =>
 export const getSupplyDetailRoute = (supplyId: string | number) =>
   `/warehouse/supplies/${supplyId}`;
 
+export const getSurplusDetailRoute = (surplusId: string | number) =>
+  `/warehouse/surpluses/${surplusId}`;
+
 export const getWarehouseDetailRoute = (warehouseId: string | number) =>
   `/warehouse/${warehouseId}`;
 

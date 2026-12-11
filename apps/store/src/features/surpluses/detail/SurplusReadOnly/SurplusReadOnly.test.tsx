@@ -1,0 +1,142 @@
+import { screen, within } from '@testing-library/react';
+import { SURPLUS_STATUS } from '@/lib/domain/surpluses/constants';
+import type { SurplusDetails } from '@/lib/domain/surpluses/types';
+import { prepareStoreSetup } from '@/test/prepareSetup';
+import { SurplusReadOnly } from './SurplusReadOnly';
+
+const surplus: SurplusDetails = {
+  completedAt: '2026-12-05T12:00:00Z',
+  completedBy: 'owner@example.test',
+  createdAt: '2026-12-05T10:00:00Z',
+  createdBy: 'owner@example.test',
+  updatedAt: '2026-12-05T12:00:00Z',
+  updatedBy: 'owner@example.test',
+
+  id: 9,
+  warehouse: { id: 4, name: 'Main Warehouse', status: 'ACTIVE' },
+  warehouseTransferId: null,
+  status: SURPLUS_STATUS.COMPLETED,
+  surplusNumber: 'SUR-009',
+  comment: 'Found during stocktake',
+
+  totalPrice: 560,
+  version: 2,
+  surplusEntries: [
+    {
+      id: 17,
+      productVariant: {
+        barcode: '4820019200014',
+        id: 11,
+        name: 'Jasmine Rice 5kg',
+        sku: 'RICE-5KG',
+      },
+      unitOfMeasurement: {
+        id: 2,
+        name: 'Bag',
+        symbol: 'bag',
+        status: 'ACTIVE',
+      },
+      quantity: 20,
+      unitCost: 28,
+      comment: 'Keep dry',
+    },
+    {
+      id: 18,
+      productVariant: {
+        barcode: '4820019200021',
+        id: 12,
+        name: 'Rice sample',
+        sku: 'RICE-SMPL',
+      },
+      unitOfMeasurement: { id: 3, name: 'Box', symbol: null, status: 'ACTIVE' },
+      quantity: 2,
+      unitCost: 0,
+      comment: null,
+    },
+  ],
+};
+
+const { setup } = prepareStoreSetup({
+  component: SurplusReadOnly,
+  props: { surplus },
+});
+
+describe('SurplusReadOnly', () => {
+  it('displays the surplus and every persisted entry without editing controls', () => {
+    setup();
+
+    expect(screen.getByText('Completed')).toBeVisible();
+    expect(screen.getByText('Main Warehouse')).toBeVisible();
+    expect(screen.getByText('Manual')).toBeVisible();
+    expect(screen.getByText('Found during stocktake')).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Surpluses' })).toHaveAttribute(
+      'href',
+      '/warehouse/surpluses'
+    );
+
+    const table = screen.getByRole('table', { name: 'Surplus entries' });
+    expect(within(table).getAllByRole('row')).toHaveLength(4);
+    const rice = within(table).getByRole('row', { name: /Jasmine Rice 5kg/ });
+    expect(within(rice).getByText('RICE-5KG')).toBeVisible();
+    expect(within(rice).getByText('4820019200014')).toBeVisible();
+    expect(
+      within(rice).getByRole('button', { name: 'Copy barcode' })
+    ).toBeVisible();
+    expect(within(rice).getByText('Bag (bag)')).toBeVisible();
+    expect(within(rice).getByText('20')).toBeVisible();
+    expect(within(rice).getByText('$28.00')).toBeVisible();
+    expect(within(rice).getByText('$560.00')).toBeVisible();
+    expect(within(rice).getByText('Keep dry')).toBeVisible();
+    const sample = within(table).getByRole('row', { name: /Rice sample/ });
+    expect(within(sample).getByText('Box')).toBeVisible();
+    expect(within(sample).getAllByText('$0.00')).toHaveLength(2);
+    expect(within(sample).getByText('-')).toBeVisible();
+    expect(
+      within(table).getByRole('row', { name: 'Total $560.00' })
+    ).toBeVisible();
+
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', {
+        name: /Save draft|Finalize surplus|Delete/,
+      })
+    ).not.toBeInTheDocument();
+  });
+
+  it('links the source transfer when the surplus came from a transfer', () => {
+    setup({ surplus: { ...surplus, warehouseTransferId: 31 } });
+
+    expect(screen.getByRole('link', { name: 'Transfer' })).toHaveAttribute(
+      'href',
+      '/warehouse/transfers/31'
+    );
+    expect(screen.queryByText('Manual')).not.toBeInTheDocument();
+  });
+
+  it('displays empty entries and nullable values without adding a placeholder row', () => {
+    setup({
+      surplus: {
+        ...surplus,
+        comment: null,
+        surplusEntries: [],
+
+        totalPrice: 0,
+      },
+    });
+
+    expect(screen.getByText('No products in this surplus.')).toBeVisible();
+    expect(screen.getByText('-')).toBeVisible();
+    expect(screen.getByRole('row', { name: 'Total $0.00' })).toBeVisible();
+  });
+
+  it('uses the supplied total instead of recalculating it from displayed entries', () => {
+    setup({ surplus: { ...surplus, totalPrice: 600 } });
+
+    expect(screen.getByRole('row', { name: 'Total $600.00' })).toBeVisible();
+    expect(
+      screen.queryByRole('row', { name: 'Total $560.00' })
+    ).not.toBeInTheDocument();
+  });
+});

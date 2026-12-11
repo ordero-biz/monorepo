@@ -1,7 +1,6 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createSurplus } from '@/lib/client/api/surpluses';
-import { clientRoutes } from '@/lib/client/routes';
 import { SURPLUS_STATUS } from '@/lib/domain/surpluses/constants';
 import type { SurplusDetails } from '@/lib/domain/surpluses/types';
 import { surplusesQueryKeys } from '@/lib/query/surpluses/surplusesQueryKeys';
@@ -693,7 +692,7 @@ describe('CreateSurplus', () => {
       });
     });
     await waitFor(() => {
-      expect(mocks.replace).toHaveBeenCalledWith(clientRoutes.surpluses);
+      expect(mocks.replace).toHaveBeenCalledWith('/warehouse/surpluses/9');
     });
     expect(queryClient.getQueryData(surplusesQueryKeys.detail(9))).toEqual(
       savedSurplus
@@ -765,7 +764,7 @@ describe('CreateSurplus', () => {
       });
     });
     await waitFor(() => {
-      expect(mocks.replace).toHaveBeenCalledWith(clientRoutes.surpluses);
+      expect(mocks.replace).toHaveBeenCalledWith('/warehouse/surpluses/9');
     });
     expect(queryClient.getQueryState(warehouseDetailKey)?.isInvalidated).toBe(
       true
@@ -873,7 +872,7 @@ describe('CreateSurplus', () => {
     expect(
       await screen.findByRole('button', { name: 'Save draft' })
     ).toBeEnabled();
-    expect(mocks.replace).toHaveBeenCalledWith(clientRoutes.surpluses);
+    expect(mocks.replace).toHaveBeenCalledWith('/warehouse/surpluses/9');
     expect(addProduct).toBeEnabled();
   });
 

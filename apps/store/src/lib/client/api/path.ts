@@ -21,6 +21,7 @@ export const CLIENT_BACKEND_PATHS = {
   supplies: '/api/backend/api/v1/supplies',
   supply: '/api/backend/api/v1/supplies/{id}',
   surpluses: '/api/backend/api/v1/inventory-surpluses',
+  surplus: '/api/backend/api/v1/inventory-surpluses/{id}',
   suppliers: '/api/backend/api/v1/suppliers',
   supplier: '/api/backend/api/v1/suppliers/{id}',
   unitsOfMeasurement: '/api/backend/api/v1/units-of-measurement',
