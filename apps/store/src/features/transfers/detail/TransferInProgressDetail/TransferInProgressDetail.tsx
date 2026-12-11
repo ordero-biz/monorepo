@@ -31,11 +31,19 @@ export const TransferInProgressDetail = ({
 }: TransferInProgressDetailProps) => {
   const { formatNumber } = useLocalization();
   const [receiveDialogOpen, setReceiveDialogOpen] = useState(false);
+
   const { form, submit, pendingIntent } = useReceiveTransferForm({
     transfer,
     onConfirmRequired: () => setReceiveDialogOpen(true),
     onReceived,
   });
+
+  const handleMatchAllSent = () => {
+    transfer.transferEntries.forEach((entry, index) => {
+      form.setFieldValue(`entries[${index}].receivedQuantity`, entry.quantity);
+    });
+  };
+
   const columns = useMemo(
     () => getColumns({ form, formatNumber }),
     [form, formatNumber]
@@ -221,10 +229,24 @@ export const TransferInProgressDetail = ({
         </div>
       </div>
 
-      <ReceiveTransferActions
-        onReceive={() => submit('review')}
-        pendingIntent={pendingIntent}
-      />
+      <form.Subscribe
+        selector={(state) =>
+          transfer.transferEntries.length === 0 ||
+          transfer.transferEntries.every(
+            (entry, index) =>
+              state.values.entries[index]?.receivedQuantity === entry.quantity
+          )
+        }
+      >
+        {(allMatched) => (
+          <ReceiveTransferActions
+            matchAllDisabled={allMatched}
+            onMatchAllSent={handleMatchAllSent}
+            onReceive={() => submit('review')}
+            pendingIntent={pendingIntent}
+          />
+        )}
+      </form.Subscribe>
       <ReceiveTransferDialog
         destinationWarehouseName={transfer.destinationWarehouse.name}
         disabled={pendingIntent !== null}

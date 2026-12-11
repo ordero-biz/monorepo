@@ -29,7 +29,9 @@ export type ReceiveTransferForm = ReturnType<
 >['form'];
 
 export type ReceiveTransferActionsProps = {
+  matchAllDisabled: boolean;
   pendingIntent: ReceiveTransferSubmitIntent | null;
+  onMatchAllSent: () => void;
   onReceive: () => void;
 };
 

@@ -192,7 +192,10 @@ describe('TransferInProgressDetail', () => {
     const actions = screen.getByRole('complementary', {
       name: 'Transfer receive actions',
     });
-    expect(within(actions).getAllByRole('button')).toHaveLength(1);
+    expect(within(actions).getAllByRole('button')).toHaveLength(2);
+    expect(
+      within(actions).getByRole('button', { name: 'Match all sent' })
+    ).toBeEnabled();
     expect(
       within(actions).getByRole('button', { name: 'Receive' })
     ).toBeEnabled();
@@ -275,6 +278,9 @@ describe('TransferInProgressDetail', () => {
     expect(
       screen.queryByRole('row', { name: /Total/ })
     ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Match all sent' })
+    ).toBeDisabled();
   });
 
   it('shows singular SKU count and the dispatched date-time alone when the sender is unknown', () => {
@@ -300,6 +306,34 @@ describe('TransferInProgressDetail', () => {
     expect(
       await screen.findAllByText('Received quantity is required')
     ).toHaveLength(2);
+    expect(
+      screen.queryByRole('dialog', { name: 'Receive transfer' })
+    ).not.toBeInTheDocument();
+    expect(acceptTransferMock).not.toHaveBeenCalled();
+  });
+
+  it('fills every received quantity when Match all sent is clicked without submitting', async () => {
+    const user = userEvent.setup();
+    setup();
+
+    const matchAllButton = screen.getByRole('button', {
+      name: 'Match all sent',
+    });
+    expect(matchAllButton).toBeEnabled();
+
+    await user.click(matchAllButton);
+
+    expect(
+      screen.getByRole('textbox', {
+        name: 'Received quantity of Jasmine Rice 5kg',
+      })
+    ).toHaveValue('1,200');
+    expect(
+      screen.getByRole('textbox', {
+        name: 'Received quantity of Rice sample',
+      })
+    ).toHaveValue('5');
+    expect(matchAllButton).toBeDisabled();
     expect(
       screen.queryByRole('dialog', { name: 'Receive transfer' })
     ).not.toBeInTheDocument();
