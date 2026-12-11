@@ -1,25 +1,20 @@
 'use client';
 
 import { FormConflictResolver } from '@/lib/components/FormConflictResolver';
-import { useRestoreFocus } from '@/lib/hooks/accessibility/useRestoreFocus';
-import { useWarehouseChange } from './hooks/useWarehouseChange';
 import { LossEntries } from './LossEntries';
 import { LossInformation } from './LossInformation';
 import type { LossEditorFormProps } from './types';
-import { WarehouseChangeDialog } from './WarehouseChangeDialog';
 
 export const LossEditorForm = ({
   form,
   pendingIntent,
   submit,
+  onWarehouseChange,
+  warehouseRef,
+  children,
 }: LossEditorFormProps) => {
   const resolver = FormConflictResolver.useContext();
   const submitDisabled = resolver?.isReadOnly ?? false;
-  const warehouseChange = useWarehouseChange(form);
-  // The change dialog has no trigger, so return focus to the selector when it closes.
-  const warehouseRef = useRestoreFocus<HTMLInputElement>(
-    warehouseChange.pendingChange !== null
-  );
 
   return (
     <form
@@ -37,7 +32,7 @@ export const LossEditorForm = ({
       <LossInformation
         disabled={pendingIntent !== null}
         form={form}
-        onWarehouseChange={warehouseChange.requestChange}
+        onWarehouseChange={onWarehouseChange}
         warehouseRef={warehouseRef}
       />
 
@@ -58,11 +53,7 @@ export const LossEditorForm = ({
         )}
       </form.Subscribe>
 
-      <WarehouseChangeDialog
-        onCancel={warehouseChange.cancelChange}
-        onConfirm={warehouseChange.confirmChange}
-        pendingChange={warehouseChange.pendingChange}
-      />
+      {children}
     </form>
   );
 };

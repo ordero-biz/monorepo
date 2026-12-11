@@ -6,10 +6,15 @@ import { useRouter } from 'next/navigation';
 import { clientRoutes } from '@/lib/client/routes';
 import { AppBreadcrumbs } from '@/lib/components/AppBreadcrumbs';
 import { LOSS_STATUS } from '@/lib/domain/losses/constants';
+import { useRestoreFocus } from '@/lib/hooks/accessibility/useRestoreFocus';
 import { lossesQueryKeys } from '@/lib/query/losses/lossesQueryKeys';
 import { warehousesQueryKeys } from '@/lib/query/warehouses/warehousesQueryKeys';
 import { lossesRootBreadcrumb } from '../../shared/breadcrumbs';
-import { LossEditorForm } from '../../shared/LossEditorForm';
+import {
+  LossEditorForm,
+  useWarehouseChange,
+  WarehouseChangeDialog,
+} from '../../shared/LossEditorForm';
 import { useCreateLossForm } from './hooks/useCreateLossForm';
 
 export const CreateLoss = () => {
@@ -38,6 +43,12 @@ export const CreateLoss = () => {
     },
   });
 
+  const warehouseChange = useWarehouseChange(form);
+  // The change dialog has no trigger, so return focus to the selector when it closes.
+  const warehouseRef = useRestoreFocus<HTMLInputElement>(
+    warehouseChange.pendingChange !== null
+  );
+
   return (
     <div className="flex flex-col gap-[var(--space-2)]">
       <PageHeader.Root>
@@ -59,9 +70,17 @@ export const CreateLoss = () => {
 
       <LossEditorForm
         form={form}
+        onWarehouseChange={warehouseChange.requestChange}
         pendingIntent={pendingIntent}
         submit={submit}
-      />
+        warehouseRef={warehouseRef}
+      >
+        <WarehouseChangeDialog
+          onCancel={warehouseChange.cancelChange}
+          onConfirm={warehouseChange.confirmChange}
+          pendingChange={warehouseChange.pendingChange}
+        />
+      </LossEditorForm>
     </div>
   );
 };
