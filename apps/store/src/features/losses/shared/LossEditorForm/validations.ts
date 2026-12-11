@@ -4,15 +4,13 @@ import type { ValidationArgs } from '@/lib/utils/form/validation/types';
 import type { LossEntryFormValues, LossFormValues } from './types';
 import { isBlankLossEntry } from './utils/entries';
 
-export const lossWarehouseSchema = z
-  .object({
-    id: z
-      .number({ error: 'Select a warehouse' })
-      .int('Select a warehouse')
-      .positive('Select a warehouse'),
-  })
-  .nullable()
-  .refine((value) => value !== null, 'Select a warehouse');
+const createSelectionSchema = (message: string) =>
+  z
+    .object({ id: z.number({ error: message }).int(message).positive(message) })
+    .nullable()
+    .refine((value) => value !== null, message);
+
+export const lossWarehouseSchema = createSelectionSchema('Select a warehouse');
 
 export const lossNumberSchema = z
   .string()
