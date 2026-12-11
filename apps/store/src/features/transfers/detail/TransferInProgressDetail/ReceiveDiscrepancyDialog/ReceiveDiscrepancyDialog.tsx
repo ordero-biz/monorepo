@@ -19,10 +19,7 @@ export const ReceiveDiscrepancyDialog = ({
           <ReceiveDiscrepancyDialogForm
             discrepancies={discrepancies}
             disabled={disabled}
-            onConfirm={(surplusUnitCosts) => {
-              onOpenChange(false);
-              onConfirm(surplusUnitCosts);
-            }}
+            onConfirm={onConfirm}
           />
         </Dialog.Popup>
       </Dialog.Viewport>

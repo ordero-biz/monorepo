@@ -51,7 +51,11 @@ export const TransferInProgressDetail = ({
       );
       setDiscrepancyDialogOpen(true);
     },
-    onReceived,
+    // The discrepancy dialog stays open on failure so entered prices survive.
+    onReceived: async (received) => {
+      setDiscrepancyDialogOpen(false);
+      await onReceived(received);
+    },
   });
 
   const handleMatchAllSent = () => {
@@ -59,6 +63,7 @@ export const TransferInProgressDetail = ({
       form.setFieldValue(`entries[${index}].receivedQuantity`, entry.quantity);
     });
   };
+
   const columns = useMemo(
     () => getColumns({ form, formatNumber }),
     [form, formatNumber]

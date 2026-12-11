@@ -61,6 +61,19 @@ export const useReceiveTransferForm = ({
         return;
       }
 
+      const hasMissingSurplusCost = transferEntries.some(
+        ({ sentQuantity, receivedQuantity, surplusUnitCost }) =>
+          receivedQuantity > sentQuantity && surplusUnitCost === undefined
+      );
+
+      if (hasMissingSurplusCost) {
+        addToast({
+          description: 'Set a unit price for every surplus before receiving.',
+          type: 'error',
+        });
+        return;
+      }
+
       const result = await submitReceiveTransfer({
         transferId: transfer.id,
         transferEntries,

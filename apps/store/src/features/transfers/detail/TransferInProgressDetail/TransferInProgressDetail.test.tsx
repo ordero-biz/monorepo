@@ -631,7 +631,7 @@ describe('TransferInProgressDetail', () => {
       screen.queryByRole('dialog', { name: 'Receive transfer' })
     ).not.toBeInTheDocument();
   });
-  it('starts fresh surplus prices after a failed receive and changed quantities', async () => {
+  it('keeps the differences dialog and entered prices open after a failed receive', async () => {
     acceptTransferMock.mockResolvedValue({
       ok: false,
       error: { status: 409, message: 'Transfer was already received.' },
@@ -642,9 +642,6 @@ describe('TransferInProgressDetail', () => {
     const riceInput = screen.getByRole('textbox', {
       name: 'Received quantity of Jasmine Rice 5kg',
     });
-    const sampleInput = screen.getByRole('textbox', {
-      name: 'Received quantity of Rice sample',
-    });
     await user.clear(riceInput);
     await user.type(riceInput, '1201');
     await user.click(
@@ -653,57 +650,29 @@ describe('TransferInProgressDetail', () => {
       })
     );
     await user.click(screen.getByRole('button', { name: 'Receive' }));
-    let dialog = await screen.findByRole('dialog', {
+    const dialog = await screen.findByRole('dialog', {
       name: 'Received quantities differ from what was sent',
     });
-    await user.type(
-      within(dialog).getByRole('textbox', {
-        name: 'Unit price for Jasmine Rice 5kg',
-      }),
-      '2'
-    );
+    const priceInput = within(dialog).getByRole('textbox', {
+      name: 'Unit price for Jasmine Rice 5kg',
+    });
+    await user.type(priceInput, '2');
     await user.click(
       within(dialog).getByRole('button', { name: 'Receive and create act' })
     );
+
     expect(
       await screen.findByText('Transfer was already received.')
     ).toBeVisible();
-
-    await user.click(
-      screen.getByRole('button', {
-        name: 'Match sent quantity for Jasmine Rice 5kg',
+    expect(
+      screen.getByRole('dialog', {
+        name: 'Received quantities differ from what was sent',
       })
-    );
-    await user.clear(sampleInput);
-    await user.type(sampleInput, '6');
-    await user.click(screen.getByRole('button', { name: 'Receive' }));
-
-    dialog = await screen.findByRole('dialog', {
-      name: 'Received quantities differ from what was sent',
-    });
-    const samplePriceInput = within(dialog).getByRole('textbox', {
-      name: 'Unit price for Rice sample',
-    });
-    expect(samplePriceInput).toHaveValue('');
-
-    await user.type(samplePriceInput, '4.5');
-    await user.click(
-      within(dialog).getByRole('button', { name: 'Receive and create act' })
-    );
-
-    await waitFor(() =>
-      expect(acceptTransferMock).toHaveBeenLastCalledWith({
-        transferId: 5,
-        transferEntries: [
-          { transferEntryId: 17, sentQuantity: 1200, receivedQuantity: 1200 },
-          {
-            transferEntryId: 18,
-            sentQuantity: 5,
-            receivedQuantity: 6,
-            surplusUnitCost: 4.5,
-          },
-        ],
+    ).toBeVisible();
+    expect(
+      within(dialog).getByRole('textbox', {
+        name: 'Unit price for Jasmine Rice 5kg',
       })
-    );
+    ).toHaveValue('2');
   });
 });
