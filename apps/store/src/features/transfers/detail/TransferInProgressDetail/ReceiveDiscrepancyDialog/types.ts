@@ -9,6 +9,12 @@ export type ReceiveDiscrepancyDialogProps = {
   onConfirm: (surplusUnitCosts: ReceiveSurplusUnitCost[]) => void;
 };
 
+export type ReceiveDiscrepancyDialogFormProps = {
+  discrepancies: ReceiveDiscrepancies;
+  disabled: boolean;
+  onConfirm: (surplusUnitCosts: ReceiveSurplusUnitCost[]) => void;
+};
+
 export type ReceiveDiscrepancyDialogFormContentProps = {
   discrepancies: ReceiveDiscrepancies;
   disabled: boolean;

@@ -65,7 +65,18 @@ describe('getReceiveTransferEntries', () => {
     ]);
   });
 
-  it('matches received quantities by entry id and adds surplus unit costs', () => {
+  it('matches by entry id and defaults missing entries to zero', () => {
+    expect(
+      getReceiveTransferEntries(transfer, {
+        entries: [{ entryId: 18, receivedQuantity: 5 }],
+      })
+    ).toEqual([
+      { transferEntryId: 17, sentQuantity: 1200, receivedQuantity: 0 },
+      { transferEntryId: 18, sentQuantity: 5, receivedQuantity: 5 },
+    ]);
+  });
+
+  it('adds surplus unit costs for matching entries and ignores unknown entry ids', () => {
     expect(
       getReceiveTransferEntries(
         transfer,
@@ -79,13 +90,13 @@ describe('getReceiveTransferEntries', () => {
         [{ entryId: 18, surplusUnitCost: 2.5 }]
       )
     ).toEqual([
+      { transferEntryId: 17, sentQuantity: 1200, receivedQuantity: 1200 },
       {
         transferEntryId: 18,
         sentQuantity: 5,
         receivedQuantity: 6,
         surplusUnitCost: 2.5,
       },
-      { transferEntryId: 17, sentQuantity: 1200, receivedQuantity: 1200 },
     ]);
   });
 });
@@ -101,13 +112,20 @@ describe('getReceivedTransferEntries', () => {
     ).toEqual([{ entry: transfer.transferEntries[1], receivedQuantity: 0 }]);
   });
 });
-
 describe('hasReceivedDifference', () => {
   it('is false when every received quantity matches the sent quantity', () => {
     expect(
       hasReceivedDifference([
         { transferEntryId: 17, sentQuantity: 1200, receivedQuantity: 1200 },
         { transferEntryId: 18, sentQuantity: 5, receivedQuantity: 5 },
+      ])
+    ).toBe(false);
+  });
+
+  it('ignores floating point noise below the supported precision', () => {
+    expect(
+      hasReceivedDifference([
+        { transferEntryId: 17, sentQuantity: 0.3, receivedQuantity: 0.1 + 0.2 },
       ])
     ).toBe(false);
   });

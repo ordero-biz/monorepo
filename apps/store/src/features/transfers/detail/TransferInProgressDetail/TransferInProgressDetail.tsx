@@ -38,8 +38,19 @@ export const TransferInProgressDetail = ({
       );
       setDiscrepancyDialogOpen(true);
     },
-    onReceived,
+    // The discrepancy dialog stays open on failure so entered prices survive.
+    onReceived: async (received) => {
+      setDiscrepancyDialogOpen(false);
+      await onReceived(received);
+    },
   });
+
+  const handleMatchAllSent = () => {
+    transfer.transferEntries.forEach((entry, index) => {
+      form.setFieldValue(`entries[${index}].receivedQuantity`, entry.quantity);
+    });
+  };
+
   const columns = useMemo(
     () => getColumns({ form, formatNumber }),
     [form, formatNumber]
@@ -75,10 +86,24 @@ export const TransferInProgressDetail = ({
         </div>
       </div>
 
-      <ReceiveTransferActions
-        onReceive={() => submit('review')}
-        pendingIntent={pendingIntent}
-      />
+      <form.Subscribe
+        selector={(state) =>
+          transfer.transferEntries.length === 0 ||
+          transfer.transferEntries.every(
+            (entry, index) =>
+              state.values.entries[index]?.receivedQuantity === entry.quantity
+          )
+        }
+      >
+        {(allMatched) => (
+          <ReceiveTransferActions
+            matchAllDisabled={allMatched}
+            onMatchAllSent={handleMatchAllSent}
+            onReceive={() => submit('review')}
+            pendingIntent={pendingIntent}
+          />
+        )}
+      </form.Subscribe>
       <ReceiveTransferDialog
         destinationWarehouseName={transfer.destinationWarehouse.name}
         disabled={pendingIntent !== null}

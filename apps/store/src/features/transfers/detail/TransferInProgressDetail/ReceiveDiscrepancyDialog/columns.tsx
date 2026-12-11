@@ -38,9 +38,9 @@ const getQuantityColumns = ({
     meta: { minWidth: 160, wrap: 'wrap' },
   },
   {
-    id: 'plan',
+    id: 'sent',
     header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Plan" />
+      <DataTableColumnHeader column={column} title="Sent" />
     ),
     cell: ({ row }) => (
       <DataTableCell>{formatNumber(row.original.entry.quantity)}</DataTableCell>
@@ -48,9 +48,9 @@ const getQuantityColumns = ({
     meta: { align: 'right', wrap: 'nowrap' },
   },
   {
-    id: 'fact',
+    id: 'received',
     header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Fact" />
+      <DataTableColumnHeader column={column} title="Received" />
     ),
     cell: ({ row }) => (
       <DataTableCell>
@@ -93,7 +93,10 @@ export const getSurplusColumns = ({
       <DataTableCell width="full">
         <form.Field
           name={`surpluses[${row.index}].surplusUnitCost` as const}
-          validators={{ onChange: validateSurplusUnitCost }}
+          validators={{
+            onChange: validateSurplusUnitCost,
+            onSubmit: validateSurplusUnitCost,
+          }}
         >
           {(field) => (
             <form.Subscribe selector={(state) => state.submissionAttempts}>

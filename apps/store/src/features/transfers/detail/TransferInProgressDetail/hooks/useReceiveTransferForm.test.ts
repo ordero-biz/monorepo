@@ -129,7 +129,7 @@ describe('useReceiveTransferForm', () => {
     submitReceiveTransferMock.mockReset();
   });
 
-  it('starts every received quantity at the dispatched quantity', () => {
+  it('starts every received quantity empty so every entry must be counted', () => {
     const { result } = renderHook(
       () =>
         useReceiveTransferForm({
@@ -143,8 +143,8 @@ describe('useReceiveTransferForm', () => {
 
     expect(result.current.form.state.values).toEqual({
       entries: [
-        { entryId: 17, receivedQuantity: 0 },
-        { entryId: 18, receivedQuantity: 0 },
+        { entryId: 17, receivedQuantity: undefined },
+        { entryId: 18, receivedQuantity: undefined },
       ],
     });
   });

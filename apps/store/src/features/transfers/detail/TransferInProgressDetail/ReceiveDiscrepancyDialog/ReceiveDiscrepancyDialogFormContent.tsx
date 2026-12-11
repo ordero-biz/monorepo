@@ -27,7 +27,7 @@ export const ReceiveDiscrepancyDialogFormContent = ({
   return (
     <>
       <Dialog.Content scrollable>
-        <div className="flex flex-col gap-[var(--space-3)]">
+        <div className="flex w-0 min-w-full flex-col gap-[var(--space-3)]">
           {surpluses.length > 0 ? (
             <div className="flex flex-col gap-[var(--space-1)]">
               <div className="flex flex-wrap items-center gap-[var(--space-1)]">
@@ -35,7 +35,7 @@ export const ReceiveDiscrepancyDialogFormContent = ({
                   {`Surplus · ${getCountLabel(surpluses.length)}`}
                 </Chip>
                 <Typography color="text-secondary" variant="body2">
-                  Received more · set the price for the extra units
+                  Received more than sent · set the price for the extra units
                 </Typography>
               </div>
               <DataTable
@@ -53,7 +53,7 @@ export const ReceiveDiscrepancyDialogFormContent = ({
                   {`Shortage · ${getCountLabel(losses.length)}`}
                 </Chip>
                 <Typography color="text-secondary" variant="body2">
-                  Received less · valued at the transfer price
+                  Received less than sent · valued at the transfer price
                 </Typography>
               </div>
               <DataTable

@@ -26,10 +26,10 @@ const defaultSubmitMeta: ReceiveTransferSubmitMeta = { intent: 'review' };
 const getReceiveTransferFormDefaults = (
   transfer: TransferDetails
 ): ReceiveTransferFormValues => ({
-  // Received starts at zero, so the receiver has to count every entry.
+  // Received starts empty, so the receiver has to count every entry.
   entries: transfer.transferEntries.map((entry) => ({
     entryId: entry.id,
-    receivedQuantity: 0,
+    receivedQuantity: undefined,
   })),
 });
 
@@ -58,6 +58,19 @@ export const useReceiveTransferForm = ({
         } else {
           onConfirmRequired();
         }
+        return;
+      }
+
+      const hasMissingSurplusCost = transferEntries.some(
+        ({ sentQuantity, receivedQuantity, surplusUnitCost }) =>
+          receivedQuantity > sentQuantity && surplusUnitCost === undefined
+      );
+
+      if (hasMissingSurplusCost) {
+        addToast({
+          description: 'Set a unit price for every surplus before receiving.',
+          type: 'error',
+        });
         return;
       }
 

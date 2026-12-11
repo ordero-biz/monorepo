@@ -1,10 +1,10 @@
 import type { TransferEntry } from '@/lib/domain/transfers/types';
-import { getReceivedDifference } from '../../TransferReceivedDifference';
 import type {
   ReceiveDiscrepancies,
   ReceiveTransferEntryFormValues,
 } from '../types';
 import { getReceivedTransferEntries } from './getReceiveData';
+import { getReceivedDifference } from '../../TransferReceivedDifference';
 
 export const getReceiveDiscrepancies = (
   transferEntries: TransferEntry[],

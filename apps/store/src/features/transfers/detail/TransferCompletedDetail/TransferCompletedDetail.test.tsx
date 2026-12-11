@@ -143,7 +143,7 @@ describe('TransferCompletedDetail', () => {
         .getAllByRole('cell')
         .map((cell) => cell.textContent)
     ).toEqual([
-      'Cane Sugar 1kgGR-0904',
+      'CSCane Sugar 1kgGR-0904',
       '4829000000608',
       'Pack (pk)',
       '1,200',
@@ -158,7 +158,7 @@ describe('TransferCompletedDetail', () => {
       within(coffee)
         .getAllByRole('cell')
         .map((cell) => cell.textContent)
-    ).toEqual(['Ground Coffee 250gBV-0612', '-', 'Box', '18', '17', '-1', '-']);
+    ).toEqual(['GCGround Coffee 250gBV-0612', '-', 'Box', '18', '17', '-1', '-']);
     const pasta = within(table).getByRole('row', { name: /Penne Pasta 500g/ });
     expect(within(pasta).getByText('+2')).toBeVisible();
 
