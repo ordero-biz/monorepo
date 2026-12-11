@@ -8,7 +8,10 @@ import {
   createTestQueryClient,
   createTestQueryProvider,
 } from '@/test/prepareSetup';
-import type { ReceiveTransferSubmitIntent } from '../types';
+import type {
+  ReceiveSurplusUnitCost,
+  ReceiveTransferSubmitIntent,
+} from '../types';
 import { submitReceiveTransfer } from '../utils/submitAction';
 import { useReceiveTransferForm } from './useReceiveTransferForm';
 
@@ -74,11 +77,13 @@ const transfer: TransferDetails = {
 type TestHookProps = Parameters<typeof useReceiveTransferForm>[0] & {
   intent: ReceiveTransferSubmitIntent;
   receivedQuantities: readonly number[];
+  surplusUnitCosts?: readonly ReceiveSurplusUnitCost[];
 };
 
 const useTestReceiveTransferForm = ({
   intent,
   receivedQuantities,
+  surplusUnitCosts,
   ...args
 }: TestHookProps) => {
   const { form, submit } = useReceiveTransferForm(args);
@@ -91,7 +96,10 @@ const useTestReceiveTransferForm = ({
             receivedQuantity
           );
         });
-        return submit(intent);
+        return submit(
+          intent,
+          surplusUnitCosts ? [...surplusUnitCosts] : undefined
+        );
       },
     },
   };
@@ -104,6 +112,7 @@ const { setup } = prepareFormHookTestSetup<TestHookProps>({
     intent: 'review',
     receivedQuantities: [1200, 5],
     onConfirmRequired: vi.fn(),
+    onDifferencesFound: vi.fn(),
     onReceived: vi.fn(),
   },
 });
@@ -124,6 +133,7 @@ describe('useReceiveTransferForm', () => {
         useReceiveTransferForm({
           transfer,
           onConfirmRequired: vi.fn(),
+          onDifferencesFound: vi.fn(),
           onReceived: vi.fn(),
         }),
       { wrapper: createTestQueryProvider(createTestQueryClient()) }
@@ -143,6 +153,7 @@ describe('useReceiveTransferForm', () => {
         useReceiveTransferForm({
           transfer: { ...transfer, transferEntries: [] },
           onConfirmRequired: vi.fn(),
+          onDifferencesFound: vi.fn(),
           onReceived: vi.fn(),
         }),
       { wrapper: createTestQueryProvider(createTestQueryClient()) }
@@ -159,6 +170,7 @@ describe('useReceiveTransferForm', () => {
         intent: 'review',
         receivedQuantities: [1200, 5],
         onConfirmRequired: vi.fn(),
+        onDifferencesFound: vi.fn(),
         onReceived: vi.fn(),
       },
     });
@@ -187,6 +199,7 @@ describe('useReceiveTransferForm', () => {
         intent: 'receive',
         receivedQuantities: [1200, 5],
         onConfirmRequired: vi.fn(),
+        onDifferencesFound: vi.fn(),
         onReceived: vi.fn(),
       },
     });
@@ -220,6 +233,7 @@ describe('useReceiveTransferForm', () => {
         intent: 'receive',
         receivedQuantities: [1200, 5],
         onConfirmRequired: vi.fn(),
+        onDifferencesFound: vi.fn(),
         onReceived: vi.fn(),
       },
     });
@@ -232,7 +246,7 @@ describe('useReceiveTransferForm', () => {
     expect(hookProps.onReceived).not.toHaveBeenCalled();
   });
 
-  it('does not confirm or accept a transfer with quantity differences yet', async () => {
+  it('reports received differences instead of confirming or accepting', async () => {
     const user = userEvent.setup();
     const { hookProps } = setup({
       hookProps: {
@@ -240,18 +254,65 @@ describe('useReceiveTransferForm', () => {
         intent: 'review',
         receivedQuantities: [1200, 4],
         onConfirmRequired: vi.fn(),
+        onDifferencesFound: vi.fn(),
         onReceived: vi.fn(),
       },
     });
 
     await user.click(screen.getByRole('button', { name: 'Submit' }));
 
-    expect(
-      await screen.findByText(
-        'Receiving with quantity differences is not available yet.'
-      )
-    ).toBeVisible();
+    await waitFor(() =>
+      expect(hookProps.onDifferencesFound).toHaveBeenCalledWith({
+        entries: [
+          { entryId: 17, receivedQuantity: 1200 },
+          { entryId: 18, receivedQuantity: 4 },
+        ],
+      })
+    );
     expect(hookProps.onConfirmRequired).not.toHaveBeenCalled();
     expect(submitReceiveTransferMock).not.toHaveBeenCalled();
+  });
+
+  it('accepts received differences with surplus unit costs', async () => {
+    const receivedTransfer = {
+      ...transfer,
+      status: TRANSFER_STATUS.COMPLETED,
+      version: 3,
+    };
+    submitReceiveTransferMock.mockResolvedValue({
+      ok: true,
+      data: receivedTransfer,
+    });
+    const user = userEvent.setup();
+    const { hookProps } = setup({
+      hookProps: {
+        transfer,
+        intent: 'receive',
+        receivedQuantities: [1200, 7],
+        surplusUnitCosts: [{ entryId: 18, surplusUnitCost: 3.2 }],
+        onConfirmRequired: vi.fn(),
+        onDifferencesFound: vi.fn(),
+        onReceived: vi.fn(),
+      },
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Submit' }));
+
+    await waitFor(() =>
+      expect(hookProps.onReceived).toHaveBeenCalledWith(receivedTransfer)
+    );
+    expect(submitReceiveTransferMock).toHaveBeenCalledExactlyOnceWith({
+      transferId: 5,
+      transferEntries: [
+        { transferEntryId: 17, sentQuantity: 1200, receivedQuantity: 1200 },
+        {
+          transferEntryId: 18,
+          sentQuantity: 5,
+          receivedQuantity: 7,
+          surplusUnitCost: 3.2,
+        },
+      ],
+    });
+    expect(hookProps.onDifferencesFound).not.toHaveBeenCalled();
   });
 });

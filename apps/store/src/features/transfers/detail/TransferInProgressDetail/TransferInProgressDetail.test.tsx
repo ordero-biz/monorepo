@@ -261,6 +261,194 @@ describe('TransferInProgressDetail', () => {
     expect(within(sample).getByText('-5')).toBeVisible();
   });
 
+  it('opens the differences on Receive and accepts the transfer with surplus unit costs', async () => {
+    const receivedTransfer = {
+      ...transfer,
+      status: TRANSFER_STATUS.COMPLETED,
+      version: 3,
+    };
+    acceptTransferMock.mockResolvedValue({ ok: true, data: receivedTransfer });
+    const user = userEvent.setup();
+    const { onReceived } = setup({ onReceived: vi.fn() });
+
+    const riceInput = screen.getByRole('textbox', {
+      name: 'Received quantity of Jasmine Rice 5kg',
+    });
+    const sampleInput = screen.getByRole('textbox', {
+      name: 'Received quantity of Rice sample',
+    });
+    await user.clear(riceInput);
+    await user.type(riceInput, '1205');
+    await user.clear(sampleInput);
+    await user.type(sampleInput, '3');
+    await user.click(screen.getByRole('button', { name: 'Receive' }));
+
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Received quantities differ from what was sent',
+    });
+    expect(within(dialog).getByText('Surplus · 1 item')).toBeVisible();
+    expect(within(dialog).getByText('Shortage · 1 item')).toBeVisible();
+    const surplus = within(dialog).getByRole('table', { name: 'Surplus' });
+    const rice = within(surplus).getByRole('row', { name: /Jasmine Rice 5kg/ });
+    const productCell = within(within(rice).getAllByRole('cell')[0]);
+    expect(productCell.getByText('Jasmine Rice 5kg')).toBeVisible();
+    expect(productCell.getByText('GR-1042')).toBeVisible();
+    expect(
+      within(rice)
+        .getAllByRole('cell')
+        .slice(1, 4)
+        .map((cell) => cell.textContent)
+    ).toEqual(['1,200', '1,205', '+5']);
+    const shortage = within(dialog).getByRole('table', { name: 'Shortage' });
+    const sample = within(shortage).getByRole('row', { name: /Rice sample/ });
+    expect(
+      within(sample)
+        .getAllByRole('cell')
+        .slice(1)
+        .map((cell) => cell.textContent)
+    ).toEqual(['5', '3', '-2', '-', '-']);
+    expect(within(dialog).getAllByRole('textbox')).toHaveLength(1);
+
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Receive and create act' })
+    );
+    expect(
+      await within(dialog).findByText('Unit price is required')
+    ).toBeVisible();
+    expect(acceptTransferMock).not.toHaveBeenCalled();
+
+    await user.type(
+      within(rice).getByRole('textbox', {
+        name: 'Unit price for Jasmine Rice 5kg',
+      }),
+      '1.85'
+    );
+    expect(
+      within(dialog).queryByText('Unit price is required')
+    ).not.toBeInTheDocument();
+    expect(within(rice).getByText('$9.25')).toBeVisible();
+
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Receive and create act' })
+    );
+
+    await waitFor(() =>
+      expect(onReceived).toHaveBeenCalledWith(receivedTransfer)
+    );
+    expect(acceptTransferMock).toHaveBeenCalledExactlyOnceWith({
+      transferId: 5,
+      transferEntries: [
+        {
+          transferEntryId: 17,
+          sentQuantity: 1200,
+          receivedQuantity: 1205,
+          surplusUnitCost: 1.85,
+        },
+        { transferEntryId: 18, sentQuantity: 5, receivedQuantity: 3 },
+      ],
+    });
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('dialog', {
+          name: 'Received quantities differ from what was sent',
+        })
+      ).not.toBeInTheDocument()
+    );
+  });
+
+  it('cancels the differences and shows fresh ones after quantities change', async () => {
+    const user = userEvent.setup();
+    setup();
+
+    const sampleInput = screen.getByRole('textbox', {
+      name: 'Received quantity of Rice sample',
+    });
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Match sent quantity for Jasmine Rice 5kg',
+      })
+    );
+    await user.clear(sampleInput);
+    await user.type(sampleInput, '6');
+    await user.click(screen.getByRole('button', { name: 'Receive' }));
+
+    let dialog = await screen.findByRole('dialog', {
+      name: 'Received quantities differ from what was sent',
+    });
+    await user.type(
+      within(dialog).getByRole('textbox', {
+        name: 'Unit price for Rice sample',
+      }),
+      '2'
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    );
+    expect(acceptTransferMock).not.toHaveBeenCalled();
+
+    await user.clear(sampleInput);
+    await user.type(sampleInput, '8');
+    await user.click(screen.getByRole('button', { name: 'Receive' }));
+
+    dialog = await screen.findByRole('dialog', {
+      name: 'Received quantities differ from what was sent',
+    });
+    expect(within(dialog).getByText('+3')).toBeVisible();
+    expect(
+      within(dialog).getByRole('textbox', {
+        name: 'Unit price for Rice sample',
+      })
+    ).toHaveValue('');
+  });
+
+  it.each([
+    { name: 'Surplus', missing: 'Shortage', received: '6' },
+    { name: 'Shortage', missing: 'Surplus', received: '4' },
+  ])('shows only the $name list when there is nothing else', async ({
+    name,
+    missing,
+    received,
+  }) => {
+    const user = userEvent.setup();
+    setup();
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Match sent quantity for Jasmine Rice 5kg',
+      })
+    );
+    const input = screen.getByRole('textbox', {
+      name: 'Received quantity of Rice sample',
+    });
+    await user.clear(input);
+    await user.type(input, received);
+    await user.click(screen.getByRole('button', { name: 'Receive' }));
+
+    expect(await screen.findByRole('table', { name })).toBeVisible();
+    expect(
+      screen.queryByRole('table', { name: missing })
+    ).not.toBeInTheDocument();
+  });
+
+  it('does not open the differences with an invalid quantity', async () => {
+    const user = userEvent.setup();
+    setup();
+
+    const receiveButton = screen.getByRole('button', { name: 'Receive' });
+    await user.type(
+      screen.getByRole('textbox', {
+        name: 'Received quantity of Jasmine Rice 5kg',
+      }),
+      '1205'
+    );
+    await user.click(receiveButton);
+    expect(
+      await screen.findByText('Received quantity is required')
+    ).toBeVisible();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
   it('displays empty entries and nullable values', () => {
     setup({
       transfer: {
@@ -310,6 +498,11 @@ describe('TransferInProgressDetail', () => {
     expect(
       screen.queryByRole('dialog', { name: 'Receive transfer' })
     ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('dialog', {
+        name: 'Received quantities differ from what was sent',
+      })
+    ).not.toBeInTheDocument();
     expect(acceptTransferMock).not.toHaveBeenCalled();
   });
 
@@ -357,7 +550,6 @@ describe('TransferInProgressDetail', () => {
       await screen.findByRole('dialog', { name: 'Receive transfer' })
     ).toBeVisible();
   });
-
   it('asks to confirm finalizing before receiving a transfer with matching quantities', async () => {
     const user = userEvent.setup();
     const { onReceived } = setup({ onReceived: vi.fn() });
@@ -438,5 +630,49 @@ describe('TransferInProgressDetail', () => {
     expect(
       screen.queryByRole('dialog', { name: 'Receive transfer' })
     ).not.toBeInTheDocument();
+  });
+  it('keeps the differences dialog and entered prices open after a failed receive', async () => {
+    acceptTransferMock.mockResolvedValue({
+      ok: false,
+      error: { status: 409, message: 'Transfer was already received.' },
+    });
+    const user = userEvent.setup();
+    setup();
+
+    const riceInput = screen.getByRole('textbox', {
+      name: 'Received quantity of Jasmine Rice 5kg',
+    });
+    await user.clear(riceInput);
+    await user.type(riceInput, '1201');
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Match sent quantity for Rice sample',
+      })
+    );
+    await user.click(screen.getByRole('button', { name: 'Receive' }));
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Received quantities differ from what was sent',
+    });
+    const priceInput = within(dialog).getByRole('textbox', {
+      name: 'Unit price for Jasmine Rice 5kg',
+    });
+    await user.type(priceInput, '2');
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Receive and create act' })
+    );
+
+    expect(
+      await screen.findByText('Transfer was already received.')
+    ).toBeVisible();
+    expect(
+      screen.getByRole('dialog', {
+        name: 'Received quantities differ from what was sent',
+      })
+    ).toBeVisible();
+    expect(
+      within(dialog).getByRole('textbox', {
+        name: 'Unit price for Jasmine Rice 5kg',
+      })
+    ).toHaveValue('2');
   });
 });
