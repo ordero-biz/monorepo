@@ -1,14 +1,13 @@
 'use client';
 
 import { useForm } from '@tanstack/react-form';
-import { useEffect } from 'react';
 import type { ReceiveDiscrepancies } from '../../types';
 import type {
   ReceiveDiscrepancyFormValues,
   UseReceiveDiscrepancyFormArgs,
 } from '../types';
 
-export const getReceiveDiscrepancyFormDefaults = ({
+const getReceiveDiscrepancyFormDefaults = ({
   surpluses,
 }: ReceiveDiscrepancies): ReceiveDiscrepancyFormValues => ({
   surpluses: surpluses.map(({ entry }) => ({
@@ -35,10 +34,6 @@ export const useReceiveDiscrepancyForm = ({
       );
     },
   });
-
-  useEffect(() => {
-    form.reset(getReceiveDiscrepancyFormDefaults(discrepancies));
-  }, [discrepancies, form]);
 
   return { form };
 };

@@ -120,6 +120,14 @@ describe('hasReceivedDifference', () => {
     ).toBe(false);
   });
 
+  it('ignores floating point noise below the supported precision', () => {
+    expect(
+      hasReceivedDifference([
+        { transferEntryId: 17, sentQuantity: 0.3, receivedQuantity: 0.1 + 0.2 },
+      ])
+    ).toBe(false);
+  });
+
   it('is true when any entry has a shortage or surplus', () => {
     expect(
       hasReceivedDifference([

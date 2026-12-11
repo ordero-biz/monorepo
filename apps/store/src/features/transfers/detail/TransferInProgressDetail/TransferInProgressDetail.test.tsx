@@ -284,7 +284,7 @@ describe('TransferInProgressDetail', () => {
     await user.click(screen.getByRole('button', { name: 'Receive' }));
 
     const dialog = await screen.findByRole('dialog', {
-      name: 'Received quantities differ from the plan',
+      name: 'Received quantities differ from what was sent',
     });
     expect(within(dialog).getByText('Surplus · 1 item')).toBeVisible();
     expect(within(dialog).getByText('Shortage · 1 item')).toBeVisible();
@@ -350,7 +350,7 @@ describe('TransferInProgressDetail', () => {
     await waitFor(() =>
       expect(
         screen.queryByRole('dialog', {
-          name: 'Received quantities differ from the plan',
+          name: 'Received quantities differ from what was sent',
         })
       ).not.toBeInTheDocument()
     );
@@ -373,7 +373,7 @@ describe('TransferInProgressDetail', () => {
     await user.click(screen.getByRole('button', { name: 'Receive' }));
 
     let dialog = await screen.findByRole('dialog', {
-      name: 'Received quantities differ from the plan',
+      name: 'Received quantities differ from what was sent',
     });
     await user.type(
       within(dialog).getByRole('textbox', {
@@ -392,7 +392,7 @@ describe('TransferInProgressDetail', () => {
     await user.click(screen.getByRole('button', { name: 'Receive' }));
 
     dialog = await screen.findByRole('dialog', {
-      name: 'Received quantities differ from the plan',
+      name: 'Received quantities differ from what was sent',
     });
     expect(within(dialog).getByText('+3')).toBeVisible();
     expect(
@@ -500,7 +500,7 @@ describe('TransferInProgressDetail', () => {
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole('dialog', {
-        name: 'Received quantities differ from the plan',
+        name: 'Received quantities differ from what was sent',
       })
     ).not.toBeInTheDocument();
     expect(acceptTransferMock).not.toHaveBeenCalled();
@@ -654,7 +654,7 @@ describe('TransferInProgressDetail', () => {
     );
     await user.click(screen.getByRole('button', { name: 'Receive' }));
     let dialog = await screen.findByRole('dialog', {
-      name: 'Received quantities differ from the plan',
+      name: 'Received quantities differ from what was sent',
     });
     await user.type(
       within(dialog).getByRole('textbox', {
@@ -679,7 +679,7 @@ describe('TransferInProgressDetail', () => {
     await user.click(screen.getByRole('button', { name: 'Receive' }));
 
     dialog = await screen.findByRole('dialog', {
-      name: 'Received quantities differ from the plan',
+      name: 'Received quantities differ from what was sent',
     });
     const samplePriceInput = within(dialog).getByRole('textbox', {
       name: 'Unit price for Rice sample',

@@ -9,6 +9,7 @@ import type {
   ReceiveTransferEntryFormValues,
   ReceiveTransferFormValues,
 } from '../types';
+import { getReceivedDifference } from './receivedDifference';
 
 /** Pairs each received quantity with its transfer entry by entry id. */
 export const getReceivedTransferEntries = (
@@ -49,4 +50,7 @@ export const getReceiveTransferEntries = (
 };
 
 export const hasReceivedDifference = (entries: AcceptTransferEntryData[]) =>
-  entries.some((entry) => entry.receivedQuantity !== entry.sentQuantity);
+  entries.some(
+    (entry) =>
+      getReceivedDifference(entry.sentQuantity, entry.receivedQuantity) !== 0
+  );
