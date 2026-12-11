@@ -90,7 +90,10 @@ export const getColumns = ({
       <DataTableCell width="full">
         <form.Field
           name={`entries[${row.index}].receivedQuantity` as const}
-          validators={{ onChange: validateReceivedQuantity }}
+          validators={{
+            onBlur: validateReceivedQuantity,
+            onChange: validateReceivedQuantity,
+          }}
         >
           {(field) => (
             <form.Subscribe selector={(state) => state.submissionAttempts}>
@@ -178,7 +181,7 @@ export const getColumns = ({
       <DataTableColumnHeader column={column} title="Comment" />
     ),
     cell: ({ row }) => (
-      <DataTableCell>{row.original.comment || '-'}</DataTableCell>
+      <DataTableCell>{row.original.comment || null}</DataTableCell>
     ),
   },
 ];

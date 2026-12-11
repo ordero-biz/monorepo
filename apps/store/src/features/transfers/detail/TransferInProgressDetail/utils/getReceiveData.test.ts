@@ -61,6 +61,17 @@ describe('getReceiveTransferEntries', () => {
       { transferEntryId: 18, sentQuantity: 5, receivedQuantity: 4 },
     ]);
   });
+
+  it('matches by entry id and defaults missing entries to zero', () => {
+    expect(
+      getReceiveTransferEntries(transfer, {
+        entries: [{ entryId: 18, receivedQuantity: 5 }],
+      })
+    ).toEqual([
+      { transferEntryId: 17, sentQuantity: 1200, receivedQuantity: 0 },
+      { transferEntryId: 18, sentQuantity: 5, receivedQuantity: 5 },
+    ]);
+  });
 });
 
 describe('hasReceivedDifference', () => {

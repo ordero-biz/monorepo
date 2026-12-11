@@ -154,13 +154,13 @@ describe('TransferInProgressDetail', () => {
       within(rice).getByRole('textbox', {
         name: 'Received quantity of Jasmine Rice 5kg',
       })
-    ).toHaveValue('0');
+    ).toHaveValue('');
     expect(
       within(rice).getByRole('button', {
         name: 'Match sent quantity for Jasmine Rice 5kg',
       })
     ).toBeEnabled();
-    expect(within(rice).getByText('-1,200')).toBeVisible();
+    expect(within(rice).getByText('-')).toBeVisible();
     expect(within(rice).getByText('Keep dry')).toBeVisible();
     const sample = within(table).getByRole('row', { name: /Rice sample/ });
     expect(within(sample).getByText('GR-1043')).toBeVisible();
@@ -176,8 +176,7 @@ describe('TransferInProgressDetail', () => {
       within(sample).getByRole('textbox', {
         name: 'Received quantity of Rice sample',
       })
-    ).toHaveValue('0');
-    expect(within(sample).getByText('-5')).toBeVisible();
+    ).toHaveValue('');
     expect(within(sample).getByText('-')).toBeVisible();
     expect(
       within(table).queryByRole('row', { name: /Total/ })
@@ -241,7 +240,7 @@ describe('TransferInProgressDetail', () => {
     const input = within(sample).getByRole('textbox', {
       name: 'Received quantity of Rice sample',
     });
-    await user.clear(input);
+    await user.click(input);
     expect(
       screen.queryByText('Received quantity is required')
     ).not.toBeInTheDocument();
@@ -292,17 +291,15 @@ describe('TransferInProgressDetail', () => {
     expect(screen.getByText('30 Oct 2026, 09:00')).toBeVisible();
   });
 
-  it('starts received quantities at zero and does not confirm until they are filled in', async () => {
+  it('starts received quantities empty and requires them before confirming', async () => {
     const user = userEvent.setup();
     setup();
 
     await user.click(screen.getByRole('button', { name: 'Receive' }));
 
     expect(
-      await screen.findByText(
-        'Receiving with quantity differences is not available yet.'
-      )
-    ).toBeVisible();
+      await screen.findAllByText('Received quantity is required')
+    ).toHaveLength(2);
     expect(
       screen.queryByRole('dialog', { name: 'Receive transfer' })
     ).not.toBeInTheDocument();
@@ -376,8 +373,10 @@ describe('TransferInProgressDetail', () => {
     const user = userEvent.setup();
     setup();
 
-    await user.clear(
-      screen.getByRole('textbox', { name: 'Received quantity of Rice sample' })
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Match sent quantity for Jasmine Rice 5kg',
+      })
     );
     await user.click(screen.getByRole('button', { name: 'Receive' }));
 

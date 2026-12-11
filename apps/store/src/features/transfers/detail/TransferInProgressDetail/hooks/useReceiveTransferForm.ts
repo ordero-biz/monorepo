@@ -22,10 +22,10 @@ const defaultSubmitMeta: ReceiveTransferSubmitMeta = { intent: 'review' };
 const getReceiveTransferFormDefaults = (
   transfer: TransferDetails
 ): ReceiveTransferFormValues => ({
-  // Received starts at zero, so the receiver has to count every entry.
+  // Received starts empty, so the receiver has to count every entry.
   entries: transfer.transferEntries.map((entry) => ({
     entryId: entry.id,
-    receivedQuantity: 0,
+    receivedQuantity: undefined,
   })),
 });
 
