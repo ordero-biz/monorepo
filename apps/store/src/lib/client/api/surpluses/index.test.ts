@@ -1,6 +1,6 @@
 import { SURPLUS_STATUS } from '@/lib/domain/surpluses/constants';
 import type { SurplusDetails } from '@/lib/domain/surpluses/types';
-import { getSurplus, getSurpluses, getSurplusesPath } from '.';
+import { getSurplus, getSurpluses, getSurplusesPath, updateSurplus } from '.';
 
 const surplusDetails = {
   comment: null,
@@ -111,6 +111,52 @@ describe('surplus client helpers', () => {
     expect(fetchMock).toHaveBeenCalledWith(
       '/api/backend/api/v1/inventory-surpluses/7',
       expect.objectContaining({ method: 'GET', cache: 'no-store' })
+    );
+  });
+
+  it('patches the latest version with replacement entries and completion status', async () => {
+    const fetchMock = vi.mocked(fetch);
+    const completedSurplus = {
+      ...surplusDetails,
+      status: SURPLUS_STATUS.COMPLETED,
+      version: 2,
+    };
+    fetchMock.mockResolvedValue(new Response(JSON.stringify(completedSurplus)));
+
+    await expect(
+      updateSurplus({
+        surplusId: 7,
+        expectedVersion: 1,
+        status: SURPLUS_STATUS.COMPLETED,
+        surplusEntries: [
+          {
+            productVariantId: 21,
+            unitOfMeasurementId: 4,
+            quantity: 12,
+            unitCost: 4,
+            comment: 'Found on shelf',
+          },
+        ],
+      })
+    ).resolves.toEqual({ ok: true, data: completedSurplus });
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/backend/api/v1/inventory-surpluses/7',
+      expect.objectContaining({
+        method: 'PATCH',
+        body: JSON.stringify({
+          expectedVersion: 1,
+          status: SURPLUS_STATUS.COMPLETED,
+          surplusEntries: [
+            {
+              productVariantId: 21,
+              unitOfMeasurementId: 4,
+              quantity: 12,
+              unitCost: 4,
+              comment: 'Found on shelf',
+            },
+          ],
+        }),
+      })
     );
   });
 });
