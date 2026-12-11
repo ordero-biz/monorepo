@@ -1,5 +1,5 @@
 import type { ApiResult } from '@ordero/api-types';
-import type { Ref } from 'react';
+import type { ReactNode, Ref } from 'react';
 import type { LossDetails, LossStatus } from '@/lib/domain/losses/types';
 import type {
   WarehouseProductSelection,
@@ -44,6 +44,9 @@ export type LossEditorFormProps = {
   form: LossForm;
   submit: ReturnType<typeof useSubmitLossForm>['submit'];
   pendingIntent: LossSubmitIntent | null;
+  onWarehouseChange: (warehouse: LossWarehouseSelection | null) => void;
+  warehouseRef?: Ref<HTMLInputElement>;
+  children?: ReactNode;
 };
 
 export type LossInformationProps = {
