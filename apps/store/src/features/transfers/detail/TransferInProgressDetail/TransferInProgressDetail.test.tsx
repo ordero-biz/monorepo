@@ -243,7 +243,8 @@ describe('TransferInProgressDetail', () => {
     const input = within(sample).getByRole('textbox', {
       name: 'Received quantity of Rice sample',
     });
-    await user.click(input);
+    await user.type(input, '1');
+    await user.clear(input);
     expect(
       screen.queryByText('Received quantity is required')
     ).not.toBeInTheDocument();
@@ -338,6 +339,23 @@ describe('TransferInProgressDetail', () => {
       screen.queryByRole('dialog', { name: 'Receive transfer' })
     ).not.toBeInTheDocument();
     expect(acceptTransferMock).not.toHaveBeenCalled();
+  });
+
+  it('allows receiving after filling in required errors shown on submit', async () => {
+    const user = userEvent.setup();
+    setup();
+
+    await user.click(screen.getByRole('button', { name: 'Receive' }));
+    expect(
+      await screen.findAllByText('Received quantity is required')
+    ).toHaveLength(2);
+
+    await matchAllSentQuantities(user);
+    await user.click(screen.getByRole('button', { name: 'Receive' }));
+
+    expect(
+      await screen.findByRole('dialog', { name: 'Receive transfer' })
+    ).toBeVisible();
   });
 
   it('asks to confirm finalizing before receiving a transfer with matching quantities', async () => {

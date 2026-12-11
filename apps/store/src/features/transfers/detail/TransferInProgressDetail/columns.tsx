@@ -91,8 +91,8 @@ export const getColumns = ({
         <form.Field
           name={`entries[${row.index}].receivedQuantity` as const}
           validators={{
-            onBlur: validateReceivedQuantity,
             onChange: validateReceivedQuantity,
+            onSubmit: validateReceivedQuantity,
           }}
         >
           {(field) => (
