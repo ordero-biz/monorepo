@@ -23,7 +23,7 @@ export const StoreCard = ({ store }: StoreCardProps) => {
               className="size-[16px] rounded-[var(--radius-50)] border border-[var(--primary-dark)]"
               aria-hidden="true"
             />
-            <span className="text-[length:var(--caption-size-desktop)] font-semibold leading-[var(--caption-line-height-desktop)] text-[color:var(--primary-dark)]">
+            <span className="text-[length:var(--caption-size-desktop)] font-semibold leading-[var(--caption-line-height-desktop)] text-swap-dark-light-primary">
               {subDomain}.ordero.biz
             </span>
           </div>

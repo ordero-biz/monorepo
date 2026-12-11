@@ -29,5 +29,8 @@ describe('BaseLayout', () => {
       within(main).getByRole('heading', { name: 'Platform' })
     ).toBeVisible();
     expect(within(main).getByText('Platform content')).toBeVisible();
+    expect(
+      within(main).getByRole('button', { name: 'Switch to dark theme' })
+    ).toBeVisible();
   });
 });

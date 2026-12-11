@@ -1,6 +1,6 @@
 import { LocalizationProvider } from '@ordero/localization/react';
 import { prepareSetup } from '@ordero/test-config/react';
-import { ToastProvider, ToastViewport } from '@ordero/ui';
+import { ThemeModeProvider, ToastProvider, ToastViewport } from '@ordero/ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ComponentType, ReactNode } from 'react';
 import {
@@ -34,14 +34,16 @@ export const createTestQueryProvider = (
   locale: StoreLocale = DEFAULT_STORE_LOCALE
 ) => {
   return ({ children }: TestQueryProviderProps) => (
-    <LocalizationProvider locale={locale} timeZone={STORE_TIME_ZONE}>
-      <ToastProvider>
-        <QueryClientProvider client={queryClient}>
-          {children}
-        </QueryClientProvider>
-        <ToastViewport />
-      </ToastProvider>
-    </LocalizationProvider>
+    <ThemeModeProvider>
+      <LocalizationProvider locale={locale} timeZone={STORE_TIME_ZONE}>
+        <ToastProvider>
+          <QueryClientProvider client={queryClient}>
+            {children}
+          </QueryClientProvider>
+          <ToastViewport />
+        </ToastProvider>
+      </LocalizationProvider>
+    </ThemeModeProvider>
   );
 };
 

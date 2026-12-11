@@ -44,42 +44,42 @@ const checkboxChipVariants = cva(
         color: 'primary',
         disabled: false,
         class:
-          'bg-[var(--color-primary-8)] text-[var(--primary-dark)] hover:bg-[var(--color-primary-16)]',
+          'bg-[var(--color-primary-8)] text-swap-dark-light-primary hover:bg-[var(--color-primary-16)]',
       },
       {
         checked: true,
         color: 'secondary',
         disabled: false,
         class:
-          'bg-[var(--color-secondary-8)] text-[var(--secondary-dark)] hover:bg-[var(--color-secondary-16)]',
+          'bg-[var(--color-secondary-8)] text-swap-dark-light-secondary hover:bg-[var(--color-secondary-16)]',
       },
       {
         checked: true,
         color: 'info',
         disabled: false,
         class:
-          'bg-[var(--color-info-8)] text-[var(--info-dark)] hover:bg-[var(--color-info-16)]',
+          'bg-[var(--color-info-8)] text-swap-dark-light-info hover:bg-[var(--color-info-16)]',
       },
       {
         checked: true,
         color: 'success',
         disabled: false,
         class:
-          'bg-[var(--color-success-8)] text-[var(--success-darker)] hover:bg-[var(--color-success-16)]',
+          'bg-[var(--color-success-8)] text-swap-darker-lighter-success hover:bg-[var(--color-success-16)]',
       },
       {
         checked: true,
         color: 'warning',
         disabled: false,
         class:
-          'bg-[var(--color-warning-8)] text-[var(--warning-darker)] hover:bg-[var(--color-warning-16)]',
+          'bg-[var(--color-warning-8)] text-swap-darker-lighter-warning hover:bg-[var(--color-warning-16)]',
       },
       {
         checked: true,
         color: 'error',
         disabled: false,
         class:
-          'bg-[var(--color-error-8)] text-[var(--error-dark)] hover:bg-[var(--color-error-16)]',
+          'bg-[var(--color-error-8)] text-swap-dark-light-error hover:bg-[var(--color-error-16)]',
       },
       {
         checked: false,

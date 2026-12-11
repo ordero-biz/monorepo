@@ -63,7 +63,7 @@ export const collapsedRemovedClassName =
   'group-data-[collapsed=true]/sidebar-navigation:hidden';
 
 export const tooltipPopupClassName =
-  'z-50 rounded-[var(--radius-1-token)] bg-[var(--grey-800)] px-[var(--tooltip-px)] py-[var(--tooltip-py)] text-[length:var(--caption-size-desktop)] leading-[var(--caption-line-height-desktop)] font-[var(--caption-weight)] text-[var(--tooltip-color)] outline-none transition-opacity duration-100 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0';
+  'z-50 rounded-[var(--radius-1-token)] bg-[var(--tooltip-background)] px-[var(--tooltip-px)] py-[var(--tooltip-py)] text-[length:var(--caption-size-desktop)] leading-[var(--caption-line-height-desktop)] font-[var(--caption-weight)] text-[var(--tooltip-color)] outline-none transition-opacity duration-100 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0';
 
 // Matches the Menu popup surface so nested navigation looks like other menus.
 export const popoverPopupClassName = cn(

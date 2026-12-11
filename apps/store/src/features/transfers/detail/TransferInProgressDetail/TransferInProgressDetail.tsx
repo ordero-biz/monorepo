@@ -140,7 +140,7 @@ export const TransferInProgressDetail = ({
                 </div>
                 <div
                   aria-hidden="true"
-                  className="hidden items-center text-[var(--info-main)] md:flex"
+                  className="hidden items-center text-swap-main-light-info md:flex"
                 >
                   <span className="transfer-route-dots h-[var(--space-0-5)] w-[var(--space-14)]" />
                   <ChevronRight

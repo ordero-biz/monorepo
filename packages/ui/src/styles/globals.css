@@ -5,7 +5,11 @@
 @import './tokens-typography.css';
 @import './component-tokens.css';
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
+  color-scheme: light;
+
   /* shadcn semantic tokens */
   --background: var(--background-default);
   --foreground: var(--text-primary);
@@ -38,6 +42,8 @@
 }
 
 .dark {
+  color-scheme: dark;
+
   --background: var(--background-default);
   --foreground: var(--text-primary);
   --card: var(--background-paper);
@@ -52,8 +58,8 @@
   --muted-foreground: var(--text-secondary);
   --accent: var(--grey-700);
   --accent-foreground: var(--white-main);
-  --destructive: var(--error-dark);
-  --destructive-foreground: var(--figma-error-contrast-text);
+  --destructive: var(--error-light);
+  --destructive-foreground: var(--grey-900);
   --border: var(--paper-outlined);
   --input: var(--outline);
   --ring: var(--primary-light);

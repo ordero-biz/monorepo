@@ -281,6 +281,19 @@ export type {
 } from './components/TextField';
 export { TextField } from './components/TextField';
 export type {
+  ResolvedThemeMode,
+  ThemeMode,
+  ThemeModeContextValue,
+  ThemeModeProviderProps,
+  ThemeModeToggleProps,
+} from './components/ThemeMode';
+export {
+  ThemeModeProvider,
+  ThemeModeScript,
+  ThemeModeToggle,
+  useThemeMode,
+} from './components/ThemeMode';
+export type {
   ToastAddOptions,
   ToastData,
   ToastLayout,
