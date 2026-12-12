@@ -14,6 +14,7 @@ export const clientRoutes = {
   surpluses: '/warehouse/surpluses',
   addSurplus: '/warehouse/surpluses/add',
   losses: '/warehouse/losses',
+  addLoss: '/warehouse/losses/add',
   transfers: '/warehouse/transfers',
   addTransfer: '/warehouse/transfers/add',
   unitsOfMeasurement: '/warehouse/units-of-measurement',
