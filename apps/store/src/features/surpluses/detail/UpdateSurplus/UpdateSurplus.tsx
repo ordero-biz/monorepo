@@ -59,6 +59,11 @@ export const UpdateSurplus = ({ surplus }: UpdateSurplusProps) => {
       form.reset(getSurplusFormDefaults(updatedSurplus));
       setBaseline(updatedSurplus);
     },
+    onVersionConflict: () =>
+      queryClient.invalidateQueries({
+        queryKey: surplusesQueryKeys.detail(surplus.id),
+        exact: true,
+      }),
   });
   const isPristine = useStore(form.store, (state) => state.isPristine);
 

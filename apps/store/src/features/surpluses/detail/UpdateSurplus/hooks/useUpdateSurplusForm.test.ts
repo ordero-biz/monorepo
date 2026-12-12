@@ -63,6 +63,7 @@ const { setup } = prepareFormHookTestSetup<TestHookProps>({
     intent: 'draft',
     surplusNumber: 'SUR-002',
     onUpdated: vi.fn(),
+    onVersionConflict: vi.fn(),
   },
 });
 
@@ -84,6 +85,7 @@ describe('useUpdateSurplusForm', () => {
         intent: 'draft',
         surplusNumber: 'SUR-002',
         onUpdated: vi.fn(),
+        onVersionConflict: vi.fn(),
       },
     });
 
@@ -107,6 +109,7 @@ describe('useUpdateSurplusForm', () => {
         intent: 'complete',
         surplusNumber: 'SUR-002',
         onUpdated: vi.fn(),
+        onVersionConflict: vi.fn(),
       },
     });
 
@@ -141,6 +144,7 @@ describe('useUpdateSurplusForm', () => {
         intent: 'draft',
         surplusNumber: ' SUR-001 ',
         onUpdated: vi.fn(),
+        onVersionConflict: vi.fn(),
       },
     });
 
@@ -163,6 +167,7 @@ describe('useUpdateSurplusForm', () => {
         intent: 'draft',
         surplusNumber: 'SUR-002',
         onUpdated: vi.fn(),
+        onVersionConflict: vi.fn(),
       },
     });
 
@@ -172,5 +177,6 @@ describe('useUpdateSurplusForm', () => {
       await screen.findByText('Could not save the surplus.')
     ).toBeVisible();
     expect(hookProps.onUpdated).not.toHaveBeenCalled();
+    expect(hookProps.onVersionConflict).not.toHaveBeenCalled();
   });
 });

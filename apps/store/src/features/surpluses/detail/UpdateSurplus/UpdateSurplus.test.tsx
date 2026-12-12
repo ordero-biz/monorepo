@@ -839,7 +839,7 @@ describe('UpdateSurplus', () => {
     );
   });
 
-  it('keeps the persisted cache unchanged when an update fails', async () => {
+  it('invalidates only the detail query when an update conflicts', async () => {
     updateSurplusMock.mockResolvedValue({
       ok: false,
       error: { status: 409, message: 'Surplus was changed by another user.' },
@@ -861,6 +861,9 @@ describe('UpdateSurplus', () => {
     expect(queryClient.getQueryData(surplusesQueryKeys.detail(9))).toEqual(
       savedSurplus
     );
-    expect(invalidateQueriesSpy).not.toHaveBeenCalled();
+    expect(invalidateQueriesSpy).toHaveBeenCalledExactlyOnceWith({
+      queryKey: surplusesQueryKeys.detail(9),
+      exact: true,
+    });
   });
 });

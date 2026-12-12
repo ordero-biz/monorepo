@@ -28,7 +28,9 @@ a surplus number in `/warehouse/surpluses` navigates to the same detail route.
   `baseline` against refreshed `surplus` versions. Untouched forms refresh
   silently; dirty forms preserve local edits and surface a dismissible
   `Surplus changed` dialog with `SurplusProductsComparison` for resolving
-  conflicting fields or product lists. If the surplus is finalized elsewhere,
+  conflicting fields or product lists. A save rejected with `409` refreshes
+  the surplus so the user can review and apply the newer version before
+  retrying. If the surplus is finalized elsewhere,
   `FormConflictResolver` shows a `Surplus finalized` notice and blocks further
   saves while keeping unsaved edits visible.
 - **Read-only view:** When `status` is `COMPLETED`, `SurplusReadOnly` renders

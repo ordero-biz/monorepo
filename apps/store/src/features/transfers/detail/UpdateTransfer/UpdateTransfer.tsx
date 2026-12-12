@@ -70,6 +70,11 @@ export const UpdateTransfer = ({
       form.reset(getTransferFormDefaults(updatedTransfer));
       setBaseline(updatedTransfer);
     },
+    onVersionConflict: () =>
+      queryClient.invalidateQueries({
+        queryKey: transfersQueryKeys.detail(transfer.id),
+        exact: true,
+      }),
   });
   const isPristine = useStore(form.store, (state) => state.isPristine);
   const sourceChange = useSourceWarehouseChange(form);

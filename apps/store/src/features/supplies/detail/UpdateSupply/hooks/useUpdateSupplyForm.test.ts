@@ -64,6 +64,7 @@ const { setup } = prepareFormHookTestSetup<TestHookProps>({
     intent: 'draft',
     supplyNumber: 'SUP-002',
     onUpdated: vi.fn(),
+    onVersionConflict: vi.fn(),
   },
 });
 
@@ -85,6 +86,7 @@ describe('useUpdateSupplyForm', () => {
         intent: 'draft',
         supplyNumber: 'SUP-002',
         onUpdated: vi.fn(),
+        onVersionConflict: vi.fn(),
       },
     });
 
@@ -108,6 +110,7 @@ describe('useUpdateSupplyForm', () => {
         intent: 'finalize',
         supplyNumber: 'SUP-002',
         onUpdated: vi.fn(),
+        onVersionConflict: vi.fn(),
       },
     });
 
@@ -142,6 +145,7 @@ describe('useUpdateSupplyForm', () => {
         intent: 'draft',
         supplyNumber: ' SUP-001 ',
         onUpdated: vi.fn(),
+        onVersionConflict: vi.fn(),
       },
     });
 
@@ -164,6 +168,7 @@ describe('useUpdateSupplyForm', () => {
         intent: 'draft',
         supplyNumber: 'SUP-002',
         onUpdated: vi.fn(),
+        onVersionConflict: vi.fn(),
       },
     });
 

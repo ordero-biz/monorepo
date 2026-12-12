@@ -381,6 +381,55 @@ describe('SurplusDetail', () => {
     );
   });
 
+  it('refreshes after a save conflict and retries with the reviewed version', async () => {
+    const latest = { ...surplus, surplusNumber: 'SERVER-UPDATE', version: 2 };
+    getSurplusMock.mockResolvedValueOnce({ ok: true, data: surplus });
+    updateSurplusMock
+      .mockResolvedValueOnce({
+        ok: false,
+        error: { status: 409, message: 'Surplus was changed by another user.' },
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        data: { ...latest, comment: 'My edit', version: 3 },
+      });
+    const user = userEvent.setup();
+    setup();
+
+    await user.type(
+      await screen.findByRole('textbox', { name: 'Comment' }),
+      'My edit'
+    );
+    getSurplusMock.mockResolvedValue({ ok: true, data: latest });
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+
+    await user.click(
+      within(
+        await screen.findByRole('dialog', { name: 'Surplus changed' })
+      ).getByRole('button', { name: 'Review updates' })
+    );
+    await user.click(screen.getByRole('button', { name: 'Apply changes' }));
+    expect(screen.getByRole('textbox', { name: 'Comment' })).toHaveValue(
+      'My edit'
+    );
+    expect(screen.getByRole('textbox', { name: 'Surplus number' })).toHaveValue(
+      'SERVER-UPDATE'
+    );
+    expect(updateSurplusMock).toHaveBeenCalledExactlyOnceWith({
+      surplusId: 9,
+      expectedVersion: 1,
+      comment: 'My edit',
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+    expect(await screen.findByText('Surplus draft saved.')).toBeVisible();
+    expect(updateSurplusMock).toHaveBeenNthCalledWith(2, {
+      surplusId: 9,
+      expectedVersion: 2,
+      comment: 'My edit',
+    });
+  });
+
   it('announces each newer version in a dismissible dialog and lets the user review it again', async () => {
     getSurplusMock.mockResolvedValue({ ok: true, data: surplus });
     const user = userEvent.setup();

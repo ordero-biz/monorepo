@@ -444,6 +444,69 @@ describe('TransferDetail', () => {
     );
   });
 
+  it('refreshes after a save conflict and retries with the reviewed version', async () => {
+    const latest = {
+      ...transfer,
+      transferNumber: 'Tuesday restock',
+      version: 2,
+    };
+    getTransferMock
+      .mockResolvedValueOnce({ ok: true, data: transfer })
+      .mockResolvedValue({ ok: true, data: latest });
+    updateTransferMock
+      .mockResolvedValueOnce({
+        ok: false,
+        error: {
+          status: 409,
+          message: 'Transfer was changed by another user.',
+        },
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        data: { ...latest, comment: 'Fragile', version: 3 },
+      });
+    const user = userEvent.setup();
+    const { queryClient } = setup();
+    const invalidateQueries = vi.spyOn(queryClient, 'invalidateQueries');
+
+    await user.type(
+      await screen.findByRole('textbox', { name: 'Comment' }),
+      'Fragile'
+    );
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+
+    const notice = await screen.findByRole('dialog', {
+      name: 'Transfer changed',
+    });
+    expect(invalidateQueries).toHaveBeenCalledExactlyOnceWith({
+      queryKey: transfersQueryKeys.detail(5),
+      exact: true,
+    });
+    await user.click(
+      within(notice).getByRole('button', { name: 'Review updates' })
+    );
+    await user.click(screen.getByRole('button', { name: 'Apply changes' }));
+    expect(screen.getByRole('textbox', { name: 'Comment' })).toHaveValue(
+      'Fragile'
+    );
+    expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue(
+      'Tuesday restock'
+    );
+    expect(updateTransferMock).toHaveBeenCalledExactlyOnceWith({
+      transferId: 5,
+      expectedVersion: 1,
+      comment: 'Fragile',
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+    expect(await screen.findByText('Transfer draft saved.')).toBeVisible();
+    expect(updateTransferMock).toHaveBeenNthCalledWith(2, {
+      transferId: 5,
+      expectedVersion: 2,
+      comment: 'Fragile',
+    });
+  });
+
   it('applies non-conflicting updates and saves against the accepted version', async () => {
     getTransferMock.mockResolvedValue({ ok: true, data: transfer });
     const user = userEvent.setup();
