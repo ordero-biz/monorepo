@@ -12,10 +12,10 @@ This specification covers the `/warehouse/transfers/add` page, from choosing
 the warehouses to creating the transfer. A saved Draft opens at
 `/warehouse/transfers/{id}` in the same editor, including the source warehouse change
 confirmation; rows restored from the draft show Available as "—" until the stock
-line is picked again. In transit transfers open read-only: the transfer
-information and the sent entries with their total. Completed transfers open
-read-only with the route, the dispatch and receive log, and each entry's sent
-and received quantities with their difference.
+line is picked again. In transit transfers show the route and sent quantities
+and let the receiver enter counts. Completed transfers open read-only with the
+route, the dispatch and receive log, and each entry's sent and received
+quantities with their difference.
 
 ## Terms
 
@@ -159,14 +159,22 @@ when not empty).
 
 Opening `/warehouse/transfers/{id}` for a Draft loads the same transfer editor
 with `PATCH /api/v1/warehouse-transfers/{id}` and optimistic concurrency
-(`expectedVersion`). **In transit** transfers show the transfer header,
-transfer information, and sent entries table with totals. **Completed**
-transfers show the transfer header, the route card with the **Received** log
-entry (`completedAt` · `completedBy`), and a read-only entries table with
+(`expectedVersion`). **In transit** transfers show the route and an entries
+table with editable received quantities. Enter a count for each entry or use
+**Match all sent** to fill the counts from the sent quantities. **Receive**
+opens confirmation when the counts match. When they differ, review losses and
+surpluses and enter a unit price for each surplus before confirming. Cancel
+to return to the counts. On failure the entered counts are retained so the
+receiver can retry. Successful receipt adds stock and opens the **Completed**
+detail. A background refresh also opens this detail if someone else received
+the transfer.
+
+**Completed** transfers show the transfer header, the route card with the
+**Received** log entry (`completedAt` · `completedBy`), and a read-only table with
 **Sent** (`quantity`), **Received** (`receivedQuantity`, "-" when missing) and
-**Difference** (received minus sent). Statuses the store does not model yet
-show the transfer header with **Details for this transfer status are not
-available yet.**
+**Difference** (received minus sent). The route badge counts each SKU once
+even when it appears on multiple lines in different units. Other statuses show
+the transfer header with **Details for this transfer status are not available yet.**
 
 - **Deleting a draft:** the header actions menu offers **Delete transfer** only
   while the transfer is a Draft. Confirming sends
@@ -176,9 +184,8 @@ available yet.**
 
 When the saved transfer changes in the background (for example, on window focus):
 
-- **Pristine draft:** automatically adopts the latest saved version (or
-  switches to the read-only in-transit detail view if the transfer was started
-  elsewhere).
+- **Pristine draft:** automatically adopts the latest saved version, including
+  switching to the in-transit detail if the transfer was started elsewhere.
 - **Dirty draft when started elsewhere:** opens the **Transfer started** notice,
   preserves unsaved edits on the page, and disables **Save draft**,
   **Transfer**, and **Delete transfer**.
@@ -224,13 +231,12 @@ the shared [form conventions](../forms.md).
 
 ## Limitations and future decisions
 
-- **Transfer detail** is editable only for Drafts. In transit transfers are
-  read-only; receiving and rejecting are not available yet. Completed
-  transfers do not show the surpluses and losses posted on receive yet, and
-  Rejected transfers will get their own detail view.
+- **Transfer detail** allows full editing for Drafts and count entry for
+  In transit transfers. Rejection is planned. Completed transfers show
+  quantity differences. The posted surplus and loss records are planned for a
+  future update.
   Starting a transfer from the create page returns to the source warehouse.
 - **Transfers list** (`/warehouse/transfers`) has no status filter yet.
-- **Completing a transfer** (status Completed) is not part of this workflow.
 - **Available is a snapshot.** It is not refreshed while the page is open; the
   backend must make the final stock check when saving.
 - **Stock picker search and sorting** are not available; options use the
@@ -249,7 +255,8 @@ findings from usability testing.
 - [Create transfer implementation](../../apps/store/src/features/transfers/add/CreateTransfer/)
   owns the create page and source change flow; [Update transfer](../../apps/store/src/features/transfers/detail/UpdateTransfer/)
   owns draft editing, conflict resolution, and the detail header; [In-progress transfer detail](../../apps/store/src/features/transfers/detail/TransferInProgressDetail/)
-  owns the read-only in-transit detail view; [Delete transfer](../../apps/store/src/features/transfers/detail/DeleteTransfer/)
+  owns receiving and discrepancy review; [Completed transfer detail](../../apps/store/src/features/transfers/detail/TransferCompletedDetail/)
+  owns the read-only view after receipt; [Delete transfer](../../apps/store/src/features/transfers/detail/DeleteTransfer/)
   owns draft deletion confirmation and cache cleanup; the [shared editor](../../apps/store/src/features/transfers/shared/TransferEditorForm/)
   owns transfer information and the entries table.
 - [Transfer merge rules](../../apps/store/src/features/transfers/detail/UpdateTransfer/utils/mergeTransferChanges.ts)

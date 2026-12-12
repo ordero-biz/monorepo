@@ -77,43 +77,50 @@ export const UpdateTransfer = ({
     sourceChange.pendingChange !== null
   );
 
-  if (baseline.status === TRANSFER_STATUS.IN_TRANSIT) {
+  // Draft refreshes go through conflict resolution. Other views can follow
+  // the query as long as it is at least as recent as the local baseline.
+  const detailTransfer =
+    baseline.status !== TRANSFER_STATUS.DRAFT &&
+    transfer.version >= baseline.version
+      ? transfer
+      : baseline;
+
+  if (detailTransfer.status === TRANSFER_STATUS.IN_TRANSIT) {
     return (
       <div className="flex flex-col gap-[var(--space-2)]">
         <TransferDetailHeader
           referenceTime={referenceTime}
-          transfer={baseline}
+          transfer={detailTransfer}
         />
         <TransferInProgressDetail
           onReceived={async (receivedTransfer) => {
             await syncSavedTransfer(receivedTransfer);
             setBaseline(receivedTransfer);
           }}
-          transfer={baseline}
+          transfer={detailTransfer}
         />
       </div>
     );
   }
 
-  if (baseline.status === TRANSFER_STATUS.COMPLETED) {
+  if (detailTransfer.status === TRANSFER_STATUS.COMPLETED) {
     return (
       <div className="flex flex-col gap-[var(--space-2)]">
         <TransferDetailHeader
           referenceTime={referenceTime}
-          transfer={baseline}
+          transfer={detailTransfer}
         />
-        <TransferCompletedDetail transfer={baseline} />
+        <TransferCompletedDetail transfer={detailTransfer} />
       </div>
     );
   }
 
-  if (baseline.status !== TRANSFER_STATUS.DRAFT) {
-    // Statuses the store does not model yet (e.g. Rejected) get a placeholder.
+  if (detailTransfer.status !== TRANSFER_STATUS.DRAFT) {
     return (
       <div className="flex flex-col gap-[var(--space-2)]">
         <TransferDetailHeader
           referenceTime={referenceTime}
-          transfer={baseline}
+          transfer={detailTransfer}
         />
         <Card.Root variant="filled">
           <Card.Content>

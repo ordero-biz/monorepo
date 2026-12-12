@@ -23,7 +23,9 @@ export const TransferRouteDetails = ({
   const { formatNumber } = useLocalization();
   const isCompleted = transfer.status === TRANSFER_STATUS.COMPLETED;
   const ChipIcon = isCompleted ? CircleCheck : Truck;
-  const skuCount = transfer.transferEntries.length;
+  const skuCount = new Set(
+    transfer.transferEntries.map(({ productVariant }) => productVariant.id)
+  ).size;
   const skuCountLabel = `${formatNumber(skuCount)} ${
     skuCount === 1 ? 'SKU' : 'SKUs'
   }`;

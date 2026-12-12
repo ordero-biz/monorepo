@@ -3,10 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { acceptTransfer, updateTransfer } from '@/lib/client/api/transfers';
 import { clientRoutes } from '@/lib/client/routes';
 import { TRANSFER_STATUS } from '@/lib/domain/transfers/constants';
-import type {
-  TransferDetails,
-  TransferStatus,
-} from '@/lib/domain/transfers/types';
+import type { TransferDetails } from '@/lib/domain/transfers/types';
 import { WAREHOUSE_STATUS } from '@/lib/domain/warehouses/constants';
 import { transfersQueryKeys } from '@/lib/query/transfers/transfersQueryKeys';
 import { warehousesQueryKeys } from '@/lib/query/warehouses/warehousesQueryKeys';
@@ -104,8 +101,7 @@ describe('UpdateTransfer', () => {
 
   it('shows a placeholder for statuses without a detail view yet', () => {
     setup({
-      // The backend can return statuses the store does not model yet.
-      transfer: { ...transfer, status: 'REJECTED' as TransferStatus },
+      transfer: { ...transfer, status: TRANSFER_STATUS.REJECTED },
     });
 
     expect(

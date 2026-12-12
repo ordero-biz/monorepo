@@ -158,7 +158,15 @@ describe('TransferCompletedDetail', () => {
       within(coffee)
         .getAllByRole('cell')
         .map((cell) => cell.textContent)
-    ).toEqual(['GCGround Coffee 250gBV-0612', '-', 'Box', '18', '17', '-1', '-']);
+    ).toEqual([
+      'GCGround Coffee 250gBV-0612',
+      '-',
+      'Box',
+      '18',
+      '17',
+      '-1',
+      '-',
+    ]);
     const pasta = within(table).getByRole('row', { name: /Penne Pasta 500g/ });
     expect(within(pasta).getByText('+2')).toBeVisible();
 
@@ -184,6 +192,27 @@ describe('TransferCompletedDetail', () => {
     const cells = within(row).getAllByRole('cell');
     expect(cells[4]).toHaveTextContent(/^-$/);
     expect(cells[5]).toHaveTextContent(/^-$/);
+  });
+
+  it('counts the same SKU in two units once while displaying both entries', () => {
+    const sugar = transfer.transferEntries[0];
+    const coffee = transfer.transferEntries[1];
+    setup({
+      transfer: {
+        ...transfer,
+        transferEntries: [
+          sugar,
+          { ...coffee, productVariant: sugar.productVariant },
+        ],
+      },
+    });
+
+    expect(screen.getByText('1 SKU')).toBeVisible();
+    const table = screen.getByRole('table', { name: 'Transfer entries' });
+    expect(
+      within(table).getByRole('cell', { name: 'Pack (pk)' })
+    ).toBeVisible();
+    expect(within(table).getByRole('cell', { name: 'Box' })).toBeVisible();
   });
 
   it('displays an empty entries table without adding a placeholder row', () => {

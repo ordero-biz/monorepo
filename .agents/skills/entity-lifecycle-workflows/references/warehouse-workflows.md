@@ -1,6 +1,6 @@
 # Inventory documents
 
-Use [warehouse detail](../../../../docs/warehouse/warehouse-detail.md) for totals and nested views and [transfer creation](../../../../docs/warehouse/transfer-creation.md) for the create editor. The latter's in-transit description predates receiving. Inspect `apps/store/src/features/transfers/detail/TransferInProgressDetail` and its tests for that stage.
+Use [warehouse detail](../../../../docs/warehouse/warehouse-detail.md) for totals and nested views and [transfer creation](../../../../docs/warehouse/transfer-creation.md) for draft editing, receiving and completed detail. Inspect `apps/store/src/features/transfers/detail/TransferInProgressDetail` and its tests for receipt behavior.
 
 - Compare `features/supplies`, `features/surpluses` and `features/transfers`. Separate create and update mapping, reuse shared editors and submit intent hooks where both exist. Draft may omit products. Validate partially entered rows. Require entries to complete or start. Distinguish blank, zero and unavailable. Follow [editable rows](../../feature-form-architecture/references/editable-rows.md).
 - For transfer entry, parse a positive optional `sourceWarehouseId`. Resolve it before initializing, offer manual selection on failure and review a Draft warehouse before selecting it. Source and destination must differ. Keep the URL as initial context. Confirm changing source when products would be lost, clear dependent rows and errors only on acceptance and restore focus.
