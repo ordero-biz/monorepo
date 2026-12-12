@@ -5,8 +5,9 @@ dedicated localization task.
 
 For now, `TransferDetailHeader` receives `referenceTime` from TanStack Query's
 hydrated `dataUpdatedAt` so SSR and client hydration compute the same elapsed
-duration, while `formatDate`, `formatDateTime`, and number formatting remain
-UTC / `'en-US'`.
+duration. Transfer audit timestamps use the Store locale and UTC through
+`@ordero/localization`. The date-only `formatDate` helper uses fixed English
+month names in UTC.
 
 ## Target behavior
 
@@ -23,15 +24,14 @@ UTC / `'en-US'`.
 
 ## Implementation checklist
 
-- [ ] Audit UTC date helpers (`formatDate`, `formatDateTime`), relative duration
+- [ ] Audit the UTC `formatDate` helper, relative duration
   helpers (`formatTransitDuration`), and hardcoded `.toLocaleString('en-US')`
   calls across `apps/store` and `apps/platform`.
 - [ ] Introduce a small reusable `<time dateTime={...} suppressHydrationWarning>`
   display wrapper (or formatting convention) so `suppressHydrationWarning` stays
   narrowly scoped to leaf text nodes rather than parent containers.
-- [ ] Switch `formatDate` and `formatDateTime` to browser-local timezone/locale
-  formatting (with optional locale/timeZone parameters for deterministic unit
-  tests).
+- [ ] Migrate date-only consumers to `@ordero/localization` and resolve how
+  Store should choose its formatting time zone and locale.
 - [ ] Localize `formatTransitDuration` using `Intl.RelativeTimeFormat` (or the
   chosen i18n layer) while keeping `referenceTime` as the comparison baseline.
 - [ ] Verify SSR + client hydration with no console hydration warnings on
@@ -41,7 +41,7 @@ UTC / `'en-US'`.
 
 ## Starting points
 
-- [Date formatting helpers](../../apps/store/src/lib/utils/formatDate.ts)
+- [Date-only formatting helper](../../apps/store/src/lib/utils/formatDate.ts)
 - [Transit duration helper](../../apps/store/src/features/transfers/detail/UpdateTransfer/utils/formatTransitDuration.ts)
 - [Transfer detail header](../../apps/store/src/features/transfers/detail/UpdateTransfer/TransferDetailHeader.tsx)
 - [In-transit transfer detail](../../apps/store/src/features/transfers/detail/TransferInProgressDetail/TransferInProgressDetail.tsx)

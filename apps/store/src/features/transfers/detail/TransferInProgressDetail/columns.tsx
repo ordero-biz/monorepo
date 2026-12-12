@@ -1,20 +1,21 @@
 import type { Localization } from '@ordero/localization';
 import {
-  Chip,
   Copy,
   DataTableCell,
   type DataTableColumnDef,
   DataTableColumnHeader,
   IconButton,
   NumericField,
-  Typography,
 } from '@ordero/ui';
 import { Check } from 'lucide-react';
 import { ProductExtendedTableCell } from '@/lib/components/TableCell';
 import type { TransferEntry } from '@/lib/domain/transfers/types';
 import { getFieldSubmitChangeErrorText } from '@/lib/utils/form/error/field';
+import {
+  getReceivedDifference,
+  TransferReceivedDifference,
+} from '../TransferReceivedDifference';
 import type { ReceiveTransferForm } from './types';
-import { getReceivedDifference } from './utils/receivedDifference';
 import { validateReceivedQuantity } from './validations';
 
 type GetColumnsArgs = {
@@ -90,7 +91,10 @@ export const getColumns = ({
       <DataTableCell width="full">
         <form.Field
           name={`entries[${row.index}].receivedQuantity` as const}
-          validators={{ onChange: validateReceivedQuantity }}
+          validators={{
+            onChange: validateReceivedQuantity,
+            onSubmit: validateReceivedQuantity,
+          }}
         >
           {(field) => (
             <form.Subscribe selector={(state) => state.submissionAttempts}>
@@ -152,21 +156,9 @@ export const getColumns = ({
             )
           }
         >
-          {(difference) =>
-            difference ? (
-              <Chip
-                color={difference > 0 ? 'info' : 'warning'}
-                size="s"
-                variant="soft"
-              >
-                {formatNumber(difference, { signDisplay: 'exceptZero' })}
-              </Chip>
-            ) : (
-              <Typography color="text-disabled" variant="body2">
-                {difference === 0 ? formatNumber(0) : '-'}
-              </Typography>
-            )
-          }
+          {(difference) => (
+            <TransferReceivedDifference difference={difference} />
+          )}
         </form.Subscribe>
       </DataTableCell>
     ),
@@ -178,7 +170,7 @@ export const getColumns = ({
       <DataTableColumnHeader column={column} title="Comment" />
     ),
     cell: ({ row }) => (
-      <DataTableCell>{row.original.comment || '-'}</DataTableCell>
+      <DataTableCell>{row.original.comment || null}</DataTableCell>
     ),
   },
 ];

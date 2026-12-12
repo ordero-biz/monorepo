@@ -16,6 +16,7 @@ import {
   TransferEditorForm,
   useSourceWarehouseChange,
 } from '../../shared/TransferEditorForm';
+import { TransferCompletedDetail } from '../TransferCompletedDetail';
 import { TransferInProgressDetail } from '../TransferInProgressDetail';
 import { transferConflictPolicy } from './conflictPolicy';
 import { useUpdateTransferForm } from './hooks/useUpdateTransferForm';
@@ -31,39 +32,41 @@ export const UpdateTransfer = ({
   // The PATCH baseline and expected version must advance together, only after
   // a successful save or an accepted refresh of the editor.
   const [baseline, setBaseline] = useState(transfer);
+  const syncSavedTransfer = async (updatedTransfer: TransferDetails) => {
+    queryClient.setQueryData<TransferDetails>(
+      transfersQueryKeys.detail(updatedTransfer.id),
+      (cachedTransfer) =>
+        cachedTransfer && cachedTransfer.version > updatedTransfer.version
+          ? cachedTransfer
+          : updatedTransfer
+    );
+
+    const warehouseIds =
+      updatedTransfer.status === TRANSFER_STATUS.DRAFT
+        ? []
+        : [
+            updatedTransfer.sourceWarehouse.id,
+            updatedTransfer.destinationWarehouse.id,
+          ];
+
+    await Promise.all([
+      queryClient.invalidateQueries({
+        queryKey: transfersQueryKeys.list,
+      }),
+      ...warehouseIds.flatMap((warehouseId) => [
+        queryClient.invalidateQueries({
+          queryKey: warehousesQueryKeys.stock(warehouseId),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: warehousesQueryKeys.detail(warehouseId),
+        }),
+      ]),
+    ]);
+  };
   const { form, submit, pendingIntent } = useUpdateTransferForm({
     transfer: baseline,
     onUpdated: async (updatedTransfer) => {
-      queryClient.setQueryData<TransferDetails>(
-        transfersQueryKeys.detail(updatedTransfer.id),
-        (cachedTransfer) =>
-          cachedTransfer && cachedTransfer.version > updatedTransfer.version
-            ? cachedTransfer
-            : updatedTransfer
-      );
-
-      const warehouseIds =
-        updatedTransfer.status === TRANSFER_STATUS.DRAFT
-          ? []
-          : [
-              updatedTransfer.sourceWarehouse.id,
-              updatedTransfer.destinationWarehouse.id,
-            ];
-
-      await Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: transfersQueryKeys.list,
-        }),
-        ...warehouseIds.flatMap((warehouseId) => [
-          queryClient.invalidateQueries({
-            queryKey: warehousesQueryKeys.stock(warehouseId),
-          }),
-          queryClient.invalidateQueries({
-            queryKey: warehousesQueryKeys.detail(warehouseId),
-          }),
-        ]),
-      ]);
-
+      await syncSavedTransfer(updatedTransfer);
       form.reset(getTransferFormDefaults(updatedTransfer));
       setBaseline(updatedTransfer);
     },
@@ -74,25 +77,50 @@ export const UpdateTransfer = ({
     sourceChange.pendingChange !== null
   );
 
-  if (baseline.status === TRANSFER_STATUS.IN_TRANSIT) {
+  // Draft refreshes go through conflict resolution. Other views can follow
+  // the query as long as it is at least as recent as the local baseline.
+  const detailTransfer =
+    baseline.status !== TRANSFER_STATUS.DRAFT &&
+    transfer.version >= baseline.version
+      ? transfer
+      : baseline;
+
+  if (detailTransfer.status === TRANSFER_STATUS.IN_TRANSIT) {
     return (
       <div className="flex flex-col gap-[var(--space-2)]">
         <TransferDetailHeader
           referenceTime={referenceTime}
-          transfer={baseline}
+          transfer={detailTransfer}
         />
-        <TransferInProgressDetail transfer={baseline} />
+        <TransferInProgressDetail
+          onReceived={async (receivedTransfer) => {
+            await syncSavedTransfer(receivedTransfer);
+            setBaseline(receivedTransfer);
+          }}
+          transfer={detailTransfer}
+        />
       </div>
     );
   }
 
-  if (baseline.status !== TRANSFER_STATUS.DRAFT) {
-    // Completed and Rejected get their own views later.
+  if (detailTransfer.status === TRANSFER_STATUS.COMPLETED) {
     return (
       <div className="flex flex-col gap-[var(--space-2)]">
         <TransferDetailHeader
           referenceTime={referenceTime}
-          transfer={baseline}
+          transfer={detailTransfer}
+        />
+        <TransferCompletedDetail transfer={detailTransfer} />
+      </div>
+    );
+  }
+
+  if (detailTransfer.status !== TRANSFER_STATUS.DRAFT) {
+    return (
+      <div className="flex flex-col gap-[var(--space-2)]">
+        <TransferDetailHeader
+          referenceTime={referenceTime}
+          transfer={detailTransfer}
         />
         <Card.Root variant="filled">
           <Card.Content>
