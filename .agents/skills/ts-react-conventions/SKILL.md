@@ -1,95 +1,40 @@
 ---
 name: ts-react-conventions
-description: Use when adding or changing any TSX/TS file for general TypeScript and React authoring conventions in this repo. For UI component work, also use ui-routine-conventions. For shared packages/ui component work, also use ui-component-build.
+description: Apply Ordero TypeScript and React conventions when creating, changing or documenting modules, including JSX, conditional rendering, component types, feature structure, public barrels and client/server imports.
 ---
 
-# TS/React Conventions
+# TypeScript and React ownership
 
-Apply these conventions in touched TS/TSX files.
+Follow [feature structure](../../../docs/features.md) and [package boundaries](../../../docs/packages.md). Look at the target app's actual routing and imports. Store has more resource workflows than Platform.
 
-This skill is intentionally narrow:
+## Organize by workflow
 
-- it covers general TypeScript and React authoring conventions
-- it does not define UI testing conventions
-- it does not define token or styling architecture
-- it does not define the full `packages/ui` component workflow
+When moving a client boundary or changing route rendering, consult [Next.js rendering](../nextjs-rendering/SKILL.md) for version-specific behavior.
 
-For UI component work, also use:
+- Keep pages under `src/app` focused on route inputs, guards, data preparation and composition. Expose workflow components through `src/features/<resource>/index.ts`. Keep server-only work out of client module graphs, including transitively through barrels.
+- Use `list` for the collection and list-launched create dialogs, `add` for standalone creation, `detail` for existing records and their actions, `shared` for feature-local reuse. Keep simple single-purpose flows flat. See Store `features/categories` and `features/transfers`, or Platform `features/stores`.
+- Give public component folders a local `index.ts`. Routes and other features consume the feature root. Use the nearest workflow entrypoint for sibling workflows and local relative imports for private hooks, columns, constants, validators and utilities. Avoid importing a feature's own root back into its implementation.
+- Keep component props and local view models in the folder's `types.ts`. Omit unused scaffolding. Place Store resource entities and constants shared by features and lower layers under `src/lib/domain/<resource>`. Keep wire-specific DTOs with request helpers. Avoid `lib` imports from features or cross-app internals.
+- Move code into a shared package only for genuine shared responsibility. Keep reusable UI independent of business rules, routing and form state. Extend `src/app/AppProviders.tsx` for app-wide client contexts.
 
-- `ui-routine-conventions`
+## Conditional rendering in JSX
 
-For shared UI component work in `packages/ui`, always also use:
+When the false branch renders nothing, use `&&` and avoid `condition ? <Component /> : null`. Keep ternaries when both branches render content.
 
-- `ui-component-build`
+```tsx
+{!isAttributeActive && (
+  <ActivateAttributeDialogTrigger attribute={attributeQuery.data} />
+)}
+```
 
-## 0. Handle convention conflicts
+Use a boolean condition. For counts, write `items.length > 0 && …` because `items.length && …` renders a stray `0` for an empty list.
 
-- If a user request conflicts with any rule in this skill, pause and ask for explicit confirmation before overriding.
-- Use a direct question, for example: `This conflicts with ts-react-conventions rule "<rule>". Do you want to override it for this task?`
-- If confirmation is not given, follow the skill rules.
+## Author and check
 
-## 1. Prefer `type`
+Prefer `type`, named `<Component>Props`, arrow functions, and object arguments for more than two parameters when you own the signature. Preserve framework exports and library callback contracts. Use direct React type imports, React 19 `ref` props, and supported types matching the actual element or event. Prefer precise unions and narrowing over broad casts. Use single quotes except double-quoted JSX attributes.
 
-- Use `type` aliases instead of `interface`.
+Use `'use client'` at interactive client boundaries. Keep shared options, domain types and pure mappers usable from both sides where intended. For tables keep data, columns and controlled state stable and consider what should reset on data changes.
 
-## 2. Name component props
+Check public imports, downstream consumers and test mocks after moves. Inspect the touched feature for stranded inline props and private exports. Run the relevant workspace typecheck, Biome and focused tests.
 
-- Name component prop types as `type [ComponentName]Props`.
-- Keep prop types close to the component, usually in local `types.ts`.
-- In app feature component folders, keep component-related types in that
-  folder's `types.ts`; do not place shared API or domain contracts there.
-
-## 3. Prefer object args for many params
-
-- If a function takes more than two parameters, pass a single object argument instead.
-- Name that object type `type [FunctionName]Args` when a named type is needed.
-- Keep existing external signatures unchanged when compatibility requires positional args.
-
-## 4. Prefer arrow functions
-
-- Prefer arrow functions for new functions in app code.
-
-## 5. Avoid React namespace usage
-
-- Do not reference the global React namespace for types (for example, `React.ReactNode`).
-- Do not use namespace imports like `import * as React from 'react'`.
-- Prefer direct type imports, for example `import type { ReactNode } from 'react'`.
-
-## 6. Avoid deprecated library types
-
-- Do not introduce deprecated library types in new or touched code.
-- Prefer the non-deprecated types that match the actual value, event, ref, or API shape being used.
-- When a library marks a broad alias or compatibility type as deprecated, use the more specific supported type instead.
-
-## 7. Avoid `forwardRef`
-
-- Do not use React `forwardRef` in new or touched code.
-- In React 19 components, pass `ref` as a normal prop instead.
-
-## 8. Keep TanStack Table inputs stable
-
-When touching `@tanstack/react-table` or `useReactTable` code:
-
-- Read `docs/data-tables.md` when the task involves the shared `DataTable` or
-  a feature's sorting, pagination, or selection behavior.
-- Keep `columns`, `data`, and any controlled table state passed into `useReactTable` on stable references.
-- Do not define table `columns` or `data` arrays inline in the same render path that calls `useReactTable` unless they are memoized or hoisted.
-- Do not pass inline data transformations such as `data.filter(...)`, `data.map(...)`, or `data.slice(...)` directly into `useReactTable`; memoize the derived result first.
-- Prefer hoisted constants for static column defs and `useMemo` for derived columns or data.
-- If a feature updates table data while users are interacting with sorting, selection, pagination, or expanding state, decide explicitly whether the relevant TanStack auto-reset behavior should stay enabled.
-
-## 9. Keep Feature Entrypoint Explicit
-
-For app feature code under `apps/*/src/features`, follow `docs/features.md`:
-
-- split resource features by logical workflow, such as `list`, `detail`,
-  create/add, update, delete, and feature-local `shared`
-- add local `index.ts` files for public component/workflow folders
-- keep root feature `index.ts` files limited to public exports consumed by
-  routes or other features
-- import private hooks, utils, constants, table columns, and validation helpers
-  through local relative paths instead of feature root barrels
-
-When refactoring feature folders, run the component-type verification in
-`docs/features.md` before finishing. Do not add empty `types.ts` files when a
-component has no props or component-owned types.
+Update the relevant guide when a change affects user-visible behavior, a public contract or a non-obvious architectural decision. Use the [documentation and skills checklist](../strict-code-review/references/documentation-and-skills.md) when writing that guidance or introducing a reusable convention.
