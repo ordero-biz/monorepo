@@ -1,0 +1,81 @@
+'use client';
+
+import { useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { LOSS_STATUS } from '@/lib/domain/losses/constants';
+import type { LossDetails } from '@/lib/domain/losses/types';
+import { useRestoreFocus } from '@/lib/hooks/accessibility/useRestoreFocus';
+import { lossesQueryKeys } from '@/lib/query/losses/lossesQueryKeys';
+import { warehousesQueryKeys } from '@/lib/query/warehouses/warehousesQueryKeys';
+import {
+  getLossFormDefaults,
+  LossEditorForm,
+  useWarehouseChange,
+  WarehouseChangeDialog,
+} from '../../shared/LossEditorForm';
+import { LossReadOnly } from '../LossReadOnly';
+import { useUpdateLossForm } from './hooks/useUpdateLossForm';
+import { LossDetailHeader } from './LossDetailHeader';
+import type { UpdateLossProps } from './types';
+
+export const UpdateLoss = ({ loss }: UpdateLossProps) => {
+  const queryClient = useQueryClient();
+  // The PATCH baseline and expected version must advance together, only after
+  // a successful save.
+  const [baseline, setBaseline] = useState(loss);
+  const { form, submit, pendingIntent } = useUpdateLossForm({
+    loss: baseline,
+    onUpdated: async (updatedLoss) => {
+      queryClient.setQueryData<LossDetails>(
+        lossesQueryKeys.detail(updatedLoss.id),
+        (cachedLoss) =>
+          cachedLoss && cachedLoss.version > updatedLoss.version
+            ? cachedLoss
+            : updatedLoss
+      );
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: lossesQueryKeys.list }),
+        updatedLoss.status === LOSS_STATUS.COMPLETED
+          ? Promise.all([
+              queryClient.invalidateQueries({
+                queryKey: warehousesQueryKeys.stock(updatedLoss.warehouse.id),
+              }),
+              queryClient.invalidateQueries({
+                queryKey: warehousesQueryKeys.detail(updatedLoss.warehouse.id),
+              }),
+            ])
+          : undefined,
+      ]);
+      form.reset(getLossFormDefaults(updatedLoss));
+      setBaseline(updatedLoss);
+    },
+  });
+
+  const warehouseChange = useWarehouseChange(form);
+  const warehouseRef = useRestoreFocus<HTMLInputElement>(
+    warehouseChange.pendingChange !== null
+  );
+
+  if (baseline.status === LOSS_STATUS.COMPLETED) {
+    return <LossReadOnly loss={baseline} />;
+  }
+
+  return (
+    <div className="flex flex-col gap-[var(--space-2)]">
+      <LossDetailHeader loss={baseline} />
+      <LossEditorForm
+        form={form}
+        onWarehouseChange={warehouseChange.requestChange}
+        pendingIntent={pendingIntent}
+        submit={submit}
+        warehouseRef={warehouseRef}
+      >
+        <WarehouseChangeDialog
+          onCancel={warehouseChange.cancelChange}
+          onConfirm={warehouseChange.confirmChange}
+          pendingChange={warehouseChange.pendingChange}
+        />
+      </LossEditorForm>
+    </div>
+  );
+};

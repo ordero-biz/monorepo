@@ -63,7 +63,9 @@ describe('LossDetail', () => {
       await screen.findByRole('heading', { name: 'LOS-009' })
     ).toBeVisible();
     expect(screen.getByText('Draft')).toBeVisible();
-    expect(screen.getByText('Main Warehouse')).toBeVisible();
+    expect(screen.getByRole('combobox', { name: /Warehouse/ })).toHaveValue(
+      'Main Warehouse'
+    );
     expect(getLossMock).toHaveBeenCalledWith('9');
   });
 
