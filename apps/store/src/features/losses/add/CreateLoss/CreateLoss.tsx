@@ -3,7 +3,7 @@
 import { PageHeader, Typography } from '@ordero/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import { clientRoutes } from '@/lib/client/routes';
+import { getLossDetailRoute } from '@/lib/client/routes';
 import { AppBreadcrumbs } from '@/lib/components/AppBreadcrumbs';
 import { LOSS_STATUS } from '@/lib/domain/losses/constants';
 import { useRestoreFocus } from '@/lib/hooks/accessibility/useRestoreFocus';
@@ -37,9 +37,7 @@ export const CreateLoss = () => {
           : undefined,
       ]);
 
-      // TODO: replace with router.replace(getLossDetailRoute(loss.id))
-      // once the loss detail page exists, as CreateSurplus does.
-      router.replace(clientRoutes.losses);
+      router.replace(getLossDetailRoute(loss.id));
     },
   });
 

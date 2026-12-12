@@ -1,5 +1,25 @@
 import { LOSS_STATUS } from '@/lib/domain/losses/constants';
-import { createLoss, getLosses, getLossesPath } from '.';
+import type { LossDetails } from '@/lib/domain/losses/types';
+import { createLoss, getLoss, getLosses, getLossesPath } from '.';
+
+const lossDetails = {
+  comment: null,
+  completedAt: null,
+  completedBy: null,
+  createdAt: '2026-12-05T10:00:00Z',
+  createdBy: 'owner@example.test',
+  updatedAt: '2026-12-05T10:00:00Z',
+  updatedBy: 'owner@example.test',
+
+  id: 7,
+  warehouse: { id: 3, name: 'Main warehouse', status: 'ACTIVE' },
+  status: LOSS_STATUS.DRAFT,
+  lossNumber: 'LOS-007',
+
+  totalPrice: 0,
+  lossEntries: [],
+  version: 1,
+} satisfies LossDetails;
 
 describe('loss client helpers', () => {
   beforeEach(() => {
@@ -76,6 +96,20 @@ describe('loss client helpers', () => {
         status: 503,
       },
     });
+  });
+
+  it('gets a loss detail from the backend proxy', async () => {
+    const fetchMock = vi.mocked(fetch);
+    fetchMock.mockResolvedValue(new Response(JSON.stringify(lossDetails)));
+
+    await expect(getLoss(7)).resolves.toEqual({
+      ok: true,
+      data: lossDetails,
+    });
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/backend/api/v1/inventory-losses/7',
+      expect.objectContaining({ method: 'GET', cache: 'no-store' })
+    );
   });
 
   it('creates a loss through the backend proxy', async () => {

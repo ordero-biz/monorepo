@@ -3,6 +3,7 @@
 import { apiFetch } from '@ordero/api-client';
 import type { Loss, LossDetails, LossStatus } from '@/lib/domain/losses/types';
 import type { PaginatedResponse } from '@/lib/server/types';
+import { tokenizePath } from '@/lib/utils/tokenizePath';
 import {
   getPaginationSearch,
   type PaginationSearchInput,
@@ -33,6 +34,12 @@ export const getLosses = (input?: PaginationSearchInput) =>
   apiFetch<LossesListResponse>(getLossesPath(input), {
     method: 'GET',
   });
+
+export const getLoss = (lossId: string | number) =>
+  apiFetch<LossDetails>(
+    tokenizePath(CLIENT_BACKEND_PATHS.loss, { id: lossId }),
+    { method: 'GET' }
+  );
 
 export const createLoss = (input: CreateLossData) =>
   apiFetch<LossDetails>(CLIENT_BACKEND_PATHS.losses, {
