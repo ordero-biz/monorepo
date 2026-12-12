@@ -1,11 +1,29 @@
-import { act, fireEvent, screen, within } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { getLoss, updateLoss } from '@/lib/client/api/losses';
+import { deleteLoss, getLoss, updateLoss } from '@/lib/client/api/losses';
+import { clientRoutes } from '@/lib/client/routes';
 import { LOSS_STATUS } from '@/lib/domain/losses/constants';
 import type { LossDetails } from '@/lib/domain/losses/types';
 import { lossesQueryKeys } from '@/lib/query/losses/lossesQueryKeys';
 import { prepareStoreSetup } from '@/test/prepareSetup';
 import { LossDetail } from './LossDetail';
+
+const routerPushMock = vi.fn();
+
+vi.mock('next/navigation', async () => ({
+  ...(await vi.importActual<typeof import('next/navigation')>(
+    'next/navigation'
+  )),
+  useRouter: () => ({
+    push: routerPushMock,
+  }),
+}));
 
 vi.mock('@/lib/client/api/losses', async () => ({
   ...(await vi.importActual<typeof import('@/lib/client/api/losses')>(
@@ -13,10 +31,12 @@ vi.mock('@/lib/client/api/losses', async () => ({
   )),
   getLoss: vi.fn(),
   updateLoss: vi.fn(),
+  deleteLoss: vi.fn(),
 }));
 
 const getLossMock = vi.mocked(getLoss);
 const updateLossMock = vi.mocked(updateLoss);
+const deleteLossMock = vi.mocked(deleteLoss);
 
 const { setup } = prepareStoreSetup({
   component: LossDetail,
@@ -48,6 +68,8 @@ describe('LossDetail', () => {
   beforeEach(() => {
     getLossMock.mockReset();
     updateLossMock.mockReset();
+    deleteLossMock.mockReset();
+    routerPushMock.mockReset();
   });
 
   it('shows a loading state while the loss is requested', () => {
@@ -216,5 +238,66 @@ describe('LossDetail', () => {
     ).toBeDisabled();
     fireEvent.submit(screen.getByRole('form', { name: 'Loss' }));
     expect(updateLossMock).not.toHaveBeenCalled();
+  });
+
+  it('deletes the draft and navigates to the loss list', async () => {
+    getLossMock.mockResolvedValue({ ok: true, data: loss });
+    deleteLossMock.mockResolvedValue({ ok: true, data: undefined });
+    const user = userEvent.setup();
+    setup();
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Actions for LOS-009' })
+    );
+    await user.click(
+      await screen.findByRole('menuitem', { name: 'Delete loss' })
+    );
+    await user.click(
+      within(screen.getByRole('dialog', { name: 'Delete loss' })).getByRole(
+        'button',
+        { name: 'Delete' }
+      )
+    );
+
+    expect(deleteLossMock).toHaveBeenCalledWith(9);
+    await waitFor(() =>
+      expect(routerPushMock).toHaveBeenCalledWith(clientRoutes.losses)
+    );
+  });
+
+  it('blocks an already open delete confirmation when the loss becomes read-only', async () => {
+    getLossMock.mockResolvedValue({ ok: true, data: loss });
+    const user = userEvent.setup();
+    const { queryClient } = setup();
+    await user.type(
+      await screen.findByRole('textbox', { name: 'Comment' }),
+      'Unsaved comment'
+    );
+    await user.click(
+      screen.getByRole('button', { name: 'Actions for LOS-009' })
+    );
+    await user.click(
+      await screen.findByRole('menuitem', { name: 'Delete loss' })
+    );
+    getLossMock.mockResolvedValue({
+      ok: true,
+      data: { ...loss, status: LOSS_STATUS.COMPLETED, version: 2 },
+    });
+
+    await act(() =>
+      queryClient.invalidateQueries({ queryKey: lossesQueryKeys.detail(9) })
+    );
+    await user.click(
+      within(
+        await screen.findByRole('dialog', { name: 'Loss finalized' })
+      ).getByRole('button', { name: 'Close' })
+    );
+
+    const deleteButton = within(
+      screen.getByRole('dialog', { name: 'Delete loss' })
+    ).getByRole('button', { name: 'Delete' });
+    expect(deleteButton).toBeDisabled();
+    await user.click(deleteButton);
+    expect(deleteLossMock).not.toHaveBeenCalled();
   });
 });
