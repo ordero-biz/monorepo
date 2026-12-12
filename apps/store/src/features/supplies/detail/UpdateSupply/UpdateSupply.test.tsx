@@ -914,7 +914,7 @@ describe('UpdateSupply', () => {
     );
   });
 
-  it('keeps the persisted cache unchanged when an update fails', async () => {
+  it('invalidates only the detail query when an update conflicts', async () => {
     updateSupplyMock.mockResolvedValue({
       ok: false,
       error: { status: 409, message: 'Supply was changed by another user.' },
@@ -936,6 +936,9 @@ describe('UpdateSupply', () => {
     expect(queryClient.getQueryData(suppliesQueryKeys.detail(9))).toEqual(
       savedSupply
     );
-    expect(invalidateQueriesSpy).not.toHaveBeenCalled();
+    expect(invalidateQueriesSpy).toHaveBeenCalledExactlyOnceWith({
+      queryKey: suppliesQueryKeys.detail(9),
+      exact: true,
+    });
   });
 });

@@ -139,7 +139,6 @@ describe('SurplusReadOnly', () => {
       screen.queryByRole('row', { name: 'Total $560.00' })
     ).not.toBeInTheDocument();
   });
-
   it('treats an omitted transfer id as a manual source', () => {
     setup({
       surplus: {

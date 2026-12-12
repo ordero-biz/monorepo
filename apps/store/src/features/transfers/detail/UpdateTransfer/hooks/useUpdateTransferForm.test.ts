@@ -72,6 +72,7 @@ const { setup } = prepareFormHookTestSetup<TestHookProps>({
     intent: 'draft',
     transferNumber: 'Monday restock',
     onUpdated: vi.fn(),
+    onVersionConflict: vi.fn(),
   },
 });
 
@@ -97,6 +98,7 @@ describe('useUpdateTransferForm', () => {
         intent: 'draft',
         transferNumber: 'Monday restock',
         onUpdated: vi.fn(),
+        onVersionConflict: vi.fn(),
       },
     });
 
@@ -120,6 +122,7 @@ describe('useUpdateTransferForm', () => {
         intent: 'transfer',
         transferNumber: 'Monday restock',
         onUpdated: vi.fn(),
+        onVersionConflict: vi.fn(),
       },
     });
 
@@ -161,6 +164,7 @@ describe('useUpdateTransferForm', () => {
         intent: 'draft',
         transferNumber: ' Weekend restock ',
         onUpdated: vi.fn(),
+        onVersionConflict: vi.fn(),
       },
     });
 
@@ -183,6 +187,7 @@ describe('useUpdateTransferForm', () => {
         intent: 'draft',
         transferNumber: 'Monday restock',
         onUpdated: vi.fn(),
+        onVersionConflict: vi.fn(),
       },
     });
 

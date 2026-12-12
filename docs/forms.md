@@ -398,6 +398,16 @@ the editor. Mount a separate editor instance for each record identity, not each
 revision, so review state cannot carry over to another record and unsaved edits
 survive background updates.
 
+Store's Supply, Surplus, and Warehouse Transfer draft hooks use
+[`isApiConflict(result)`](../apps/store/src/lib/utils/apiError.ts) to detect a
+failed save with HTTP `409` and await the workflow's `onVersionConflict`
+callback. The workflow invalidates the exact detail query for the edited
+record. The resolver compares the fetched record with the accepted baseline.
+If the record is newer, the user can review and apply the update, then retry
+with their unsaved edits and the accepted `expectedVersion`. If the record
+has moved to a read-only state, the resolver blocks submission and keeps dirty
+edits visible.
+
 ## Form Hook Tests
 
 Use the app-local `prepareFormHookTestSetup` helper when a hook test only needs

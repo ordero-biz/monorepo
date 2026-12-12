@@ -32,6 +32,13 @@ export type CreateSurplusData = {
   surplusEntries?: SurplusEntryData[];
 };
 
+export type UpdateSurplusFieldData = Partial<CreateSurplusData>;
+
+export type UpdateSurplusData = UpdateSurplusFieldData & {
+  surplusId: string | number;
+  expectedVersion: number;
+};
+
 export const getSurplusesPath = (input?: PaginationSearchInput) =>
   `${CLIENT_BACKEND_PATHS.surpluses}?${getPaginationSearch(input)}`;
 
@@ -51,3 +58,12 @@ export const createSurplus = (input: CreateSurplusData) =>
     method: 'POST',
     body: input,
   });
+
+export const updateSurplus = ({ surplusId, ...input }: UpdateSurplusData) =>
+  apiFetch<SurplusDetails>(
+    tokenizePath(CLIENT_BACKEND_PATHS.surplus, { id: surplusId }),
+    {
+      method: 'PATCH',
+      body: input,
+    }
+  );

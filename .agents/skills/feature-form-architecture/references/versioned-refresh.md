@@ -7,6 +7,7 @@ Compare `apps/store/src/features/supplies/detail/UpdateSupply` and `apps/store/s
 - The detail query supplies `latest`. Key the editor by record ID. A failed background refresh with cached data must leave edits mounted. The editor controls a saved `baseline` distinct from the live form. Derive defaults, PATCH diff and `expectedVersion` from the same baseline. Never advance just the version to make a stale write succeed.
 - Put `FormConflictResolver.Provider` around the editor. Supply `baseline`, `latest`, `onBaselineChange`, a typed `FormConflictPolicy` and a narrow form adapter with `isPristine`, `isSubmitting`, `getValues`, `reset` and `setFieldValue`. Suppress validation and listeners while replaying merged changes. Put `ReviewButton` in the actions and honor `useContext()?.isReadOnly` on buttons, confirmations and form submit.
 - Configure `conflictPolicy.ts` with version, defaults, merge, notices, optional read-only predicate and complex field renderers. Keep the reusable resolver independent of resource names and request logic.
+- In Store draft submit hooks, use `isApiConflict(result)` from `@/lib/utils/apiError` to detect a failed save with HTTP `409`. Await the workflow's `onVersionConflict` callback and return the original failure for normal error handling. The workflow invalidates the exact detail query for the edited record. Keep the accepted baseline and local edits until the resolver processes the refreshed record.
 
 ## Check transitions
 
@@ -20,6 +21,7 @@ Compare `apps/store/src/features/supplies/detail/UpdateSupply` and `apps/store/s
 | Finalized or started elsewhere | Preserve dirty work for inspection and block stale submission. Use the resource's read-only state. |
 | Successful save | Seed authoritative detail without replacing a newer cached version, update affected keys, reset to saved values and advance baseline. |
 | Failed save | Preserve edits and baseline. Surface the failure and let the user review or retry. |
+| Save returns `409` before a newer revision is loaded | Refetch the detail while the save is pending. Offer review when a newer draft arrives, then verify the next PATCH uses the accepted version and retains local changes. Use the read-only notice if the record moved out of draft. |
 
 Use `lib/utils/form/comparison/mergeFormValues.ts` for a three-way comparison. Define per-field normalization, labels and readable descriptions. Ignore option labels and UI IDs for equality. Preserve unfinished rows in refresh comparisons even when serialization omits blanks. Use `mergeAddedFormEntries` for pure local additions with unchanged original rows. Otherwise resolve conflicting collections as a whole where required. Reuse `createFormEntriesRenderer` and `FormEntriesComparison` for rich comparisons.
 

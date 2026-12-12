@@ -18,7 +18,6 @@ const getRowId = (entry: SurplusEntry) => String(entry.id);
 export const SurplusReadOnly = ({ surplus }: SurplusReadOnlyProps) => {
   const { formatNumber } = useLocalization();
   const columns = useMemo(() => getColumns({ formatNumber }), [formatNumber]);
-
   const information = [
     { label: 'Warehouse', value: surplus.warehouse.name },
     { label: 'Surplus number', value: surplus.surplusNumber },
