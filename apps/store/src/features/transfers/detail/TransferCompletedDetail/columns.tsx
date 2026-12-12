@@ -72,7 +72,7 @@ export const getColumns = ({
     ),
     cell: ({ row }) => (
       <DataTableCell>
-        {row.original.receivedQuantity === null
+        {row.original.receivedQuantity == null
           ? '-'
           : formatNumber(row.original.receivedQuantity)}
       </DataTableCell>
