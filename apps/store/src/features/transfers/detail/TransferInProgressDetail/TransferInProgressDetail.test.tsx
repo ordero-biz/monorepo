@@ -121,8 +121,8 @@ describe('TransferInProgressDetail', () => {
       'Main Warehouse',
       'East Warehouse',
       'Fragile items on top',
-      '29 Oct 2026, 10:00 · owner@example.test',
-      '30 Oct 2026, 09:00 · owner@example.test',
+      'Oct 29, 2026, 10:00 AM · owner@example.test',
+      'Oct 30, 2026, 9:00 AM · owner@example.test',
     ]);
     expect(
       screen.getByRole('link', { name: 'Main Warehouse' })
@@ -485,7 +485,7 @@ describe('TransferInProgressDetail', () => {
 
     expect(screen.getByText('1 SKU')).toBeVisible();
     expect(screen.getByText('1')).toBeVisible();
-    expect(screen.getByText('30 Oct 2026, 09:00')).toBeVisible();
+    expect(screen.getByText('Oct 30, 2026, 9:00 AM')).toBeVisible();
   });
 
   it('starts received quantities empty and requires them before confirming', async () => {

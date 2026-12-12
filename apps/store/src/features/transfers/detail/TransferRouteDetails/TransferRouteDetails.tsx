@@ -4,23 +4,27 @@ import { useLocalization } from '@ordero/localization/react';
 import { Card, Chip, cn, Typography } from '@ordero/ui';
 import { ChevronRight, CircleCheck, Truck } from 'lucide-react';
 import { TRANSFER_STATUS } from '@/lib/domain/transfers/constants';
-import { formatDateTime } from '@/lib/utils/formatDate';
 import { TransferRouteWarehouse } from './TransferRouteWarehouse';
 import './styles.css';
 import type { TransferRouteDetailsProps } from './types';
 
-const formatAuditEntry = (timestamp: string | null, actor: string | null) => {
-  if (!timestamp) {
-    return actor || null;
-  }
-
-  return [formatDateTime(timestamp), actor].filter(Boolean).join(' · ');
-};
-
 export const TransferRouteDetails = ({
   transfer,
 }: TransferRouteDetailsProps) => {
-  const { formatNumber } = useLocalization();
+  const { formatDateTime, formatNumber } = useLocalization();
+  const formatAuditEntry = (timestamp: string | null, actor: string | null) => {
+    if (!timestamp) {
+      return actor || null;
+    }
+
+    const date = new Date(timestamp);
+    const formattedDate = Number.isNaN(date.getTime())
+      ? timestamp
+      : formatDateTime(date, { dateStyle: 'medium', timeStyle: 'short' });
+
+    return [formattedDate, actor].filter(Boolean).join(' · ');
+  };
+
   const isCompleted = transfer.status === TRANSFER_STATUS.COMPLETED;
   const ChipIcon = isCompleted ? CircleCheck : Truck;
   const skuCount = new Set(

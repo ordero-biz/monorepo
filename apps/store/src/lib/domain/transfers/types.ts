@@ -17,7 +17,6 @@ export type TransferEntry = {
   productVariant: TransferProductVariantSummary;
   unitOfMeasurement: UnitOfMeasurement;
   quantity: number;
-  /** Set once the destination warehouse receives the transfer. */
   receivedQuantity: number | null;
   comment: string | null;
 };

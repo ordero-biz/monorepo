@@ -119,9 +119,9 @@ describe('TransferCompletedDetail', () => {
       'Main Warehouse',
       'East Warehouse',
       '-',
-      '29 Oct 2026, 10:00 · owner@example.test',
-      '30 Oct 2026, 09:00 · sender@example.test',
-      '04 Nov 2026, 14:30 · receiver@example.test',
+      'Oct 29, 2026, 10:00 AM · owner@example.test',
+      'Oct 30, 2026, 9:00 AM · sender@example.test',
+      'Nov 4, 2026, 2:30 PM · receiver@example.test',
     ]);
     expect(
       screen.getByRole('link', { name: 'East Warehouse' })
@@ -129,6 +129,19 @@ describe('TransferCompletedDetail', () => {
     expect(screen.getByText('3 SKUs')).toBeVisible();
     expect(screen.queryByText('Awaiting receipt')).not.toBeInTheDocument();
     expect(screen.queryByRole('note')).not.toBeInTheDocument();
+  });
+
+  it('formats the receipt timestamp using the Store locale', () => {
+    const { setup } = prepareStoreSetup({
+      component: TransferCompletedDetail,
+      props: { transfer },
+      locale: 'uk-UA',
+    });
+    setup();
+
+    expect(
+      screen.getByText('4 лист. 2026 р., 14:30 · receiver@example.test')
+    ).toBeVisible();
   });
 
   it('displays sent and received quantities with their difference without editing controls', () => {
