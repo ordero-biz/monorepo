@@ -1,242 +1,52 @@
 ---
 name: feature-form-architecture
-description: Use when creating, refactoring, or reviewing feature-owned form components in apps/platform or apps/store, especially when deciding how to split workflow containers, form components, form hooks, field sections, validation/default values, submit actions, backend error mapping, and post-submit side effects.
+description: Build or refactor TanStack Form workflows in Store and Platform, including form hooks, Zod validation, field and server errors, create and PATCH normalization, editable rows and versioned draft refresh.
 ---
 
-# Feature Form Architecture
+# Feature forms
 
-Use this skill for feature-owned forms in app code. The goal is to make forms predictable by giving each layer one job: workflow shell, form component, form hook, field sections, and feature utilities.
+Read [forms](../../../docs/forms.md) for the affected behavior. Before implementing or checking backend contracts use [platform-http-requests](../platform-http-requests/SKILL.md). Paths below are relative to the owning app's `src`.
 
-Before changing the folder shape around a form, consult `docs/features.md`.
-Form workflows should live inside the relevant logical feature folder, such as
-`list/CreateX`, `detail/UpdateX`, `detail/DeleteX`, or a standalone `add/`
-workflow.
+## Choose the shape
 
-## Recommended Shape
+| Workflow | Working example |
+| --- | --- |
+| Simple page | Platform `features/stores/add` or the app's `features/sign-in` |
+| Dialog with partial update | Store `features/categories/detail/UpdateCategory` |
+| Inline editor | Store `features/products/detail/UpdateProduct` and `ProductDetail/ProductDetailsCard.tsx` |
+| Shared create/update editor | Store `features/supplies/{add,detail,shared}` or `features/transfers` |
+| Staged setup and review | Store `features/products/add/CreateProduct` |
 
-A feature form can start small, but split along these boundaries as soon as the component mixes several concerns:
+Use the smallest useful split. A page or dialog owns open state, initial record, focus, post-save navigation, cache work and close/reset timing. Mount a fresh form for a new record or a fresh dialog session. Preserve values on failure. Keep public entrypoints limited to consumers' needs.
 
-```txt
-list/CreateFeature/
-├── FeatureFlow.tsx              # Dialog/page/drawer workflow and side effects
-├── FeatureForm.tsx              # <form>, layout, submit event, field composition
-├── FieldSection.tsx             # repeated or dense field groups, arrays, row behavior
-├── hooks/
-│   └── useFeatureForm.ts        # form setup, submit orchestration, backend errors
-├── constants.ts                 # default values and static configuration
-├── types.ts                     # component props and workflow-local types
-├── index.ts                     # public entrypoint for this workflow
-└── utils/
-    ├── validations.ts           # schemas and client validators
-    └── submitAction.ts          # feature-owned request normalization and submit call
-```
+- `hooks/use…Form.ts` owns typed defaults, `useForm`, validators, submission, field error mapping and toasts. Return `{ form }` plus only necessary actions and state. Keep static defaults in `constants.ts` and record-to-form mapping in pure helpers. Use fresh dynamic defaults for arrays.
+- Form content owns a labelled `<form noValidate>`, prevents default submission, delegates to the hook, and subscribes narrowly to pending and validation state. Keep unrelated buttons non-submitting. Split field groups when dense. Pass controlled values, change, blur, name, invalid and error text to shared controls. Keep TanStack wiring out of `packages/ui`.
+- `utils/submitAction.ts` calls the app client helper and adapts request-specific errors. Put pure create mapping or `getUpdateChanges` beside it. The workflow supplies a narrow awaited `onCreated`, `onUpdated` or `onSaved` carrying only what it uses. Avoid forwarding callbacks solely to refetch an already invalidated active query.
 
-Keep the actual names domain-specific. A small page form can combine workflow,
-form component, and hook duties while it remains easy to read. Extract a
-separate hook, submit action, or field section when backend error mapping,
-toasts, query invalidation, navigation, dialog reset, or dense field groups
-start competing in one component.
+## Validate the interaction
 
-## Responsibility Boundaries
+For unfamiliar native validation, input behavior or autofill, consult [Modern Web Guidance](../modern-web-guidance/SKILL.md).
 
-### Workflow Shell
+For typing lag or edits that revalidate an entire row collection, use [web performance](../web-performance/SKILL.md).
 
-Own dialog, drawer, route, or page workflow:
+Use feature Zod schemas and typed field validators. Store's `lib/utils/form/validation/message.ts` exposes `getValidationMessage`. Reuse feature `shared/validations.ts` where create and edit share constraints. Keep command-specific checks at the relevant step.
 
-- open/close state
-- route navigation
-- query invalidation or cache updates
-- reset behavior tied to UI lifecycle, such as closing a dialog
-- passing narrow success callbacks into the form layer
+1. For ordinary fields validate on change and reveal after blur or a submit attempt, then correct live. Wire `field.handleBlur` even through wrappers. Set `invalid` and `errorText` from the same message. Pair required-empty and cross-field cases with tests. For dependent values use `onChangeListenTo` or targeted listeners, e.g. destination after changing source.
+2. **Store** uses `getFieldSubmitChangeErrorText(field.state.meta, submissionAttempts)` from `@/lib/utils/form/error/field`. Subscribe in rendered content via `form.Subscribe` or `useStore(form.store, state => state.submissionAttempts)` so Enter works without blur. The helper prioritizes submit and dynamic errors and shields fresh untouched rows after an earlier attempt.
+3. **Platform** currently calls its one-argument helper with field metadata. See `features/stores/add/AddStoreForm.tsx` for pairing `onChange` and `onSubmit` validators to expose errors without blur. Check keyboard behavior explicitly. A common migration is still pending in `docs/todos/form-validation.md`.
+4. Ensure an invalid submission reveals all applicable errors and sends no request. Supply and surplus use `canSubmitWhenInvalid: true` to let validation run after an earlier invalid change. Product setup/review uses `revalidateLogic()`, `onDynamic` and full-value validation for unmounted variants. Preserve these different mechanisms where needed. For submit-only controls use `getErrorMessage`.
+5. On backend failure map wire names to registered form paths, e.g. `parentId` to `parentCategory`. Use `formApi.setErrorMap({ onSubmit: { fields } })` and `useToastManager` for general errors. Show backend errors immediately. Preserve unrelated errors when correcting a field. Check behavior for unmounted fields instead of relying on defaults to register them.
 
-Do not hide workflow state inside a form hook just because the form submit eventually closes or navigates.
+## Assemble and submit
 
-### Form Component
+- Keep form records separate from DTOs. Normalize trimmed text, numeric IDs and selections explicitly. Omit blank optional create fields when supported. For PATCH, compare normalized baseline defaults and submitted values with `getChangedValues` in Store. Use `normalizeOptionalText` where clearing means null. Unchanged empty values and label-only changes produce no write. Send explicit null for a supported clear. Treat status-only changes as real changes.
+- Store's `getChangedValues` compares plain objects recursively and returns changed arrays in full. A removed property can become `undefined` and disappear from JSON. Verify the serialized clearing command. Handle empty diffs via `onNoChanges` or an informational toast. Skip network, success effects and invalidation. Keep required identifiers and concurrency fields separate from the diff.
+- For multi-intent forms see `features/transfers/shared/TransferEditorForm/hooks/useSubmitTransferForm.ts`. Pass typed `onSubmitMeta` and `form.handleSubmit({ intent })`. Default native submission to the safe action such as draft or review. Guard duplicate activation, set `pendingIntent`, await the full operation and clear in `finally`. Resolve status from intent. Confirm consequential actions where the workflow requires it. Guard read-only state in all submission paths.
+- Verify success, failure, no-op, double-click, Enter while focused, correction, cancel/reopen and post-save effects with [workflow tests](../workflow-tests/SKILL.md). Use the local `prepareFormHookTestSetup` for submit-only hooks and real fields for visible validation.
 
-Own the form UI composition:
+## Specialized paths
 
-- the `<form>` element and submit event
-- layout, sections, labels, buttons, and disabled states
-- field components and field-section composition
-- user-visible validation message placement
-- connecting form fields to presentational `@ordero/ui` controls with ordinary controlled props
-
-For labels in composed forms, follow `ui-routine-conventions`: use `Field.Label`
-inside Base UI field context, use native `label` with `htmlFor` for explicit
-control association outside that context, and avoid label semantics for section
-headings or display-only text.
-
-Keep shared UI components form-library agnostic. Do not move field logic into `packages/ui` when it depends on feature schemas, submit state, backend errors, or form-library state.
-
-### Form Hook
-
-A `useCreateXForm`, `useUpdateXForm`, or similar hook should own:
-
-- form initialization and default values
-- submit orchestration for that form
-- calling the feature-owned submit action or request helper
-- mapping backend field errors back into the form
-- showing form-level submit errors through the shared toast surface
-- invoking a caller-provided success callback with the smallest useful result, such as an id
-
-The form hook should not own:
-
-- dialog, drawer, popover, or page open state
-- route navigation or redirect details
-- query invalidation or cache updates unless the hook is explicitly a server-state integration hook
-- field-array row factories, local row ids, add/remove button behavior, or section layout
-- field JSX, labels, adornments, icons, or validation message rendering
-- cross-feature abstractions before the pattern appears in several real forms
-
-For partial updates, the feature submit utility should normalize form values,
-compare them with the initial normalized values, and return only changed API
-fields. Keep the API request DTO separate from the form-value type: form values
-may contain UI-specific strings or omit fields supported by non-form commands.
-When no normalized fields changed, let the workflow perform its normal no-op
-close/reset behavior instead of issuing a request.
-
-For optional text fields, keep create and update transport semantics explicit:
-
-- omit blank optional values on create unless the endpoint requires `null`
-- send `null` on update when a populated persisted value is cleared
-- omit unchanged normalized values so PATCH preserves them
-
-Do not force create and update through one normalizer when their transport
-semantics differ. Extract a shared pure field normalizer only after the same
-normalization rule is used by several workflows.
-
-### Field Sections
-
-Extract dense or repeated field groups into local components or field-section hooks when they have cohesive UI behavior:
-
-- dynamic arrays and row ids
-- add/remove/reorder behavior
-- repeated adornments or grouped controls
-- section-specific validation display
-
-Keep this logic near the field section, not in the main form hook. For example, an attribute-values row factory should move with an `AttributeValuesField`, not into `useCreateAttributeForm`.
-
-In `apps/store`, reuse the shared field-section hooks instead of duplicating row-array or scroll boilerplate:
-
-- Use `useEditableTableRows` (`@/lib/hooks/useEditableTableRows`) for form-owned `DataTable` entry arrays that append rows with generated `clientId`s, delete single/selected rows in reverse index order, restore a blank placeholder row when emptied, and clear table selection.
-- Use `useScrollAfterAppend` (`@/lib/hooks/useScrollAfterAppend`) when a dynamic field list needs to scroll its "Add" trigger into view after the item count increases (already composed into `useEditableTableRows`).
-
-### Combobox Fields
-
-Use `Select` for short, fixed option sets where search is not needed. Use
-`Combobox` when the field needs searchable options, textbox-style filtering, or
-multiple selection with chips.
-
-For form-owned combobox fields:
-
-- wire fields through ordinary controlled props: `value`, `onValueChange`,
-  `name`, `onBlur`, `invalid`, and `errorText`
-- use `value: TOption | null` for single selection and `value: TOption[]` with
-  `multiple={true}` for multiple selection
-- supply `getOptionValue` for stable ID equality and `getOptionLabel` for display
-  text; keep selected records serializable and normalize them to backend IDs
-  before comparing or submitting form values
-- keep shared `@ordero/ui` comboboxes presentational and form-library agnostic
-- cover behavior in tests by opening the combobox by role and selecting options
-  by role/name; do not assert variant classes or private DOM structure
-
-For request-backed option lists, create a feature-owned or app-owned resource
-wrapper such as `CategoriesAsyncCombobox` instead of putting request/query logic
-directly in the form markup. The wrapper should own the request helper, option
-mapping, page size, sorting/filtering, loading/error copy, and `queryKey`.
-
-Anchor async combobox query keys under the same resource query prefix used for
-invalidation, then add a component-specific segment so list-page data and option
-data do not collide. Include request parameters that can vary, such as page
-size, filters, or sort, in the key. This keeps broad invalidations such as
-`invalidateQueries({ queryKey: categoriesQueryKeys.list })` refreshing related
-option caches after writes.
-
-When a wrapper keeps explicit prop forwarding, forward every retained
-`Combobox` prop intentionally, including visual props like `variant` and
-accessibility props like `aria-describedby`, `aria-label`, and
-`aria-labelledby`.
-
-## Success Callbacks
-
-Pass post-submit workflow behavior into the form hook:
-
-```ts
-const { form } = useCreateAttributeForm({
-  onCreated: async (attributeId) => {
-    setOpen(false);
-    await queryClient.invalidateQueries({
-      queryKey: attributesQueryKeys.list,
-    });
-    router.push(getAttributeDetailRoute(attributeId));
-  },
-});
-```
-
-Use callback names that describe the feature result:
-
-- `onCreated` for create forms that return a new entity id
-- `onUpdated` for update forms
-- `onSuccess` only when the result is intentionally generic
-
-Keep a form hook's `onUpdated` callback when it delegates close/reset, cache
-updates, or navigation to the workflow. A dialog does not need a public
-`onUpdated` prop merely because its form hook has one.
-
-When the workflow's awaited query invalidation already refreshes the active
-entity, do not forward an `onUpdated` callback through triggers, headers, or
-detail pages just to call `refetch()` again. Keep public success callbacks only
-for additional consumer-owned work, such as clearing selection, updating a
-local form baseline, or navigating. For deletion, preserve `onDeleted` when it
-clears parent-owned selection before the list refresh finishes.
-
-Follow `docs/http-auth.md` for cache ownership and deletion cleanup, and
-`docs/testing.md` for workflow coverage that catches duplicate refreshes.
-
-Return only what consumers need. Prefer `return { form }` until another returned value has a clear feature-owned reason.
-
-## Splitting Workflow
-
-1. Identify which concern is making the component hard to read: workflow, form setup, submit, field rendering, or field-array behavior.
-2. Move form setup, submit action calls, backend field-error mapping, and submit toasts into a feature form hook.
-3. Keep form markup and field composition in a form component or the current workflow component.
-4. Keep navigation, cache invalidation, dialog close, and UI-lifecycle reset at the workflow layer.
-5. Move dense field groups or arrays into local field-section components when they become independently readable units.
-6. Keep validation schemas, field validators, defaults, and submit normalization feature-owned.
-
-## Error And Validation UX
-
-Follow `docs/forms.md` for validation visibility and backend error precedence:
-
-- do not show client validation errors on the first keystroke
-- show client validation errors after blur
-- once a field has been revealed as invalid, update validity live while the user corrects it
-- show submit or backend field errors even if the field was never blurred
-- map backend field errors in the feature layer
-- show form-level errors through the shared toast surface
-
-Use shared form error helpers when repeated submit/change precedence logic appears across fields.
-
-## Testing And Checks
-
-Cover user-visible form behavior with component tests: validation timing, disabled states, submit/reset behavior, backend field errors, and visible toast/form errors.
-
-For tests that focus on form-hook submit behavior rather than field rendering,
-use the app-local generic form-hook setup helper instead of creating a one-off
-test component for each hook. In both `apps/platform` and `apps/store`, import
-`prepareFormHookTestSetup` from `@/test/prepareFormHookTestSetup`. Use it to
-render a submit-only form, mock the feature submit action, and assert
-hook-specific behavior such as calling `onCreated`, not calling success
-callbacks on failure, and showing submit-error toasts.
-
-Do not add fields, labels, custom submit text, or feature-specific fixture components to a form-hook test unless that test is intentionally covering field UI behavior. Put field rendering, accessible labels, visible validation messages, and field-array interactions in the feature form/component tests.
-
-After refactoring a feature form, run the smallest useful checks for the app, usually:
-
-```sh
-node_modules/.bin/biome check <touched files>
-node_modules/.bin/tsc --noEmit
-node_modules/.bin/vitest run <focused form test>
-```
-
-Use the app-local binaries from the app directory when `pnpm --dir ...` is blocked by the sandbox.
+- [Editable rows](references/editable-rows.md) for line items, stable IDs, dependent validation and indexed error mapping.
+- [Versioned draft refresh](references/versioned-refresh.md) for baseline tracking, conflicts and remote finalization.
+- [Feature selectors](../feature-selectors/SKILL.md) for paged options and [localization](../localization-formatting/SKILL.md) for numeric input.
+- [Entity lifecycle workflows](../entity-lifecycle-workflows/SKILL.md) for status transitions, permanent activation, product setup, document completion and receiving.

@@ -1,0 +1,11 @@
+# Product setup and review
+
+Read [product generation](../../../../docs/product/product-generation.md). Implementation lives in `apps/store/src/features/products/add/CreateProduct` with reusable catalog pickers in `features/products/shared`.
+
+- `useProductVariantsGenerationForm` validates setup. `useProductGenerationState` coordinates local generation and review. One product owns all variants. Single mode keeps selected values together. Multiple mode takes the Cartesian product of nonempty dimensions, needs a value and caps output at 500. Check the summary and validator agree at 500 and 501. Keep available-value ordering, retain choices on mode switch and clear dependent values when removing a dimension.
+- Generation copies shared defaults once. New variants start Draft. Review edits must preserve independently edited names, descriptions and identifiers. Keep dialog or inline snapshots local until Apply. Cancel restores the prior selection, with any persisted catalog activation still effective.
+- An Active variant requires an Active product. Confirm demotion when changing an unsaved product with Active variants back to Draft. `utils/updateProductDetails.ts` updates affected variants first and clears submit errors only for applied fields.
+- `useIncrementalProductVariants` limits rendered rows. Validate the full configuration, including collapsed and unrendered variants. See `useCreateProductForm` for dynamic validation, explicit validation before submission after deferred Apply, and `onSubmitInvalid`. Follow the existing error summary, expansion and focus handling for revealed editors.
+- Only the final create command persists the product. Cover failure without losing edits, then success with reset, group and variant list refresh and navigation. Image placeholders have no upload contract. Automatic reopening on backend rejection remains deferred in `docs/todos/product-creation-server-errors.md`.
+
+For existing records inspect `features/products/detail/ProductDetail`. `useSelectedProductVariant` resolves a URL-selected ID against filtered records and has a fallback when absent. Preserve history and unrelated search parameters. See `apps/store/e2e/ProductDetailVariants.spec.ts`.
