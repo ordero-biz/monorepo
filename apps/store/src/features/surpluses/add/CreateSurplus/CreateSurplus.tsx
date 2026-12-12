@@ -3,7 +3,7 @@
 import { PageHeader, Typography } from '@ordero/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import { clientRoutes } from '@/lib/client/routes';
+import { getSurplusDetailRoute } from '@/lib/client/routes';
 import { AppBreadcrumbs } from '@/lib/components/AppBreadcrumbs';
 import { SURPLUS_STATUS } from '@/lib/domain/surpluses/constants';
 import { surplusesQueryKeys } from '@/lib/query/surpluses/surplusesQueryKeys';
@@ -32,9 +32,7 @@ export const CreateSurplus = () => {
           : undefined,
       ]);
 
-      // TODO: replace with router.replace(getSurplusDetailRoute(surplus.id))
-      // once the surplus detail page exists, as CreateSupply does.
-      router.replace(clientRoutes.surpluses);
+      router.replace(getSurplusDetailRoute(surplus.id));
     },
   });
 

@@ -3,10 +3,11 @@ import {
   type DataTableColumnDef,
   DataTableColumnHeader,
 } from '@ordero/ui';
+import Link from 'next/link';
+import { getSurplusDetailRoute } from '@/lib/client/routes';
 import { CurrencyValue } from '@/lib/components/CurrencyValue';
 import type { Surplus } from '@/lib/domain/surpluses/types';
 import { formatDate } from '@/lib/utils/formatDate';
-import { Typography } from '@/ui/index';
 import { SurplusStatusChip } from '../../shared/SurplusStatusChip';
 
 export const columns: DataTableColumnDef<Surplus>[] = [
@@ -18,9 +19,12 @@ export const columns: DataTableColumnDef<Surplus>[] = [
     ),
     cell: ({ row }) => (
       <DataTableCell>
-        <Typography variant="subtitle2">
+        <Link
+          className="rounded-[var(--radius-sm)] font-600 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+          href={getSurplusDetailRoute(row.original.id)}
+        >
           {row.original.surplusNumber}
-        </Typography>
+        </Link>
       </DataTableCell>
     ),
   },

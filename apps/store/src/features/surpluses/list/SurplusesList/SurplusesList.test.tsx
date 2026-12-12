@@ -1,6 +1,7 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { getSurpluses } from '@/lib/client/api/surpluses';
+import { getSurplusDetailRoute } from '@/lib/client/routes';
 import { SURPLUS_STATUS } from '@/lib/domain/surpluses/constants';
 import type { Surplus } from '@/lib/domain/surpluses/types';
 import { prepareStoreSetup } from '@/test/prepareSetup';
@@ -103,7 +104,10 @@ describe('SurplusesList', () => {
     expect(
       await screen.findByRole('table', { name: 'Surpluses list' })
     ).toBeVisible();
-    expect(screen.getByText('SUR-001')).toBeVisible();
+    expect(screen.getByRole('link', { name: 'SUR-001' })).toHaveAttribute(
+      'href',
+      getSurplusDetailRoute(1)
+    );
     expect(screen.queryByText('Found on shelf B-4')).not.toBeInTheDocument();
     expect(screen.getByText('Main warehouse')).toBeVisible();
     expect(screen.getByText('$36.40')).toBeVisible();
