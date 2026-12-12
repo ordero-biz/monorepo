@@ -1146,4 +1146,44 @@ describe('SurplusDetail', () => {
       comment: 'Note 1 next edit',
     });
   });
+
+  it('ignores an in-flight detail fetch that resolves with an older version after saving', async () => {
+    getSurplusMock.mockResolvedValueOnce({ ok: true, data: surplus });
+    const staleRefresh =
+      Promise.withResolvers<Awaited<ReturnType<typeof getSurplus>>>();
+    getSurplusMock.mockReturnValueOnce(staleRefresh.promise);
+    updateSurplusMock.mockResolvedValueOnce({
+      ok: true,
+      data: { ...surplus, status: SURPLUS_STATUS.COMPLETED, version: 2 },
+    });
+    const user = userEvent.setup();
+    const { queryClient } = setup();
+    await screen.findByRole('textbox', { name: 'Surplus number' });
+
+    await act(async () => {
+      void queryClient.invalidateQueries({
+        queryKey: surplusesQueryKeys.detail(9),
+      });
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Finalize surplus' }));
+    await user.click(
+      within(
+        screen.getByRole('dialog', { name: 'Finalize surplus' })
+      ).getByRole('button', { name: 'Finalize surplus' })
+    );
+    expect(await screen.findByText('Completed')).toBeVisible();
+
+    await act(async () => {
+      staleRefresh.resolve({ ok: true, data: surplus });
+      await staleRefresh.promise;
+    });
+
+    expect(
+      queryClient.getQueryData<SurplusDetails>(surplusesQueryKeys.detail(9))
+    ).toMatchObject({
+      status: SURPLUS_STATUS.COMPLETED,
+      version: 2,
+    });
+  });
 });

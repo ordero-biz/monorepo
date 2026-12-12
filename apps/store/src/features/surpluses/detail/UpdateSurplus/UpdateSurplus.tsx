@@ -29,6 +29,9 @@ export const UpdateSurplus = ({ surplus }: UpdateSurplusProps) => {
   const { form, submit, pendingIntent } = useUpdateSurplusForm({
     surplus: baseline,
     onUpdated: async (updatedSurplus) => {
+      await queryClient.cancelQueries({
+        queryKey: surplusesQueryKeys.detail(updatedSurplus.id),
+      });
       queryClient.setQueryData<SurplusDetails>(
         surplusesQueryKeys.detail(updatedSurplus.id),
         (cachedSurplus) =>
