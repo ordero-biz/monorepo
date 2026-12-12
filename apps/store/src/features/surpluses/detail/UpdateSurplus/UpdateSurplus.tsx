@@ -68,7 +68,13 @@ export const UpdateSurplus = ({ surplus }: UpdateSurplusProps) => {
   const isPristine = useStore(form.store, (state) => state.isPristine);
 
   if (baseline.status === SURPLUS_STATUS.COMPLETED) {
-    return <SurplusReadOnly surplus={baseline} />;
+    const completedSurplus =
+      surplus.status === SURPLUS_STATUS.COMPLETED &&
+      surplus.version >= baseline.version
+        ? surplus
+        : baseline;
+
+    return <SurplusReadOnly surplus={completedSurplus} />;
   }
 
   return (

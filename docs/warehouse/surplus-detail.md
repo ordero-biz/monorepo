@@ -38,7 +38,9 @@ a surplus number in `/warehouse/surpluses` navigates to the same detail route.
   (`Warehouse`, `Surplus number`, `Source`, `Comment`), and the
   `Surplus entries` table (`Product`, `Barcode`, `Unit`, `Quantity`,
   `Unit price`, `Total`, `Comment`) with the backend-supplied `totalPrice` in
-  the table footer.
+  the table footer. Refreshes update the read-only view when they return a
+  completed surplus at the same or a newer version, including changes to
+  display data such as the warehouse name.
 - **Source link:** When `warehouseTransferId` is `null` or omitted, `Source`
   renders `Manual`; otherwise it links to `/warehouse/transfers/{warehouseTransferId}`.
 

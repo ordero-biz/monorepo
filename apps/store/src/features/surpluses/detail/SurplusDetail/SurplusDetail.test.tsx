@@ -107,6 +107,31 @@ describe('SurplusDetail', () => {
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
   });
 
+  it('updates the completed view when a refresh returns a renamed warehouse', async () => {
+    const completed = { ...surplus, status: SURPLUS_STATUS.COMPLETED };
+    getSurplusMock.mockResolvedValue({ ok: true, data: completed });
+    const { queryClient } = setup();
+
+    expect(await screen.findByText('Main Warehouse')).toBeVisible();
+    getSurplusMock.mockResolvedValue({
+      ok: true,
+      data: {
+        ...completed,
+        warehouse: { ...completed.warehouse, name: 'Renamed Warehouse' },
+      },
+    });
+    await act(() =>
+      queryClient.invalidateQueries({ queryKey: surplusesQueryKeys.detail(9) })
+    );
+
+    expect(await screen.findByText('Renamed Warehouse')).toBeVisible();
+    expect(screen.queryByText('Main Warehouse')).not.toBeInTheDocument();
+    expect(screen.getByText('Completed')).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: 'Save draft' })
+    ).not.toBeInTheDocument();
+  });
+
   it('switches to the read-only view after the user finalizes the draft', async () => {
     getSurplusMock.mockResolvedValue({ ok: true, data: surplus });
     updateSurplusMock.mockResolvedValue({
