@@ -3,7 +3,10 @@ import userEvent from '@testing-library/user-event';
 import { acceptTransfer, updateTransfer } from '@/lib/client/api/transfers';
 import { clientRoutes } from '@/lib/client/routes';
 import { TRANSFER_STATUS } from '@/lib/domain/transfers/constants';
-import type { TransferDetails } from '@/lib/domain/transfers/types';
+import type {
+  TransferDetails,
+  TransferStatus,
+} from '@/lib/domain/transfers/types';
 import { WAREHOUSE_STATUS } from '@/lib/domain/warehouses/constants';
 import { transfersQueryKeys } from '@/lib/query/transfers/transfersQueryKeys';
 import { warehousesQueryKeys } from '@/lib/query/warehouses/warehousesQueryKeys';
@@ -56,6 +59,7 @@ const transfer: TransferDetails = {
         comment: null,
       },
       quantity: 5,
+      receivedQuantity: null,
       comment: null,
     },
   ],
@@ -100,10 +104,10 @@ describe('UpdateTransfer', () => {
 
   it('shows a placeholder for statuses without a detail view yet', () => {
     setup({
-      transfer: { ...transfer, status: TRANSFER_STATUS.COMPLETED },
+      // The backend can return statuses the store does not model yet.
+      transfer: { ...transfer, status: 'REJECTED' as TransferStatus },
     });
 
-    expect(screen.getByText('Completed')).toBeVisible();
     expect(
       screen.getByText(
         'Details for this transfer status are not available yet.'
@@ -114,6 +118,23 @@ describe('UpdateTransfer', () => {
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole('form', { name: 'Transfer' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('shows the completed detail instead of the editor for a completed transfer', () => {
+    setup({
+      transfer: { ...transfer, status: TRANSFER_STATUS.COMPLETED },
+    });
+
+    expect(screen.getByText('Completed')).toBeVisible();
+    expect(
+      screen.getByRole('table', { name: 'Transfer entries' })
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('form', { name: 'Transfer' })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Receive' })
     ).not.toBeInTheDocument();
   });
 
@@ -238,11 +259,10 @@ describe('UpdateTransfer', () => {
       ).getByRole('button', { name: 'Receive transfer' })
     );
 
+    expect(await screen.findByText('Completed')).toBeVisible();
     expect(
-      await screen.findByText(
-        'Details for this transfer status are not available yet.'
-      )
-    ).toBeVisible();
+      screen.queryByRole('button', { name: 'Receive' })
+    ).not.toBeInTheDocument();
     expect(
       queryClient.getQueryData(transfersQueryKeys.detail(transfer.id))
     ).toEqual(receivedTransfer);

@@ -17,12 +17,15 @@
 .transfer-route-dots {
   background-image: radial-gradient(
     circle,
-    var(--info-main) 1.75px,
+    currentColor 1.75px,
     transparent 2px
   );
   background-size: var(--space-1-25) var(--space-0-5);
   background-repeat: repeat-x;
   background-position: 0 0;
+}
+
+.transfer-route-dots-moving {
   animation: transfer-route-dots 1.2s linear infinite;
 }
 
@@ -31,7 +34,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .transfer-route-dots,
+  .transfer-route-dots-moving,
   .transfer-route-chip {
     animation: none;
   }

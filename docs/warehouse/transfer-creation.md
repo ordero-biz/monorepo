@@ -13,8 +13,9 @@ the warehouses to creating the transfer. A saved Draft opens at
 `/warehouse/transfers/{id}` in the same editor, including the source warehouse change
 confirmation; rows restored from the draft show Available as "—" until the stock
 line is picked again. In transit transfers open read-only: the transfer
-information and the sent entries with their total. Completed transfers have no
-detail view yet.
+information and the sent entries with their total. Completed transfers open
+read-only with the route, the dispatch and receive log, and each entry's sent
+and received quantities with their difference.
 
 ## Terms
 
@@ -159,9 +160,13 @@ when not empty).
 Opening `/warehouse/transfers/{id}` for a Draft loads the same transfer editor
 with `PATCH /api/v1/warehouse-transfers/{id}` and optimistic concurrency
 (`expectedVersion`). **In transit** transfers show the transfer header,
-transfer information, and sent entries table with totals. Other statuses
-(**Completed**) show the transfer header with **Details for this transfer
-status are not available yet.**
+transfer information, and sent entries table with totals. **Completed**
+transfers show the transfer header, the route card with the **Received** log
+entry (`completedAt` · `completedBy`), and a read-only entries table with
+**Sent** (`quantity`), **Received** (`receivedQuantity`, "-" when missing) and
+**Difference** (received minus sent). Statuses the store does not model yet
+show the transfer header with **Details for this transfer status are not
+available yet.**
 
 - **Deleting a draft:** the header actions menu offers **Delete transfer** only
   while the transfer is a Draft. Confirming sends
@@ -220,8 +225,9 @@ the shared [form conventions](../forms.md).
 ## Limitations and future decisions
 
 - **Transfer detail** is editable only for Drafts. In transit transfers are
-  read-only; receiving and rejecting are not available yet. Completed and
-  Rejected transfers will get their own detail views.
+  read-only; receiving and rejecting are not available yet. Completed
+  transfers do not show the surpluses and losses posted on receive yet, and
+  Rejected transfers will get their own detail view.
   Starting a transfer from the create page returns to the source warehouse.
 - **Transfers list** (`/warehouse/transfers`) has no status filter yet.
 - **Completing a transfer** (status Completed) is not part of this workflow.

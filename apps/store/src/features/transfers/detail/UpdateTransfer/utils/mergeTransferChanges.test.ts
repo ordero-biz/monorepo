@@ -45,6 +45,7 @@ const baseline: TransferDetails = {
         comment: null,
       },
       quantity: 2,
+      receivedQuantity: null,
       comment: null,
     },
   ],

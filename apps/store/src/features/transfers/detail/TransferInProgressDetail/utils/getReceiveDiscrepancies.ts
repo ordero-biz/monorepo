@@ -4,7 +4,7 @@ import type {
   ReceiveTransferEntryFormValues,
 } from '../types';
 import { getReceivedTransferEntries } from './getReceiveData';
-import { getReceivedDifference } from './receivedDifference';
+import { getReceivedDifference } from '../../TransferReceivedDifference';
 
 export const getReceiveDiscrepancies = (
   transferEntries: TransferEntry[],

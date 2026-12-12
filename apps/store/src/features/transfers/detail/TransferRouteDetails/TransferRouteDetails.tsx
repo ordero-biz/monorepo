@@ -1,0 +1,145 @@
+'use client';
+
+import { useLocalization } from '@ordero/localization/react';
+import { Card, Chip, cn, Typography } from '@ordero/ui';
+import { ChevronRight, CircleCheck, Truck } from 'lucide-react';
+import { TRANSFER_STATUS } from '@/lib/domain/transfers/constants';
+import { formatDateTime } from '@/lib/utils/formatDate';
+import { TransferRouteWarehouse } from './TransferRouteWarehouse';
+import './styles.css';
+import type { TransferRouteDetailsProps } from './types';
+
+const formatAuditEntry = (timestamp: string | null, actor: string | null) => {
+  if (!timestamp) {
+    return actor || null;
+  }
+
+  return [formatDateTime(timestamp), actor].filter(Boolean).join(' · ');
+};
+
+export const TransferRouteDetails = ({
+  transfer,
+}: TransferRouteDetailsProps) => {
+  const { formatNumber } = useLocalization();
+  const isCompleted = transfer.status === TRANSFER_STATUS.COMPLETED;
+  const ChipIcon = isCompleted ? CircleCheck : Truck;
+  const skuCount = transfer.transferEntries.length;
+  const skuCountLabel = `${formatNumber(skuCount)} ${
+    skuCount === 1 ? 'SKU' : 'SKUs'
+  }`;
+  const details = [
+    { label: 'Comment', value: transfer.comment },
+    {
+      label: 'Created',
+      value: formatAuditEntry(transfer.createdAt, transfer.createdBy),
+    },
+    {
+      label: 'Dispatched',
+      value: formatAuditEntry(transfer.dispatchedAt, transfer.dispatchedBy),
+    },
+    ...(isCompleted
+      ? [
+          {
+            label: 'Received',
+            value: formatAuditEntry(transfer.completedAt, transfer.completedBy),
+          },
+        ]
+      : []),
+  ];
+
+  return (
+    <Card.Root variant="filled">
+      <Card.Header>
+        <div className="flex flex-col gap-[var(--space-0-5)]">
+          <Card.Title>Transfer route &amp; details</Card.Title>
+          <Card.Description>
+            Movement between warehouses and dispatch log
+          </Card.Description>
+        </div>
+      </Card.Header>
+
+      <Card.Content>
+        <div className="grid grid-cols-1 items-center gap-[var(--space-2)] md:grid-cols-[1fr_auto_1fr]">
+          <TransferRouteWarehouse
+            label="From warehouse"
+            state="Dispatched"
+            stateColor="inherit"
+            warehouse={transfer.sourceWarehouse}
+          />
+
+          <div className="flex items-center justify-center gap-[var(--space-1)] py-[var(--space-0-5)] md:flex-col md:px-[var(--space-1)]">
+            <div className={cn(!isCompleted && 'transfer-route-chip')}>
+              <Chip
+                color={isCompleted ? 'success' : 'info'}
+                size="s"
+                startIcon={
+                  <ChipIcon
+                    aria-hidden="true"
+                    className="size-[var(--space-1-75)]"
+                  />
+                }
+                variant="soft"
+              >
+                {skuCountLabel}
+              </Chip>
+            </div>
+            <div
+              aria-hidden="true"
+              className={cn(
+                'hidden items-center md:flex',
+                isCompleted
+                  ? 'text-swap-dark-light-success'
+                  : 'text-[var(--info-main)]'
+              )}
+            >
+              <span
+                className={cn(
+                  'transfer-route-dots h-[var(--space-0-5)] w-[var(--space-14)]',
+                  !isCompleted && 'transfer-route-dots-moving'
+                )}
+              />
+              <ChevronRight
+                className="-ml-[var(--space-1)] size-[var(--space-2)]"
+                strokeWidth={3}
+              />
+            </div>
+          </div>
+
+          <TransferRouteWarehouse
+            label="To warehouse"
+            state={isCompleted ? 'Received' : 'Awaiting receipt'}
+            stateColor={isCompleted ? 'success' : 'info'}
+            warehouse={transfer.destinationWarehouse}
+          />
+        </div>
+      </Card.Content>
+
+      <Card.Divider />
+
+      <Card.Content>
+        <dl
+          className={cn(
+            'grid gap-[var(--space-3)]',
+            isCompleted ? 'md:grid-cols-4' : 'md:grid-cols-3'
+          )}
+        >
+          {details.map(({ label, value }) => (
+            <div
+              className="flex min-w-0 flex-col gap-[var(--space-0-5)]"
+              key={label}
+            >
+              <dt>
+                <Typography color="text-secondary" variant="body2">
+                  {label}
+                </Typography>
+              </dt>
+              <dd className="min-w-0 whitespace-pre-wrap break-words">
+                <Typography variant="body2">{value || '-'}</Typography>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </Card.Content>
+    </Card.Root>
+  );
+};
