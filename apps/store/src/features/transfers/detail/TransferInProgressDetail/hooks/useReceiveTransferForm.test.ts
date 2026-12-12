@@ -61,6 +61,7 @@ const transfer: TransferDetails = {
       productVariant: { id: 11, name: 'Rice', sku: 'GR-1', barcode: '' },
       unitOfMeasurement,
       quantity: 1200,
+      receivedQuantity: null,
       comment: null,
     },
     {
@@ -68,6 +69,7 @@ const transfer: TransferDetails = {
       productVariant: { id: 12, name: 'Beans', sku: 'GR-2', barcode: '' },
       unitOfMeasurement,
       quantity: 5,
+      receivedQuantity: null,
       comment: null,
     },
   ],

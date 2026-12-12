@@ -1,0 +1,1 @@
+export { TransferCompletedDetail } from './TransferCompletedDetail';

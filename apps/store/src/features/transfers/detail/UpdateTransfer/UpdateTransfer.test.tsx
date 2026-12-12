@@ -56,6 +56,7 @@ const transfer: TransferDetails = {
         comment: null,
       },
       quantity: 5,
+      receivedQuantity: null,
       comment: null,
     },
   ],
@@ -100,10 +101,9 @@ describe('UpdateTransfer', () => {
 
   it('shows a placeholder for statuses without a detail view yet', () => {
     setup({
-      transfer: { ...transfer, status: TRANSFER_STATUS.COMPLETED },
+      transfer: { ...transfer, status: TRANSFER_STATUS.REJECTED },
     });
 
-    expect(screen.getByText('Completed')).toBeVisible();
     expect(
       screen.getByText(
         'Details for this transfer status are not available yet.'
@@ -114,6 +114,23 @@ describe('UpdateTransfer', () => {
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole('form', { name: 'Transfer' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('shows the completed detail instead of the editor for a completed transfer', () => {
+    setup({
+      transfer: { ...transfer, status: TRANSFER_STATUS.COMPLETED },
+    });
+
+    expect(screen.getByText('Completed')).toBeVisible();
+    expect(
+      screen.getByRole('table', { name: 'Transfer entries' })
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('form', { name: 'Transfer' })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Receive' })
     ).not.toBeInTheDocument();
   });
 
@@ -238,11 +255,10 @@ describe('UpdateTransfer', () => {
       ).getByRole('button', { name: 'Receive transfer' })
     );
 
+    expect(await screen.findByText('Completed')).toBeVisible();
     expect(
-      await screen.findByText(
-        'Details for this transfer status are not available yet.'
-      )
-    ).toBeVisible();
+      screen.queryByRole('button', { name: 'Receive' })
+    ).not.toBeInTheDocument();
     expect(
       queryClient.getQueryData(transfersQueryKeys.detail(transfer.id))
     ).toEqual(receivedTransfer);

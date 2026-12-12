@@ -16,6 +16,7 @@ const createEntry = (id: number, quantity: number): TransferEntry => ({
     comment: null,
   },
   quantity,
+  receivedQuantity: null,
   comment: null,
 });
 

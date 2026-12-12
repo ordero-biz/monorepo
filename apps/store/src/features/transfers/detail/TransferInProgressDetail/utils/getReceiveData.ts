@@ -9,7 +9,7 @@ import type {
   ReceiveTransferEntryFormValues,
   ReceiveTransferFormValues,
 } from '../types';
-import { getReceivedDifference } from './receivedDifference';
+import { getReceivedDifference } from '../../TransferReceivedDifference';
 
 /** Pairs each received quantity with its transfer entry by entry id. */
 export const getReceivedTransferEntries = (

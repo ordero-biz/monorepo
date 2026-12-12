@@ -16,6 +16,7 @@ import {
   TransferEditorForm,
   useSourceWarehouseChange,
 } from '../../shared/TransferEditorForm';
+import { TransferCompletedDetail } from '../TransferCompletedDetail';
 import { TransferInProgressDetail } from '../TransferInProgressDetail';
 import { transferConflictPolicy } from './conflictPolicy';
 import { useUpdateTransferForm } from './hooks/useUpdateTransferForm';
@@ -76,31 +77,50 @@ export const UpdateTransfer = ({
     sourceChange.pendingChange !== null
   );
 
-  if (baseline.status === TRANSFER_STATUS.IN_TRANSIT) {
+  // Draft refreshes go through conflict resolution. Other views can follow
+  // the query as long as it is at least as recent as the local baseline.
+  const detailTransfer =
+    baseline.status !== TRANSFER_STATUS.DRAFT &&
+    transfer.version >= baseline.version
+      ? transfer
+      : baseline;
+
+  if (detailTransfer.status === TRANSFER_STATUS.IN_TRANSIT) {
     return (
       <div className="flex flex-col gap-[var(--space-2)]">
         <TransferDetailHeader
           referenceTime={referenceTime}
-          transfer={baseline}
+          transfer={detailTransfer}
         />
         <TransferInProgressDetail
           onReceived={async (receivedTransfer) => {
             await syncSavedTransfer(receivedTransfer);
             setBaseline(receivedTransfer);
           }}
-          transfer={baseline}
+          transfer={detailTransfer}
         />
       </div>
     );
   }
 
-  if (baseline.status !== TRANSFER_STATUS.DRAFT) {
-    // Completed and Rejected get their own views later.
+  if (detailTransfer.status === TRANSFER_STATUS.COMPLETED) {
     return (
       <div className="flex flex-col gap-[var(--space-2)]">
         <TransferDetailHeader
           referenceTime={referenceTime}
-          transfer={baseline}
+          transfer={detailTransfer}
+        />
+        <TransferCompletedDetail transfer={detailTransfer} />
+      </div>
+    );
+  }
+
+  if (detailTransfer.status !== TRANSFER_STATUS.DRAFT) {
+    return (
+      <div className="flex flex-col gap-[var(--space-2)]">
+        <TransferDetailHeader
+          referenceTime={referenceTime}
+          transfer={detailTransfer}
         />
         <Card.Root variant="filled">
           <Card.Content>

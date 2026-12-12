@@ -101,6 +101,7 @@ export const draftTransfer: TransferDetails = {
       },
       unitOfMeasurement: unit,
       quantity: 2,
+      receivedQuantity: null,
       comment: null,
     },
   ],
