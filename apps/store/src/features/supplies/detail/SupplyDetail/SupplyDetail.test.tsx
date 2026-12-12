@@ -1095,4 +1095,31 @@ describe('SupplyDetail', () => {
       comment: 'Next edit',
     });
   });
+
+  it.each([
+    403, 404,
+  ])('hides the cached supply when a background refresh returns %i', async (status) => {
+    getSupplyMock.mockResolvedValueOnce({ ok: true, data: supply });
+    const { queryClient } = setup();
+
+    expect(
+      await screen.findByRole('textbox', { name: 'Supply number' })
+    ).toHaveValue('SUP-009');
+
+    getSupplyMock.mockResolvedValueOnce({
+      ok: false,
+      error: { status, message: 'Unavailable' },
+    });
+
+    await act(() =>
+      queryClient.invalidateQueries({ queryKey: suppliesQueryKeys.detail(9) })
+    );
+
+    expect(
+      await screen.findByText("We couldn't load this supply right now.")
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('textbox', { name: 'Supply number' })
+    ).not.toBeInTheDocument();
+  });
 });

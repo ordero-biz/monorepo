@@ -22,7 +22,7 @@ These examples use `apps/store/src/lib/domain/<resource>/{constants,types}.ts` a
 | Attribute value | Activation requires an Active parent and locks this value alone. Check both single and bulk creation. |
 | Supplier, unit, warehouse | Check the resource header and dialog. Activation and permission to edit are distinct. An Active warehouse offers Create transfer while still supporting Edit. |
 | Product and variants | In setup these are unsaved choices. Draft product requires Draft variants. Active allows a mix including all Draft. Existing product activation leaves variant statuses unchanged. |
-| Supply and surplus | Draft or Completed. Apply stock effects on completion. Supply has a versioned editor and read-only completed view. Surplus currently has list and create routes. |
+| Supply and surplus | Draft or Completed. Apply stock effects on completion. Supply has a versioned editor and read-only completed view. Surplus has list, create and read-only detail routes. |
 | Transfer | Draft can be edited and started. In transit supports receiving, with discrepancy review. Completed shows a read-only route, receipt log and quantity differences. Rejected uses fallback detail content. |
 
 For catalog changes read [catalog lifecycle](../../../docs/product/catalog-lifecycle.md). For staged setup see [product generation](references/product-generation.md). For inventory documents see [warehouse workflows](references/warehouse-workflows.md).

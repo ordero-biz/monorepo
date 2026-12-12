@@ -806,4 +806,31 @@ describe('TransferDetail', () => {
       })
     );
   });
+
+  it.each([
+    403, 404,
+  ])('hides the cached transfer when a background refresh returns %i', async (status) => {
+    getTransferMock.mockResolvedValueOnce({ ok: true, data: transfer });
+    const { queryClient } = setup();
+
+    expect(await screen.findByRole('textbox', { name: 'Name' })).toHaveValue(
+      'Weekend restock'
+    );
+
+    getTransferMock.mockResolvedValueOnce({
+      ok: false,
+      error: { status, message: 'Unavailable' },
+    });
+
+    await act(() =>
+      queryClient.invalidateQueries({ queryKey: transfersQueryKeys.detail(5) })
+    );
+
+    expect(
+      await screen.findByText("We couldn't load this transfer right now.")
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('textbox', { name: 'Name' })
+    ).not.toBeInTheDocument();
+  });
 });

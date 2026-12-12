@@ -1,8 +1,9 @@
-import { screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { getSurplus } from '@/lib/client/api/surpluses';
 import { SURPLUS_STATUS } from '@/lib/domain/surpluses/constants';
 import type { SurplusDetails } from '@/lib/domain/surpluses/types';
+import { surplusesQueryKeys } from '@/lib/query/surpluses/surplusesQueryKeys';
 import { prepareStoreSetup } from '@/test/prepareSetup';
 import { SurplusDetail } from './SurplusDetail';
 
@@ -89,5 +90,32 @@ describe('SurplusDetail', () => {
       await screen.findByRole('heading', { name: 'SUR-009' })
     ).toBeVisible();
     expect(getSurplusMock).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    403, 404,
+  ])('hides the cached surplus when a background refresh returns %i', async (status) => {
+    getSurplusMock.mockResolvedValueOnce({ ok: true, data: surplus });
+    const { queryClient } = setup();
+
+    expect(
+      await screen.findByRole('heading', { name: 'SUR-009' })
+    ).toBeVisible();
+
+    getSurplusMock.mockResolvedValueOnce({
+      ok: false,
+      error: { status, message: 'Unavailable' },
+    });
+
+    await act(() =>
+      queryClient.invalidateQueries({ queryKey: surplusesQueryKeys.detail(9) })
+    );
+
+    expect(
+      await screen.findByText("We couldn't load this surplus right now.")
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('heading', { name: 'SUR-009' })
+    ).not.toBeInTheDocument();
   });
 });

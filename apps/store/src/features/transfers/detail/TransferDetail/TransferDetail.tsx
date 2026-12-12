@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { clientRoutes } from '@/lib/client/routes';
 import { useTransferQuery } from '@/lib/hooks/transfers/useTransferQuery';
+import { isTerminalQueryError } from '@/lib/utils/isTerminalQueryError';
 import { Button, Card, Typography } from '@/ui/index';
 import { UpdateTransfer } from '../UpdateTransfer';
 import type { TransferDetailProps } from './types';
@@ -23,7 +24,10 @@ export const TransferDetail = ({ transferId }: TransferDetailProps) => {
     );
   }
 
-  if (transferQuery.isError && !transferQuery.data) {
+  if (
+    transferQuery.isError &&
+    (!transferQuery.data || isTerminalQueryError(transferQuery.error))
+  ) {
     return (
       <Card.Root variant="filled">
         <Card.Content>

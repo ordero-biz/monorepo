@@ -1,3 +1,4 @@
+import type { Localization } from '@ordero/localization';
 import {
   Copy,
   DataTableCell,
@@ -8,7 +9,13 @@ import { CurrencyValue } from '@/lib/components/CurrencyValue';
 import { ProductExtendedTableCell } from '@/lib/components/TableCell';
 import type { SurplusEntry } from '@/lib/domain/surpluses/types';
 
-export const columns: DataTableColumnDef<SurplusEntry>[] = [
+type GetColumnsArgs = {
+  formatNumber: Localization['formatNumber'];
+};
+
+export const getColumns = ({
+  formatNumber,
+}: GetColumnsArgs): DataTableColumnDef<SurplusEntry>[] => [
   {
     id: 'product',
     header: ({ column }) => (
@@ -26,19 +33,27 @@ export const columns: DataTableColumnDef<SurplusEntry>[] = [
     header: ({ column }) => (
       <DataTableColumnHeader column={column} title="Barcode" />
     ),
-    cell: ({ row }) => (
-      <DataTableCell>
-        <Copy.Root>
-          <span>{row.original.productVariant.barcode}</span>
-          <Copy.Button
-            copyLabel="Copy barcode"
-            onClick={(event) => event.stopPropagation()}
-            size="xs"
-            value={row.original.productVariant.barcode}
-          />
-        </Copy.Root>
-      </DataTableCell>
-    ),
+    cell: ({ row }) => {
+      const { barcode } = row.original.productVariant;
+
+      if (!barcode) {
+        return <DataTableCell>-</DataTableCell>;
+      }
+
+      return (
+        <DataTableCell>
+          <Copy.Root>
+            <span>{barcode}</span>
+            <Copy.Button
+              copyLabel="Copy barcode"
+              onClick={(event) => event.stopPropagation()}
+              size="xs"
+              value={barcode}
+            />
+          </Copy.Root>
+        </DataTableCell>
+      );
+    },
   },
   {
     id: 'unit',
@@ -59,7 +74,9 @@ export const columns: DataTableColumnDef<SurplusEntry>[] = [
     header: ({ column }) => (
       <DataTableColumnHeader column={column} title="Quantity" />
     ),
-    cell: ({ row }) => <DataTableCell>{row.original.quantity}</DataTableCell>,
+    cell: ({ row }) => (
+      <DataTableCell>{formatNumber(row.original.quantity)}</DataTableCell>
+    ),
   },
   {
     id: 'unitCost',
