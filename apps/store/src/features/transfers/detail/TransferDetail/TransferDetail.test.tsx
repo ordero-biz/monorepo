@@ -59,7 +59,7 @@ const { setup } = prepareStoreSetup({
   },
 });
 
-const transfer = {
+const transfer: TransferDetails = {
   id: 5,
   sourceWarehouse: {
     id: 1,
@@ -94,11 +94,12 @@ const transfer = {
         comment: null,
       },
       quantity: 5,
+      receivedQuantity: null,
       comment: 'Keep dry',
     },
   ],
   version: 1,
-} as TransferDetails;
+};
 
 describe('TransferDetail', () => {
   beforeEach(() => {
@@ -308,6 +309,41 @@ describe('TransferDetail', () => {
     expect(await screen.findByRole('textbox', { name: 'Name' })).toHaveValue(
       'Weekend restock'
     );
+  });
+
+  it('shows the completed detail when a refetch finds the transfer was received elsewhere', async () => {
+    const inTransitTransfer = {
+      ...transfer,
+      status: TRANSFER_STATUS.IN_TRANSIT,
+      version: 2,
+    };
+    const completedTransfer = {
+      ...inTransitTransfer,
+      status: TRANSFER_STATUS.COMPLETED,
+      completedAt: '2026-11-18T10:00:00Z',
+      completedBy: 'receiver@example.test',
+      transferEntries: [
+        { ...transfer.transferEntries[0], receivedQuantity: 4 },
+      ],
+      version: 3,
+    };
+    getTransferMock
+      .mockResolvedValueOnce({ ok: true, data: inTransitTransfer })
+      .mockResolvedValue({ ok: true, data: completedTransfer });
+    const { queryClient } = setup();
+
+    expect(
+      await screen.findByRole('button', { name: 'Receive' })
+    ).toBeVisible();
+
+    await act(() =>
+      queryClient.invalidateQueries({ queryKey: transfersQueryKeys.detail(5) })
+    );
+
+    expect(await screen.findByText('Completed')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Receive' })).toBeNull();
+    expect(screen.getByText(/receiver@example.test/)).toBeVisible();
+    expect(screen.getByRole('cell', { name: '-1' })).toBeVisible();
   });
 
   it('refreshes an untouched editor and saves against the refreshed version', async () => {
@@ -769,5 +805,32 @@ describe('TransferDetail', () => {
         comment: 'Updated note',
       })
     );
+  });
+
+  it.each([
+    403, 404,
+  ])('hides the cached transfer when a background refresh returns %i', async (status) => {
+    getTransferMock.mockResolvedValueOnce({ ok: true, data: transfer });
+    const { queryClient } = setup();
+
+    expect(await screen.findByRole('textbox', { name: 'Name' })).toHaveValue(
+      'Weekend restock'
+    );
+
+    getTransferMock.mockResolvedValueOnce({
+      ok: false,
+      error: { status, message: 'Unavailable' },
+    });
+
+    await act(() =>
+      queryClient.invalidateQueries({ queryKey: transfersQueryKeys.detail(5) })
+    );
+
+    expect(
+      await screen.findByText("We couldn't load this transfer right now.")
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('textbox', { name: 'Name' })
+    ).not.toBeInTheDocument();
   });
 });

@@ -1,26 +1,30 @@
 'use client';
 
+import { useLocalization } from '@ordero/localization/react';
 import { Card, DataTable, PageHeader, Typography } from '@ordero/ui';
 import Link from 'next/link';
+import { useMemo } from 'react';
 import { getTransferDetailRoute } from '@/lib/client/routes';
 import { AppBreadcrumbs } from '@/lib/components/AppBreadcrumbs';
 import { CurrencyValue } from '@/lib/components/CurrencyValue';
 import type { SurplusEntry } from '@/lib/domain/surpluses/types';
 import { surplusesRootBreadcrumb } from '../../shared/breadcrumbs';
 import { SurplusStatusChip } from '../../shared/SurplusStatusChip';
-import { columns } from './columns';
+import { getColumns } from './columns';
 import type { SurplusReadOnlyProps } from './types';
 
 const getRowId = (entry: SurplusEntry) => String(entry.id);
 
 export const SurplusReadOnly = ({ surplus }: SurplusReadOnlyProps) => {
+  const { formatNumber } = useLocalization();
+  const columns = useMemo(() => getColumns({ formatNumber }), [formatNumber]);
   const information = [
     { label: 'Warehouse', value: surplus.warehouse.name },
     { label: 'Surplus number', value: surplus.surplusNumber },
     {
       label: 'Source',
       value:
-        surplus.warehouseTransferId === null ? (
+        surplus.warehouseTransferId == null ? (
           'Manual'
         ) : (
           <Link

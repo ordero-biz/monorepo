@@ -72,6 +72,14 @@ describe('SurplusDetail', () => {
     updateSurplusMock.mockReset();
   });
 
+  it('shows a loading state while the surplus is requested', () => {
+    getSurplusMock.mockReturnValue(new Promise(() => {}));
+
+    setup();
+
+    expect(screen.getByText('Loading surplus...')).toBeVisible();
+  });
+
   it('opens the saved surplus in the editor', async () => {
     getSurplusMock.mockResolvedValue({ ok: true, data: surplus });
 
@@ -245,6 +253,33 @@ describe('SurplusDetail', () => {
       await screen.findByRole('textbox', { name: 'Surplus number' })
     ).toHaveValue('SUR-009');
     expect(getSurplusMock).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    403, 404,
+  ])('hides the cached surplus when a background refresh returns %i', async (status) => {
+    getSurplusMock.mockResolvedValueOnce({ ok: true, data: surplus });
+    const { queryClient } = setup();
+
+    expect(
+      await screen.findByRole('textbox', { name: 'Surplus number' })
+    ).toHaveValue('SUR-009');
+
+    getSurplusMock.mockResolvedValueOnce({
+      ok: false,
+      error: { status, message: 'Unavailable' },
+    });
+
+    await act(() =>
+      queryClient.invalidateQueries({ queryKey: surplusesQueryKeys.detail(9) })
+    );
+
+    expect(
+      await screen.findByText("We couldn't load this surplus right now.")
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('textbox', { name: 'Surplus number' })
+    ).not.toBeInTheDocument();
   });
 
   it('refreshes an untouched editor and uses the refreshed baseline for saving', async () => {

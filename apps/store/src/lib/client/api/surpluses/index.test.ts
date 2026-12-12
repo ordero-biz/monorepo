@@ -113,7 +113,6 @@ describe('surplus client helpers', () => {
       expect.objectContaining({ method: 'GET', cache: 'no-store' })
     );
   });
-
   it('patches the latest version with replacement entries and completion status', async () => {
     const fetchMock = vi.mocked(fetch);
     const completedSurplus = {

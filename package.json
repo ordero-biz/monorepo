@@ -6,6 +6,9 @@
     "node": ">=24.0.0"
   },
   "scripts": {
+    "postinstall": "node tools/sync-agent-skills.mjs --if-available",
+    "skills:sync": "node tools/sync-agent-skills.mjs",
+    "docs:next": "npx --yes @next/codemod@16.6.0-canary.16 agents-md --version 16.1.6 --output .next-docs/index-16.1.6.md",
     "build": "turbo build",
     "dev": "turbo dev",
     "dev:remote": "turbo run dev:remote",
@@ -28,6 +31,7 @@
     "@tailwindcss/postcss": "^4.3.1",
     "@types/node": "^24",
     "dotenv-cli": "^11.0.0",
+    "modern-web-guidance": "1.0.4",
     "tailwindcss": "^4.3.1",
     "turbo": "^2.8.10"
   }

@@ -2,17 +2,41 @@
 
 import { Button, ContextualActionBar } from '@ordero/ui';
 import { BaseLayoutContextualActionBar } from '@/features/app-shell';
+import type { ReceiveTransferActionsProps } from './types';
 
-export const ReceiveTransferActions = () => (
+export const ReceiveTransferActions = ({
+  matchAllDisabled,
+  pendingIntent,
+  onMatchAllSent,
+  onReceive,
+}: ReceiveTransferActionsProps) => (
   <>
     <div aria-hidden="true" className="h-[var(--space-12)]" />
     <BaseLayoutContextualActionBar>
       <ContextualActionBar.Root ariaLabel="Transfer receive actions">
         <ContextualActionBar.Left>{null}</ContextualActionBar.Left>
         <ContextualActionBar.Right>
-          <Button color="primary" size="m" type="button">
-            Receive
-          </Button>
+          <div className="flex items-center gap-[var(--space-1)]">
+            <Button
+              color="inherit"
+              disabled={pendingIntent !== null || matchAllDisabled}
+              onClick={onMatchAllSent}
+              size="m"
+              type="button"
+              variant="soft"
+            >
+              Match all sent
+            </Button>
+            <Button
+              color="primary"
+              disabled={pendingIntent !== null}
+              onClick={onReceive}
+              size="m"
+              type="button"
+            >
+              {pendingIntent === 'receive' ? 'Receiving...' : 'Receive'}
+            </Button>
+          </div>
         </ContextualActionBar.Right>
       </ContextualActionBar.Root>
     </BaseLayoutContextualActionBar>

@@ -1,6 +1,7 @@
 'use client';
 
 import { useSurplusQuery } from '@/lib/hooks/surpluses/useSurplusQuery';
+import { isTerminalQueryError } from '@/lib/utils/isTerminalQueryError';
 import { Button, Card, Typography } from '@/ui/index';
 import { UpdateSurplus } from '../UpdateSurplus';
 import type { SurplusDetailProps } from './types';
@@ -20,7 +21,10 @@ export const SurplusDetail = ({ surplusId }: SurplusDetailProps) => {
     );
   }
 
-  if (surplusQuery.isError && !surplusQuery.data) {
+  if (
+    surplusQuery.isError &&
+    (!surplusQuery.data || isTerminalQueryError(surplusQuery.error))
+  ) {
     return (
       <Card.Root variant="filled">
         <Card.Content>

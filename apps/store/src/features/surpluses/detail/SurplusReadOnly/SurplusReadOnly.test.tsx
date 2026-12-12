@@ -139,4 +139,65 @@ describe('SurplusReadOnly', () => {
       screen.queryByRole('row', { name: 'Total $560.00' })
     ).not.toBeInTheDocument();
   });
+  it('treats an omitted transfer id as a manual source', () => {
+    setup({
+      surplus: {
+        ...surplus,
+        warehouseTransferId: undefined as unknown as null,
+      },
+    });
+
+    expect(screen.getByText('Manual')).toBeVisible();
+    expect(
+      screen.queryByRole('link', { name: 'Transfer' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('shows a dash without a copy button when barcode is empty', () => {
+    setup({
+      surplus: {
+        ...surplus,
+        surplusEntries: [
+          {
+            ...surplus.surplusEntries[0],
+            productVariant: {
+              ...surplus.surplusEntries[0].productVariant,
+              barcode: '',
+            },
+          },
+        ],
+      },
+    });
+
+    const table = screen.getByRole('table', { name: 'Surplus entries' });
+    const row = within(table).getByRole('row', { name: /Jasmine Rice 5kg/ });
+    expect(within(row).getByText('-')).toBeVisible();
+    expect(
+      within(row).queryByRole('button', { name: 'Copy barcode' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('formats quantities according to the active locale', () => {
+    const { setup: setupUkrainian } = prepareStoreSetup({
+      component: SurplusReadOnly,
+      props: {
+        surplus: {
+          ...surplus,
+          surplusEntries: [
+            {
+              ...surplus.surplusEntries[0],
+              quantity: 1234.5,
+            },
+          ],
+        },
+      },
+      locale: 'uk-UA',
+    });
+
+    setupUkrainian();
+
+    const table = screen.getByRole('table', { name: 'Surplus entries' });
+    const row = within(table).getByRole('row', { name: /Jasmine Rice 5kg/ });
+    expect(within(row).getByText('1 234,5')).toBeVisible();
+  });
 });
