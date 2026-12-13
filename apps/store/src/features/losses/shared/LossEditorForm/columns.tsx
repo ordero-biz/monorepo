@@ -126,7 +126,7 @@ export const getColumns = ({
                             placeholder={
                               warehouseId === null
                                 ? 'Select a warehouse first'
-                                : 'Select product'
+                                : undefined
                             }
                             required
                             size="s"
