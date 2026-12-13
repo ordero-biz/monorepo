@@ -12,7 +12,7 @@ import {
   updateTransfer,
 } from '@/lib/client/api/transfers';
 import { getWarehouses } from '@/lib/client/api/warehouses';
-import { clientRoutes } from '@/lib/client/routes';
+import { clientRoutes, getTransferDetailRoute } from '@/lib/client/routes';
 import { TRANSFER_STATUS } from '@/lib/domain/transfers/constants';
 import type { TransferDetails } from '@/lib/domain/transfers/types';
 import { WAREHOUSE_STATUS } from '@/lib/domain/warehouses/constants';
@@ -20,14 +20,14 @@ import { transfersQueryKeys } from '@/lib/query/transfers/transfersQueryKeys';
 import { prepareStoreSetup } from '@/test/prepareSetup';
 import { TransferDetail } from './TransferDetail';
 
-const routerPushMock = vi.fn();
+const routerReplaceMock = vi.fn();
 
 vi.mock('next/navigation', async () => ({
   ...(await vi.importActual<typeof import('next/navigation')>(
     'next/navigation'
   )),
   useRouter: () => ({
-    push: routerPushMock,
+    replace: routerReplaceMock,
   }),
 }));
 
@@ -102,10 +102,14 @@ const transfer: TransferDetails = {
 };
 
 describe('TransferDetail', () => {
+  afterEach(() => {
+    window.history.replaceState(null, '', '/');
+  });
+
   beforeEach(() => {
     deleteTransferMock.mockReset();
     getTransferMock.mockReset();
-    routerPushMock.mockReset();
+    routerReplaceMock.mockReset();
     updateTransferMock.mockReset();
   });
 
@@ -266,7 +270,8 @@ describe('TransferDetail', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('deletes the draft and navigates to the transfer list', async () => {
+  it('deletes the draft and replaces its history entry with the transfer list', async () => {
+    window.history.replaceState(null, '', getTransferDetailRoute(5));
     getTransferMock.mockResolvedValue({ ok: true, data: transfer });
     deleteTransferMock.mockResolvedValue({ ok: true, data: undefined });
     const user = userEvent.setup();
@@ -287,7 +292,9 @@ describe('TransferDetail', () => {
 
     expect(deleteTransferMock).toHaveBeenCalledWith(5);
     await waitFor(() =>
-      expect(routerPushMock).toHaveBeenCalledWith(clientRoutes.transfers)
+      expect(routerReplaceMock).toHaveBeenCalledExactlyOnceWith(
+        clientRoutes.transfers
+      )
     );
   });
 

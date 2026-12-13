@@ -11,21 +11,21 @@ import {
   getSurplus,
   updateSurplus,
 } from '@/lib/client/api/surpluses';
-import { clientRoutes } from '@/lib/client/routes';
+import { clientRoutes, getSurplusDetailRoute } from '@/lib/client/routes';
 import { SURPLUS_STATUS } from '@/lib/domain/surpluses/constants';
 import type { SurplusDetails } from '@/lib/domain/surpluses/types';
 import { surplusesQueryKeys } from '@/lib/query/surpluses/surplusesQueryKeys';
 import { prepareStoreSetup } from '@/test/prepareSetup';
 import { SurplusDetail } from './SurplusDetail';
 
-const routerPushMock = vi.fn();
+const routerReplaceMock = vi.fn();
 
 vi.mock('next/navigation', async () => ({
   ...(await vi.importActual<typeof import('next/navigation')>(
     'next/navigation'
   )),
   useRouter: () => ({
-    push: routerPushMock,
+    replace: routerReplaceMock,
   }),
 }));
 
@@ -85,10 +85,14 @@ const surplus = {
 } satisfies SurplusDetails;
 
 describe('SurplusDetail', () => {
+  afterEach(() => {
+    window.history.replaceState(null, '', '/');
+  });
+
   beforeEach(() => {
     deleteSurplusMock.mockReset();
     getSurplusMock.mockReset();
-    routerPushMock.mockReset();
+    routerReplaceMock.mockReset();
     updateSurplusMock.mockReset();
   });
 
@@ -277,11 +281,21 @@ describe('SurplusDetail', () => {
     });
   });
 
-  it('deletes the draft and navigates to the surplus list', async () => {
+  it.each([
+    { destination: 'the same surplus', surplusId: 9 },
+    { destination: 'another surplus', surplusId: 10 },
+  ])('handles successful deletion when the browser is on $destination', async ({
+    surplusId,
+  }) => {
+    window.history.replaceState(null, '', getSurplusDetailRoute(9));
+    const response =
+      Promise.withResolvers<Awaited<ReturnType<typeof deleteSurplus>>>();
     getSurplusMock.mockResolvedValue({ ok: true, data: surplus });
-    deleteSurplusMock.mockResolvedValue({ ok: true, data: undefined });
+    deleteSurplusMock.mockReturnValue(response.promise);
     const user = userEvent.setup();
-    setup();
+    const { queryClient } = setup();
+    const removeQueries = vi.spyOn(queryClient, 'removeQueries');
+    const invalidateQueries = vi.spyOn(queryClient, 'invalidateQueries');
 
     await user.click(
       await screen.findByRole('button', { name: 'Actions for SUR-009' })
@@ -296,10 +310,24 @@ describe('SurplusDetail', () => {
       )
     );
 
-    expect(deleteSurplusMock).toHaveBeenCalledWith(9);
-    await waitFor(() =>
-      expect(routerPushMock).toHaveBeenCalledWith(clientRoutes.surpluses)
-    );
+    await waitFor(() => expect(deleteSurplusMock).toHaveBeenCalledWith(9));
+    window.history.replaceState(null, '', getSurplusDetailRoute(surplusId));
+    await act(() => response.resolve({ ok: true, data: undefined }));
+
+    expect(await screen.findByText('Surplus was deleted.')).toBeVisible();
+    expect(removeQueries).toHaveBeenCalledWith({
+      queryKey: surplusesQueryKeys.detail(9),
+    });
+    expect(invalidateQueries).toHaveBeenCalledWith({
+      queryKey: surplusesQueryKeys.list,
+    });
+    if (surplusId === 9) {
+      expect(routerReplaceMock).toHaveBeenCalledExactlyOnceWith(
+        clientRoutes.surpluses
+      );
+    } else {
+      expect(routerReplaceMock).not.toHaveBeenCalled();
+    }
   });
 
   it('blocks an already open delete confirmation when the surplus becomes read-only', async () => {
@@ -336,6 +364,61 @@ describe('SurplusDetail', () => {
     expect(deleteButton).toBeDisabled();
     await user.click(deleteButton);
     expect(deleteSurplusMock).not.toHaveBeenCalled();
+  });
+
+  it('blocks form submission during deletion and allows saving after a failed delete', async () => {
+    const response =
+      Promise.withResolvers<Awaited<ReturnType<typeof deleteSurplus>>>();
+    deleteSurplusMock.mockReturnValue(response.promise);
+    getSurplusMock.mockResolvedValue({ ok: true, data: surplus });
+    updateSurplusMock.mockResolvedValue({
+      ok: true,
+      data: { ...surplus, comment: 'Unsaved comment', version: 2 },
+    });
+    const user = userEvent.setup();
+    setup();
+
+    await user.type(
+      await screen.findByRole('textbox', { name: 'Comment' }),
+      'Unsaved comment'
+    );
+    const form = screen.getByRole('form', { name: 'Surplus' });
+    await user.click(
+      screen.getByRole('button', { name: 'Actions for SUR-009' })
+    );
+    await user.click(
+      await screen.findByRole('menuitem', { name: 'Delete surplus' })
+    );
+    const dialog = screen.getByRole('dialog', { name: 'Delete surplus' });
+    await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
+    await waitFor(() => expect(deleteSurplusMock).toHaveBeenCalledWith(9));
+
+    await user.keyboard('{Escape}');
+    expect(dialog).toBeVisible();
+    await act(() => {
+      fireEvent.submit(form);
+    });
+    expect(updateSurplusMock).not.toHaveBeenCalled();
+
+    await act(() =>
+      response.resolve({
+        ok: false,
+        error: { status: 409, message: 'Surplus delete failed' },
+      })
+    );
+    await waitFor(() =>
+      expect(
+        within(dialog).getByRole('button', { name: 'Close' })
+      ).toBeEnabled()
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }));
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+    expect(await screen.findByText('Surplus draft saved.')).toBeVisible();
+    expect(updateSurplusMock).toHaveBeenCalledExactlyOnceWith({
+      surplusId: 9,
+      expectedVersion: 1,
+      comment: 'Unsaved comment',
+    });
   });
 
   it('retries when the surplus cannot be loaded', async () => {
@@ -1037,7 +1120,7 @@ describe('SurplusDetail', () => {
     });
   });
 
-  it('prevents editing and row deletion until saving and its workflow finish', async () => {
+  it('prevents editing and deletion until saving and its workflow finish', async () => {
     getSurplusMock.mockResolvedValue({ ok: true, data: surplus });
     const response =
       Promise.withResolvers<Awaited<ReturnType<typeof updateSurplus>>>();
@@ -1055,6 +1138,10 @@ describe('SurplusDetail', () => {
     await user.click(screen.getByRole('button', { name: 'Save draft' }));
     await waitFor(() => expect(updateSurplusMock).toHaveBeenCalled());
 
+    const surplusActions = screen.getByRole('button', {
+      name: 'Actions for SUR-009',
+    });
+    expect(surplusActions).toBeDisabled();
     for (const input of [
       ...screen.getAllByRole('textbox'),
       ...screen.getAllByRole('combobox'),
@@ -1085,11 +1172,13 @@ describe('SurplusDetail', () => {
       })
     );
     expect(screen.getByRole('textbox', { name: 'Comment' })).toBeDisabled();
+    expect(surplusActions).toBeDisabled();
     expect(screen.getByRole('textbox', { name: 'Comment' })).toHaveValue(
       'Note 1'
     );
     await act(() => invalidation.resolve());
 
+    expect(surplusActions).toBeEnabled();
     expect(screen.getByRole('textbox', { name: 'Comment' })).toBeEnabled();
     await user.type(
       screen.getByRole('textbox', { name: 'Comment' }),

@@ -44,16 +44,33 @@ a surplus number in `/warehouse/surpluses` navigates to the same detail route.
 - **Source link:** When `warehouseTransferId` is `null` or omitted, `Source`
   renders `Manual`; otherwise it links to `/warehouse/transfers/{warehouseTransferId}`.
 
-## Known limitations
+## Delete a draft
 
-- Deleting a saved `DRAFT` surplus on the detail page is not implemented yet.
+On a saved `DRAFT` surplus, open the header actions menu and choose **Delete
+surplus**. The action is disabled while a save or finalization is in progress.
+Completed surpluses are read-only.
+
+The confirmation dialog shows the surplus number when available. Choose
+**Close** to keep the draft and any unsaved edits, or **Delete** to confirm.
+The editor blocks Save draft and Finalize surplus while the dialog is open.
+During deletion, the dialog shows **Deleting...** and prevents dismissal and
+repeat confirmation.
+
+- **Success** shows **Surplus was deleted.**, removes the cached detail, and
+  invalidates the surplus lists so they reload without the deleted draft. The
+  app replaces the detail page with `/warehouse/surpluses` in browser history,
+  so Back skips the deleted page.
+- **Failure** shows an error message and keeps the confirmation open on the
+  detail page. The user can retry deletion or close the dialog and continue
+  editing. Unsaved edits are preserved.
 
 ## Evidence and implementation references
 
 - Route: `apps/store/src/app/(protected)/warehouse/surpluses/[id]/page.tsx` and
   `page.test.tsx`
 - Components: `apps/store/src/features/surpluses/detail/SurplusDetail/`,
-  `UpdateSurplus/`, `SurplusProductsComparison/`, and `SurplusReadOnly/`
+  `UpdateSurplus/`, `DeleteSurplus/`, `SurplusProductsComparison/`, and
+  `SurplusReadOnly/`
 - Client API: `apps/store/src/lib/client/api/surpluses/index.ts`
 - Post-create redirect: `apps/store/src/features/surpluses/add/CreateSurplus/CreateSurplus.tsx`
 - List link: `apps/store/src/features/surpluses/list/SurplusesList/columns.tsx`

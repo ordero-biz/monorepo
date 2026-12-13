@@ -18,7 +18,6 @@ export const DeleteSurplusDialog = ({
   const { handleDelete, isDeleting } = useDeleteSurplus({
     surplusId: surplus.id,
     onDeleted: async () => {
-      onOpenChange(false);
       queryClient.removeQueries({
         queryKey: surplusesQueryKeys.detail(surplus.id),
       });
@@ -29,11 +28,17 @@ export const DeleteSurplusDialog = ({
         }),
         onDeleted?.(),
       ]);
+      onOpenChange(false);
     },
   });
 
   return (
-    <Dialog.Root onOpenChange={onOpenChange} open={open}>
+    <Dialog.Root
+      onOpenChange={(nextOpen) => {
+        if (!isDeleting) onOpenChange(nextOpen);
+      }}
+      open={open}
+    >
       <Dialog.Portal>
         <Dialog.Backdrop />
         <Dialog.Viewport>

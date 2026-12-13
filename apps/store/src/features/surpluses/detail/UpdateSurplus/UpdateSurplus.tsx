@@ -20,6 +20,7 @@ import type { UpdateSurplusProps } from './types';
 
 export const UpdateSurplus = ({ surplus, onDeleted }: UpdateSurplusProps) => {
   const queryClient = useQueryClient();
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   // The PATCH baseline and expected version must advance together, only after
   // a successful save or an accepted refresh of the editor.
   const [baseline, setBaseline] = useState(surplus);
@@ -94,11 +95,18 @@ export const UpdateSurplus = ({ surplus, onDeleted }: UpdateSurplusProps) => {
       policy={surplusConflictPolicy}
     >
       <div className="flex flex-col gap-[var(--space-2)]">
-        <SurplusDetailHeader onDeleted={onDeleted} surplus={baseline} />
+        <SurplusDetailHeader
+          isDeleteDialogOpen={isDeleteDialogOpen}
+          isSubmitting={pendingIntent !== null}
+          onDeleteDialogOpenChange={setIsDeleteDialogOpen}
+          onDeleted={onDeleted}
+          surplus={baseline}
+        />
         <SurplusEditorForm
           form={form}
           pendingIntent={pendingIntent}
           submit={submit}
+          submitDisabled={isDeleteDialogOpen}
         />
       </div>
     </FormConflictResolver.Provider>

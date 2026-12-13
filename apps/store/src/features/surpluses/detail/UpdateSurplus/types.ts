@@ -6,6 +6,9 @@ export type UpdateSurplusProps = {
 };
 
 export type SurplusDetailHeaderProps = {
+  isDeleteDialogOpen: boolean;
+  isSubmitting: boolean;
+  onDeleteDialogOpenChange: (open: boolean) => void;
   surplus: SurplusDetails;
   onDeleted?: () => Promise<void> | void;
 };

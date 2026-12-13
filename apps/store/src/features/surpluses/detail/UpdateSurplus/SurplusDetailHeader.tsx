@@ -2,7 +2,6 @@
 
 import { Menu, PageHeader, Typography } from '@ordero/ui';
 import { EllipsisVertical, Trash2 } from 'lucide-react';
-import { useState } from 'react';
 import { AppBreadcrumbs } from '@/lib/components/AppBreadcrumbs';
 import { FormConflictResolver } from '@/lib/components/FormConflictResolver';
 import { surplusesRootBreadcrumb } from '../../shared/breadcrumbs';
@@ -11,12 +10,14 @@ import { DeleteSurplusDialog } from '../DeleteSurplus';
 import type { SurplusDetailHeaderProps } from './types';
 
 export const SurplusDetailHeader = ({
-  surplus,
+  isDeleteDialogOpen,
+  isSubmitting,
+  onDeleteDialogOpenChange,
   onDeleted,
+  surplus,
 }: SurplusDetailHeaderProps) => {
   const resolver = FormConflictResolver.useContext();
-  const deleteDisabled = resolver?.isReadOnly ?? false;
-  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const deleteDisabled = isSubmitting || (resolver?.isReadOnly ?? false);
   const surplusTitle = surplus.surplusNumber || 'Surplus';
 
   return (
@@ -53,7 +54,7 @@ export const SurplusDetailHeader = ({
                 <Menu.Item
                   color="error"
                   disabled={deleteDisabled}
-                  onClick={() => setIsDeleteDialogOpen(true)}
+                  onClick={() => onDeleteDialogOpenChange(true)}
                 >
                   <Trash2
                     aria-hidden="true"
@@ -69,7 +70,7 @@ export const SurplusDetailHeader = ({
         <DeleteSurplusDialog
           disabled={deleteDisabled}
           onDeleted={onDeleted}
-          onOpenChange={setIsDeleteDialogOpen}
+          onOpenChange={onDeleteDialogOpenChange}
           open={isDeleteDialogOpen}
           surplus={surplus}
         />

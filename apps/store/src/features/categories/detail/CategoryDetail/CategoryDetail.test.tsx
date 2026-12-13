@@ -5,20 +5,20 @@ import {
   getCategory,
   updateCategory,
 } from '@/lib/client/api/categories';
-import { clientRoutes } from '@/lib/client/routes';
+import { clientRoutes, getCategoryDetailRoute } from '@/lib/client/routes';
 import { CATEGORY_STATUS } from '@/lib/domain/categories/constants';
 import type { Category } from '@/lib/domain/categories/types';
 import { prepareStoreSetup } from '@/test/prepareSetup';
 import { CategoryDetail } from './CategoryDetail';
 
-const routerPushMock = vi.fn();
+const routerReplaceMock = vi.fn();
 
 vi.mock('next/navigation', async () => ({
   ...(await vi.importActual<typeof import('next/navigation')>(
     'next/navigation'
   )),
   useRouter: () => ({
-    push: routerPushMock,
+    replace: routerReplaceMock,
   }),
 }));
 
@@ -62,10 +62,14 @@ const { setup } = prepareStoreSetup({
 });
 
 describe('CategoryDetail', () => {
+  afterEach(() => {
+    window.history.replaceState(null, '', '/');
+  });
+
   beforeEach(() => {
     deleteCategoriesMock.mockReset();
     getCategoryMock.mockReset();
-    routerPushMock.mockReset();
+    routerReplaceMock.mockReset();
     updateCategoryMock.mockReset();
   });
 
@@ -204,7 +208,8 @@ describe('CategoryDetail', () => {
     expect(getCategoryMock).toHaveBeenCalledTimes(2);
   });
 
-  it('deletes the category and navigates to the category list', async () => {
+  it('deletes the category and replaces its history entry with the category list', async () => {
+    window.history.replaceState(null, '', getCategoryDetailRoute(2));
     getCategoryMock.mockResolvedValue({ ok: true, data: category });
     deleteCategoriesMock.mockResolvedValue({
       ok: true,
@@ -231,7 +236,9 @@ describe('CategoryDetail', () => {
       categoryIds: [2],
     });
     await waitFor(() =>
-      expect(routerPushMock).toHaveBeenCalledWith(clientRoutes.categories)
+      expect(routerReplaceMock).toHaveBeenCalledExactlyOnceWith(
+        clientRoutes.categories
+      )
     );
   });
 

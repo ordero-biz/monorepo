@@ -28,6 +28,9 @@ const surplus: SurplusDetails = {
 const { setup } = prepareStoreSetup<SurplusDetailHeaderProps>({
   component: SurplusDetailHeader,
   props: {
+    isDeleteDialogOpen: false,
+    isSubmitting: false,
+    onDeleteDialogOpenChange: vi.fn(),
     onDeleted: vi.fn(),
     surplus,
   },
@@ -55,9 +58,9 @@ describe('SurplusDetailHeader', () => {
     expect(screen.getByRole('heading', { name: 'Surplus' })).toBeVisible();
   });
 
-  it('opens the delete dialog from the actions menu', async () => {
+  it('requests to open the delete dialog from the actions menu', async () => {
     const user = userEvent.setup();
-    setup();
+    const { onDeleteDialogOpenChange } = setup();
 
     await user.click(
       screen.getByRole('button', { name: 'Actions for SUR-005' })
@@ -66,10 +69,6 @@ describe('SurplusDetailHeader', () => {
       await screen.findByRole('menuitem', { name: 'Delete surplus' })
     );
 
-    expect(
-      screen.getByRole('dialog', { name: 'Delete surplus' })
-    ).toHaveTextContent(
-      'Are you sure you want to delete the "SUR-005" surplus?'
-    );
+    expect(onDeleteDialogOpenChange).toHaveBeenCalledExactlyOnceWith(true);
   });
 });

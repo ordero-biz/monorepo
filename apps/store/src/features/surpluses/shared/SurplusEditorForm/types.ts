@@ -56,5 +56,6 @@ export type SurplusActionsProps = {
 export type SurplusEditorFormProps = {
   form: ReturnType<typeof useSubmitSurplusForm>['form'];
   submit: ReturnType<typeof useSubmitSurplusForm>['submit'];
+  submitDisabled?: boolean;
   pendingIntent: SurplusSubmitIntent | null;
 };

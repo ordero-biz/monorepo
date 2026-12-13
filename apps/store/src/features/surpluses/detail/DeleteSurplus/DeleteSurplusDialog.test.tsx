@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { deleteSurplus } from '@/lib/client/api/surpluses';
 import { surplusesQueryKeys } from '@/lib/query/surpluses/surplusesQueryKeys';
@@ -53,7 +53,10 @@ describe('DeleteSurplusDialog', () => {
     const user = userEvent.setup();
     deleteSurplusMock.mockResolvedValue({ ok: true, data: undefined });
     const { onDeleted, onOpenChange, queryClient } = setup();
-    const invalidateQueriesSpy = vi.spyOn(queryClient, 'invalidateQueries');
+    const invalidation = Promise.withResolvers<void>();
+    const invalidateQueriesSpy = vi
+      .spyOn(queryClient, 'invalidateQueries')
+      .mockReturnValue(invalidation.promise);
     const removeQueriesSpy = vi.spyOn(queryClient, 'removeQueries');
 
     await user.click(screen.getByRole('button', { name: 'Delete' }));
@@ -67,8 +70,10 @@ describe('DeleteSurplusDialog', () => {
         queryKey: surplusesQueryKeys.list,
       });
     });
-    expect(onOpenChange).toHaveBeenCalledWith(false);
     expect(onDeleted).toHaveBeenCalled();
+    expect(onOpenChange).not.toHaveBeenCalled();
+    await act(() => invalidation.resolve());
+    expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
   it('prevents another deletion while the request is in flight', async () => {
