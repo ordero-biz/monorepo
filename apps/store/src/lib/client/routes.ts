@@ -35,6 +35,9 @@ export const getAttributeDetailRoute = (attributeId: string | number) =>
 export const getCategoryDetailRoute = (categoryId: string | number) =>
   `/products/categories/${categoryId}`;
 
+export const getLossDetailRoute = (lossId: string | number) =>
+  `/warehouse/losses/${lossId}`;
+
 export const getSupplierDetailRoute = (supplierId: string | number) =>
   `/warehouse/suppliers/${supplierId}`;
 

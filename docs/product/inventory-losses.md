@@ -5,6 +5,7 @@
 In Store, open **Warehouse → Losses** to review saved inventory losses at
 `/warehouse/losses`. Each row shows the loss number, warehouse, status, loss
 value, and creation date. Select **Add loss** to open the loss editor.
+Select a loss number to open its read-only detail page.
 
 ### Status and loss value
 
@@ -67,9 +68,40 @@ Confirm to remove all product rows and start with an empty row. Select
   calculates the loss value from inventory lots. Finalization is irreversible
   and locks the loss against editing.
 
-After either action succeeds, Store returns you to the losses list. If a save
+After either action succeeds, Store opens the saved loss's detail page. If a save
 fails, Store keeps your entries and shows an error. Correct any highlighted
 fields and retry. For a stock error, check the warehouse's current stock
 before retrying.
 
 - [Creation workflow](../../apps/store/src/features/losses/add/CreateLoss/CreateLoss.tsx) and [behavior tests](../../apps/store/src/features/losses/add/CreateLoss/CreateLoss.test.tsx)
+
+## Loss detail
+
+Open a loss from **Warehouse → Losses** or after saving or finalizing a loss to
+view it at `/warehouse/losses/[id]`. The detail page is currently read-only and
+shows no editing or action controls.
+
+### Displayed fields and totals
+
+- The page header displays the loss number, its status chip (**Draft** or
+  **Completed**), and breadcrumbs back to **Losses**.
+- **Loss information** displays **Warehouse**, **Loss number**, and **Comment**
+  (`-` when empty).
+- **Loss entries** lists each entry's **Product** (name and SKU), **Barcode**
+  (with a copy action), **Unit**, localized **Quantity**, **Total**, and
+  **Comment** (`-` when empty), along with a **Total** footer row. If a loss
+  has no entries, the table shows **No products in this loss.**
+- **Draft** losses show `-` in entry **Total** cells and the footer **Total**;
+  **Completed** losses format those totals in USD, including `$0.00`.
+
+### Loading, recovery, and implementation
+
+The route prefetches `GET /api/v1/inventory-losses/{id}` with the same query
+key used by the browser and refreshes on window focus. During an initial client
+load without prefetched data, Store shows **Loading loss...**. If the request
+fails without cached data, Store shows **We couldn't load this loss right
+now.** with **Retry** to request the loss again.
+
+- [Route](../../apps/store/src/app/(protected)/warehouse/losses/[id]/page.tsx) and [prefetch tests](../../apps/store/src/app/(protected)/warehouse/losses/[id]/page.test.tsx)
+- [Detail container](../../apps/store/src/features/losses/detail/LossDetail/LossDetail.tsx) and [behavior tests](../../apps/store/src/features/losses/detail/LossDetail/LossDetail.test.tsx)
+- [Read-only view](../../apps/store/src/features/losses/detail/LossReadOnly/LossReadOnly.tsx) and [behavior tests](../../apps/store/src/features/losses/detail/LossReadOnly/LossReadOnly.test.tsx)

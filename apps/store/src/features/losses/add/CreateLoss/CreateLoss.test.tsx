@@ -198,7 +198,7 @@ describe('CreateLoss', () => {
     expect(getProduct(1)).toHaveValue('');
   });
 
-  it('creates a draft, refreshes losses, and returns to the list', async () => {
+  it('creates a draft, refreshes losses, and opens its detail page', async () => {
     const user = userEvent.setup();
     createLossMock.mockResolvedValue({
       ok: true,
@@ -212,7 +212,7 @@ describe('CreateLoss', () => {
     await user.keyboard('{Enter}');
 
     await waitFor(() =>
-      expect(mocks.replace).toHaveBeenCalledWith('/warehouse/losses')
+      expect(mocks.replace).toHaveBeenCalledWith('/warehouse/losses/5')
     );
     expect(createLossMock).toHaveBeenCalledExactlyOnceWith({
       warehouseId: 1,
@@ -253,7 +253,7 @@ describe('CreateLoss', () => {
     );
 
     await waitFor(() =>
-      expect(mocks.replace).toHaveBeenCalledWith('/warehouse/losses')
+      expect(mocks.replace).toHaveBeenCalledWith('/warehouse/losses/5')
     );
     expect(createLossMock).toHaveBeenCalledWith(
       expect.objectContaining({ status: LOSS_STATUS.COMPLETED })
