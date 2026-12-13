@@ -1,3 +1,4 @@
+import type { Localization } from '@ordero/localization';
 import {
   Copy,
   DataTableCell,
@@ -6,9 +7,18 @@ import {
 } from '@ordero/ui';
 import { CurrencyValue } from '@/lib/components/CurrencyValue';
 import { ProductExtendedTableCell } from '@/lib/components/TableCell';
-import type { LossEntry } from '@/lib/domain/losses/types';
+import { LOSS_STATUS } from '@/lib/domain/losses/constants';
+import type { LossEntry, LossStatus } from '@/lib/domain/losses/types';
 
-export const columns: DataTableColumnDef<LossEntry>[] = [
+type GetColumnsArgs = {
+  formatNumber: Localization['formatNumber'];
+  status: LossStatus;
+};
+
+export const getColumns = ({
+  formatNumber,
+  status,
+}: GetColumnsArgs): DataTableColumnDef<LossEntry>[] => [
   {
     id: 'product',
     header: ({ column }) => (
@@ -59,7 +69,9 @@ export const columns: DataTableColumnDef<LossEntry>[] = [
     header: ({ column }) => (
       <DataTableColumnHeader column={column} title="Quantity" />
     ),
-    cell: ({ row }) => <DataTableCell>{row.original.quantity}</DataTableCell>,
+    cell: ({ row }) => (
+      <DataTableCell>{formatNumber(row.original.quantity)}</DataTableCell>
+    ),
   },
   {
     id: 'total',
@@ -68,7 +80,13 @@ export const columns: DataTableColumnDef<LossEntry>[] = [
     ),
     cell: ({ row }) => (
       <DataTableCell>
-        <CurrencyValue currency="USD" value={row.original.totalPrice} />
+        {status === LOSS_STATUS.COMPLETED &&
+        typeof row.original.totalPrice === 'number' &&
+        Number.isFinite(row.original.totalPrice) ? (
+          <CurrencyValue currency="USD" value={row.original.totalPrice} />
+        ) : (
+          '-'
+        )}
       </DataTableCell>
     ),
   },
