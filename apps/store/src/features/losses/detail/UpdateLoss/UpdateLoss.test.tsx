@@ -281,6 +281,35 @@ describe('UpdateLoss', () => {
     ).toBeDisabled();
   });
 
+  it('names both warehouses when reviewing a product conflict and applies the selected pair', async () => {
+    const user = userEvent.setup();
+    const { renderResult } = setup();
+
+    await user.clear(getQuantity(1));
+    await user.type(getQuantity(1), '8');
+    renderResult.rerender({
+      loss: {
+        ...savedLoss,
+        warehouse: { ...savedLoss.warehouse, id: 5, name: 'North Hub' },
+        version: 2,
+      },
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Review updates' }));
+    expect(
+      screen.getByRole('radio', { name: /Your product list.*Main Warehouse/ })
+    ).toBeVisible();
+    await user.click(
+      screen.getByRole('radio', { name: /Saved product list.*North Hub/ })
+    );
+    await user.click(screen.getByRole('button', { name: 'Apply changes' }));
+
+    expect(screen.getByRole('combobox', { name: /Warehouse/ })).toHaveValue(
+      'North Hub'
+    );
+    expect(getQuantity(1)).toHaveValue('20');
+  });
+
   it('renders a completed loss without editing controls', () => {
     setup({ loss: { ...savedLoss, status: LOSS_STATUS.COMPLETED } });
 
