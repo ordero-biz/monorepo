@@ -28,7 +28,6 @@ export const LossEntries = ({
   disabled,
   entries,
   form,
-  onSaveDraft,
   onComplete,
   pendingIntent,
 }: LossEntriesProps) => {
@@ -114,7 +113,6 @@ export const LossEntries = ({
         onClearSelection={clearSelection}
         onComplete={onComplete}
         onDeleteSelected={() => deleteRows(new Set(selectedRows.map(getRowId)))}
-        onSaveDraft={onSaveDraft}
         pendingIntent={pendingIntent}
         selectedCount={selectedRows.length}
       />

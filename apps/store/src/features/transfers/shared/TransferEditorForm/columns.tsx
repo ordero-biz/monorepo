@@ -34,18 +34,14 @@ export const getColumns = ({
   form,
   onDeleteEntry,
 }: GetColumnsArgs): DataTableColumnDef<TransferEntryFormValues>[] => {
-  const getEntryValidators = (
-    index: number,
-    field: TransferEntryValidatedField
-  ) => ({
-    // TanStack also runs change validators on submit.
-    onChange: () => {
+  // TanStack runs these onChange validators on submit as well.
+  const getEntryValidator =
+    (index: number, field: TransferEntryValidatedField) => () => {
       const entry = form.getFieldValue(`transferEntries[${index}]`);
       return entry
         ? validateTransferEntryField({ value: entry, field })
         : undefined;
-    },
-  });
+    };
 
   const getEntryListeners = (index: number) => ({
     onChange: async () => {
@@ -96,7 +92,9 @@ export const getColumns = ({
                 <form.Field
                   listeners={getEntryListeners(index)}
                   name={`transferEntries[${index}].stockItem` as const}
-                  validators={getEntryValidators(index, 'stockItem')}
+                  validators={{
+                    onChange: getEntryValidator(index, 'stockItem'),
+                  }}
                 >
                   {(field) => (
                     <form.Subscribe
@@ -128,7 +126,7 @@ export const getColumns = ({
                             placeholder={
                               sourceWarehouseId === null
                                 ? 'Select a source warehouse first'
-                                : 'Select product'
+                                : undefined
                             }
                             required
                             size="s"
@@ -206,7 +204,7 @@ export const getColumns = ({
             validators={{
               // The allowed maximum depends on the picked stock line.
               onChangeListenTo: [`transferEntries[${row.index}].stockItem`],
-              ...getEntryValidators(row.index, 'quantity'),
+              onChange: getEntryValidator(row.index, 'quantity'),
             }}
           >
             {(field) => (

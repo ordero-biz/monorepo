@@ -27,7 +27,6 @@ export const TransferEntries = ({
   disabled,
   entries,
   form,
-  onSaveDraft,
   onTransfer,
   pendingIntent,
 }: TransferEntriesProps) => {
@@ -100,7 +99,6 @@ export const TransferEntries = ({
       <TransferActions
         deleteDisabled={disabled || hasOnlyBlankTransferEntry(entries)}
         onClearSelection={clearSelection}
-        onSaveDraft={onSaveDraft}
         onTransfer={onTransfer}
         pendingIntent={pendingIntent}
         onDeleteSelected={() => deleteRows(new Set(selectedRows.map(getRowId)))}

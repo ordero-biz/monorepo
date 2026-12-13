@@ -40,7 +40,6 @@ export type SupplyEntriesProps = {
   entries: SupplyEntryFormValues[];
   form: ReturnType<typeof useSubmitSupplyForm>['form'];
   pendingIntent: SupplySubmitIntent | null;
-  onSaveDraft: () => void;
   onFinalize: () => void;
 };
 
@@ -54,7 +53,6 @@ export type SupplyActionsProps = {
   onDeleteSelected: () => void;
   total: number;
   pendingIntent: SupplySubmitIntent | null;
-  onSaveDraft: () => void;
   onFinalize: () => void;
 };
 

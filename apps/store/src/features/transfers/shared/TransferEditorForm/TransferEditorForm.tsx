@@ -42,11 +42,6 @@ export const TransferEditorForm = ({
             disabled={disabled}
             entries={entries}
             form={form}
-            onSaveDraft={() => {
-              if (!submitDisabled) {
-                return submit('draft');
-              }
-            }}
             onTransfer={() => {
               if (!submitDisabled) {
                 return submit('transfer');

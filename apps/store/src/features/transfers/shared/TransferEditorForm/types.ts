@@ -86,7 +86,6 @@ export type TransferEntriesProps = {
   entries: TransferEntryFormValues[];
   form: TransferForm;
   pendingIntent: TransferSubmitIntent | null;
-  onSaveDraft: () => void;
   onTransfer: () => void;
 };
 
@@ -96,7 +95,6 @@ export type TransferActionsProps = {
   onClearSelection: () => void;
   onDeleteSelected: () => void;
   pendingIntent: TransferSubmitIntent | null;
-  onSaveDraft: () => void;
   onTransfer: () => void;
 };
 
