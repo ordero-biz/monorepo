@@ -71,6 +71,12 @@ export const sidebarSections: SidebarNavigationSectionConfig[] = [
             href: clientRoutes.surpluses,
           },
           {
+            id: 'warehouse-losses',
+            kind: 'link',
+            label: 'Losses',
+            href: clientRoutes.losses,
+          },
+          {
             id: 'warehouse-suppliers',
             kind: 'link',
             label: 'Suppliers',

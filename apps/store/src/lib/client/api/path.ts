@@ -15,6 +15,7 @@ export const CLIENT_BACKEND_PATHS = {
   categories: '/api/backend/api/v1/categories',
   category: '/api/backend/api/v1/categories/{id}',
   categoryChildren: '/api/backend/api/v1/categories/{parentId}/children',
+  losses: '/api/backend/api/v1/inventory-losses',
   productGroups: '/api/backend/api/v1/products',
   productGroup: '/api/backend/api/v1/products/{id}',
   productVariants: '/api/backend/api/v1/products/variants',
