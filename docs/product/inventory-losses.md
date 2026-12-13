@@ -4,7 +4,7 @@
 
 In Store, open **Warehouse → Losses** to review saved inventory losses at
 `/warehouse/losses`. Each row shows the loss number, warehouse, status, loss
-value, and creation date. This screen is read-only.
+value, and creation date. Select **Add loss** to open the loss editor.
 
 ### Status and loss value
 
@@ -41,3 +41,35 @@ total record count for pagination.
 - [List component](../../apps/store/src/features/losses/list/LossesList/LossesList.tsx) and [behavior tests](../../apps/store/src/features/losses/list/LossesList/LossesList.test.tsx)
 - [Column definitions and value display](../../apps/store/src/features/losses/list/LossesList/columns.tsx)
 - [Shared table sorting and pagination instructions](../data-tables.md#sorting-and-pagination)
+
+## Create a loss
+
+1. From **Warehouse → Losses**, select **Add loss**.
+2. Select the warehouse whose stock will be written off and enter a loss number.
+   You can also add a comment for the loss.
+3. Select a product from the chosen warehouse's available stock and enter a
+   quantity greater than zero and within the amount shown in **Available**.
+   Each row uses the unit shown for that stock line. Add a row comment if
+   needed, or select **+ Add another product** to record another stock line.
+
+If you change or clear the warehouse after selecting products, the editor asks
+for confirmation because those stock lines belong to the original warehouse.
+Confirm to remove all product rows and start with an empty row. Select
+**Cancel** to keep the original warehouse and rows.
+
+### Save or finalize
+
+- **Save draft** saves the loss as **Draft**. A warehouse and loss number are
+  enough to save a draft. Any partially filled product row must be completed
+  or removed.
+- **Finalize loss** requires at least one valid product row. Confirming creates
+  a **Completed** loss, deducts the listed quantities from warehouse stock, and
+  calculates the loss value from inventory lots. Finalization is irreversible
+  and locks the loss against editing.
+
+After either action succeeds, Store returns you to the losses list. If a save
+fails, Store keeps your entries and shows an error. Correct any highlighted
+fields and retry. For a stock error, check the warehouse's current stock
+before retrying.
+
+- [Creation workflow](../../apps/store/src/features/losses/add/CreateLoss/CreateLoss.tsx) and [behavior tests](../../apps/store/src/features/losses/add/CreateLoss/CreateLoss.test.tsx)
