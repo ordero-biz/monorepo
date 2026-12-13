@@ -1,8 +1,9 @@
-import { screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { getLoss } from '@/lib/client/api/losses';
 import { LOSS_STATUS } from '@/lib/domain/losses/constants';
 import type { LossDetails } from '@/lib/domain/losses/types';
+import { lossesQueryKeys } from '@/lib/query/losses/lossesQueryKeys';
 import { prepareStoreSetup } from '@/test/prepareSetup';
 import { LossDetail } from './LossDetail';
 
@@ -89,4 +90,30 @@ describe('LossDetail', () => {
     ).toBeVisible();
     expect(getLossMock).toHaveBeenCalledTimes(2);
   });
+
+  it.each([403, 404])(
+    'hides the cached loss when a background refresh returns %i',
+    async (status) => {
+      getLossMock.mockResolvedValueOnce({ ok: true, data: loss });
+      const { queryClient } = setup();
+
+      expect(
+        await screen.findByRole('heading', { name: 'LOS-009' })
+      ).toBeVisible();
+
+      getLossMock.mockResolvedValueOnce({
+        ok: false,
+        error: { status, message: 'Unavailable' },
+      });
+
+      await act(() =>
+        queryClient.invalidateQueries({ queryKey: lossesQueryKeys.detail(9) })
+      );
+
+      expect(await screen.findByRole('button', { name: 'Retry' })).toBeVisible();
+      expect(
+        screen.queryByRole('heading', { name: 'LOS-009' })
+      ).not.toBeInTheDocument();
+    }
+  );
 });

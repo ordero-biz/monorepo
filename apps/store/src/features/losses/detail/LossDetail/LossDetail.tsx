@@ -1,6 +1,7 @@
 'use client';
 
 import { useLossQuery } from '@/lib/hooks/losses/useLossQuery';
+import { isTerminalQueryError } from '@/lib/utils/isTerminalQueryError';
 import { Button, Card, Typography } from '@/ui/index';
 import { LossReadOnly } from '../LossReadOnly';
 import type { LossDetailProps } from './types';
@@ -20,7 +21,10 @@ export const LossDetail = ({ lossId }: LossDetailProps) => {
     );
   }
 
-  if (lossQuery.isError && !lossQuery.data) {
+  if (
+    lossQuery.isError &&
+    (!lossQuery.data || isTerminalQueryError(lossQuery.error))
+  ) {
     return (
       <Card.Root variant="filled">
         <Card.Content>
