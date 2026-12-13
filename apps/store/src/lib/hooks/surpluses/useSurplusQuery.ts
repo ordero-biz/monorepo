@@ -4,5 +4,15 @@ import { useQuery } from '@tanstack/react-query';
 import { getSurplus } from '@/lib/client/api/surpluses';
 import { surplusQueryOptions } from '@/lib/query/surpluses/surplusesQueryOptions';
 
-export const useSurplusQuery = (surplusId: string | number) =>
-  useQuery(surplusQueryOptions(surplusId, getSurplus));
+type UseSurplusQueryOptions = {
+  enabled?: boolean;
+};
+
+export const useSurplusQuery = (
+  surplusId: string | number,
+  options?: UseSurplusQueryOptions
+) =>
+  useQuery({
+    ...surplusQueryOptions(surplusId, getSurplus),
+    enabled: options?.enabled ?? true,
+  });

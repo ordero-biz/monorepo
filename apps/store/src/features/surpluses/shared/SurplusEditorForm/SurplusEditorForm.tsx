@@ -9,9 +9,10 @@ export const SurplusEditorForm = ({
   form,
   pendingIntent,
   submit,
+  submitDisabled = false,
 }: SurplusEditorFormProps) => {
   const resolver = FormConflictResolver.useContext();
-  const submitDisabled = resolver?.isReadOnly ?? false;
+  const canSubmit = !submitDisabled && !resolver?.isReadOnly;
 
   return (
     <form
@@ -21,7 +22,7 @@ export const SurplusEditorForm = ({
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
-        if (!submitDisabled) {
+        if (canSubmit) {
           return submit('draft');
         }
       }}
@@ -35,10 +36,10 @@ export const SurplusEditorForm = ({
             entries={entries}
             form={form}
             onComplete={() => {
-              if (!submitDisabled) return submit('complete');
+              if (canSubmit) return submit('complete');
             }}
             onSaveDraft={() => {
-              if (!submitDisabled) return submit('draft');
+              if (canSubmit) return submit('draft');
             }}
             pendingIntent={pendingIntent}
           />
