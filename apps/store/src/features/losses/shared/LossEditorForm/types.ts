@@ -71,7 +71,6 @@ export type LossEntriesProps = {
   entries: LossEntryFormValues[];
   form: LossForm;
   pendingIntent: LossSubmitIntent | null;
-  onSaveDraft: () => void;
   onComplete: () => void;
 };
 
@@ -82,6 +81,5 @@ export type LossActionsProps = {
   onClearSelection: () => void;
   onDeleteSelected: () => void;
   pendingIntent: LossSubmitIntent | null;
-  onSaveDraft: () => void;
   onComplete: () => void;
 };
