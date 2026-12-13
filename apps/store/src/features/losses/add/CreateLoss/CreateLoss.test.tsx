@@ -208,7 +208,8 @@ describe('CreateLoss', () => {
     const invalidateQueries = vi.spyOn(queryClient, 'invalidateQueries');
     await fillLoss(user);
 
-    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+    await user.click(screen.getByRole('textbox', { name: 'Loss number' }));
+    await user.keyboard('{Enter}');
 
     await waitFor(() =>
       expect(mocks.replace).toHaveBeenCalledWith('/warehouse/losses/5')

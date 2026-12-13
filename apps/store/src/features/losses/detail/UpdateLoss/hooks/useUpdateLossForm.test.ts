@@ -58,6 +58,7 @@ const { setup } = prepareFormHookTestSetup<TestHookProps>({
     intent: 'draft',
     lossNumber: 'LOS-002',
     onUpdated: vi.fn(),
+    onVersionConflict: vi.fn(),
   },
 });
 
@@ -79,6 +80,7 @@ describe('useUpdateLossForm', () => {
         intent: 'draft',
         lossNumber: 'LOS-002',
         onUpdated: vi.fn(),
+        onVersionConflict: vi.fn(),
       },
     });
 
@@ -102,6 +104,7 @@ describe('useUpdateLossForm', () => {
         intent: 'complete',
         lossNumber: 'LOS-002',
         onUpdated: vi.fn(),
+        onVersionConflict: vi.fn(),
       },
     });
 
@@ -136,6 +139,7 @@ describe('useUpdateLossForm', () => {
         intent: 'draft',
         lossNumber: ' LOS-001 ',
         onUpdated: vi.fn(),
+        onVersionConflict: vi.fn(),
       },
     });
 
@@ -158,6 +162,7 @@ describe('useUpdateLossForm', () => {
         intent: 'draft',
         lossNumber: 'LOS-002',
         onUpdated: vi.fn(),
+        onVersionConflict: vi.fn(),
       },
     });
 
@@ -165,5 +170,31 @@ describe('useUpdateLossForm', () => {
 
     expect(await screen.findByText('Could not save the loss.')).toBeVisible();
     expect(hookProps.onUpdated).not.toHaveBeenCalled();
+    expect(hookProps.onVersionConflict).not.toHaveBeenCalled();
+  });
+
+  it('notifies onVersionConflict when saving fails with a 409 conflict', async () => {
+    submitUpdateLossMock.mockResolvedValue({
+      ok: false,
+      error: { status: 409, message: 'Loss was modified by another request.' },
+    });
+    const user = userEvent.setup();
+    const { hookProps } = setup({
+      hookProps: {
+        loss,
+        intent: 'draft',
+        lossNumber: 'LOS-002',
+        onUpdated: vi.fn(),
+        onVersionConflict: vi.fn(),
+      },
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Submit' }));
+
+    expect(
+      await screen.findByText('Loss was modified by another request.')
+    ).toBeVisible();
+    expect(hookProps.onUpdated).not.toHaveBeenCalled();
+    expect(hookProps.onVersionConflict).toHaveBeenCalledOnce();
   });
 });

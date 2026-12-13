@@ -50,9 +50,8 @@ export const ProductVariantsCreationForm = ({
                         <Button
                           color="primary"
                           disabled={isSubmitting || isEditingProductDetails}
-                          onClick={handleSubmit}
                           size="m"
-                          type="button"
+                          type="submit"
                         >
                           {isSubmitting
                             ? 'Creating product...'

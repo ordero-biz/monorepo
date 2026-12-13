@@ -1,4 +1,5 @@
 import type { LossDetails } from '@/lib/domain/losses/types';
+import { isApiConflict } from '@/lib/utils/apiError';
 import {
   getLossFormDefaults,
   useSubmitLossForm,
@@ -9,9 +10,14 @@ import { submitUpdateLoss } from '../utils/submitAction';
 type UseUpdateLossFormArgs = {
   loss: LossDetails;
   onUpdated: (loss: LossDetails) => Promise<void> | void;
+  onVersionConflict: () => Promise<void> | void;
 };
 
-export const useUpdateLossForm = ({ loss, onUpdated }: UseUpdateLossFormArgs) =>
+export const useUpdateLossForm = ({
+  loss,
+  onUpdated,
+  onVersionConflict,
+}: UseUpdateLossFormArgs) =>
   useSubmitLossForm({
     defaultValues: getLossFormDefaults(loss),
     draftSuccessMessage: 'Loss draft saved.',
@@ -26,11 +32,17 @@ export const useUpdateLossForm = ({ loss, onUpdated }: UseUpdateLossFormArgs) =>
         return null;
       }
 
-      return submitUpdateLoss({
+      const result = await submitUpdateLoss({
         lossId: loss.id,
         expectedVersion: loss.version,
         submitData: changes,
       });
+
+      if (isApiConflict(result)) {
+        await onVersionConflict();
+      }
+
+      return result;
     },
     onSaved: onUpdated,
   });

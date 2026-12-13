@@ -45,9 +45,6 @@ export const LossEditorForm = ({
             onComplete={() => {
               if (!submitDisabled) return submit('complete');
             }}
-            onSaveDraft={() => {
-              if (!submitDisabled) return submit('draft');
-            }}
             pendingIntent={pendingIntent}
           />
         )}

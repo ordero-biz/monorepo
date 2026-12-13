@@ -127,4 +127,64 @@ describe('LossReadOnly', () => {
       screen.queryByRole('row', { name: 'Total $560.00' })
     ).not.toBeInTheDocument();
   });
+
+  it('formats entry quantities according to the active locale', () => {
+    const localizedLoss: LossDetails = {
+      ...loss,
+      lossEntries: [
+        {
+          ...loss.lossEntries[0],
+          quantity: 1200,
+        },
+      ],
+    };
+
+    setup({ loss: localizedLoss });
+    expect(screen.getByText('1,200')).toBeVisible();
+  });
+
+  it('formats entry quantities for uk-UA locale', () => {
+    const localizedLoss: LossDetails = {
+      ...loss,
+      lossEntries: [
+        {
+          ...loss.lossEntries[0],
+          quantity: 1200,
+        },
+      ],
+    };
+
+    const { setup: setupUk } = prepareStoreSetup({
+      component: LossReadOnly,
+      props: { loss: localizedLoss },
+      locale: 'uk-UA',
+    });
+
+    setupUk();
+    expect(screen.getByText('1 200')).toBeVisible();
+  });
+
+  it('displays dashes for entry and footer totals when the loss is a draft', () => {
+    setup({
+      loss: {
+        ...loss,
+        status: LOSS_STATUS.DRAFT,
+        completedAt: null,
+        completedBy: null,
+        totalPrice: 0,
+        lossEntries: [
+          {
+            ...loss.lossEntries[0],
+            totalPrice: 0,
+          },
+        ],
+      },
+    });
+
+    const table = screen.getByRole('table', { name: 'Loss entries' });
+    const rice = within(table).getByRole('row', { name: /Jasmine Rice 5kg/ });
+    expect(within(rice).getByText('-')).toBeVisible();
+    expect(within(table).getByRole('row', { name: 'Total -' })).toBeVisible();
+    expect(screen.queryByText('$0.00')).not.toBeInTheDocument();
+  });
 });
