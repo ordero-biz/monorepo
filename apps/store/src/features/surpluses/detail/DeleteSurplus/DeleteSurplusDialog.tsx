@@ -18,16 +18,14 @@ export const DeleteSurplusDialog = ({
   const { handleDelete, isDeleting } = useDeleteSurplus({
     surplusId: surplus.id,
     onDeleted: async () => {
+      await onDeleted?.();
       queryClient.removeQueries({
         queryKey: surplusesQueryKeys.detail(surplus.id),
       });
 
-      await Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: surplusesQueryKeys.list,
-        }),
-        onDeleted?.(),
-      ]);
+      await queryClient.invalidateQueries({
+        queryKey: surplusesQueryKeys.list,
+      });
       onOpenChange(false);
     },
   });

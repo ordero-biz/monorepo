@@ -321,6 +321,8 @@ describe('SurplusDetail', () => {
     expect(invalidateQueries).toHaveBeenCalledWith({
       queryKey: surplusesQueryKeys.list,
     });
+    expect(getSurplusMock).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('Loading surplus...')).not.toBeInTheDocument();
     if (surplusId === 9) {
       expect(routerReplaceMock).toHaveBeenCalledExactlyOnceWith(
         clientRoutes.surpluses

@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { clientRoutes, getSurplusDetailRoute } from '@/lib/client/routes';
 import { useSurplusQuery } from '@/lib/hooks/surpluses/useSurplusQuery';
 import { useReplaceFromPath } from '@/lib/hooks/useReplaceFromPath';
@@ -9,11 +10,16 @@ import { UpdateSurplus } from '../UpdateSurplus';
 import type { SurplusDetailProps } from './types';
 
 export const SurplusDetail = ({ surplusId }: SurplusDetailProps) => {
+  const [isDeleted, setIsDeleted] = useState(false);
   const replaceDeletedDetail = useReplaceFromPath(
     getSurplusDetailRoute(surplusId),
     clientRoutes.surpluses
   );
-  const surplusQuery = useSurplusQuery(surplusId);
+  const surplusQuery = useSurplusQuery(surplusId, { enabled: !isDeleted });
+
+  if (isDeleted) {
+    return null;
+  }
 
   if (surplusQuery.isPending) {
     return (
@@ -57,7 +63,10 @@ export const SurplusDetail = ({ surplusId }: SurplusDetailProps) => {
   return (
     <UpdateSurplus
       key={surplusQuery.data.id}
-      onDeleted={replaceDeletedDetail}
+      onDeleted={() => {
+        setIsDeleted(true);
+        replaceDeletedDetail();
+      }}
       surplus={surplusQuery.data}
     />
   );

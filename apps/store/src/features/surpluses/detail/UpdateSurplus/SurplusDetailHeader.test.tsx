@@ -71,4 +71,12 @@ describe('SurplusDetailHeader', () => {
 
     expect(onDeleteDialogOpenChange).toHaveBeenCalledExactlyOnceWith(true);
   });
+
+  it('hides the actions menu for completed surpluses', () => {
+    setup({ surplus: { ...surplus, status: SURPLUS_STATUS.COMPLETED } });
+
+    expect(
+      screen.queryByRole('button', { name: 'Actions for SUR-005' })
+    ).not.toBeInTheDocument();
+  });
 });
