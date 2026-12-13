@@ -19,7 +19,9 @@ export const columns: DataTableColumnDef<Loss>[] = [
     ),
     cell: ({ row }) => (
       <DataTableCell>
-        <Typography variant="subtitle2">{row.original.lossNumber}</Typography>
+        <Typography variant="subtitle2">
+          {row.original.lossNumber || '-'}
+        </Typography>
       </DataTableCell>
     ),
   },
@@ -30,7 +32,7 @@ export const columns: DataTableColumnDef<Loss>[] = [
       <DataTableColumnHeader column={column} title="Warehouse" />
     ),
     cell: ({ row }) => (
-      <DataTableCell>{row.original.warehouse.name}</DataTableCell>
+      <DataTableCell>{row.original.warehouse?.name || '-'}</DataTableCell>
     ),
   },
   {
@@ -54,7 +56,9 @@ export const columns: DataTableColumnDef<Loss>[] = [
     cell: ({ row }) => (
       <DataTableCell>
         {/* The backend values a loss from inventory lots only on completion. */}
-        {row.original.status === LOSS_STATUS.COMPLETED ? (
+        {row.original.status === LOSS_STATUS.COMPLETED &&
+        typeof row.original.totalPrice === 'number' &&
+        Number.isFinite(row.original.totalPrice) ? (
           <span className="tabular-nums">
             <CurrencyValue currency="USD" value={row.original.totalPrice} />
           </span>
@@ -70,7 +74,9 @@ export const columns: DataTableColumnDef<Loss>[] = [
       <DataTableColumnHeader column={column} title="Created at" />
     ),
     cell: ({ row }) => (
-      <DataTableCell>{formatDate(row.original.createdAt)}</DataTableCell>
+      <DataTableCell>
+        {row.original.createdAt ? formatDate(row.original.createdAt) : '-'}
+      </DataTableCell>
     ),
   },
 ];

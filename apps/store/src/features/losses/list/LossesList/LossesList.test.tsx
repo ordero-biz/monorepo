@@ -143,6 +143,27 @@ describe('LossesList', () => {
     expect(screen.getByRole('cell', { name: '-' })).toBeVisible();
   });
 
+  it('falls back to "-" when optional response fields are missing', async () => {
+    getLossesMock.mockResolvedValue({
+      ok: true,
+      data: {
+        content: [
+          {
+            ...loss,
+            warehouse: undefined as unknown as Loss['warehouse'],
+            totalPrice: null as unknown as number,
+          },
+        ],
+        page: { size: 10, number: 0, totalElements: 1, totalPages: 1 },
+      },
+    });
+
+    setup();
+
+    expect(await screen.findByText('LOS-001')).toBeVisible();
+    expect(screen.getAllByRole('cell', { name: '-' })).toHaveLength(2);
+  });
+
   it('requests losses with pagination input', async () => {
     getLossesMock.mockResolvedValue({
       ok: true,
