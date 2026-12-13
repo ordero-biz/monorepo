@@ -34,18 +34,14 @@ export const getColumns = ({
   form,
   onDeleteEntry,
 }: GetColumnsArgs): DataTableColumnDef<LossEntryFormValues>[] => {
-  const getEntryValidators = (
-    index: number,
-    field: LossEntryValidatedField
-  ) => ({
-    // TanStack also runs change validators on submit.
-    onChange: () => {
+  // TanStack runs these onChange validators on submit as well.
+  const getEntryValidator =
+    (index: number, field: LossEntryValidatedField) => () => {
       const entry = form.getFieldValue(`lossEntries[${index}]`);
       return entry
         ? validateLossEntryField({ value: entry, field })
         : undefined;
-    },
-  });
+    };
 
   const getEntryListeners = (index: number) => ({
     onChange: async () => {
@@ -96,7 +92,9 @@ export const getColumns = ({
                 <form.Field
                   listeners={getEntryListeners(index)}
                   name={`lossEntries[${index}].stockItem` as const}
-                  validators={getEntryValidators(index, 'stockItem')}
+                  validators={{
+                    onChange: getEntryValidator(index, 'stockItem'),
+                  }}
                 >
                   {(field) => (
                     <form.Subscribe
@@ -206,7 +204,7 @@ export const getColumns = ({
             validators={{
               // The allowed maximum depends on the picked stock line.
               onChangeListenTo: [`lossEntries[${row.index}].stockItem`],
-              ...getEntryValidators(row.index, 'quantity'),
+              onChange: getEntryValidator(row.index, 'quantity'),
             }}
           >
             {(field) => (

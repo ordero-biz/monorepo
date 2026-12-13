@@ -30,24 +30,14 @@ export const getColumns = ({
   form,
   onDeleteEntry,
 }: GetColumnsArgs): DataTableColumnDef<SurplusEntryFormValues>[] => {
-  const getEntryValidators = (
-    index: number,
-    field: SurplusEntryValidatedField
-  ) => {
-    const validate = () => {
+  // TanStack runs these onChange validators on submit as well.
+  const getEntryValidator =
+    (index: number, field: SurplusEntryValidatedField) => () => {
       const entry = form.getFieldValue(`surplusEntries[${index}]`);
-      if (!entry) {
-        return undefined;
-      }
-
-      return validateSurplusEntryField({ value: entry, field });
+      return entry
+        ? validateSurplusEntryField({ value: entry, field })
+        : undefined;
     };
-
-    return {
-      // TanStack also runs change validators on submit.
-      onChange: validate,
-    };
-  };
 
   const getEntryListeners = (index: number) => ({
     onChange: async () => {
@@ -94,7 +84,9 @@ export const getColumns = ({
                 <form.Field
                   listeners={getEntryListeners(index)}
                   name={`surplusEntries[${index}].productVariant` as const}
-                  validators={getEntryValidators(index, 'productVariant')}
+                  validators={{
+                    onChange: getEntryValidator(index, 'productVariant'),
+                  }}
                 >
                   {(field) => (
                     <form.Subscribe
@@ -145,7 +137,9 @@ export const getColumns = ({
             <form.Field
               listeners={getEntryListeners(index)}
               name={`surplusEntries[${index}].unitOfMeasurement` as const}
-              validators={getEntryValidators(index, 'unitOfMeasurement')}
+              validators={{
+                onChange: getEntryValidator(index, 'unitOfMeasurement'),
+              }}
             >
               {(field) => (
                 <form.Subscribe
@@ -191,7 +185,7 @@ export const getColumns = ({
           <form.Field
             listeners={getEntryListeners(row.index)}
             name={`surplusEntries[${row.index}].quantity` as const}
-            validators={getEntryValidators(row.index, 'quantity')}
+            validators={{ onChange: getEntryValidator(row.index, 'quantity') }}
           >
             {(field) => (
               <form.Subscribe
@@ -237,7 +231,7 @@ export const getColumns = ({
           <form.Field
             listeners={getEntryListeners(row.index)}
             name={`surplusEntries[${row.index}].unitCost` as const}
-            validators={getEntryValidators(row.index, 'unitCost')}
+            validators={{ onChange: getEntryValidator(row.index, 'unitCost') }}
           >
             {(field) => (
               <form.Subscribe
