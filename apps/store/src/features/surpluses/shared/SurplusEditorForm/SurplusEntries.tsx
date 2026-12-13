@@ -28,7 +28,6 @@ export const SurplusEntries = ({
   disabled,
   entries,
   form,
-  onSaveDraft,
   onComplete,
   pendingIntent,
 }: SurplusEntriesProps) => {
@@ -114,7 +113,6 @@ export const SurplusEntries = ({
         onClearSelection={clearSelection}
         onComplete={onComplete}
         onDeleteSelected={() => deleteRows(new Set(selectedRows.map(getRowId)))}
-        onSaveDraft={onSaveDraft}
         pendingIntent={pendingIntent}
         selectedCount={selectedRows.length}
       />

@@ -38,9 +38,6 @@ export const SurplusEditorForm = ({
             onComplete={() => {
               if (canSubmit) return submit('complete');
             }}
-            onSaveDraft={() => {
-              if (canSubmit) return submit('draft');
-            }}
             pendingIntent={pendingIntent}
           />
         )}

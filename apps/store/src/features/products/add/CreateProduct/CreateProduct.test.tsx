@@ -487,9 +487,8 @@ describe('Product creation', () => {
     );
     await user.type(
       screen.getByRole('textbox', { name: 'Barcode for variant 1' }),
-      '1001'
+      '1001{Enter}'
     );
-    await user.click(screen.getByRole('button', { name: 'Create product' }));
     await waitFor(() =>
       expect(createProductGroup).toHaveBeenCalledWith({
         categoryId: 2,

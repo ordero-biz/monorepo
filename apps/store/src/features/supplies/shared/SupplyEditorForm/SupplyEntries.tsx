@@ -26,7 +26,6 @@ export const SupplyEntries = ({
   disabled,
   entries,
   form,
-  onSaveDraft,
   onFinalize,
   pendingIntent,
 }: SupplyEntriesProps) => {
@@ -104,7 +103,6 @@ export const SupplyEntries = ({
         onClearSelection={clearSelection}
         onDeleteSelected={() => deleteRows(new Set(selectedRows.map(getRowId)))}
         onFinalize={onFinalize}
-        onSaveDraft={onSaveDraft}
         pendingIntent={pendingIntent}
         selectedCount={selectedRows.length}
       />

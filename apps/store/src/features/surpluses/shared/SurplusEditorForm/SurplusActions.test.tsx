@@ -13,7 +13,6 @@ const { setup } = prepareStoreSetup<SurplusActionsProps>({
     onDeleteSelected: vi.fn(),
     total: 560,
     pendingIntent: null,
-    onSaveDraft: vi.fn(),
     onComplete: vi.fn(),
   },
 });
@@ -47,14 +46,13 @@ describe('SurplusActions', () => {
     expect(onDeleteSelected).toHaveBeenCalledOnce();
   });
 
-  it('saves a draft without confirmation', async () => {
-    const user = userEvent.setup();
-    const { onSaveDraft } = setup({ onSaveDraft: vi.fn() });
+  it('exposes Save draft as the form submit button', () => {
+    setup();
 
-    await user.click(screen.getByRole('button', { name: 'Save draft' }));
-
-    expect(onSaveDraft).toHaveBeenCalledOnce();
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save draft' })).toHaveAttribute(
+      'type',
+      'submit'
+    );
     expect(
       screen.queryByRole('button', { name: 'Review updates' })
     ).not.toBeInTheDocument();
