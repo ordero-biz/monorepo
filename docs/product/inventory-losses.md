@@ -5,7 +5,7 @@
 In Store, open **Warehouse → Losses** to review saved inventory losses at
 `/warehouse/losses`. Each row shows the loss number, warehouse, status, loss
 value, and creation date. Select **Add loss** to open the loss editor.
-Select a loss number to open its read-only detail page.
+Select a loss number to open its detail page.
 
 ### Status and loss value
 
@@ -78,10 +78,25 @@ before retrying.
 ## Loss detail
 
 Open a loss from **Warehouse → Losses** or after saving or finalizing a loss to
-view it at `/warehouse/losses/[id]`. The detail page is currently read-only and
-shows no editing or action controls.
+view it at `/warehouse/losses/[id]`. Drafts open in the loss editor. Completed
+losses open in a read-only view.
 
-### Displayed fields and totals
+### Edit a draft
+
+Update the warehouse, loss number, comment, or products, then select
+**Save draft** to keep editing later. To deduct the listed quantities from stock
+and lock the loss, select **Finalize loss** and confirm.
+
+If a newer draft loads while you have unsaved edits, select **Review updates**.
+The review shows what changed and asks you to choose between your edits and the
+saved values where they conflict. When a conflict spans warehouses and their
+product lists, each option names the warehouse and keeps its list together.
+**Apply changes** updates the editor. Select **Save draft** to save the result.
+
+If someone finalizes the loss while you are editing, Store preserves your edits
+on the page for inspection and disables saving and finalizing.
+
+### Completed loss fields and totals
 
 - The page header displays the loss number, its status chip (**Draft** or
   **Completed**), and breadcrumbs back to **Losses**.
@@ -91,8 +106,7 @@ shows no editing or action controls.
   (with a copy action), **Unit**, localized **Quantity**, **Total**, and
   **Comment** (`-` when empty), along with a **Total** footer row. If a loss
   has no entries, the table shows **No products in this loss.**
-- **Draft** losses show `-` in entry **Total** cells and the footer **Total**;
-  **Completed** losses format those totals in USD, including `$0.00`.
+- Entry totals and the footer total are displayed in USD, including `$0.00`.
 
 ### Loading, recovery, and implementation
 
@@ -104,4 +118,5 @@ now.** with **Retry** to request the loss again.
 
 - [Route](../../apps/store/src/app/(protected)/warehouse/losses/[id]/page.tsx) and [prefetch tests](../../apps/store/src/app/(protected)/warehouse/losses/[id]/page.test.tsx)
 - [Detail container](../../apps/store/src/features/losses/detail/LossDetail/LossDetail.tsx) and [behavior tests](../../apps/store/src/features/losses/detail/LossDetail/LossDetail.test.tsx)
+- [Draft editor](../../apps/store/src/features/losses/detail/UpdateLoss/UpdateLoss.tsx) and [behavior tests](../../apps/store/src/features/losses/detail/UpdateLoss/UpdateLoss.test.tsx)
 - [Read-only view](../../apps/store/src/features/losses/detail/LossReadOnly/LossReadOnly.tsx) and [behavior tests](../../apps/store/src/features/losses/detail/LossReadOnly/LossReadOnly.test.tsx)

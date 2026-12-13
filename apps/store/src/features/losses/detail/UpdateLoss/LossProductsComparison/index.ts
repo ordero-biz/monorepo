@@ -1,1 +1,5 @@
-export { lossProductsRenderer } from './LossProductsComparison';
+export {
+  LossProductsComparison,
+  LossProductsTable,
+  lossProductsRenderer,
+} from './LossProductsComparison';

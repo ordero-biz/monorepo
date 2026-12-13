@@ -68,11 +68,15 @@ export const FormConflictResolverProvider = <TRecord, TValues extends object>({
             local: renderer.renderChoice({
               value: reviewValues.current[field],
               otherValue: reviewValues.latest[field],
+              values: reviewValues.current,
+              otherValues: reviewValues.latest,
               choice: 'local',
             }),
             server: renderer.renderChoice({
               value: reviewValues.latest[field],
               otherValue: reviewValues.current[field],
+              values: reviewValues.latest,
+              otherValues: reviewValues.current,
               choice: 'server',
             }),
           },

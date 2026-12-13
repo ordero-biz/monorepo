@@ -1,4 +1,5 @@
 import type { DataTableColumnDef } from '@ordero/ui';
+import { getUnitOfMeasurementLabel } from '../../../shared/LossEditorForm/utils/entries';
 import type { LossProductPreviewRow } from './types';
 
 export const columns: DataTableColumnDef<LossProductPreviewRow>[] = [
@@ -37,14 +38,13 @@ export const columns: DataTableColumnDef<LossProductPreviewRow>[] = [
     id: 'quantity',
     header: () => <div className="p-[var(--space-1)]">Quantity / unit</div>,
     meta: { align: 'right', width: 88 },
-    cell: ({ row }) => (
+    cell: ({ row: { original: entry } }) => (
       <div className="p-[var(--space-1)] tabular-nums">
-        {row.original.quantity ?? 'Not entered'}{' '}
+        {entry.quantity ?? 'Not entered'}{' '}
         <span className="block text-muted-foreground">
-          {row.original.stockItem?.unitOfMeasurement.name || 'Not selected'}
-          {row.original.stockItem?.unitOfMeasurement.symbol
-            ? ` (${row.original.stockItem.unitOfMeasurement.symbol})`
-            : ''}
+          {entry.stockItem
+            ? getUnitOfMeasurementLabel(entry.stockItem.unitOfMeasurement)
+            : 'Not selected'}
         </span>
       </div>
     ),

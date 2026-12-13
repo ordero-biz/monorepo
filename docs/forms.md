@@ -360,6 +360,8 @@ content. Unconfigured fields retain the text comparison. The resolver owns
 radio controls, required validation, revision resets, and applying choices;
 feature renderers own presentation only. Keep tables and interactive disclosure
 content outside radio labels, and do not parse the merge result's display strings.
+For a choice that also changes a related field, set the conflict's
+`choiceDetails` so the custom radio labels identify both values.
 
 The shared entry comparison helpers in `src/lib/components/FormConflictResolver`
 (`createFormEntriesRenderer`, `FormEntriesComparison`, `FormEntriesTable`,
