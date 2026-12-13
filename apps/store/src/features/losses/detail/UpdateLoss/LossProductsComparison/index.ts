@@ -1,0 +1,1 @@
+export { lossProductsRenderer } from './LossProductsComparison';
