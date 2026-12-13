@@ -1,11 +1,17 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { WAREHOUSE_STATUS } from '@/lib/domain/warehouses/constants';
 import { prepareStoreSetup } from '@/test/prepareSetup';
+import {
+  getLossFormDefaults,
+  type LossFormValues,
+} from '../../../shared/LossEditorForm';
 import type { LossEntryFormValues } from '../../../shared/LossEditorForm/types';
 import { createEmptyLossEntry } from '../../../shared/LossEditorForm/utils/entries';
 import {
   LossProductsComparison,
   LossProductsTable,
+  lossProductsRenderer,
 } from './LossProductsComparison';
 
 const rice: LossEntryFormValues = {
@@ -149,5 +155,55 @@ describe('LossProductsComparison', () => {
         screen.getByRole('table', { name: 'Products currently on your page' })
       ).getByText('Rice')
     ).toBeVisible();
+  });
+
+  it('shows warehouse names in conflict choices only when the warehouses differ', () => {
+    const mainWarehouse = {
+      id: 1,
+      name: 'Main Warehouse',
+      status: WAREHOUSE_STATUS.ACTIVE,
+    };
+    const northHub = {
+      id: 2,
+      name: 'North Hub',
+      status: WAREHOUSE_STATUS.ACTIVE,
+    };
+    const localValues: LossFormValues = {
+      ...getLossFormDefaults(),
+      warehouse: mainWarehouse,
+      lossEntries: [rice],
+    };
+    const serverValues: LossFormValues = {
+      ...getLossFormDefaults(),
+      warehouse: northHub,
+      lossEntries: [saved],
+    };
+
+    const coupledOption = lossProductsRenderer.renderChoice?.({
+      value: localValues.lossEntries,
+      otherValue: serverValues.lossEntries,
+      values: localValues,
+      otherValues: serverValues,
+      choice: 'local',
+    });
+    const { renderResult } = prepareStoreSetup({
+      component: () => <>{coupledOption?.content}</>,
+    }).setup();
+    expect(screen.getByText('Warehouse: Main Warehouse')).toBeVisible();
+    renderResult.unmount();
+
+    const sameWarehouseOption = lossProductsRenderer.renderChoice?.({
+      value: localValues.lossEntries,
+      otherValue: serverValues.lossEntries,
+      values: localValues,
+      otherValues: { ...serverValues, warehouse: mainWarehouse },
+      choice: 'local',
+    });
+    prepareStoreSetup({
+      component: () => <>{sameWarehouseOption?.content}</>,
+    }).setup();
+    expect(
+      screen.queryByText(/Warehouse:/)
+    ).not.toBeInTheDocument();
   });
 });
