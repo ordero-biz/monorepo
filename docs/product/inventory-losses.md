@@ -96,6 +96,26 @@ product lists, each option names the warehouse and keeps its list together.
 If someone finalizes the loss while you are editing, Store preserves your edits
 on the page for inspection and disables saving and finalizing.
 
+### Delete a draft
+
+1. Open a **Draft** loss from **Warehouse → Losses**.
+2. Open the **Actions for [loss number]** menu in the detail header and select
+   **Delete loss**.
+3. Check the loss number in the confirmation dialog and select **Delete**.
+   Select **Close** to keep the draft.
+
+Delete is available only for drafts and is disabled while **Save draft** or
+**Finalize loss** is running. The confirmation blocks saving and finalizing
+while it is open. During deletion it shows **Deleting...** and stays open if
+you press Escape or click outside the dialog.
+
+On success, Store shows **Loss was deleted.** and returns to **Losses**. Browser
+Back skips the deleted detail page. Store removes the cached detail and marks
+the cached loss lists for refresh. If deletion fails, Store shows the error and
+keeps the confirmation open so you can retry or close it and continue editing.
+
+- [Delete dialog](../../apps/store/src/features/losses/detail/DeleteLoss/DeleteLossDialog.tsx) and [behavior tests](../../apps/store/src/features/losses/detail/DeleteLoss/DeleteLossDialog.test.tsx)
+
 ### Completed loss fields and totals
 
 - The page header displays the loss number, its status chip (**Draft** or

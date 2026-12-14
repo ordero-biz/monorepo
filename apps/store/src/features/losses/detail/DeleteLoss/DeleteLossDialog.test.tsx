@@ -71,7 +71,7 @@ describe('DeleteLossDialog', () => {
     expect(onDeleted).toHaveBeenCalled();
   });
 
-  it('prevents another deletion while the request is in flight', async () => {
+  it('blocks dismissal and another deletion while the request is in flight', async () => {
     let resolveDelete:
       | ((value: Awaited<ReturnType<typeof deleteLoss>>) => void)
       | undefined;
@@ -83,7 +83,7 @@ describe('DeleteLossDialog', () => {
     );
     const user = userEvent.setup();
 
-    setup();
+    const { onOpenChange } = setup({ onOpenChange: vi.fn() });
 
     const deleteButton = screen.getByRole('button', { name: 'Delete' });
 
@@ -92,9 +92,18 @@ describe('DeleteLossDialog', () => {
     expect(deleteButton).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Deleting...' })).toBeVisible();
 
+    await user.keyboard('{Escape}');
+    for (const backdrop of screen.getAllByRole('presentation', {
+      hidden: true,
+    })) {
+      await user.click(backdrop);
+    }
+    expect(onOpenChange).not.toHaveBeenCalled();
+
     resolveDelete?.({ ok: true, data: undefined });
 
     await screen.findByRole('button', { name: 'Delete' });
+    expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
   });
 
   it('disables deletion when disabled', async () => {
