@@ -16,7 +16,6 @@ export const SupplyActions = ({
   onDeleteSelected,
   total,
   pendingIntent,
-  onSaveDraft,
   onFinalize,
 }: SupplyActionsProps) => {
   const resolver = FormConflictResolver.useContext();
@@ -70,9 +69,8 @@ export const SupplyActions = ({
                 <Button
                   color="inherit"
                   disabled={isSubmitting || submitDisabled}
-                  onClick={onSaveDraft}
                   size="m"
-                  type="button"
+                  type="submit"
                   variant="outlined"
                 >
                   {pendingIntent === 'draft' ? 'Saving...' : 'Save draft'}

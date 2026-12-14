@@ -16,7 +16,6 @@ export const SurplusActions = ({
   onDeleteSelected,
   total,
   pendingIntent,
-  onSaveDraft,
   onComplete,
 }: SurplusActionsProps) => {
   const resolver = FormConflictResolver.useContext();
@@ -70,9 +69,8 @@ export const SurplusActions = ({
                 <Button
                   color="inherit"
                   disabled={isSubmitting || submitDisabled}
-                  onClick={onSaveDraft}
                   size="m"
-                  type="button"
+                  type="submit"
                   variant="outlined"
                 >
                   {pendingIntent === 'draft' ? 'Saving...' : 'Save draft'}

@@ -29,6 +29,9 @@ export const UpdateLoss = ({ loss, onDeleted }: UpdateLossProps) => {
   const { form, submit, pendingIntent } = useUpdateLossForm({
     loss: baseline,
     onUpdated: async (updatedLoss) => {
+      await queryClient.cancelQueries({
+        queryKey: lossesQueryKeys.detail(updatedLoss.id),
+      });
       queryClient.setQueryData<LossDetails>(
         lossesQueryKeys.detail(updatedLoss.id),
         (cachedLoss) =>
@@ -52,16 +55,26 @@ export const UpdateLoss = ({ loss, onDeleted }: UpdateLossProps) => {
       form.reset(getLossFormDefaults(updatedLoss));
       setBaseline(updatedLoss);
     },
+    onVersionConflict: () =>
+      queryClient.invalidateQueries({
+        queryKey: lossesQueryKeys.detail(loss.id),
+        exact: true,
+      }),
   });
-
   const isPristine = useStore(form.store, (state) => state.isPristine);
+
   const warehouseChange = useWarehouseChange(form);
   const warehouseRef = useRestoreFocus<HTMLInputElement>(
     warehouseChange.pendingChange !== null
   );
 
   if (baseline.status === LOSS_STATUS.COMPLETED) {
-    return <LossReadOnly loss={baseline} />;
+    const completedLoss =
+      loss.status === LOSS_STATUS.COMPLETED && loss.version >= baseline.version
+        ? loss
+        : baseline;
+
+    return <LossReadOnly loss={completedLoss} />;
   }
 
   return (

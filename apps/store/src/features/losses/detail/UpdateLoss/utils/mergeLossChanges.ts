@@ -95,9 +95,15 @@ export const mergeLossChanges = ({
   const initialWarehouseId = baselineValues.warehouse?.id ?? null;
   const localWarehouseId = current.warehouse?.id ?? null;
   const serverWarehouseId = latestValues.warehouse?.id ?? null;
-  const sameWarehouse =
-    localWarehouseId === initialWarehouseId &&
-    serverWarehouseId === initialWarehouseId;
+  const localWarehouseChanged = localWarehouseId !== initialWarehouseId;
+  const serverWarehouseChanged = serverWarehouseId !== initialWarehouseId;
+  const serverEntriesChanged = !areFormValuesEqual(
+    normalizeEntries(latestValues.lossEntries),
+    normalizeEntries(baselineValues.lossEntries)
+  );
+  const preserveLocalEntries =
+    localWarehouseChanged && !serverWarehouseChanged && !serverEntriesChanged;
+  const sameWarehouse = !localWarehouseChanged && !serverWarehouseChanged;
 
   const result = mergeFormValues({
     baseline: baselineValues,
@@ -109,20 +115,17 @@ export const mergeLossChanges = ({
           ...fields,
           lossEntries: {
             ...fields.lossEntries,
-            merge: undefined,
+            // A reselected stock line can have the same product and unit IDs.
+            merge: preserveLocalEntries
+              ? ({ current }) => ({ value: current })
+              : undefined,
           },
         },
     choices,
   });
 
-  const localWarehouseChanged = localWarehouseId !== initialWarehouseId;
-  const serverWarehouseChanged = serverWarehouseId !== initialWarehouseId;
   const localEntriesChanged = !areFormValuesEqual(
     normalizeEntries(current.lossEntries),
-    normalizeEntries(baselineValues.lossEntries)
-  );
-  const serverEntriesChanged = !areFormValuesEqual(
-    normalizeEntries(latestValues.lossEntries),
     normalizeEntries(baselineValues.lossEntries)
   );
   const hasProducts =
@@ -149,15 +152,16 @@ export const mergeLossChanges = ({
       ? latestValues.lossEntries
       : current.lossEntries,
   };
+  const choiceDetails = {
+    local: `Warehouse: ${describeValue(current.warehouse)}`,
+    server: `Warehouse: ${describeValue(latestValues.warehouse)}`,
+  };
   const coupledConflict = {
     field: 'lossEntries' as const,
     label: fields.lossEntries.label,
-    localValue:
-      `Warehouse: ${describeValue(current.warehouse)}\n` +
-      describeValue(current.lossEntries),
-    serverValue:
-      `Warehouse: ${describeValue(latestValues.warehouse)}\n` +
-      describeValue(latestValues.lossEntries),
+    localValue: `${choiceDetails.local}\n${describeValue(current.lossEntries)}`,
+    serverValue: `${choiceDetails.server}\n${describeValue(latestValues.lossEntries)}`,
+    choiceDetails,
     helperText:
       'Products belong to the warehouse. Choose one warehouse and its complete product list.',
   };

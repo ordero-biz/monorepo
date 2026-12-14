@@ -97,6 +97,14 @@ by several workflows.
 
 ## Validation & UX Model
 
+Give each form a primary button with `type="submit"` so clicking it and pressing
+Enter from a single-line field reach the same `onSubmit` handler. Associate a
+button rendered outside the form with the form's ID using its `form` attribute.
+Keep the submission call in `onSubmit` to avoid running it twice.
+For forms with multiple intents, pass the default intent explicitly from
+`onSubmit`, such as saving a draft. Use `type="button"` for actions that require
+confirmation and dispatch their intent from the confirmation handler.
+
 For entering an inline editor and returning focus to its trigger, use the
 store app's [accessibility focus hooks](accessibility-focus.md). Keep focus
 movement separate from form validation and editor open/close decisions.
@@ -352,6 +360,8 @@ content. Unconfigured fields retain the text comparison. The resolver owns
 radio controls, required validation, revision resets, and applying choices;
 feature renderers own presentation only. Keep tables and interactive disclosure
 content outside radio labels, and do not parse the merge result's display strings.
+For a choice that also changes a related field, set the conflict's
+`choiceDetails` so the custom radio labels identify both values.
 
 The shared entry comparison helpers in `src/lib/components/FormConflictResolver`
 (`createFormEntriesRenderer`, `FormEntriesComparison`, `FormEntriesTable`,

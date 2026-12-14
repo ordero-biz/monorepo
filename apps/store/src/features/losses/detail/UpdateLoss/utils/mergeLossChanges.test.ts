@@ -168,6 +168,30 @@ describe('mergeLossChanges', () => {
     expect(merged.values.lossNumber).toBe('LOS-002');
   });
 
+  it('keeps the stock selection from the locally chosen warehouse when the saved product values match', () => {
+    const [{ productVariant, unitOfMeasurement, quantity }] =
+      baseline.lossEntries;
+    const current = {
+      ...getLossFormDefaults(baseline),
+      warehouse: { ...baseline.warehouse, id: 3, name: 'North Hub' },
+      lossEntries: [
+        {
+          clientId: 'new-0',
+          stockItem: { productVariant, unitOfMeasurement, available: 3 },
+          quantity,
+          comment: '',
+        },
+      ],
+    };
+    const latest = { ...baseline, comment: 'Saved comment', version: 2 };
+
+    const merged = mergeLossChanges({ baseline, current, latest });
+
+    expect(merged.conflicts).toEqual([]);
+    expect(merged.values).toEqual({ ...current, comment: 'Saved comment' });
+    expect(merged.changedFields).toEqual(['warehouse', 'lossEntries']);
+  });
+
   it('brings in saved products when the local product list is unchanged', () => {
     const current = {
       ...getLossFormDefaults(baseline),
@@ -296,6 +320,10 @@ describe('mergeLossChanges', () => {
         label: 'Loss products',
         localValue: expect.stringContaining('Warehouse: Main Warehouse'),
         serverValue: expect.stringContaining('Warehouse: North Hub'),
+        choiceDetails: {
+          local: 'Warehouse: Main Warehouse',
+          server: 'Warehouse: North Hub',
+        },
         helperText:
           'Products belong to the warehouse. Choose one warehouse and its complete product list.',
       },

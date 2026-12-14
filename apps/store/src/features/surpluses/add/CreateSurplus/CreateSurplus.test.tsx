@@ -681,7 +681,8 @@ describe('CreateSurplus', () => {
     const invalidateQueriesSpy = vi.spyOn(queryClient, 'invalidateQueries');
     await fillMetadata(user);
 
-    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+    await user.click(screen.getByRole('textbox', { name: 'Surplus number' }));
+    await user.keyboard('{Enter}');
 
     await waitFor(() => {
       expect(createSurplusMock).toHaveBeenCalledWith({

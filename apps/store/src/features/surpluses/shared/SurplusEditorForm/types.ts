@@ -35,7 +35,6 @@ export type SurplusEntriesProps = {
   entries: SurplusEntryFormValues[];
   form: ReturnType<typeof useSubmitSurplusForm>['form'];
   pendingIntent: SurplusSubmitIntent | null;
-  onSaveDraft: () => void;
   onComplete: () => void;
 };
 
@@ -49,7 +48,6 @@ export type SurplusActionsProps = {
   onDeleteSelected: () => void;
   total: number;
   pendingIntent: SurplusSubmitIntent | null;
-  onSaveDraft: () => void;
   onComplete: () => void;
 };
 

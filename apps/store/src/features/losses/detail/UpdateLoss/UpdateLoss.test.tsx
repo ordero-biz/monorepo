@@ -192,7 +192,7 @@ describe('UpdateLoss', () => {
     });
   });
 
-  it('keeps edits and shows the backend error when saving fails', async () => {
+  it('keeps edits, shows the backend error, and refreshes the loss on 409 conflict', async () => {
     const user = userEvent.setup();
     updateLossMock.mockResolvedValue({
       ok: false,
@@ -201,7 +201,8 @@ describe('UpdateLoss', () => {
         message: 'Loss was modified by another request.',
       },
     });
-    setup();
+    const { queryClient } = setup();
+    const invalidateQueries = vi.spyOn(queryClient, 'invalidateQueries');
 
     await user.clear(getQuantity(1));
     await user.type(getQuantity(1), '7');
@@ -211,6 +212,102 @@ describe('UpdateLoss', () => {
       await screen.findByText('Loss was modified by another request.')
     ).toBeVisible();
     expect(getQuantity(1)).toHaveValue('7');
+    expect(invalidateQueries).toHaveBeenCalledWith({
+      queryKey: lossesQueryKeys.detail(9),
+      exact: true,
+    });
+  });
+
+  it('allows reviewing a newer remote draft version and saving against it', async () => {
+    const user = userEvent.setup();
+    const { renderResult } = setup();
+    const remoteDraft: LossDetails = {
+      ...savedLoss,
+      version: 2,
+      comment: 'Updated remotely',
+    };
+
+    await user.clear(getQuantity(1));
+    await user.type(getQuantity(1), '8');
+
+    renderResult.rerender({ loss: remoteDraft });
+
+    expect(await screen.findByText('Loss changed')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Review updates' }));
+    await user.click(screen.getByRole('button', { name: 'Apply changes' }));
+
+    expect(getQuantity(1)).toHaveValue('8');
+    expect(screen.getByRole('textbox', { name: 'Comment' })).toHaveValue(
+      'Updated remotely'
+    );
+
+    updateLossMock.mockResolvedValue({
+      ok: true,
+      data: {
+        ...remoteDraft,
+        version: 3,
+        lossEntries: [{ ...remoteDraft.lossEntries[0], quantity: 8 }],
+      },
+    });
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+
+    await waitFor(() =>
+      expect(updateLossMock).toHaveBeenCalledWith(
+        expect.objectContaining({ expectedVersion: 2 })
+      )
+    );
+  });
+
+  it('locks saving when the loss is finalized remotely while editing', async () => {
+    const user = userEvent.setup();
+    const { renderResult } = setup();
+
+    await user.clear(getQuantity(1));
+    await user.type(getQuantity(1), '8');
+
+    renderResult.rerender({
+      loss: {
+        ...savedLoss,
+        status: LOSS_STATUS.COMPLETED,
+        version: 2,
+      },
+    });
+
+    expect(await screen.findByText('Loss finalized')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.getByRole('button', { name: 'Save draft' })).toBeDisabled();
+    expect(
+      screen.getByRole('button', { name: 'Finalize loss' })
+    ).toBeDisabled();
+  });
+
+  it('names both warehouses when reviewing a product conflict and applies the selected pair', async () => {
+    const user = userEvent.setup();
+    const { renderResult } = setup();
+
+    await user.clear(getQuantity(1));
+    await user.type(getQuantity(1), '8');
+    renderResult.rerender({
+      loss: {
+        ...savedLoss,
+        warehouse: { ...savedLoss.warehouse, id: 5, name: 'North Hub' },
+        version: 2,
+      },
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Review updates' }));
+    expect(
+      screen.getByRole('radio', { name: /Your product list.*Main Warehouse/ })
+    ).toBeVisible();
+    await user.click(
+      screen.getByRole('radio', { name: /Saved product list.*North Hub/ })
+    );
+    await user.click(screen.getByRole('button', { name: 'Apply changes' }));
+
+    expect(screen.getByRole('combobox', { name: /Warehouse/ })).toHaveValue(
+      'North Hub'
+    );
+    expect(getQuantity(1)).toHaveValue('20');
   });
 
   it('renders a completed loss without editing controls', () => {

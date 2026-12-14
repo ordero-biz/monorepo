@@ -37,9 +37,6 @@ export const SupplyEditorForm = ({
             onFinalize={() => {
               if (!submitDisabled) return submit('finalize');
             }}
-            onSaveDraft={() => {
-              if (!submitDisabled) return submit('draft');
-            }}
             pendingIntent={pendingIntent}
           />
         )}

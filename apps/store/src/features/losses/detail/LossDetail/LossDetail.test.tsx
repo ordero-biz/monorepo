@@ -300,4 +300,30 @@ describe('LossDetail', () => {
     await user.click(deleteButton);
     expect(deleteLossMock).not.toHaveBeenCalled();
   });
+
+  it.each([403, 404])(
+    'hides the cached loss when a background refresh returns %i',
+    async (status) => {
+      getLossMock.mockResolvedValueOnce({ ok: true, data: loss });
+      const { queryClient } = setup();
+
+      expect(
+        await screen.findByRole('heading', { name: 'LOS-009' })
+      ).toBeVisible();
+
+      getLossMock.mockResolvedValueOnce({
+        ok: false,
+        error: { status, message: 'Unavailable' },
+      });
+
+      await act(() =>
+        queryClient.invalidateQueries({ queryKey: lossesQueryKeys.detail(9) })
+      );
+
+      expect(await screen.findByRole('button', { name: 'Retry' })).toBeVisible();
+      expect(
+        screen.queryByRole('heading', { name: 'LOS-009' })
+      ).not.toBeInTheDocument();
+    }
+  );
 });

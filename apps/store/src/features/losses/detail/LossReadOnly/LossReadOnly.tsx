@@ -1,17 +1,25 @@
 'use client';
 
+import { useLocalization } from '@ordero/localization/react';
 import { Card, DataTable, PageHeader, Typography } from '@ordero/ui';
+import { useMemo } from 'react';
 import { AppBreadcrumbs } from '@/lib/components/AppBreadcrumbs';
 import { CurrencyValue } from '@/lib/components/CurrencyValue';
+import { LOSS_STATUS } from '@/lib/domain/losses/constants';
 import type { LossEntry } from '@/lib/domain/losses/types';
 import { lossesRootBreadcrumb } from '../../shared/breadcrumbs';
 import { LossStatusChip } from '../../shared/LossStatusChip';
-import { columns } from './columns';
+import { getColumns } from './columns';
 import type { LossReadOnlyProps } from './types';
 
 const getRowId = (entry: LossEntry) => String(entry.id);
 
 export const LossReadOnly = ({ loss }: LossReadOnlyProps) => {
+  const { formatNumber } = useLocalization();
+  const columns = useMemo(
+    () => getColumns({ formatNumber, status: loss.status }),
+    [formatNumber, loss.status]
+  );
   const information = [
     { label: 'Warehouse', value: loss.warehouse.name },
     { label: 'Loss number', value: loss.lossNumber },
@@ -79,7 +87,13 @@ export const LossReadOnly = ({ loss }: LossReadOnlyProps) => {
               product: <Typography variant="subtitle1">Total</Typography>,
               total: (
                 <Typography variant="subtitle1">
-                  <CurrencyValue currency="USD" value={loss.totalPrice} />
+                  {loss.status === LOSS_STATUS.COMPLETED &&
+                  typeof loss.totalPrice === 'number' &&
+                  Number.isFinite(loss.totalPrice) ? (
+                    <CurrencyValue currency="USD" value={loss.totalPrice} />
+                  ) : (
+                    '-'
+                  )}
                 </Typography>
               ),
             }}

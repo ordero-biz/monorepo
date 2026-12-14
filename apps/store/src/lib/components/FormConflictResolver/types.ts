@@ -37,13 +37,15 @@ export type FormFieldPresentation = {
   options?: Record<FormMergeChoice, FormConflictOption>;
 };
 
-export type FormFieldRenderer<TValue> = {
+export type FormFieldRenderer<TValue, TValues extends object = object> = {
   renderUpdate?: (
     values: FormMergeValues<TValue> & { merged: TValue }
   ) => ReactNode;
   renderChoice?: (args: {
     value: TValue;
     otherValue: TValue;
+    values: TValues;
+    otherValues: TValues;
     choice: FormMergeChoice;
   }) => FormConflictOption;
 };
@@ -63,7 +65,8 @@ export type FormConflictPolicy<TRecord, TValues extends object> = {
   // Features render typed values; the resolver keeps selection and validation.
   fieldRenderers?: {
     [TField in Extract<keyof TValues, string>]?: FormFieldRenderer<
-      TValues[TField]
+      TValues[TField],
+      TValues
     >;
   };
   readOnly?: {
