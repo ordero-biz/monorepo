@@ -56,7 +56,7 @@ export const LossDetail = ({ lossId }: LossDetailProps) => {
       key={lossQuery.data.id}
       loss={lossQuery.data}
       onDeleted={() => {
-        router.push(clientRoutes.losses);
+        router.replace(clientRoutes.losses);
       }}
     />
   );

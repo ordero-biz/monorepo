@@ -14,14 +14,14 @@ import { lossesQueryKeys } from '@/lib/query/losses/lossesQueryKeys';
 import { prepareStoreSetup } from '@/test/prepareSetup';
 import { LossDetail } from './LossDetail';
 
-const routerPushMock = vi.fn();
+const routerReplaceMock = vi.fn();
 
 vi.mock('next/navigation', async () => ({
   ...(await vi.importActual<typeof import('next/navigation')>(
     'next/navigation'
   )),
   useRouter: () => ({
-    push: routerPushMock,
+    replace: routerReplaceMock,
   }),
 }));
 
@@ -69,7 +69,7 @@ describe('LossDetail', () => {
     getLossMock.mockReset();
     updateLossMock.mockReset();
     deleteLossMock.mockReset();
-    routerPushMock.mockReset();
+    routerReplaceMock.mockReset();
   });
 
   it('shows a loading state while the loss is requested', () => {
@@ -240,7 +240,7 @@ describe('LossDetail', () => {
     expect(updateLossMock).not.toHaveBeenCalled();
   });
 
-  it('deletes the draft and navigates to the loss list', async () => {
+  it('deletes the draft and replaces its detail route with the loss list', async () => {
     getLossMock.mockResolvedValue({ ok: true, data: loss });
     deleteLossMock.mockResolvedValue({ ok: true, data: undefined });
     const user = userEvent.setup();
@@ -261,7 +261,7 @@ describe('LossDetail', () => {
 
     expect(deleteLossMock).toHaveBeenCalledWith(9);
     await waitFor(() =>
-      expect(routerPushMock).toHaveBeenCalledWith(clientRoutes.losses)
+      expect(routerReplaceMock).toHaveBeenCalledWith(clientRoutes.losses)
     );
   });
 
