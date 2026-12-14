@@ -106,6 +106,44 @@ describe('UpdateLoss', () => {
     expect(updateLossMock).not.toHaveBeenCalled();
   });
 
+  it.each([
+    'Save draft',
+    'Finalize loss',
+  ])('blocks deletion while %s is pending', async (action) => {
+    const response =
+      Promise.withResolvers<Awaited<ReturnType<typeof updateLoss>>>();
+    updateLossMock.mockReturnValue(response.promise);
+    const user = userEvent.setup();
+    setup();
+
+    await user.type(screen.getByRole('textbox', { name: 'Comment' }), 'Note');
+    await user.click(screen.getByRole('button', { name: action }));
+    if (action === 'Finalize loss') {
+      await user.click(
+        within(screen.getByRole('dialog', { name: action })).getByRole(
+          'button',
+          { name: action }
+        )
+      );
+    }
+    await waitFor(() => expect(updateLossMock).toHaveBeenCalledTimes(1));
+
+    const actions = screen.getByRole('button', { name: 'Actions for LOS-009' });
+    expect(actions).toBeDisabled();
+    await user.click(actions);
+    expect(screen.queryByRole('menuitem', { name: 'Delete loss' })).toBeNull();
+
+    response.resolve({
+      ok: false,
+      error: { status: 500, message: 'Could not update the loss.' },
+    });
+    await waitFor(() => expect(actions).toBeEnabled());
+    await user.click(actions);
+    expect(
+      await screen.findByRole('menuitem', { name: 'Delete loss' })
+    ).toBeVisible();
+  });
+
   it('saves changed fields against the loaded version and keeps editing', async () => {
     const user = userEvent.setup();
     const updatedLoss = {

@@ -23,6 +23,7 @@ import type { UpdateLossProps } from './types';
 
 export const UpdateLoss = ({ loss, onDeleted }: UpdateLossProps) => {
   const queryClient = useQueryClient();
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   // The PATCH baseline and expected version must advance together, only after
   // a successful save or an accepted refresh of the editor.
   const [baseline, setBaseline] = useState(loss);
@@ -97,12 +98,19 @@ export const UpdateLoss = ({ loss, onDeleted }: UpdateLossProps) => {
       policy={lossConflictPolicy}
     >
       <div className="flex flex-col gap-[var(--space-2)]">
-        <LossDetailHeader loss={baseline} onDeleted={onDeleted} />
+        <LossDetailHeader
+          isDeleteDialogOpen={isDeleteDialogOpen}
+          isSubmitting={pendingIntent !== null}
+          loss={baseline}
+          onDeleteDialogOpenChange={setIsDeleteDialogOpen}
+          onDeleted={onDeleted}
+        />
         <LossEditorForm
           form={form}
           onWarehouseChange={warehouseChange.requestChange}
           pendingIntent={pendingIntent}
           submit={submit}
+          submitDisabled={isDeleteDialogOpen}
           warehouseRef={warehouseRef}
         >
           <WarehouseChangeDialog

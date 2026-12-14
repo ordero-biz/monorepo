@@ -265,6 +265,54 @@ describe('LossDetail', () => {
     );
   });
 
+  it('blocks saving during deletion and re-enables it after a failed delete is dismissed', async () => {
+    const response =
+      Promise.withResolvers<Awaited<ReturnType<typeof deleteLoss>>>();
+    deleteLossMock.mockReturnValue(response.promise);
+    getLossMock.mockResolvedValue({ ok: true, data: loss });
+    updateLossMock.mockResolvedValue({
+      ok: true,
+      data: { ...loss, comment: 'Unsaved comment', version: 2 },
+    });
+    const user = userEvent.setup();
+    setup();
+
+    await user.type(
+      await screen.findByRole('textbox', { name: 'Comment' }),
+      'Unsaved comment'
+    );
+    const form = screen.getByRole('form', { name: 'Loss' });
+    await user.click(
+      screen.getByRole('button', { name: 'Actions for LOS-009' })
+    );
+    await user.click(await screen.findByRole('menuitem', { name: 'Delete loss' }));
+    const dialog = screen.getByRole('dialog', { name: 'Delete loss' });
+    await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
+    expect(
+      await within(dialog).findByRole('button', { name: 'Deleting...' })
+    ).toBeDisabled();
+
+    await user.keyboard('{Escape}');
+    expect(dialog).toBeVisible();
+    await act(() => {
+      fireEvent.submit(form);
+    });
+    expect(updateLossMock).not.toHaveBeenCalled();
+
+    await act(() =>
+      response.resolve({
+        ok: false,
+        error: { status: 500, message: 'Could not delete the loss.' },
+      })
+    );
+    const close = within(dialog).getByRole('button', { name: 'Close' });
+    await waitFor(() => expect(close).toBeEnabled());
+    await user.click(close);
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+    expect(await screen.findByText('Loss draft saved.')).toBeVisible();
+    expect(updateLossMock).toHaveBeenCalledTimes(1);
+  });
+
   it('blocks an already open delete confirmation when the loss becomes read-only', async () => {
     getLossMock.mockResolvedValue({ ok: true, data: loss });
     const user = userEvent.setup();

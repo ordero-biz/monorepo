@@ -27,6 +27,9 @@ const loss: LossDetails = {
 const { setup } = prepareStoreSetup<LossDetailHeaderProps>({
   component: LossDetailHeader,
   props: {
+    isDeleteDialogOpen: false,
+    isSubmitting: false,
+    onDeleteDialogOpenChange: vi.fn(),
     onDeleted: vi.fn(),
     loss,
   },
@@ -54,9 +57,11 @@ describe('LossDetailHeader', () => {
     expect(screen.getByRole('heading', { name: 'Loss' })).toBeVisible();
   });
 
-  it('opens the delete dialog from the actions menu', async () => {
+  it('requests opening the delete dialog from the actions menu', async () => {
     const user = userEvent.setup();
-    setup();
+    const { onDeleteDialogOpenChange } = setup({
+      onDeleteDialogOpenChange: vi.fn(),
+    });
 
     await user.click(
       screen.getByRole('button', { name: 'Actions for LOS-005' })
@@ -65,8 +70,6 @@ describe('LossDetailHeader', () => {
       await screen.findByRole('menuitem', { name: 'Delete loss' })
     );
 
-    expect(
-      screen.getByRole('dialog', { name: 'Delete loss' })
-    ).toHaveTextContent('Are you sure you want to delete the "LOS-005" loss?');
+    expect(onDeleteDialogOpenChange).toHaveBeenCalledWith(true);
   });
 });

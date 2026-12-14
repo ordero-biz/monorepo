@@ -6,6 +6,9 @@ export type UpdateLossProps = {
 };
 
 export type LossDetailHeaderProps = {
+  isDeleteDialogOpen: boolean;
+  isSubmitting: boolean;
   loss: LossDetails;
+  onDeleteDialogOpenChange: (open: boolean) => void;
   onDeleted?: () => Promise<void> | void;
 };

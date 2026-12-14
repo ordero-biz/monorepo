@@ -18,7 +18,6 @@ export const DeleteLossDialog = ({
   const { handleDelete, isDeleting } = useDeleteLoss({
     lossId: loss.id,
     onDeleted: async () => {
-      onOpenChange(false);
       queryClient.removeQueries({
         queryKey: lossesQueryKeys.detail(loss.id),
       });
@@ -29,11 +28,17 @@ export const DeleteLossDialog = ({
         }),
         onDeleted?.(),
       ]);
+      onOpenChange(false);
     },
   });
 
   return (
-    <Dialog.Root onOpenChange={onOpenChange} open={open}>
+    <Dialog.Root
+      onOpenChange={(nextOpen) => {
+        if (!isDeleting) onOpenChange(nextOpen);
+      }}
+      open={open}
+    >
       <Dialog.Portal>
         <Dialog.Backdrop />
         <Dialog.Viewport>

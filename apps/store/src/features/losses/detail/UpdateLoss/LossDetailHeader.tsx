@@ -2,7 +2,6 @@
 
 import { Menu, PageHeader, Typography } from '@ordero/ui';
 import { EllipsisVertical, Trash2 } from 'lucide-react';
-import { useState } from 'react';
 import { AppBreadcrumbs } from '@/lib/components/AppBreadcrumbs';
 import { FormConflictResolver } from '@/lib/components/FormConflictResolver';
 import { lossesRootBreadcrumb } from '../../shared/breadcrumbs';
@@ -11,12 +10,14 @@ import { DeleteLossDialog } from '../DeleteLoss';
 import type { LossDetailHeaderProps } from './types';
 
 export const LossDetailHeader = ({
+  isDeleteDialogOpen,
+  isSubmitting,
   loss,
+  onDeleteDialogOpenChange,
   onDeleted,
 }: LossDetailHeaderProps) => {
   const resolver = FormConflictResolver.useContext();
-  const deleteDisabled = resolver?.isReadOnly ?? false;
-  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const deleteDisabled = isSubmitting || (resolver?.isReadOnly ?? false);
   const lossTitle = loss.lossNumber || 'Loss';
 
   return (
@@ -53,7 +54,7 @@ export const LossDetailHeader = ({
                 <Menu.Item
                   color="error"
                   disabled={deleteDisabled}
-                  onClick={() => setIsDeleteDialogOpen(true)}
+                  onClick={() => onDeleteDialogOpenChange(true)}
                 >
                   <Trash2
                     aria-hidden="true"
@@ -69,7 +70,7 @@ export const LossDetailHeader = ({
         <DeleteLossDialog
           disabled={deleteDisabled}
           onDeleted={onDeleted}
-          onOpenChange={setIsDeleteDialogOpen}
+          onOpenChange={onDeleteDialogOpenChange}
           open={isDeleteDialogOpen}
           loss={loss}
         />
