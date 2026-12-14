@@ -1,5 +1,7 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
+import { clientRoutes } from '@/lib/client/routes';
 import { useLossQuery } from '@/lib/hooks/losses/useLossQuery';
 import { isTerminalQueryError } from '@/lib/utils/isTerminalQueryError';
 import { Button, Card, Typography } from '@/ui/index';
@@ -7,6 +9,7 @@ import { UpdateLoss } from '../UpdateLoss';
 import type { LossDetailProps } from './types';
 
 export const LossDetail = ({ lossId }: LossDetailProps) => {
+  const router = useRouter();
   const lossQuery = useLossQuery(lossId);
 
   if (lossQuery.isPending) {
@@ -48,5 +51,13 @@ export const LossDetail = ({ lossId }: LossDetailProps) => {
     );
   }
 
-  return <UpdateLoss key={lossQuery.data.id} loss={lossQuery.data} />;
+  return (
+    <UpdateLoss
+      key={lossQuery.data.id}
+      loss={lossQuery.data}
+      onDeleted={() => {
+        router.replace(clientRoutes.losses);
+      }}
+    />
+  );
 };

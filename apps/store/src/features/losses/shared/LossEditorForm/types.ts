@@ -43,6 +43,7 @@ export type UseSubmitLossFormArgs = {
 export type LossEditorFormProps = {
   form: LossForm;
   submit: ReturnType<typeof useSubmitLossForm>['submit'];
+  submitDisabled?: boolean;
   pendingIntent: LossSubmitIntent | null;
   onWarehouseChange: (warehouse: LossWarehouseSelection | null) => void;
   warehouseRef?: Ref<HTMLInputElement>;

@@ -9,12 +9,13 @@ export const LossEditorForm = ({
   form,
   pendingIntent,
   submit,
+  submitDisabled = false,
   onWarehouseChange,
   warehouseRef,
   children,
 }: LossEditorFormProps) => {
   const resolver = FormConflictResolver.useContext();
-  const submitDisabled = resolver?.isReadOnly ?? false;
+  const canSubmit = !submitDisabled && !resolver?.isReadOnly;
 
   return (
     <form
@@ -24,7 +25,7 @@ export const LossEditorForm = ({
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
-        if (!submitDisabled) {
+        if (canSubmit) {
           return submit('draft');
         }
       }}
@@ -43,7 +44,7 @@ export const LossEditorForm = ({
             entries={entries}
             form={form}
             onComplete={() => {
-              if (!submitDisabled) return submit('complete');
+              if (canSubmit) return submit('complete');
             }}
             pendingIntent={pendingIntent}
           />

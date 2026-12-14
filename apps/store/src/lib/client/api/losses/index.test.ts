@@ -1,6 +1,13 @@
 import { LOSS_STATUS } from '@/lib/domain/losses/constants';
 import type { LossDetails } from '@/lib/domain/losses/types';
-import { createLoss, getLoss, getLosses, getLossesPath, updateLoss } from '.';
+import {
+  createLoss,
+  deleteLoss,
+  getLoss,
+  getLosses,
+  getLossesPath,
+  updateLoss,
+} from '.';
 
 const lossDetails = {
   comment: null,
@@ -179,6 +186,17 @@ describe('loss client helpers', () => {
           ],
         }),
       })
+    );
+  });
+
+  it('deletes a loss through the backend proxy', async () => {
+    const fetchMock = vi.mocked(fetch);
+    fetchMock.mockResolvedValue(new Response(null, { status: 200 }));
+
+    await expect(deleteLoss(5)).resolves.toMatchObject({ ok: true });
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/backend/api/v1/inventory-losses/5',
+      expect.objectContaining({ method: 'DELETE' })
     );
   });
 });

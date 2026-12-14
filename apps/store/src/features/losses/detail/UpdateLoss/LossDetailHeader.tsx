@@ -1,12 +1,23 @@
 'use client';
 
-import { PageHeader, Typography } from '@ordero/ui';
+import { Menu, PageHeader, Typography } from '@ordero/ui';
+import { EllipsisVertical, Trash2 } from 'lucide-react';
 import { AppBreadcrumbs } from '@/lib/components/AppBreadcrumbs';
+import { FormConflictResolver } from '@/lib/components/FormConflictResolver';
 import { lossesRootBreadcrumb } from '../../shared/breadcrumbs';
 import { LossStatusChip } from '../../shared/LossStatusChip';
+import { DeleteLossDialog } from '../DeleteLoss';
 import type { LossDetailHeaderProps } from './types';
 
-export const LossDetailHeader = ({ loss }: LossDetailHeaderProps) => {
+export const LossDetailHeader = ({
+  isDeleteDialogOpen,
+  isSubmitting,
+  loss,
+  onDeleteDialogOpenChange,
+  onDeleted,
+}: LossDetailHeaderProps) => {
+  const resolver = FormConflictResolver.useContext();
+  const deleteDisabled = isSubmitting || (resolver?.isReadOnly ?? false);
   const lossTitle = loss.lossNumber || 'Loss';
 
   return (
@@ -25,6 +36,45 @@ export const LossDetailHeader = ({ loss }: LossDetailHeaderProps) => {
           />
         </div>
       </PageHeader.Left>
+
+      <PageHeader.Right>
+        <Menu.Root>
+          <Menu.Trigger
+            aria-label={`Actions for ${lossTitle}`}
+            appearance="iconButton"
+            disabled={deleteDisabled}
+            size="s"
+            title={`Actions for ${lossTitle}`}
+          >
+            <EllipsisVertical aria-hidden="true" />
+          </Menu.Trigger>
+          <Menu.Portal>
+            <Menu.Positioner align="end">
+              <Menu.Popup>
+                <Menu.Item
+                  color="error"
+                  disabled={deleteDisabled}
+                  onClick={() => onDeleteDialogOpenChange(true)}
+                >
+                  <Trash2
+                    aria-hidden="true"
+                    className="size-[var(--icon-button-xs-icon)]"
+                  />
+                  Delete loss
+                </Menu.Item>
+              </Menu.Popup>
+            </Menu.Positioner>
+          </Menu.Portal>
+        </Menu.Root>
+
+        <DeleteLossDialog
+          disabled={deleteDisabled}
+          onDeleted={onDeleted}
+          onOpenChange={onDeleteDialogOpenChange}
+          open={isDeleteDialogOpen}
+          loss={loss}
+        />
+      </PageHeader.Right>
     </PageHeader.Root>
   );
 };
