@@ -7,6 +7,7 @@ import type { Warehouse } from '@/lib/domain/warehouses/types';
 import { warehousesQueryKeys } from '@/lib/query/warehouses/warehousesQueryKeys';
 import { warehouseQueryOptions } from '@/lib/query/warehouses/warehousesQueryOptions';
 import { getApiErrorMessage } from '@/lib/utils/apiError';
+import { assertActivationConfirmed } from '@/lib/utils/assertActivationConfirmed';
 
 export const useReviewTransferWarehouse = (warehouseId: number) => {
   const { add: addToast } = useToastManager();
@@ -26,19 +27,11 @@ export const useReviewTransferWarehouse = (warehouseId: number) => {
         status: WAREHOUSE_STATUS.ACTIVE,
       });
 
-      if (!result.ok) {
-        throw result.error;
-      }
-
-      if (result.data.status !== WAREHOUSE_STATUS.ACTIVE) {
-        throw {
-          status: 409,
-          message:
-            'Activation could not be confirmed. Check the warehouse status and try again.',
-        } satisfies ApiError;
-      }
-
-      return result.data;
+      return assertActivationConfirmed({
+        activeStatus: WAREHOUSE_STATUS.ACTIVE,
+        entityLabel: 'warehouse',
+        result,
+      });
     },
     onError: (error) => {
       addToast({

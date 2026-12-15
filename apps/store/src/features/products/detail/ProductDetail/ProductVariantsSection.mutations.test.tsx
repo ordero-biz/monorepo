@@ -249,6 +249,40 @@ describe('ProductVariantsSection mutations', () => {
     });
   });
 
+  it('keeps the activation dialog open and reports an error when activation response is not Active', async () => {
+    const user = userEvent.setup();
+    vi.mocked(updateProductVariant).mockResolvedValue({
+      ok: true,
+      data: {
+        id: 102,
+        name: 'Classic Cotton Tee Olive M',
+        description: 'Olive medium description',
+        status: PRODUCT_STATUS.DRAFT,
+        sku: 'TEE-OLV-M',
+        barcode: '5060891240014',
+        createdAt: '2026-07-03T07:20:30.291Z',
+        productVariantAttributeValues: [],
+      },
+    });
+
+    const { queryClient } = setup();
+    const invalidateQueriesSpy = vi.spyOn(queryClient, 'invalidateQueries');
+
+    await user.click(screen.getByRole('button', { name: 'Activate' }));
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Activate variant',
+    });
+    await user.click(within(dialog).getByRole('button', { name: 'Activate' }));
+
+    expect(
+      await screen.findByText(
+        'Activation could not be confirmed. Check the variant status and try again.'
+      )
+    ).toBeVisible();
+    expect(dialog).toBeVisible();
+    expect(invalidateQueriesSpy).not.toHaveBeenCalled();
+  });
+
   it('deletes a Draft variant after confirmation and clears ?variant selection', async () => {
     const user = userEvent.setup();
     vi.mocked(deleteProductVariant).mockResolvedValue({

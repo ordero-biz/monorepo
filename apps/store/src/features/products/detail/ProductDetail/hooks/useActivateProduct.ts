@@ -3,7 +3,9 @@ import { useToastManager } from '@ordero/ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { updateProductGroup } from '@/lib/client/api/products';
 import { PRODUCT_STATUS } from '@/lib/domain/products/constants';
+import type { ProductGroupDetails } from '@/lib/domain/products/types';
 import { getApiErrorMessage } from '@/lib/utils/apiError';
+import { assertActivationConfirmed } from '@/lib/utils/assertActivationConfirmed';
 import { invalidateProductQueries } from '../../../shared/invalidateProductQueries';
 
 type UseActivateProductArgs = {
@@ -20,16 +22,18 @@ export const useActivateProduct = ({
   const { add: addToast } = useToastManager();
   const queryClient = useQueryClient();
 
-  const activateProductMutation = useMutation<void, ApiError>({
+  const activateProductMutation = useMutation<ProductGroupDetails, ApiError>({
     mutationFn: async () => {
       const result = await updateProductGroup({
         productGroupId: productId,
         status: PRODUCT_STATUS.ACTIVE,
       });
 
-      if (!result.ok) {
-        throw result.error;
-      }
+      return assertActivationConfirmed({
+        activeStatus: PRODUCT_STATUS.ACTIVE,
+        entityLabel: 'product',
+        result,
+      });
     },
     onError: (error) => {
       addToast({
