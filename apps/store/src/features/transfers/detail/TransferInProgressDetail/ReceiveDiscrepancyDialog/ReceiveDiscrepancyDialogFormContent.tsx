@@ -1,25 +1,35 @@
 import { useLocalization } from '@ordero/localization/react';
 import { Button, Chip, DataTable, Dialog, Typography } from '@ordero/ui';
 import { useMemo } from 'react';
+import { useTransferLossPreviewQuery } from '@/lib/hooks/transfers/useTransferLossPreviewQuery';
 import type { ReceiveDiscrepancy } from '../types';
 import { getLossColumns, getSurplusColumns } from './columns';
 import type { ReceiveDiscrepancyDialogFormContentProps } from './types';
+import { getLossPreviewEntries } from './utils/lossPreview';
 
 const getRowId = ({ entry }: ReceiveDiscrepancy) => String(entry.id);
 
 export const ReceiveDiscrepancyDialogFormContent = ({
+  transferId,
   discrepancies: { surpluses, losses },
   disabled,
   form,
 }: ReceiveDiscrepancyDialogFormContentProps) => {
   const { formatNumber } = useLocalization();
+  const { data: lossPreviews, isPending: isLossPreviewPending } =
+    useTransferLossPreviewQuery(transferId, getLossPreviewEntries(losses));
   const surplusColumns = useMemo(
     () => getSurplusColumns({ form, formatNumber }),
     [form, formatNumber]
   );
   const lossColumns = useMemo(
-    () => getLossColumns({ formatNumber }),
-    [formatNumber]
+    () =>
+      getLossColumns({
+        formatNumber,
+        lossPreviews,
+        loading: isLossPreviewPending,
+      }),
+    [formatNumber, lossPreviews, isLossPreviewPending]
   );
   const getCountLabel = (count: number) =>
     `${formatNumber(count)} ${count === 1 ? 'item' : 'items'}`;
@@ -47,13 +57,20 @@ export const ReceiveDiscrepancyDialogFormContent = ({
             </div>
           ) : null}
           {losses.length > 0 ? (
-            <div className="flex flex-col gap-[var(--space-1)]">
+            <div
+              aria-busy={isLossPreviewPending}
+              className="flex flex-col gap-[var(--space-1)]"
+            >
+              {isLossPreviewPending && (
+                <output className="sr-only">Loading shortage prices</output>
+              )}
               <div className="flex flex-wrap items-center gap-[var(--space-1)]">
                 <Chip color="warning" size="s" variant="soft">
                   {`Shortage · ${getCountLabel(losses.length)}`}
                 </Chip>
                 <Typography color="text-secondary" variant="body2">
-                  Received less than sent · valued at the transfer price
+                  Received less than sent · valued at the cost of the missing
+                  units
                 </Typography>
               </div>
               <DataTable

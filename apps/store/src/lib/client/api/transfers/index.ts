@@ -4,6 +4,8 @@ import { apiFetch } from '@ordero/api-client';
 import type {
   Transfer,
   TransferDetails,
+  TransferEntryCount,
+  TransferLossPreview,
   TransferStatus,
 } from '@/lib/domain/transfers/types';
 import type { PaginatedResponse } from '@/lib/server/types';
@@ -53,6 +55,11 @@ export type AcceptTransferData = {
   transferEntries: AcceptTransferEntryData[];
 };
 
+export type PreviewTransferLossesData = {
+  transferId: string | number;
+  entries: TransferEntryCount[];
+};
+
 export const getTransfersPath = (input?: PaginationSearchInput) =>
   `${CLIENT_BACKEND_PATHS.transfers}?${getPaginationSearch(input)}`;
 
@@ -84,6 +91,18 @@ export const updateTransfer = ({ transferId, ...input }: UpdateTransferData) =>
 export const acceptTransfer = ({ transferId, ...input }: AcceptTransferData) =>
   apiFetch<TransferDetails>(
     tokenizePath(CLIENT_BACKEND_PATHS.transferAccept, { id: transferId }),
+    {
+      method: 'POST',
+      body: input,
+    }
+  );
+
+export const previewTransferLosses = ({
+  transferId,
+  ...input
+}: PreviewTransferLossesData) =>
+  apiFetch<TransferLossPreview[]>(
+    tokenizePath(CLIENT_BACKEND_PATHS.transferLossPreview, { id: transferId }),
     {
       method: 'POST',
       body: input,

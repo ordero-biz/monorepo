@@ -8,6 +8,7 @@ import type { ReceiveDiscrepancyDialogFormProps } from './types';
 // Mounted only while the dialog is open, so every opening starts with fresh
 // form defaults derived from the current discrepancies.
 export const ReceiveDiscrepancyDialogForm = ({
+  transferId,
   discrepancies,
   disabled,
   onConfirm,
@@ -37,6 +38,7 @@ export const ReceiveDiscrepancyDialogForm = ({
         discrepancies={discrepancies}
         disabled={disabled}
         form={form}
+        transferId={transferId}
       />
     </form>
   );

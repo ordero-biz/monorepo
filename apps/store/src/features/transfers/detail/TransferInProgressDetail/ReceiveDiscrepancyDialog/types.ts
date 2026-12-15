@@ -1,7 +1,9 @@
+import type { TransferLossPreview } from '@/lib/domain/transfers/types';
 import type { ReceiveDiscrepancies, ReceiveSurplusUnitCost } from '../types';
 import type { useReceiveDiscrepancyForm } from './hooks/useReceiveDiscrepancyForm';
 
 export type ReceiveDiscrepancyDialogProps = {
+  transferId: number;
   discrepancies: ReceiveDiscrepancies;
   disabled: boolean;
   open: boolean;
@@ -10,15 +12,27 @@ export type ReceiveDiscrepancyDialogProps = {
 };
 
 export type ReceiveDiscrepancyDialogFormProps = {
+  transferId: number;
   discrepancies: ReceiveDiscrepancies;
   disabled: boolean;
   onConfirm: (surplusUnitCosts: ReceiveSurplusUnitCost[]) => void;
 };
 
 export type ReceiveDiscrepancyDialogFormContentProps = {
+  transferId: number;
   discrepancies: ReceiveDiscrepancies;
   disabled: boolean;
   form: ReceiveDiscrepancyForm;
+};
+
+export type LossUnitCost = {
+  unitCost: number;
+  quantity: number;
+};
+
+export type LossValueCellProps = {
+  lossPreview: TransferLossPreview | undefined;
+  loading: boolean;
 };
 
 export type SurplusUnitCostFormValues = {

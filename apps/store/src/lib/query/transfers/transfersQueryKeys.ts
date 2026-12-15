@@ -1,4 +1,7 @@
-import type { TransferStatus } from '@/lib/domain/transfers/types';
+import type {
+  TransferEntryCount,
+  TransferStatus,
+} from '@/lib/domain/transfers/types';
 import type { WarehouseTransferFilter } from '@/lib/domain/warehouses/types';
 import type { PaginationSearchInput } from '@/lib/utils/url';
 
@@ -30,4 +33,6 @@ export const transfersQueryKeys = {
     ] as const,
   detail: (transferId: string | number) =>
     ['transfers', 'detail', String(transferId)] as const,
+  lossPreview: (transferId: string | number, entries: TransferEntryCount[]) =>
+    ['transfers', 'loss-preview', String(transferId), entries] as const,
 };

@@ -3,6 +3,7 @@ import { TRANSFER_STATUS } from '@/lib/domain/transfers/constants';
 import type { TransferDetails } from '@/lib/domain/transfers/types';
 import { WAREHOUSE_STATUS } from '@/lib/domain/warehouses/constants';
 import {
+  transferLossPreviewQueryOptions,
   transferQueryOptions,
   transfersListQueryOptions,
 } from './transfersQueryOptions';
@@ -89,6 +90,38 @@ describe('transfer query options', () => {
       transfer
     );
     expect(fetchTransfer).toHaveBeenCalledWith(7);
+  });
+
+  it('keys loss previews by transfer id and counted entries', async () => {
+    const entries = [
+      { transferEntryId: 17, dispatchedQuantity: 5, receivedQuantity: 3 },
+    ];
+    const losses = [
+      { transferEntryId: 17, totalLoss: 24, lossAllocations: [] },
+    ];
+    const fetchTransferLossPreview = vi.fn(async () => ({
+      ok: true as const,
+      data: losses,
+    }));
+    const options = transferLossPreviewQueryOptions({
+      transferId: 7,
+      entries,
+      fetchTransferLossPreview,
+    });
+
+    expect(options.queryKey).toEqual([
+      'transfers',
+      'loss-preview',
+      '7',
+      entries,
+    ]);
+    await expect(createQueryClient().fetchQuery(options)).resolves.toEqual(
+      losses
+    );
+    expect(fetchTransferLossPreview).toHaveBeenCalledWith({
+      transferId: 7,
+      entries,
+    });
   });
 
   it('throws the normalized API error for detail queries', async () => {
