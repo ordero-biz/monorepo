@@ -13,7 +13,10 @@ import type { useSubmitTransferForm } from './hooks/useSubmitTransferForm';
 export type TransferWarehouseSelection = WarehouseSelection;
 
 /** One stock line of the source warehouse: a product variant in one unit. */
-export type TransferStockItemSelection = WarehouseProductSelection;
+export type TransferStockItemSelection = WarehouseProductSelection & {
+  /** FIFO unit price estimated from the saved draft entry; unknown for new picks. */
+  unitPrice?: number;
+};
 
 export type TransferEntryFormValues = {
   clientId: string;

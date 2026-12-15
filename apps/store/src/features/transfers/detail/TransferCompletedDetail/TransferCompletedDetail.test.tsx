@@ -29,6 +29,7 @@ const transfer: TransferDetails = {
   createdBy: 'owner@example.test',
   updatedAt: '2026-11-04T14:30:00Z',
   updatedBy: 'receiver@example.test',
+  totalPrice: null,
   transferEntries: [
     {
       id: 17,
@@ -47,6 +48,7 @@ const transfer: TransferDetails = {
       },
       quantity: 1200,
       availableQuantity: null,
+      totalPrice: null,
       receivedQuantity: 1200,
       comment: 'Keep dry',
     },
@@ -67,6 +69,7 @@ const transfer: TransferDetails = {
       },
       quantity: 18,
       availableQuantity: null,
+      totalPrice: null,
       receivedQuantity: 17,
       comment: null,
     },
@@ -87,6 +90,7 @@ const transfer: TransferDetails = {
       },
       quantity: 60,
       availableQuantity: null,
+      totalPrice: null,
       receivedQuantity: 62,
       comment: null,
     },

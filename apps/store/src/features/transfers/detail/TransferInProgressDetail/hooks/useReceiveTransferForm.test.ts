@@ -55,6 +55,7 @@ const transfer: TransferDetails = {
   createdBy: 'owner@example.test',
   updatedAt: '2026-10-30T09:00:00Z',
   updatedBy: 'owner@example.test',
+  totalPrice: null,
   transferEntries: [
     {
       id: 17,
@@ -62,6 +63,7 @@ const transfer: TransferDetails = {
       unitOfMeasurement,
       quantity: 1200,
       availableQuantity: null,
+      totalPrice: null,
       receivedQuantity: null,
       comment: null,
     },
@@ -71,6 +73,7 @@ const transfer: TransferDetails = {
       unitOfMeasurement,
       quantity: 5,
       availableQuantity: null,
+      totalPrice: null,
       receivedQuantity: null,
       comment: null,
     },

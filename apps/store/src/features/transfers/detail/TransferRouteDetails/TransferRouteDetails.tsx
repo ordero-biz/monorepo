@@ -4,6 +4,7 @@ import { useLocalization } from '@ordero/localization/react';
 import { Card, Chip, cn, Typography } from '@ordero/ui';
 import { ChevronRight, CircleCheck, Truck } from 'lucide-react';
 import { TRANSFER_STATUS } from '@/lib/domain/transfers/constants';
+import { formatAuditEntry } from '../../shared/utils/formatAuditEntry';
 import { TransferRouteWarehouse } from './TransferRouteWarehouse';
 import './styles.css';
 import type { TransferRouteDetailsProps } from './types';
@@ -12,18 +13,6 @@ export const TransferRouteDetails = ({
   transfer,
 }: TransferRouteDetailsProps) => {
   const { formatDateTime, formatNumber } = useLocalization();
-  const formatAuditEntry = (timestamp: string | null, actor: string | null) => {
-    if (!timestamp) {
-      return actor || null;
-    }
-
-    const date = new Date(timestamp);
-    const formattedDate = Number.isNaN(date.getTime())
-      ? timestamp
-      : formatDateTime(date, { dateStyle: 'medium', timeStyle: 'short' });
-
-    return [formattedDate, actor].filter(Boolean).join(' · ');
-  };
 
   const isCompleted = transfer.status === TRANSFER_STATUS.COMPLETED;
   const ChipIcon = isCompleted ? CircleCheck : Truck;
@@ -37,17 +26,29 @@ export const TransferRouteDetails = ({
     { label: 'Comment', value: transfer.comment },
     {
       label: 'Created',
-      value: formatAuditEntry(transfer.createdAt, transfer.createdBy),
+      value: formatAuditEntry(
+        formatDateTime,
+        transfer.createdAt,
+        transfer.createdBy
+      ),
     },
     {
       label: 'Dispatched',
-      value: formatAuditEntry(transfer.dispatchedAt, transfer.dispatchedBy),
+      value: formatAuditEntry(
+        formatDateTime,
+        transfer.dispatchedAt,
+        transfer.dispatchedBy
+      ),
     },
     ...(isCompleted
       ? [
           {
             label: 'Received',
-            value: formatAuditEntry(transfer.completedAt, transfer.completedBy),
+            value: formatAuditEntry(
+              formatDateTime,
+              transfer.completedAt,
+              transfer.completedBy
+            ),
           },
         ]
       : []),

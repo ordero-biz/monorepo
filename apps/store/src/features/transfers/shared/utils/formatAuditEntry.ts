@@ -1,6 +1,7 @@
-import { formatDateTime } from '@/lib/utils/formatDate';
+import type { Localization } from '@ordero/localization';
 
 export const formatAuditEntry = (
+  formatDateTime: Localization['formatDateTime'],
   timestamp: string | null,
   actor: string | null
 ) => {
@@ -8,5 +9,10 @@ export const formatAuditEntry = (
     return actor || null;
   }
 
-  return [formatDateTime(timestamp), actor].filter(Boolean).join(' · ');
+  const date = new Date(timestamp);
+  const formattedDate = Number.isNaN(date.getTime())
+    ? timestamp
+    : formatDateTime(date, { dateStyle: 'medium', timeStyle: 'short' });
+
+  return [formattedDate, actor].filter(Boolean).join(' · ');
 };

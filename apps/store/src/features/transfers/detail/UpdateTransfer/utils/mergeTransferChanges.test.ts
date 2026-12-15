@@ -28,6 +28,7 @@ const baseline: TransferDetails = {
   createdBy: 'owner@example.test',
   updatedAt: '2026-11-17T10:00:00Z',
   updatedBy: 'owner@example.test',
+  totalPrice: null,
   transferEntries: [
     {
       id: 17,
@@ -46,6 +47,7 @@ const baseline: TransferDetails = {
       },
       quantity: 2,
       availableQuantity: null,
+      totalPrice: null,
       receivedQuantity: null,
       comment: null,
     },
@@ -192,7 +194,11 @@ describe('mergeTransferChanges', () => {
         ...baseline,
         transferNumber: 'Monday restock',
         transferEntries: [
-          { ...baseline.transferEntries[0], availableQuantity: 20 },
+          {
+            ...baseline.transferEntries[0],
+            availableQuantity: 20,
+            totalPrice: 8,
+          },
         ],
         version: 2,
       },
@@ -201,6 +207,7 @@ describe('mergeTransferChanges', () => {
     expect(merged.conflicts).toEqual([]);
     expect(merged.values.transferEntries[0].quantity).toBe(3);
     expect(merged.values.transferEntries[0].stockItem?.available).toBe(20);
+    expect(merged.values.transferEntries[0].stockItem?.unitPrice).toBe(4);
   });
 
   it('keeps available stock of rows the latest version does not have', () => {

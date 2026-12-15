@@ -11,11 +11,13 @@ import {
 } from '@ordero/ui';
 import { ArrowUpToLine, EllipsisVertical, Trash2 } from 'lucide-react';
 import { WarehouseProductsAsyncCombobox } from '@/features/warehouses/shared/WarehouseProductsAsyncCombobox';
+import { CurrencyValue } from '@/lib/components/CurrencyValue';
 import { ProductImagePlaceholder } from '@/lib/components/TableCell';
 import { getFieldSubmitChangeErrorText } from '@/lib/utils/form/error/field';
 import type { TransferEntryFormValues, TransferForm } from './types';
 import {
   getStockItemKey,
+  getTransferEntryTotal,
   getUnitOfMeasurementLabel,
   hasOnlyBlankTransferEntry,
   isBlankTransferEntry,
@@ -266,6 +268,28 @@ export const getColumns = ({
         <DataTableColumnHeader column={column} title="Quantity to transfer" />
       ),
       meta: { width: 160, wrap: 'nowrap' },
+    },
+    {
+      id: 'total',
+      cell: ({ row }) => {
+        const total = getTransferEntryTotal(row.original);
+
+        return (
+          <DataTableCell>
+            <Typography variant="body2">
+              {total === undefined ? (
+                '—'
+              ) : (
+                <CurrencyValue currency="USD" value={total} />
+              )}
+            </Typography>
+          </DataTableCell>
+        );
+      },
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Total" />
+      ),
+      meta: { minWidth: 88, wrap: 'nowrap' },
     },
     {
       id: 'comment',

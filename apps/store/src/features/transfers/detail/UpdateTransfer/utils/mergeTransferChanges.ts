@@ -79,7 +79,8 @@ const getStockKey = (entry: TransferFormValues['transferEntries'][number]) =>
     ? `${entry.stockItem.productVariant.id}:${entry.stockItem.unitOfMeasurement.id}`
     : null;
 
-const withLatestAvailable = (
+// Refresh server-derived stock details; the user's picks and quantities stay.
+const withLatestStockDetails = (
   values: TransferFormValues,
   latestValues: TransferFormValues
 ): TransferFormValues => {
@@ -87,10 +88,10 @@ const withLatestAvailable = (
     return values;
   }
 
-  const latestAvailable = new Map(
+  const latestStockItems = new Map(
     latestValues.transferEntries.flatMap((entry) => {
       const key = getStockKey(entry);
-      return key ? [[key, entry.stockItem?.available] as const] : [];
+      return key && entry.stockItem ? [[key, entry.stockItem] as const] : [];
     })
   );
 
@@ -98,13 +99,18 @@ const withLatestAvailable = (
     ...values,
     transferEntries: values.transferEntries.map((entry) => {
       const key = getStockKey(entry);
-      if (!entry.stockItem || !key || !latestAvailable.has(key)) {
+      const latestStockItem = key ? latestStockItems.get(key) : undefined;
+      if (!entry.stockItem || !latestStockItem) {
         return entry;
       }
 
       return {
         ...entry,
-        stockItem: { ...entry.stockItem, available: latestAvailable.get(key) },
+        stockItem: {
+          ...entry.stockItem,
+          available: latestStockItem.available,
+          unitPrice: latestStockItem.unitPrice,
+        },
       };
     }),
   };
@@ -193,13 +199,13 @@ export const mergeTransferChanges = ({
   if (!hasCoupledSourceAndEntriesConflict) {
     return {
       ...result,
-      values: withLatestAvailable(result.values, latestValues),
+      values: withLatestStockDetails(result.values, latestValues),
     };
   }
 
   const coupledChoice = choices?.transferEntries ?? choices?.sourceWarehouse;
   const useServerSourceAndEntries = coupledChoice === 'server';
-  const values = withLatestAvailable(
+  const values = withLatestStockDetails(
     {
       ...result.values,
       sourceWarehouse: useServerSourceAndEntries

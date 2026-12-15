@@ -1,10 +1,19 @@
 import type { TransferEntryData } from '@/lib/client/api/transfers';
-import type { TransferDetails } from '@/lib/domain/transfers/types';
+import type {
+  TransferDetails,
+  TransferEntry,
+} from '@/lib/domain/transfers/types';
 import type {
   TransferEntryFormValues,
   TransferFormValues,
   TransferStockItemSelection,
 } from '../types';
+
+// FIFO cost is not linear across lots, so this average only previews unsaved quantity changes.
+const getSavedUnitPrice = ({ quantity, totalPrice }: TransferEntry) =>
+  typeof totalPrice === 'number' && quantity > 0
+    ? totalPrice / quantity
+    : undefined;
 
 export const getTransferFormDefaults = (
   initialTransfer?: TransferDetails
@@ -41,6 +50,7 @@ export const getTransferFormDefaults = (
             symbol: entry.unitOfMeasurement.symbol,
           },
           available: entry.availableQuantity ?? undefined,
+          unitPrice: getSavedUnitPrice(entry),
         },
         quantity: entry.quantity,
         comment: entry.comment ?? '',
@@ -86,3 +96,11 @@ export const getStockItemKey = (stockItem: TransferStockItemSelection) =>
 export const getUnitOfMeasurementLabel = (
   unit: TransferStockItemSelection['unitOfMeasurement']
 ) => (unit.symbol ? `${unit.name} (${unit.symbol})` : unit.name);
+
+export const getTransferEntryTotal = ({
+  quantity,
+  stockItem,
+}: TransferEntryFormValues) =>
+  quantity === undefined || stockItem?.unitPrice === undefined
+    ? undefined
+    : quantity * stockItem.unitPrice;

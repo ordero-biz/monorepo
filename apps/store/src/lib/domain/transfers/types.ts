@@ -18,6 +18,7 @@ export type TransferEntry = {
   unitOfMeasurement: UnitOfMeasurement;
   quantity: number;
   availableQuantity: number | null;
+  totalPrice: number | null;
   receivedQuantity: number | null;
   comment: string | null;
 };
@@ -41,5 +42,6 @@ export type TransferDetails = Transfer & {
   createdBy: string;
   updatedAt: string;
   updatedBy: string;
+  totalPrice: number | null;
   transferEntries: TransferEntry[];
 };

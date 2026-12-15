@@ -11,8 +11,8 @@ quantities to move.
 This specification covers the `/warehouse/transfers/add` page, from choosing
 the warehouses to creating the transfer. A saved Draft opens at
 `/warehouse/transfers/{id}` in the same editor, including the source warehouse change
-confirmation; rows restored from the draft show Available as "—" until the stock
-line is picked again. In transit transfers show the route and sent quantities
+confirmation; rows restored from the draft show the Available amount and the
+estimated Total the backend returned for the saved draft. In transit transfers show the route and sent quantities
 and let the receiver enter counts. Completed transfers open read-only with the
 route, the dispatch and receive log, and each entry's sent and received
 quantities with their difference.
@@ -26,6 +26,7 @@ quantities with their difference.
 | Stock line | One product variant in one unit of measurement held in the source warehouse. The same variant in two units is two stock lines. |
 | Transfer entry | One table row: a stock line, the quantity to transfer, and an optional comment. |
 | Available | The stock line's quantity in the source warehouse when the picker loaded it. |
+| Total | The row's estimated FIFO cost from the source warehouse lots. The backend calculates it for a saved draft. |
 
 ## Entry points
 
@@ -65,7 +66,7 @@ record, even if the transfer is abandoned. It follows the same principle as
 ## Products to transfer
 
 The **Products to transfer** table has the columns Product, Unit, Available,
-Quantity to transfer, and Comment, plus a row actions menu with **Delete**.
+Quantity to transfer, Total, and Comment, plus a row actions menu with **Delete**.
 
 ### Picking stock lines
 
@@ -85,6 +86,20 @@ Quantity to transfer, and Comment, plus a row actions menu with **Delete**.
   It appears only after a stock line is picked and is disabled when the
   quantity already equals Available.
 - There is no bulk "fill all" action. Row selection is used only for deletion.
+
+### Total
+
+- A saved draft row shows the `totalPrice` the backend estimated by FIFO over
+  the source warehouse lots.
+- While the quantity changes before saving, the row previews quantity × the
+  saved average unit price (`totalPrice / quantity`). FIFO cost is not linear
+  across lots, so this is only an approximation.
+- **Save draft** replaces the preview with the backend's estimate from the
+  response.
+- The row shows "—" when the backend returned no price (not enough stock), for
+  new rows, and after a different stock line is picked. A new transfer has no
+  prices until it is saved.
+- The transfer-level `totalPrice` is typed but not shown.
 
 ### Rows
 
