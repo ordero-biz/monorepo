@@ -70,6 +70,11 @@ export const ProductVariantsSection = ({
     setStatusFilter(VARIANT_STATUS_FILTER.ALL);
   };
 
+  const handleVariantCreated = (variantId: number) => {
+    handleClearFilters();
+    selectVariant(variantId);
+  };
+
   return (
     <div className="grid grid-cols-12 items-start gap-[var(--space-2)]">
       <section
@@ -86,7 +91,7 @@ export const ProductVariantsSection = ({
           onSearchQueryChange={setSearchQuery}
           onSelectVariant={selectVariant}
           onStatusFilterChange={setStatusFilter}
-          onVariantCreated={selectVariant}
+          onVariantCreated={handleVariantCreated}
           productId={product.id}
           searchQuery={searchQuery}
           statusCounts={statusCounts}

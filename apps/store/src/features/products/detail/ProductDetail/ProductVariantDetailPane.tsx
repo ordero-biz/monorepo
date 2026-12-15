@@ -26,7 +26,14 @@ import { ActivateProductVariantDialogTrigger } from './ActivateProductVariantDia
 import { DeleteProductVariantDialog } from './DeleteProductVariantDialog';
 import type { ProductVariantDetailPaneProps } from './types';
 
-export const ProductVariantDetailPane = ({
+type ProductVariantDetailContentProps = Omit<
+  ProductVariantDetailPaneProps,
+  'variant'
+> & {
+  variant: NonNullable<ProductVariantDetailPaneProps['variant']>;
+};
+
+const ProductVariantDetailContent = ({
   activeIndex,
   filteredVariants,
   onBackToVariants,
@@ -35,14 +42,13 @@ export const ProductVariantDetailPane = ({
   onVariantDeleted,
   product,
   variant,
-}: ProductVariantDetailPaneProps) => {
+}: ProductVariantDetailContentProps) => {
   const id = useId();
   const actionsTriggerId = `${id}-variant-actions`;
-  const [editingVariantId, setEditingVariantId] = useState<number | null>(null);
+  const [isEditingState, setIsEditingState] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
-  const isVariantDraft = variant?.status === PRODUCT_STATUS.DRAFT;
-  const isEditing =
-    Boolean(variant) && isVariantDraft && editingVariantId === variant?.id;
+  const isVariantDraft = variant.status === PRODUCT_STATUS.DRAFT;
+  const isEditing = isVariantDraft && isEditingState;
   const wasEditingRef = useRef(isEditing);
 
   useEffect(() => {
@@ -52,24 +58,12 @@ export const ProductVariantDetailPane = ({
     wasEditingRef.current = isEditing;
   }, [actionsTriggerId, isEditing]);
 
-  if (!variant) {
-    return (
-      <Card.Root variant="filled">
-        <Card.Content>
-          <Typography color="text-secondary" variant="body2">
-            Select a variant to view its details.
-          </Typography>
-        </Card.Content>
-      </Card.Root>
-    );
-  }
-
   const isProductDraft = product.status === PRODUCT_STATUS.DRAFT;
   const canStep = filteredVariants.length > 1 && activeIndex >= 0;
   const displayIndex = activeIndex + 1;
 
   const handleFinishEditing = () => {
-    setEditingVariantId(null);
+    setIsEditingState(false);
   };
 
   return (
@@ -170,9 +164,7 @@ export const ProductVariantDetailPane = ({
                   <Menu.Portal>
                     <Menu.Positioner align="end">
                       <Menu.Popup>
-                        <Menu.Item
-                          onClick={() => setEditingVariantId(variant.id)}
-                        >
+                        <Menu.Item onClick={() => setIsEditingState(true)}>
                           <Pencil
                             aria-hidden="true"
                             className="size-[var(--icon-button-xs-icon)]"
@@ -358,5 +350,30 @@ export const ProductVariantDetailPane = ({
         </div>
       </Card.Content>
     </Card.Root>
+  );
+};
+
+export const ProductVariantDetailPane = ({
+  variant,
+  ...props
+}: ProductVariantDetailPaneProps) => {
+  if (!variant) {
+    return (
+      <Card.Root variant="filled">
+        <Card.Content>
+          <Typography color="text-secondary" variant="body2">
+            Select a variant to view its details.
+          </Typography>
+        </Card.Content>
+      </Card.Root>
+    );
+  }
+
+  return (
+    <ProductVariantDetailContent
+      key={variant.id}
+      {...props}
+      variant={variant}
+    />
   );
 };

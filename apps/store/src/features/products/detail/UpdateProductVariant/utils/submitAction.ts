@@ -19,17 +19,11 @@ export const submitUpdateProductVariant = async ({
   });
 
   if (!result.ok) {
-    const fieldErrors = result.error.fieldErrors;
-    const hasFieldErrors =
-      fieldErrors !== undefined && Object.keys(fieldErrors).length > 0;
-
     return {
       ok: false as const,
       error: {
-        fieldErrors,
-        formError: hasFieldErrors
-          ? undefined
-          : getApiErrorMessage(result.error),
+        fieldErrors: result.error.fieldErrors,
+        formError: getApiErrorMessage(result.error),
       },
     };
   }

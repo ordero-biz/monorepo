@@ -86,7 +86,7 @@ describe('submitCreateProductVariant', () => {
         fieldErrors: {
           sku: 'SKU already exists',
         },
-        formError: undefined,
+        formError: 'Validation failed',
       },
     });
   });

@@ -52,16 +52,12 @@ export const submitCreateProductVariant = async ({
           ])
         )
       : undefined;
-    const hasFieldErrors =
-      fieldErrors !== undefined && Object.keys(fieldErrors).length > 0;
 
     return {
       ok: false as const,
       error: {
         fieldErrors,
-        formError: hasFieldErrors
-          ? undefined
-          : getApiErrorMessage(result.error),
+        formError: getApiErrorMessage(result.error),
       },
     };
   }
