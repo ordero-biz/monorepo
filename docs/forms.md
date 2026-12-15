@@ -97,6 +97,14 @@ by several workflows.
 
 ## Validation & UX Model
 
+Give each form a primary button with `type="submit"` so clicking it and pressing
+Enter from a single-line field reach the same `onSubmit` handler. Associate a
+button rendered outside the form with the form's ID using its `form` attribute.
+Keep the submission call in `onSubmit` to avoid running it twice.
+For forms with multiple intents, pass the default intent explicitly from
+`onSubmit`, such as saving a draft. Use `type="button"` for actions that require
+confirmation and dispatch their intent from the confirmation handler.
+
 For entering an inline editor and returning focus to its trigger, use the
 store app's [accessibility focus hooks](accessibility-focus.md). Keep focus
 movement separate from form validation and editor open/close decisions.
@@ -149,6 +157,26 @@ Common controls can be moved into `packages/ui` as shared presentational compone
 - Complex presentational interactive states decoupled from form-library schemas.
 
 Keep the component in the local feature if it requires knowledge of TanStack Form state, submit state, schema knowledge, or backend response formats.
+
+### Editable Table Rows & Scroll-on-Append
+
+In `apps/store`, use the shared hooks in `src/lib/hooks/` instead of duplicating
+`clientId` counters, reverse-index deletion, blank-row fallback, or
+`scrollIntoView` effects across feature field sections:
+
+- **`useEditableTableRows`** (`@/lib/hooks/useEditableTableRows`): Use in
+  form-owned `DataTable` sections (such as supply, surplus, and transfer entries)
+  that support appending blank rows, deleting single or selected rows, keeping at
+  least one blank placeholder row when all rows are removed, and scrolling the
+  add button into view after append. Pass narrow form callbacks (`getRows`,
+  `isSubmitting`, `pushRow`, `removeRow`), feature-owned `createEmptyRow` /
+  `hasOnlyBlankRow` helpers, and `clearSelection` from `useDataTableSelection`.
+  Returned handlers (`appendRow`, `appendRowAndScroll`, `deleteRow`,
+  `deleteRows`) keep stable references so memoized `columns` stay stable.
+- **`useScrollAfterAppend`** (`@/lib/hooks/useScrollAfterAppend`): Use directly
+  when a non-table dynamic field section (such as `ProductAttributeValuesField`)
+  needs to scroll an "Add" button into view (`block: 'center'`,
+  `inline: 'nearest'`) once the rendered item count reaches the scheduled count.
 
 ### Combobox Fields
 
@@ -332,6 +360,8 @@ content. Unconfigured fields retain the text comparison. The resolver owns
 radio controls, required validation, revision resets, and applying choices;
 feature renderers own presentation only. Keep tables and interactive disclosure
 content outside radio labels, and do not parse the merge result's display strings.
+For a choice that also changes a related field, set the conflict's
+`choiceDetails` so the custom radio labels identify both values.
 
 The shared entry comparison helpers in `src/lib/components/FormConflictResolver`
 (`createFormEntriesRenderer`, `FormEntriesComparison`, `FormEntriesTable`,
@@ -377,6 +407,16 @@ obsolete review state when that baseline's version changes without remounting
 the editor. Mount a separate editor instance for each record identity, not each
 revision, so review state cannot carry over to another record and unsaved edits
 survive background updates.
+
+Store's Supply, Surplus, and Warehouse Transfer draft hooks use
+[`isApiConflict(result)`](../apps/store/src/lib/utils/apiError.ts) to detect a
+failed save with HTTP `409` and await the workflow's `onVersionConflict`
+callback. The workflow invalidates the exact detail query for the edited
+record. The resolver compares the fetched record with the accepted baseline.
+If the record is newer, the user can review and apply the update, then retry
+with their unsaved edits and the accepted `expectedVersion`. If the record
+has moved to a read-only state, the resolver blocks submission and keeps dirty
+edits visible.
 
 ## Form Hook Tests
 

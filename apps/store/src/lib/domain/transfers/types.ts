@@ -18,6 +18,7 @@ export type TransferEntry = {
   unitOfMeasurement: UnitOfMeasurement;
   quantity: number;
   availableQuantity: number | null;
+  receivedQuantity: number | null;
   comment: string | null;
 };
 

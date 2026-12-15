@@ -99,6 +99,15 @@ vi.mock('../../shared/SupplyEditorForm/selectors', async () => {
         {errorText ? <span role="alert">{errorText}</span> : null}
       </>
     ),
+  };
+});
+
+vi.mock(
+  '@/features/products/shared/ProductVariantsAsyncCombobox',
+  async () => ({
+    ...(await vi.importActual<
+      typeof import('@/features/products/shared/ProductVariantsAsyncCombobox')
+    >('@/features/products/shared/ProductVariantsAsyncCombobox')),
     ProductVariantsAsyncCombobox: ({
       'aria-label': ariaLabel,
       value,
@@ -131,6 +140,17 @@ vi.mock('../../shared/SupplyEditorForm/selectors', async () => {
         {errorText ? <span role="alert">{errorText}</span> : null}
       </>
     ),
+  })
+);
+
+vi.mock(
+  '@/features/units-of-measurement/shared/UnitsOfMeasurementAsyncCombobox',
+  async () => ({
+    ...(await vi.importActual<
+      typeof import('@/features/units-of-measurement/shared/UnitsOfMeasurementAsyncCombobox')
+    >(
+      '@/features/units-of-measurement/shared/UnitsOfMeasurementAsyncCombobox'
+    )),
     UnitsOfMeasurementAsyncCombobox: ({
       'aria-label': ariaLabel,
       value,
@@ -163,8 +183,8 @@ vi.mock('../../shared/SupplyEditorForm/selectors', async () => {
         {errorText ? <span role="alert">{errorText}</span> : null}
       </>
     ),
-  };
-});
+  })
+);
 
 const createSupplyMock = vi.mocked(createSupply);
 
@@ -710,7 +730,8 @@ describe('CreateSupply', () => {
     const invalidateQueriesSpy = vi.spyOn(queryClient, 'invalidateQueries');
     await fillMetadata(user);
 
-    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+    await user.click(screen.getByRole('textbox', { name: 'Supply number' }));
+    await user.keyboard('{Enter}');
 
     await waitFor(() => {
       expect(createSupplyMock).toHaveBeenCalledWith({

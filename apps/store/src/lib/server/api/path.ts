@@ -14,6 +14,11 @@ export const BACKEND_CATEGORY_PATHS = {
   category: '/api/v1/categories/{id}',
 } as const;
 
+export const BACKEND_LOSS_PATHS = {
+  losses: '/api/v1/inventory-losses',
+  loss: '/api/v1/inventory-losses/{id}',
+} as const;
+
 export const BACKEND_PRODUCT_PATHS = {
   productGroups: '/api/v1/products',
   productGroup: '/api/v1/products/{id}',
@@ -23,6 +28,11 @@ export const BACKEND_PRODUCT_PATHS = {
 export const BACKEND_SUPPLY_PATHS = {
   supplies: '/api/v1/supplies',
   supply: '/api/v1/supplies/{id}',
+} as const;
+
+export const BACKEND_SURPLUS_PATHS = {
+  surpluses: '/api/v1/inventory-surpluses',
+  surplus: '/api/v1/inventory-surpluses/{id}',
 } as const;
 
 export const BACKEND_SUPPLIER_PATHS = {

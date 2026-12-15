@@ -1,10 +1,8 @@
 # `prepareSetup` Example
 
-Use `prepareSetup` from `@ordero/test-config/react` as the default pattern for
-component tests across `apps` and `packages` when a file has repeated default
-props or benefits from a shared setup helper.
+Use `prepareSetup` from `@ordero/test-config/react` in shared component tests. In apps use `prepareStoreSetup` or `preparePlatformSetup` from `@/test/prepareSetup` to include the app providers.
 
-Strict rule: when a `prepareSetup` test overrides a prop and later asserts on that prop, destructure the asserted prop from the object returned by `setup(...)`. Do not keep a separate local variable for the same overridden prop.
+When a `prepareSetup` test overrides a prop and later asserts on that prop, destructure the asserted prop from the object returned by `setup(...)`. Do not keep a separate local variable for the same overridden prop.
 
 ```tsx
 import { prepareSetup } from '@ordero/test-config/react';

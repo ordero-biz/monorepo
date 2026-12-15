@@ -1,21 +1,8 @@
 import type { AsyncComboboxSingleProps } from '@/lib/components/AsyncCombobox';
-import type { ProductVariant } from '@/lib/domain/products/types';
-import type {
-  SupplyProductVariantFormValue,
-  SupplySupplierSelection,
-  SupplyUnitOfMeasurementSelection,
-} from '../types';
+import type { SupplySupplierSelection } from '../types';
 
-export type ProductVariantComboboxOption = {
-  id: ProductVariant['id'];
-  name: ProductVariant['name'];
-  sku: ProductVariant['sku'];
-  // The initial selection can be displayed before its option loads.
-  status?: ProductVariant['status'];
-};
-
-type ResourceAsyncComboboxProps<TOption extends object> = Omit<
-  AsyncComboboxSingleProps<TOption>,
+export type SuppliersAsyncComboboxProps = Omit<
+  AsyncComboboxSingleProps<SupplySupplierSelection>,
   | 'emptyText'
   | 'loadErrorText'
   | 'loadingText'
@@ -26,9 +13,3 @@ type ResourceAsyncComboboxProps<TOption extends object> = Omit<
   | 'getOptionLabel'
   | 'renderOption'
 >;
-export type SuppliersAsyncComboboxProps =
-  ResourceAsyncComboboxProps<SupplySupplierSelection>;
-export type ProductVariantsAsyncComboboxProps =
-  ResourceAsyncComboboxProps<SupplyProductVariantFormValue>;
-export type UnitsOfMeasurementAsyncComboboxProps =
-  ResourceAsyncComboboxProps<SupplyUnitOfMeasurementSelection>;

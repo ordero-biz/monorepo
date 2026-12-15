@@ -45,6 +45,7 @@ const initialTransfer: TransferDetails = {
       },
       quantity: 20,
       availableQuantity: null,
+      receivedQuantity: null,
       comment: 'Keep dry',
     },
   ],

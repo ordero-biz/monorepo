@@ -350,7 +350,8 @@ describe('CreateTransferForm', () => {
       screen.getByRole('button', { name: '+ Add another product' })
     );
 
-    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+    await user.click(screen.getByRole('textbox', { name: 'Name' }));
+    await user.keyboard('{Enter}');
 
     await waitFor(() =>
       expect(mocks.replace).toHaveBeenCalledWith('/warehouse/transfers/5')

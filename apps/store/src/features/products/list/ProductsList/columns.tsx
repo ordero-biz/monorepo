@@ -10,6 +10,7 @@ import {
   DataTableColumnHeader,
   ImagePlaceholder,
 } from '@/ui/index';
+import { ProductStatusChip } from '../../shared/ProductStatusChip';
 
 const getProductVariantAttributesText = (productVariant: ProductVariant) => {
   const attributes = productVariant.productVariantAttributeValues.map(
@@ -40,7 +41,21 @@ export const productGroupColumns: DataTableColumnDef<ProductGroup>[] = [
       <DataTableColumnHeader column={column} title="Name" />
     ),
     meta: {
-      width: '40%',
+      width: '34%',
+    },
+  },
+  {
+    accessorKey: 'status',
+    cell: ({ row }) => (
+      <DataTableCell>
+        <ProductStatusChip status={row.original.status} />
+      </DataTableCell>
+    ),
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} title="Status" />
+    ),
+    meta: {
+      width: '14%',
     },
   },
   {
@@ -52,7 +67,7 @@ export const productGroupColumns: DataTableColumnDef<ProductGroup>[] = [
       <DataTableColumnHeader column={column} title="Category" />
     ),
     meta: {
-      width: '34%',
+      width: '30%',
     },
   },
   {
@@ -64,7 +79,7 @@ export const productGroupColumns: DataTableColumnDef<ProductGroup>[] = [
       <DataTableColumnHeader column={column} title="Created at" />
     ),
     meta: {
-      width: '26%',
+      width: '22%',
     },
   },
 ];
@@ -82,7 +97,21 @@ export const productVariantColumns: DataTableColumnDef<ProductVariant>[] = [
       <DataTableColumnHeader column={column} title="Name" />
     ),
     meta: {
-      width: '46%',
+      width: '30%',
+    },
+  },
+  {
+    accessorKey: 'status',
+    cell: ({ row }) => (
+      <DataTableCell>
+        <ProductStatusChip status={row.original.status} />
+      </DataTableCell>
+    ),
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} title="Status" />
+    ),
+    meta: {
+      width: '12%',
     },
   },
   {
@@ -105,7 +134,7 @@ export const productVariantColumns: DataTableColumnDef<ProductVariant>[] = [
       <DataTableColumnHeader column={column} title="Barcode" />
     ),
     meta: {
-      width: '14%',
+      width: '16%',
     },
   },
   {
@@ -119,7 +148,7 @@ export const productVariantColumns: DataTableColumnDef<ProductVariant>[] = [
       <DataTableColumnHeader column={column} title="Attributes" />
     ),
     meta: {
-      width: '30%',
+      width: '28%',
       wrap: 'wrap',
     },
   },
@@ -132,7 +161,7 @@ export const productVariantColumns: DataTableColumnDef<ProductVariant>[] = [
       <DataTableColumnHeader column={column} title="Created at" />
     ),
     meta: {
-      width: '10%',
+      width: '14%',
     },
   },
 ];

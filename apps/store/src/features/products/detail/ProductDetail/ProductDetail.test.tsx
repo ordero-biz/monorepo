@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { getProductGroup, updateProductGroup } from '@/lib/client/api/products';
 import { PRODUCT_STATUS } from '@/lib/domain/products/constants';
@@ -10,6 +10,17 @@ import {
 import { prepareStoreSetup } from '@/test/prepareSetup';
 import { ProductDetail } from './ProductDetail';
 import type { ProductDetailProps } from './types';
+
+vi.mock('next/navigation', async () => ({
+  ...(await vi.importActual<typeof import('next/navigation')>(
+    'next/navigation'
+  )),
+  usePathname: () => '/products/42',
+  useRouter: () => ({
+    push: vi.fn(),
+  }),
+  useSearchParams: () => new URLSearchParams(),
+}));
 
 vi.mock('@/lib/client/api/products', async () => ({
   ...(await vi.importActual<typeof import('@/lib/client/api/products')>(
@@ -149,10 +160,10 @@ describe('ProductDetail', () => {
     expect(
       await screen.findByRole('heading', { name: 'Classic Cotton Tee' })
     ).toBeVisible();
-    expect(
-      screen.getByRole('heading', { name: 'Product details' })
-    ).toBeVisible();
-    expect(screen.getAllByText('Draft')).toHaveLength(1);
+    const productDetailsSection = screen.getByRole('region', {
+      name: 'Product details',
+    });
+    expect(within(productDetailsSection).getByText('Draft')).toBeVisible();
     expect(
       screen.getByText(/This product cannot be supplied or sold/i)
     ).toBeVisible();
@@ -318,6 +329,18 @@ describe('ProductDetail', () => {
       ok: true,
       data: createProductGroupFixture({
         status: PRODUCT_STATUS.ACTIVE,
+        productVariants: [
+          {
+            id: 101,
+            name: 'Classic Cotton Tee S',
+            description: '',
+            status: PRODUCT_STATUS.ACTIVE,
+            sku: 'TEE-S',
+            barcode: '123456',
+            createdAt: '2026-07-03T07:20:30.291Z',
+            productVariantAttributeValues: [],
+          },
+        ],
       }),
     });
 
@@ -326,7 +349,10 @@ describe('ProductDetail', () => {
     expect(
       await screen.findByRole('heading', { name: 'Classic Cotton Tee' })
     ).toBeVisible();
-    expect(screen.getAllByText('Active')).toHaveLength(1);
+    const productDetailsSection = screen.getByRole('region', {
+      name: 'Product details',
+    });
+    expect(within(productDetailsSection).getByText('Active')).toBeVisible();
     expect(screen.queryByRole('note')).not.toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: 'Activate' })

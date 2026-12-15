@@ -1,14 +1,18 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
-import { clientRoutes } from '@/lib/client/routes';
+import { clientRoutes, getTransferDetailRoute } from '@/lib/client/routes';
 import { useTransferQuery } from '@/lib/hooks/transfers/useTransferQuery';
+import { useReplaceFromPath } from '@/lib/hooks/useReplaceFromPath';
+import { isTerminalQueryError } from '@/lib/utils/isTerminalQueryError';
 import { Button, Card, Typography } from '@/ui/index';
 import { UpdateTransfer } from '../UpdateTransfer';
 import type { TransferDetailProps } from './types';
 
 export const TransferDetail = ({ transferId }: TransferDetailProps) => {
-  const router = useRouter();
+  const replaceDeletedDetail = useReplaceFromPath(
+    getTransferDetailRoute(transferId),
+    clientRoutes.transfers
+  );
   const transferQuery = useTransferQuery(transferId);
 
   if (transferQuery.isPending) {
@@ -23,7 +27,10 @@ export const TransferDetail = ({ transferId }: TransferDetailProps) => {
     );
   }
 
-  if (transferQuery.isError && !transferQuery.data) {
+  if (
+    transferQuery.isError &&
+    (!transferQuery.data || isTerminalQueryError(transferQuery.error))
+  ) {
     return (
       <Card.Root variant="filled">
         <Card.Content>
@@ -50,9 +57,7 @@ export const TransferDetail = ({ transferId }: TransferDetailProps) => {
   return (
     <UpdateTransfer
       key={transferQuery.data.id}
-      onDeleted={() => {
-        router.push(clientRoutes.transfers);
-      }}
+      onDeleted={replaceDeletedDetail}
       referenceTime={transferQuery.dataUpdatedAt || undefined}
       transfer={transferQuery.data}
     />

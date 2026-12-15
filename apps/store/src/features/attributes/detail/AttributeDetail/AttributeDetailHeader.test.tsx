@@ -5,12 +5,12 @@ import {
   getAttribute,
   updateAttribute,
 } from '@/lib/client/api/attributes';
-import { clientRoutes } from '@/lib/client/routes';
+import { clientRoutes, getAttributeDetailRoute } from '@/lib/client/routes';
 import { prepareStoreSetup } from '@/test/prepareSetup';
 import { AttributeDetailHeader } from './AttributeDetailHeader';
 
 const mocks = vi.hoisted(() => ({
-  push: vi.fn(),
+  replace: vi.fn(),
 }));
 
 vi.mock('next/navigation', async () => ({
@@ -18,7 +18,7 @@ vi.mock('next/navigation', async () => ({
     'next/navigation'
   )),
   useRouter: () => ({
-    push: mocks.push,
+    replace: mocks.replace,
   }),
 }));
 
@@ -43,10 +43,14 @@ const { setup } = prepareStoreSetup({
 });
 
 describe('AttributeDetailHeader', () => {
+  afterEach(() => {
+    window.history.replaceState(null, '', '/');
+  });
+
   beforeEach(() => {
     deleteAttributesMock.mockReset();
     getAttributeMock.mockReset();
-    mocks.push.mockReset();
+    mocks.replace.mockReset();
     updateAttributeMock.mockReset();
   });
 
@@ -193,7 +197,8 @@ describe('AttributeDetailHeader', () => {
     ).toBeVisible();
   });
 
-  it('deletes the attribute and returns to the attributes list', async () => {
+  it('deletes the attribute and replaces its history entry with the attributes list', async () => {
+    window.history.replaceState(null, '', getAttributeDetailRoute(7));
     getAttributeMock.mockResolvedValue({
       ok: true,
       data: {
@@ -228,7 +233,9 @@ describe('AttributeDetailHeader', () => {
       attributeIds: [7],
     });
     await waitFor(() =>
-      expect(mocks.push).toHaveBeenCalledWith(clientRoutes.attributes)
+      expect(mocks.replace).toHaveBeenCalledExactlyOnceWith(
+        clientRoutes.attributes
+      )
     );
   });
 

@@ -1,5 +1,6 @@
 import { TRANSFER_STATUS } from '@/lib/domain/transfers/constants';
 import {
+  acceptTransfer,
   createTransfer,
   deleteTransfer,
   getTransfer,
@@ -113,6 +114,32 @@ describe('transfer client helpers', () => {
           status: TRANSFER_STATUS.IN_TRANSIT,
           transferEntries: [
             { productVariantId: 11, unitOfMeasurementId: 4, quantity: 3 },
+          ],
+        }),
+      })
+    );
+  });
+
+  it('accepts an in-transit transfer with sent and received quantities', async () => {
+    const fetchMock = vi.mocked(fetch);
+    const transfer = { id: 5, status: TRANSFER_STATUS.COMPLETED, version: 3 };
+    fetchMock.mockResolvedValue(new Response(JSON.stringify(transfer)));
+
+    await expect(
+      acceptTransfer({
+        transferId: 5,
+        transferEntries: [
+          { transferEntryId: 17, sentQuantity: 3, receivedQuantity: 3 },
+        ],
+      })
+    ).resolves.toEqual({ ok: true, data: transfer });
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/backend/api/v1/warehouse-transfers/5/accept',
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({
+          transferEntries: [
+            { transferEntryId: 17, sentQuantity: 3, receivedQuantity: 3 },
           ],
         }),
       })

@@ -487,9 +487,8 @@ describe('Product creation', () => {
     );
     await user.type(
       screen.getByRole('textbox', { name: 'Barcode for variant 1' }),
-      '1001'
+      '1001{Enter}'
     );
-    await user.click(screen.getByRole('button', { name: 'Create product' }));
     await waitFor(() =>
       expect(createProductGroup).toHaveBeenCalledWith({
         categoryId: 2,
@@ -808,6 +807,7 @@ describe('Product creation', () => {
         id: 3,
         name: 'Shirt',
         description: '',
+        status: 'ACTIVE',
         createdAt: '2026-10-25T00:00:00Z',
         category: {
           id: 2,
@@ -1287,7 +1287,7 @@ describe('Product creation', () => {
     expect(within(summary).getByText('Coffee and tea')).toBeVisible();
     expect(within(summary).getByText('Freshly roasted coffee.')).toBeVisible();
     expect(within(product).getByText('1 variant')).toBeVisible();
-    expect(within(product).getByText('No image')).toBeVisible();
+    expect(within(product).getByText('KC')).toBeVisible();
     expect(within(product).queryByRole('textbox')).not.toBeInTheDocument();
 
     await user.click(

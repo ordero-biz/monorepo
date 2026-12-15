@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { updateTransfer } from '@/lib/client/api/transfers';
+import { acceptTransfer, updateTransfer } from '@/lib/client/api/transfers';
 import { clientRoutes } from '@/lib/client/routes';
 import { TRANSFER_STATUS } from '@/lib/domain/transfers/constants';
 import type { TransferDetails } from '@/lib/domain/transfers/types';
@@ -14,9 +14,11 @@ vi.mock('@/lib/client/api/transfers', async () => ({
   ...(await vi.importActual<typeof import('@/lib/client/api/transfers')>(
     '@/lib/client/api/transfers'
   )),
+  acceptTransfer: vi.fn(),
   updateTransfer: vi.fn(),
 }));
 
+const acceptTransferMock = vi.mocked(acceptTransfer);
 const updateTransferMock = vi.mocked(updateTransfer);
 
 const transfer: TransferDetails = {
@@ -55,6 +57,7 @@ const transfer: TransferDetails = {
       },
       quantity: 5,
       availableQuantity: null,
+      receivedQuantity: null,
       comment: null,
     },
   ],
@@ -68,6 +71,7 @@ const { setup } = prepareStoreSetup({
 
 describe('UpdateTransfer', () => {
   beforeEach(() => {
+    acceptTransferMock.mockReset();
     updateTransferMock.mockReset();
   });
 
@@ -135,10 +139,9 @@ describe('UpdateTransfer', () => {
 
   it('shows a placeholder for statuses without a detail view yet', () => {
     setup({
-      transfer: { ...transfer, status: TRANSFER_STATUS.COMPLETED },
+      transfer: { ...transfer, status: TRANSFER_STATUS.REJECTED },
     });
 
-    expect(screen.getByText('Completed')).toBeVisible();
     expect(
       screen.getByText(
         'Details for this transfer status are not available yet.'
@@ -149,6 +152,23 @@ describe('UpdateTransfer', () => {
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole('form', { name: 'Transfer' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('shows the completed detail instead of the editor for a completed transfer', () => {
+    setup({
+      transfer: { ...transfer, status: TRANSFER_STATUS.COMPLETED },
+    });
+
+    expect(screen.getByText('Completed')).toBeVisible();
+    expect(
+      screen.getByRole('table', { name: 'Transfer entries' })
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('form', { name: 'Transfer' })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Receive' })
     ).not.toBeInTheDocument();
   });
 
@@ -237,6 +257,52 @@ describe('UpdateTransfer', () => {
     expect(
       await screen.findByRole('table', { name: 'Transfer entries' })
     ).toBeVisible();
+    for (const warehouseId of [1, 2]) {
+      expect(invalidateQueries).toHaveBeenCalledWith({
+        queryKey: warehousesQueryKeys.stock(warehouseId),
+      });
+      expect(invalidateQueries).toHaveBeenCalledWith({
+        queryKey: warehousesQueryKeys.detail(warehouseId),
+      });
+    }
+  });
+
+  it('caches the received transfer and refreshes both warehouses after receiving', async () => {
+    const inTransitTransfer = {
+      ...transfer,
+      status: TRANSFER_STATUS.IN_TRANSIT,
+      version: 2,
+    };
+    const receivedTransfer = {
+      ...transfer,
+      status: TRANSFER_STATUS.COMPLETED,
+      version: 3,
+    };
+    acceptTransferMock.mockResolvedValue({ ok: true, data: receivedTransfer });
+    const user = userEvent.setup();
+    const { queryClient } = setup({ transfer: inTransitTransfer });
+    const invalidateQueries = vi.spyOn(queryClient, 'invalidateQueries');
+
+    await user.click(
+      screen.getByRole('button', { name: 'Match sent quantity for Rice' })
+    );
+    await user.click(screen.getByRole('button', { name: 'Receive' }));
+    await user.click(
+      within(
+        await screen.findByRole('dialog', { name: 'Receive transfer' })
+      ).getByRole('button', { name: 'Receive transfer' })
+    );
+
+    expect(await screen.findByText('Completed')).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: 'Receive' })
+    ).not.toBeInTheDocument();
+    expect(
+      queryClient.getQueryData(transfersQueryKeys.detail(transfer.id))
+    ).toEqual(receivedTransfer);
+    expect(invalidateQueries).toHaveBeenCalledWith({
+      queryKey: transfersQueryKeys.list,
+    });
     for (const warehouseId of [1, 2]) {
       expect(invalidateQueries).toHaveBeenCalledWith({
         queryKey: warehousesQueryKeys.stock(warehouseId),

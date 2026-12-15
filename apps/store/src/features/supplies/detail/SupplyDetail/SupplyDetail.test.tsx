@@ -350,6 +350,62 @@ describe('SupplyDetail', () => {
     ).toHaveValue('UNSAVED-INVOICE');
   });
 
+  it('refreshes after a save conflict and retries with the reviewed version', async () => {
+    const latest = { ...supply, supplyNumber: 'SERVER-UPDATE', version: 2 };
+    getSupplyMock
+      .mockResolvedValueOnce({ ok: true, data: supply })
+      .mockResolvedValue({ ok: true, data: latest });
+    updateSupplyMock
+      .mockResolvedValueOnce({
+        ok: false,
+        error: { status: 409, message: 'Supply was changed by another user.' },
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        data: { ...latest, comment: 'UNSAVED-COMMENT', version: 3 },
+      });
+    const user = userEvent.setup();
+    const { queryClient } = setup();
+    const invalidateQueries = vi.spyOn(queryClient, 'invalidateQueries');
+
+    await user.type(
+      await screen.findByRole('textbox', { name: 'Comment' }),
+      'UNSAVED-COMMENT'
+    );
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+
+    const notice = await screen.findByRole('dialog', {
+      name: 'Supply changed',
+    });
+    expect(invalidateQueries).toHaveBeenCalledExactlyOnceWith({
+      queryKey: suppliesQueryKeys.detail(9),
+      exact: true,
+    });
+    await user.click(
+      within(notice).getByRole('button', { name: 'Review updates' })
+    );
+    await user.click(screen.getByRole('button', { name: 'Apply changes' }));
+    expect(screen.getByRole('textbox', { name: 'Comment' })).toHaveValue(
+      'UNSAVED-COMMENT'
+    );
+    expect(screen.getByRole('textbox', { name: 'Supply number' })).toHaveValue(
+      'SERVER-UPDATE'
+    );
+    expect(updateSupplyMock).toHaveBeenCalledExactlyOnceWith({
+      supplyId: 9,
+      expectedVersion: 1,
+      comment: 'UNSAVED-COMMENT',
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+    expect(await screen.findByText('Supply draft saved.')).toBeVisible();
+    expect(updateSupplyMock).toHaveBeenNthCalledWith(2, {
+      supplyId: 9,
+      expectedVersion: 2,
+      comment: 'UNSAVED-COMMENT',
+    });
+  });
+
   it('announces each newer version in a dismissible dialog and lets the user review it again', async () => {
     getSupplyMock.mockResolvedValue({ ok: true, data: supply });
     const user = userEvent.setup();
@@ -1094,5 +1150,32 @@ describe('SupplyDetail', () => {
       expectedVersion: 3,
       comment: 'Next edit',
     });
+  });
+
+  it.each([
+    403, 404,
+  ])('hides the cached supply when a background refresh returns %i', async (status) => {
+    getSupplyMock.mockResolvedValueOnce({ ok: true, data: supply });
+    const { queryClient } = setup();
+
+    expect(
+      await screen.findByRole('textbox', { name: 'Supply number' })
+    ).toHaveValue('SUP-009');
+
+    getSupplyMock.mockResolvedValueOnce({
+      ok: false,
+      error: { status, message: 'Unavailable' },
+    });
+
+    await act(() =>
+      queryClient.invalidateQueries({ queryKey: suppliesQueryKeys.detail(9) })
+    );
+
+    expect(
+      await screen.findByText("We couldn't load this supply right now.")
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('textbox', { name: 'Supply number' })
+    ).not.toBeInTheDocument();
   });
 });
