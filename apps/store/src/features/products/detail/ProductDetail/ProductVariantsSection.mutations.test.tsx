@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
   createProductVariants,
@@ -11,17 +11,14 @@ import { prepareStoreSetup } from '@/test/prepareSetup';
 import { ProductVariantsSection } from './ProductVariantsSection';
 import type { ProductVariantsSectionProps } from './types';
 
-const navigationMocks = vi.hoisted(() => ({
-  pathname: '/products/42',
-  searchParams: new URLSearchParams(),
-}));
+const replaceBrowserUrl = window.history.replaceState.bind(window.history);
 
 vi.mock('next/navigation', async () => ({
   ...(await vi.importActual<typeof import('next/navigation')>(
     'next/navigation'
   )),
-  usePathname: () => navigationMocks.pathname,
-  useSearchParams: () => navigationMocks.searchParams,
+  usePathname: () => '/products/42',
+  useSearchParams: () => new URLSearchParams(window.location.search),
 }));
 
 vi.mock('@/lib/client/api/products', async () => ({
@@ -83,13 +80,9 @@ describe('ProductVariantsSection mutations', () => {
   let replaceStateSpy: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
-    pushStateSpy = vi
-      .spyOn(window.history, 'pushState')
-      .mockImplementation(() => {});
-    replaceStateSpy = vi
-      .spyOn(window.history, 'replaceState')
-      .mockImplementation(() => {});
-    navigationMocks.searchParams = new URLSearchParams('variant=102');
+    replaceBrowserUrl(null, '', '/products/42?variant=102');
+    pushStateSpy = vi.spyOn(window.history, 'pushState');
+    replaceStateSpy = vi.spyOn(window.history, 'replaceState');
     vi.mocked(updateProductVariant).mockReset();
     vi.mocked(createProductVariants).mockReset();
     vi.mocked(deleteProductVariant).mockReset();
@@ -98,10 +91,11 @@ describe('ProductVariantsSection mutations', () => {
   afterEach(() => {
     pushStateSpy.mockRestore();
     replaceStateSpy.mockRestore();
+    replaceBrowserUrl(null, '', '/');
   });
 
   it('keeps Active variants read-only without activate or actions menu buttons', () => {
-    navigationMocks.searchParams = new URLSearchParams('variant=101');
+    replaceBrowserUrl(null, '', '/products/42?variant=101');
     setup();
 
     expect(
@@ -400,7 +394,7 @@ describe('ProductVariantsSection mutations', () => {
     );
     expect(screen.getByRole('button', { name: 'Save changes' })).toBeVisible();
 
-    navigationMocks.searchParams = new URLSearchParams('variant=101');
+    replaceBrowserUrl(null, '', '/products/42?variant=101');
     renderResult.rerender({ product: secondDraftProduct });
 
     expect(
@@ -412,7 +406,7 @@ describe('ProductVariantsSection mutations', () => {
       })
     ).not.toHaveFocus();
 
-    navigationMocks.searchParams = new URLSearchParams('variant=102');
+    replaceBrowserUrl(null, '', '/products/42?variant=102');
     renderResult.rerender({ product: secondDraftProduct });
 
     expect(
@@ -577,7 +571,10 @@ describe('ProductVariantsSection mutations', () => {
     });
   });
 
-  it('does not replace the URL after unmounting while a variant deletion is pending', async () => {
+  it.each([
+    'unmounting',
+    'navigating away before unmounting',
+  ])('does not replace the URL after %s while a variant deletion is pending', async (transition) => {
     const user = userEvent.setup();
     let resolveDelete:
       | ((value: Awaited<ReturnType<typeof deleteProductVariant>>) => void)
@@ -604,15 +601,18 @@ describe('ProductVariantsSection mutations', () => {
     });
     await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
 
-    renderResult.unmount();
+    if (transition === 'unmounting') {
+      renderResult.unmount();
+    } else {
+      replaceBrowserUrl(null, '', '/products/43?variant=103');
+    }
 
-    resolveDelete?.({
-      ok: true,
-      data: undefined,
+    await act(async () => {
+      resolveDelete?.({
+        ok: true,
+        data: undefined,
+      });
     });
-
-    await Promise.resolve();
-    await Promise.resolve();
 
     expect(replaceStateSpy).not.toHaveBeenCalled();
     expect(pushStateSpy).not.toHaveBeenCalled();

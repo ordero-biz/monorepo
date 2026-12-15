@@ -1,5 +1,5 @@
 import { usePathname, useSearchParams } from 'next/navigation';
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { PRODUCT_VARIANT_SEARCH_PARAM } from '@/lib/domain/products/constants';
 import type { ProductVariant } from '@/lib/domain/products/types';
 
@@ -16,20 +16,13 @@ export const useSelectedProductVariant = ({
 }: UseSelectedProductVariantArgs) => {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const isMountedRef = useRef(true);
-  const latestPathnameRef = useRef(pathname);
-  const latestSearchParamsRef = useRef(searchParams);
-  const matchedWindowPathnameRef = useRef(false);
+  const mountedPathnameRef = useRef<string | null>(null);
 
-  latestPathnameRef.current = pathname;
-  latestSearchParamsRef.current = searchParams;
-
-  useEffect(() => {
-    isMountedRef.current = true;
-    matchedWindowPathnameRef.current = window.location.pathname === pathname;
+  useLayoutEffect(() => {
+    mountedPathnameRef.current = pathname;
 
     return () => {
-      isMountedRef.current = false;
+      mountedPathnameRef.current = null;
     };
   }, [pathname]);
 
@@ -45,22 +38,17 @@ export const useSelectedProductVariant = ({
     nextVariantId: number | null,
     { replace = false }: UpdateVariantParamOptions = {}
   ) => {
+    // A pending mutation can finish after the product page has been left.
     if (
-      !isMountedRef.current ||
-      latestPathnameRef.current !== pathname ||
-      (matchedWindowPathnameRef.current &&
-        window.location.pathname !== pathname)
+      mountedPathnameRef.current !== pathname ||
+      window.location.pathname !== pathname
     ) {
       return;
     }
 
     const nextRawVariantId =
       nextVariantId === null ? null : String(nextVariantId);
-    const currentSearch =
-      window.location.pathname === pathname
-        ? window.location.search
-        : latestSearchParamsRef.current.toString();
-    const nextParams = new URLSearchParams(currentSearch);
+    const nextParams = new URLSearchParams(window.location.search);
 
     if (nextParams.get(PRODUCT_VARIANT_SEARCH_PARAM) === nextRawVariantId) {
       return;
