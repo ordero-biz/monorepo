@@ -1,6 +1,6 @@
 import { useToastManager } from '@ordero/ui';
 import { useForm } from '@tanstack/react-form';
-import { CREATE_PRODUCT_VARIANT_DEFAULT_VALUES } from '../constants';
+import { createProductVariantDefaultValues } from '../constants';
 import { submitCreateProductVariant } from '../utils/submitAction';
 
 type UseCreateProductVariantFormArgs = {
@@ -14,7 +14,7 @@ export const useCreateProductVariantForm = ({
 }: UseCreateProductVariantFormArgs) => {
   const { add: addToast } = useToastManager();
   const form = useForm({
-    defaultValues: CREATE_PRODUCT_VARIANT_DEFAULT_VALUES,
+    defaultValues: createProductVariantDefaultValues,
     onSubmit: async ({ formApi, value }) => {
       const result = await submitCreateProductVariant({
         productId,
