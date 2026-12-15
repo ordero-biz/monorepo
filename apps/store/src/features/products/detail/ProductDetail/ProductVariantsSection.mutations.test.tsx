@@ -522,4 +522,99 @@ describe('ProductVariantsSection mutations', () => {
       ).not.toBeInTheDocument();
     });
   });
+
+  it('does not revert remotely updated untouched fields when saving an edited draft variant', async () => {
+    const user = userEvent.setup();
+    const initialProduct = createProductFixture();
+    const [activeVariant, draftVariant] = initialProduct.productVariants ?? [];
+    if (!activeVariant || !draftVariant) {
+      throw new Error('Expected initial product variants');
+    }
+
+    vi.mocked(updateProductVariant).mockResolvedValue({
+      ok: true,
+      data: {
+        ...draftVariant,
+        name: 'Classic Cotton Tee Forest M',
+        sku: 'TEE-OLV-M-V2',
+      },
+    });
+
+    const { renderResult } = setup({ product: initialProduct });
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Actions for Classic Cotton Tee Olive M',
+      })
+    );
+    await user.click(
+      await screen.findByRole('menuitem', { name: 'Edit variant' })
+    );
+
+    const nameInput = screen.getByLabelText(/Variant name/i);
+    await user.clear(nameInput);
+    await user.type(nameInput, 'Classic Cotton Tee Forest M');
+
+    renderResult.rerender({
+      product: createProductFixture({
+        productVariants: [
+          activeVariant,
+          {
+            ...draftVariant,
+            sku: 'TEE-OLV-M-V2',
+          },
+        ],
+      }),
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    await waitFor(() => {
+      expect(updateProductVariant).toHaveBeenCalledWith({
+        name: 'Classic Cotton Tee Forest M',
+        productVariantId: 102,
+      });
+    });
+  });
+
+  it('does not replace the URL after unmounting while a variant deletion is pending', async () => {
+    const user = userEvent.setup();
+    let resolveDelete:
+      | ((value: Awaited<ReturnType<typeof deleteProductVariant>>) => void)
+      | undefined;
+    vi.mocked(deleteProductVariant).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveDelete = resolve;
+        })
+    );
+
+    const { renderResult } = setup();
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Actions for Classic Cotton Tee Olive M',
+      })
+    );
+    await user.click(
+      await screen.findByRole('menuitem', { name: 'Delete variant' })
+    );
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Delete variant',
+    });
+    await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
+
+    renderResult.unmount();
+
+    resolveDelete?.({
+      ok: true,
+      data: undefined,
+    });
+
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(replaceStateSpy).not.toHaveBeenCalled();
+    expect(pushStateSpy).not.toHaveBeenCalled();
+  });
 });

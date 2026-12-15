@@ -39,11 +39,11 @@ export const CreateProductVariantDialog = ({
 
   const { form } = useCreateProductVariantForm({
     onCreated: async (variantId) => {
-      onOpenChange(false);
       await invalidateProductQueries(queryClient, productId);
       if (variantId !== undefined) {
         await onCreated?.(variantId);
       }
+      onOpenChange(false);
     },
     productId,
   });

@@ -84,7 +84,7 @@ export const buildVariantAttributesFromVariant = (
       ) {
         existing.attributeValues.push({
           ...attributeValue,
-          status: ATTRIBUTE_STATUS.ACTIVE,
+          status: ATTRIBUTE_VALUE_STATUS.ACTIVE,
         });
       }
       continue;
@@ -103,7 +103,7 @@ export const buildVariantAttributesFromVariant = (
               ...fromDropdown.attributeValues,
               {
                 ...attributeValue,
-                status: ATTRIBUTE_STATUS.ACTIVE,
+                status: ATTRIBUTE_VALUE_STATUS.ACTIVE,
               },
             ],
       });
@@ -116,7 +116,7 @@ export const buildVariantAttributesFromVariant = (
       attributeValues: [
         {
           ...attributeValue,
-          status: ATTRIBUTE_STATUS.ACTIVE,
+          status: ATTRIBUTE_VALUE_STATUS.ACTIVE,
         },
       ],
     });

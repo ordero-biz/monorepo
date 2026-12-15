@@ -99,7 +99,7 @@ describe('ProductVariantsSection', () => {
     replaceStateSpy.mockRestore();
   });
 
-  it('replaces ?variant when selecting from the list and when stepping next and previous', async () => {
+  it('pushes ?variant when selecting from the list and replaces ?variant when stepping next and previous', async () => {
     const user = userEvent.setup();
     const { renderResult } = setup();
 
@@ -114,23 +114,26 @@ describe('ProductVariantsSection', () => {
       })
     );
 
-    expect(pushStateSpy).not.toHaveBeenCalled();
-    expect(replaceStateSpy).toHaveBeenCalledExactlyOnceWith(
+    expect(pushStateSpy).toHaveBeenCalledExactlyOnceWith(
       null,
       '',
       '/products/42?variant=102'
     );
+    expect(replaceStateSpy).not.toHaveBeenCalled();
 
     navigationMocks.searchParams = new URLSearchParams('variant=102');
     renderResult.rerender({});
 
     expect(screen.getByText('Variant 2 of 2')).toBeVisible();
 
-    await user.click(screen.getByRole('button', { name: 'Next variant' }));
+    const nextVariantButton = screen.getByRole('button', {
+      name: 'Next variant',
+    });
+    nextVariantButton.focus();
+    await user.keyboard('{Enter}');
 
-    expect(pushStateSpy).not.toHaveBeenCalled();
-    expect(replaceStateSpy).toHaveBeenCalledTimes(2);
-    expect(replaceStateSpy).toHaveBeenLastCalledWith(
+    expect(pushStateSpy).toHaveBeenCalledTimes(1);
+    expect(replaceStateSpy).toHaveBeenCalledExactlyOnceWith(
       null,
       '',
       '/products/42?variant=101'
@@ -140,11 +143,12 @@ describe('ProductVariantsSection', () => {
     renderResult.rerender({});
 
     expect(screen.getByText('Variant 1 of 2')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Next variant' })).toHaveFocus();
 
     await user.click(screen.getByRole('button', { name: 'Previous variant' }));
 
-    expect(pushStateSpy).not.toHaveBeenCalled();
-    expect(replaceStateSpy).toHaveBeenCalledTimes(3);
+    expect(pushStateSpy).toHaveBeenCalledTimes(1);
+    expect(replaceStateSpy).toHaveBeenCalledTimes(2);
     expect(replaceStateSpy).toHaveBeenLastCalledWith(
       null,
       '',

@@ -67,4 +67,25 @@ describe('assertActivationConfirmed', () => {
         'Activation could not be confirmed. Check the variant status and try again.',
     });
   });
+
+  it('throws a 409 ApiError when a 2xx response has an empty body', () => {
+    const result = {
+      ok: true,
+      data: undefined,
+    } as unknown as ApiResult<TestEntity>;
+
+    expect(
+      catchThrown(() =>
+        assertActivationConfirmed({
+          activeStatus: 'ACTIVE',
+          entityLabel: 'variant',
+          result,
+        })
+      )
+    ).toEqual({
+      status: 409,
+      message:
+        'Activation could not be confirmed. Check the variant status and try again.',
+    });
+  });
 });

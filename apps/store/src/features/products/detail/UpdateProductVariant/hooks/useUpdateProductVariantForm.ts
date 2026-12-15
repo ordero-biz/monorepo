@@ -1,5 +1,6 @@
 import { useToastManager } from '@ordero/ui';
 import { useForm } from '@tanstack/react-form';
+import { useState } from 'react';
 import type { ProductVariant } from '@/lib/domain/products/types';
 import { getProductVariantDefaultValues } from '../utils/fields';
 import { getProductVariantUpdateChanges } from '../utils/getUpdateChanges';
@@ -17,12 +18,13 @@ export const useUpdateProductVariantForm = ({
   variant,
 }: UseUpdateProductVariantFormArgs) => {
   const { add: addToast } = useToastManager();
+  const [baselineVariant] = useState(variant);
   const form = useForm({
-    defaultValues: getProductVariantDefaultValues(variant),
+    defaultValues: getProductVariantDefaultValues(baselineVariant),
     onSubmit: async ({ formApi, value }) => {
       const updateChanges = getProductVariantUpdateChanges({
         formValue: value,
-        variant,
+        variant: baselineVariant,
       });
 
       if (!updateChanges) {
@@ -32,7 +34,7 @@ export const useUpdateProductVariantForm = ({
 
       const result = await submitUpdateProductVariant({
         submitData: updateChanges,
-        variantId: variant.id,
+        variantId: baselineVariant.id,
       });
 
       if (!result.ok) {

@@ -19,7 +19,7 @@ export const assertActivationConfirmed = <TData extends EntityWithStatus>({
     throw result.error;
   }
 
-  if (result.data.status !== activeStatus) {
+  if (result.data?.status !== activeStatus) {
     throw {
       status: 409,
       message: `Activation could not be confirmed. Check the ${entityLabel} status and try again.`,

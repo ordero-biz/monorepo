@@ -26,14 +26,7 @@ import { ActivateProductVariantDialogTrigger } from './ActivateProductVariantDia
 import { DeleteProductVariantDialog } from './DeleteProductVariantDialog';
 import type { ProductVariantDetailPaneProps } from './types';
 
-type ProductVariantDetailContentProps = Omit<
-  ProductVariantDetailPaneProps,
-  'variant'
-> & {
-  variant: NonNullable<ProductVariantDetailPaneProps['variant']>;
-};
-
-const ProductVariantDetailContent = ({
+export const ProductVariantDetailPane = ({
   activeIndex,
   filteredVariants,
   onBackToVariants,
@@ -42,28 +35,52 @@ const ProductVariantDetailContent = ({
   onVariantDeleted,
   product,
   variant,
-}: ProductVariantDetailContentProps) => {
+}: ProductVariantDetailPaneProps) => {
   const id = useId();
   const actionsTriggerId = `${id}-variant-actions`;
-  const [isEditingState, setIsEditingState] = useState(false);
-  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
-  const isVariantDraft = variant.status === PRODUCT_STATUS.DRAFT;
-  const isEditing = isVariantDraft && isEditingState;
-  const wasEditingRef = useRef(isEditing);
+  const [editingVariantId, setEditingVariantId] = useState<number | null>(null);
+  const [deleteDialogVariantId, setDeleteDialogVariantId] = useState<
+    number | null
+  >(null);
+  const variantId = variant?.id ?? null;
+  const isVariantDraft = variant?.status === PRODUCT_STATUS.DRAFT;
+  const isEditing =
+    Boolean(variant) && isVariantDraft && editingVariantId === variantId;
+  const isDeleteDialogOpen =
+    Boolean(variant) && deleteDialogVariantId === variantId;
+  const previousEditingRef = useRef({ isEditing, variantId });
 
   useEffect(() => {
-    if (wasEditingRef.current && !isEditing) {
+    const previous = previousEditingRef.current;
+
+    if (previous.variantId !== variantId) {
+      setEditingVariantId(null);
+      setDeleteDialogVariantId(null);
+    } else if (previous.isEditing && !isEditing) {
       document.getElementById(actionsTriggerId)?.focus();
     }
-    wasEditingRef.current = isEditing;
-  }, [actionsTriggerId, isEditing]);
+
+    previousEditingRef.current = { isEditing, variantId };
+  }, [actionsTriggerId, isEditing, variantId]);
+
+  if (!variant) {
+    return (
+      <Card.Root variant="filled">
+        <Card.Content>
+          <Typography color="text-secondary" variant="body2">
+            Select a variant to view its details.
+          </Typography>
+        </Card.Content>
+      </Card.Root>
+    );
+  }
 
   const isProductDraft = product.status === PRODUCT_STATUS.DRAFT;
   const canStep = filteredVariants.length > 1 && activeIndex >= 0;
   const displayIndex = activeIndex + 1;
 
   const handleFinishEditing = () => {
-    setIsEditingState(false);
+    setEditingVariantId(null);
   };
 
   return (
@@ -146,6 +163,7 @@ const ProductVariantDetailContent = ({
             ) : (
               <>
                 <ActivateProductVariantDialogTrigger
+                  key={`activate-${variant.id}`}
                   disabled={isProductDraft}
                   productId={product.id}
                   variant={variant}
@@ -164,7 +182,9 @@ const ProductVariantDetailContent = ({
                   <Menu.Portal>
                     <Menu.Positioner align="end">
                       <Menu.Popup>
-                        <Menu.Item onClick={() => setIsEditingState(true)}>
+                        <Menu.Item
+                          onClick={() => setEditingVariantId(variant.id)}
+                        >
                           <Pencil
                             aria-hidden="true"
                             className="size-[var(--icon-button-xs-icon)]"
@@ -173,7 +193,7 @@ const ProductVariantDetailContent = ({
                         </Menu.Item>
                         <Menu.Item
                           color="error"
-                          onClick={() => setIsDeleteDialogOpen(true)}
+                          onClick={() => setDeleteDialogVariantId(variant.id)}
                         >
                           <Trash2
                             aria-hidden="true"
@@ -187,8 +207,11 @@ const ProductVariantDetailContent = ({
                 </Menu.Root>
 
                 <DeleteProductVariantDialog
+                  key={`delete-${variant.id}`}
                   onDeleted={onVariantDeleted}
-                  onOpenChange={setIsDeleteDialogOpen}
+                  onOpenChange={(nextOpen) => {
+                    setDeleteDialogVariantId(nextOpen ? variant.id : null);
+                  }}
                   open={isDeleteDialogOpen}
                   productId={product.id}
                   variant={variant}
@@ -350,30 +373,5 @@ const ProductVariantDetailContent = ({
         </div>
       </Card.Content>
     </Card.Root>
-  );
-};
-
-export const ProductVariantDetailPane = ({
-  variant,
-  ...props
-}: ProductVariantDetailPaneProps) => {
-  if (!variant) {
-    return (
-      <Card.Root variant="filled">
-        <Card.Content>
-          <Typography color="text-secondary" variant="body2">
-            Select a variant to view its details.
-          </Typography>
-        </Card.Content>
-      </Card.Root>
-    );
-  }
-
-  return (
-    <ProductVariantDetailContent
-      key={variant.id}
-      {...props}
-      variant={variant}
-    />
   );
 };
