@@ -160,6 +160,28 @@ describe('UpdateTransfer', () => {
     expect(screen.queryByText('$40.00')).not.toBeInTheDocument();
   });
 
+  it('formats the row total and the update log with the Store locale', () => {
+    const { setup: setupUk } = prepareStoreSetup({
+      component: UpdateTransfer,
+      props: {
+        transfer: {
+          ...transfer,
+          transferEntries: [{ ...transfer.transferEntries[0], totalPrice: 40 }],
+        },
+      },
+      locale: 'uk-UA',
+    });
+    setupUk();
+
+    const row = screen
+      .getByRole('textbox', { name: 'Quantity for row 1' })
+      .closest('tr') as HTMLElement;
+    expect(within(row).getByText(/^40,00\sUSD$/)).toBeVisible();
+    expect(
+      screen.getByText('Updated: 17 лист. 2026 р., 10:00 · owner@example.test')
+    ).toBeVisible();
+  });
+
   it('shows no row total without a saved price', () => {
     setup();
 

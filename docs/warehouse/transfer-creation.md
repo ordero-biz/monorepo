@@ -1,7 +1,7 @@
 # Transfer Creation Business Rules and UX Decisions
 
 Status: accepted behavior for the current implementation, with limitations
-listed below. Updated: 2026-11-25.
+listed below. Updated: 2026-12-15.
 
 A transfer moves stock from one warehouse (the **source**) to another warehouse
 (the **destination**). The create-transfer page helps store operators prepare
@@ -216,6 +216,9 @@ When the saved transfer changes in the background (for example, on window focus)
   different source warehouses while products are present and both sides changed
   either the source warehouse or products, the conflict review resolves the
   source warehouse and product list together as one choice.
+- **Stock details of kept rows:** rows that stay on the page take Available and
+  the saved unit price of the same stock line from the latest version, so
+  Total previews use the latest backend estimate.
 
 ## Validation
 
@@ -243,6 +246,8 @@ the shared [form conventions](../forms.md).
 | Show the summary only for complete rows. | Invalid or partial rows would make the totals misleading. |
 | Confirm before **Transfer** but not before **Save draft**. | Products in transit are unavailable for stock operations; a draft does not affect stock. |
 | Allow drafts without products. | A draft records the plan before its contents are known. |
+| Preview Total from the saved average unit price and replace it with the backend estimate after **Save draft**. | FIFO cost depends on the source lots and only the backend can calculate it; an immediate preview keeps the figure responsive while quantities change. |
+| Show no transfer-level total. | The backend sums only rows with a price, so a draft with a row that lacks stock would show a misleading partial total. |
 
 ## Limitations and future decisions
 
@@ -252,8 +257,11 @@ the shared [form conventions](../forms.md).
   future update.
   Starting a transfer from the create page returns to the source warehouse.
 - **Transfers list** (`/warehouse/transfers`) has no status filter yet.
-- **Available is a snapshot.** It is not refreshed while the page is open; the
-  backend must make the final stock check when saving.
+- **Available is a snapshot.** It changes only when the saved draft is loaded or
+  refreshed; the backend must make the final stock check when saving.
+- **Total is an estimate.** It is unknown for new rows and on the create page
+  until the transfer is saved, and the unsaved preview ignores FIFO lot
+  boundaries.
 - **Stock picker search and sorting** are not available; options use the
   backend's default order.
 - **Mixed units in the summary** are summed as plain numbers. A per-unit
@@ -276,8 +284,12 @@ findings from usability testing.
   owns transfer information and the entries table.
 - [Transfer merge rules](../../apps/store/src/features/transfers/detail/UpdateTransfer/utils/mergeTransferChanges.ts)
   and [merge tests](../../apps/store/src/features/transfers/detail/UpdateTransfer/utils/mergeTransferChanges.test.ts)
-  cover 3-way field merging, local row additions, and coupled source-warehouse +
-  product list conflicts.
+  cover 3-way field merging, local row additions, coupled source-warehouse +
+  product list conflicts, and refreshed stock details of kept rows.
+- [Entry helpers](../../apps/store/src/features/transfers/shared/TransferEditorForm/utils/entries.ts)
+  and [their tests](../../apps/store/src/features/transfers/shared/TransferEditorForm/utils/entries.test.ts)
+  derive the saved unit price and the row Total; [Update transfer tests](../../apps/store/src/features/transfers/detail/UpdateTransfer/UpdateTransfer.test.tsx)
+  cover the Total preview, the estimate after saving, and both Store locales.
 - [Validation rules](../../apps/store/src/features/transfers/shared/TransferEditorForm/validations.ts)
   and [validation tests](../../apps/store/src/features/transfers/shared/TransferEditorForm/validations.test.ts)
   cover required fields, destination rules, and quantity limits.
