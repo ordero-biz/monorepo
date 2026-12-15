@@ -6,10 +6,6 @@ type UseSelectedProductVariantArgs = {
   filteredVariants: ProductVariant[];
 };
 
-type UpdateVariantParamOptions = {
-  replace?: boolean;
-};
-
 export const useSelectedProductVariant = ({
   filteredVariants,
 }: UseSelectedProductVariantArgs) => {
@@ -24,10 +20,7 @@ export const useSelectedProductVariant = ({
   const hasExplicitSelection = Boolean(filteredSelectedVariant);
   const activeVariant = filteredSelectedVariant ?? filteredVariants[0];
 
-  const updateVariantParam = (
-    nextVariantId: number | null,
-    { replace = false }: UpdateVariantParamOptions = {}
-  ) => {
+  const updateVariantParam = (nextVariantId: number | null) => {
     const nextRawVariantId =
       nextVariantId === null ? null : String(nextVariantId);
 
@@ -46,19 +39,13 @@ export const useSelectedProductVariant = ({
     const queryString = nextParams.toString();
     const nextUrl = queryString ? `${pathname}?${queryString}` : pathname;
 
-    if (replace) {
-      window.history.replaceState(null, '', nextUrl);
-      return;
-    }
-
-    window.history.pushState(null, '', nextUrl);
+    window.history.replaceState(null, '', nextUrl);
   };
 
   return {
     activeVariant,
-    clearVariantSelection: () => updateVariantParam(null, { replace: true }),
+    clearVariantSelection: () => updateVariantParam(null),
     hasExplicitSelection,
-    selectVariant: (variantId: number, options?: UpdateVariantParamOptions) =>
-      updateVariantParam(variantId, options),
+    selectVariant: (variantId: number) => updateVariantParam(variantId),
   };
 };

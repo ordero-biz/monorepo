@@ -99,7 +99,7 @@ describe('ProductVariantsSection', () => {
     replaceStateSpy.mockRestore();
   });
 
-  it('pushes ?variant when selecting from the list and replaces ?variant when stepping next and previous', async () => {
+  it('replaces ?variant when selecting from the list and when stepping next and previous', async () => {
     const user = userEvent.setup();
     const { renderResult } = setup();
 
@@ -114,12 +114,12 @@ describe('ProductVariantsSection', () => {
       })
     );
 
-    expect(pushStateSpy).toHaveBeenCalledExactlyOnceWith(
+    expect(pushStateSpy).not.toHaveBeenCalled();
+    expect(replaceStateSpy).toHaveBeenCalledExactlyOnceWith(
       null,
       '',
       '/products/42?variant=102'
     );
-    expect(replaceStateSpy).not.toHaveBeenCalled();
 
     navigationMocks.searchParams = new URLSearchParams('variant=102');
     renderResult.rerender({});
@@ -128,8 +128,9 @@ describe('ProductVariantsSection', () => {
 
     await user.click(screen.getByRole('button', { name: 'Next variant' }));
 
-    expect(pushStateSpy).toHaveBeenCalledTimes(1);
-    expect(replaceStateSpy).toHaveBeenCalledExactlyOnceWith(
+    expect(pushStateSpy).not.toHaveBeenCalled();
+    expect(replaceStateSpy).toHaveBeenCalledTimes(2);
+    expect(replaceStateSpy).toHaveBeenLastCalledWith(
       null,
       '',
       '/products/42?variant=101'
@@ -142,8 +143,8 @@ describe('ProductVariantsSection', () => {
 
     await user.click(screen.getByRole('button', { name: 'Previous variant' }));
 
-    expect(pushStateSpy).toHaveBeenCalledTimes(1);
-    expect(replaceStateSpy).toHaveBeenCalledTimes(2);
+    expect(pushStateSpy).not.toHaveBeenCalled();
+    expect(replaceStateSpy).toHaveBeenCalledTimes(3);
     expect(replaceStateSpy).toHaveBeenLastCalledWith(
       null,
       '',
@@ -191,11 +192,19 @@ describe('ProductVariantsSection', () => {
 
     await user.click(screen.getByRole('button', { name: 'Draft (1)' }));
 
+    const variantsRegion = screen.getByRole('region', {
+      name: 'Product variants',
+    });
+
     expect(
-      screen.queryByRole('button', { name: /Classic Cotton Tee Navy S/i })
+      within(variantsRegion).queryByRole('button', {
+        name: /Classic Cotton Tee Navy S/i,
+      })
     ).not.toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: /Classic Cotton Tee Olive M/i })
+      within(variantsRegion).getByRole('button', {
+        name: /Classic Cotton Tee Olive M/i,
+      })
     ).toBeVisible();
 
     await user.type(screen.getByLabelText('Search variants'), 'nonexistent');

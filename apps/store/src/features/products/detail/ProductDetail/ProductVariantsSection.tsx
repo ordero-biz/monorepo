@@ -61,7 +61,7 @@ export const ProductVariantsSection = ({
     const nextVariant = filteredVariants[nextIndex];
 
     if (nextVariant) {
-      selectVariant(nextVariant.id, { replace: true });
+      selectVariant(nextVariant.id);
     }
   };
 
@@ -86,6 +86,8 @@ export const ProductVariantsSection = ({
           onSearchQueryChange={setSearchQuery}
           onSelectVariant={selectVariant}
           onStatusFilterChange={setStatusFilter}
+          onVariantCreated={selectVariant}
+          productId={product.id}
           searchQuery={searchQuery}
           statusCounts={statusCounts}
           statusFilter={statusFilter}
@@ -105,10 +107,9 @@ export const ProductVariantsSection = ({
             activeIndex={activeIndex}
             filteredVariants={filteredVariants}
             onBackToVariants={clearVariantSelection}
-            onSelectVariant={(variantId) =>
-              selectVariant(variantId, { replace: true })
-            }
+            onSelectVariant={selectVariant}
             onStepVariant={handleStepVariant}
+            onVariantDeleted={clearVariantSelection}
             product={product}
             variant={activeVariant}
           />

@@ -4,6 +4,9 @@ import type { ProductStatus } from '@/lib/domain/products/types';
 import { getValidationMessage } from '@/lib/utils/form/validation/message';
 import type { ValidationArgs } from '@/lib/utils/form/validation/types';
 import {
+  productVariantBarcodeSchema,
+  productVariantNameSchema,
+  productVariantSkuSchema,
   validateProductCategory,
   validateProductName,
 } from '../../../shared/validations';
@@ -23,21 +26,6 @@ export const productAttributesSchema = z
 export const productVariantAttributeValueIdsSchema = z
   .array(z.number())
   .min(1, 'Select at least one attribute value');
-
-export const productVariantBarcodeSchema = z
-  .string()
-  .trim()
-  .min(1, 'Barcode is required');
-
-export const productVariantNameSchema = z
-  .string()
-  .trim()
-  .min(1, 'Product variant name is required');
-
-export const productVariantSkuSchema = z
-  .string()
-  .trim()
-  .min(1, 'SKU is required');
 
 export const productStatusSchema = z.enum(
   [PRODUCT_STATUS.DRAFT, PRODUCT_STATUS.ACTIVE],

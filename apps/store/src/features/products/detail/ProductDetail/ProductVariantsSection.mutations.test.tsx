@@ -1,0 +1,330 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import {
+  createProductVariants,
+  deleteProductVariant,
+  updateProductVariant,
+} from '@/lib/client/api/products';
+import { PRODUCT_STATUS } from '@/lib/domain/products/constants';
+import type { ProductGroupDetails } from '@/lib/domain/products/types';
+import { prepareStoreSetup } from '@/test/prepareSetup';
+import { ProductVariantsSection } from './ProductVariantsSection';
+import type { ProductVariantsSectionProps } from './types';
+
+const navigationMocks = vi.hoisted(() => ({
+  pathname: '/products/42',
+  searchParams: new URLSearchParams(),
+}));
+
+vi.mock('next/navigation', async () => ({
+  ...(await vi.importActual<typeof import('next/navigation')>(
+    'next/navigation'
+  )),
+  usePathname: () => navigationMocks.pathname,
+  useSearchParams: () => navigationMocks.searchParams,
+}));
+
+vi.mock('@/lib/client/api/products', async () => ({
+  ...(await vi.importActual<typeof import('@/lib/client/api/products')>(
+    '@/lib/client/api/products'
+  )),
+  createProductVariants: vi.fn(),
+  deleteProductVariant: vi.fn(),
+  updateProductVariant: vi.fn(),
+}));
+
+const createProductFixture = (
+  overrides: Partial<ProductGroupDetails> = {}
+): ProductGroupDetails => ({
+  id: 42,
+  name: 'Classic Cotton Tee',
+  description: '280gsm organic cotton',
+  status: PRODUCT_STATUS.ACTIVE,
+  createdAt: '2026-07-03T07:20:30.291Z',
+  category: {
+    id: 2,
+    name: 'Apparel',
+    createdAt: '2026-07-01T07:20:30.291Z',
+  },
+  productVariants: [
+    {
+      id: 101,
+      name: 'Classic Cotton Tee Navy S',
+      description: 'Navy small description',
+      status: PRODUCT_STATUS.ACTIVE,
+      sku: 'TEE-NVY-S',
+      barcode: '5060891240007',
+      createdAt: '2026-07-03T07:20:30.291Z',
+      productVariantAttributeValues: [],
+    },
+    {
+      id: 102,
+      name: 'Classic Cotton Tee Olive M',
+      description: 'Olive medium description',
+      status: PRODUCT_STATUS.DRAFT,
+      sku: 'TEE-OLV-M',
+      barcode: '5060891240014',
+      createdAt: '2026-07-03T07:20:30.291Z',
+      productVariantAttributeValues: [],
+    },
+  ],
+  ...overrides,
+});
+
+const { setup } = prepareStoreSetup<ProductVariantsSectionProps>({
+  component: ProductVariantsSection,
+  props: {
+    product: createProductFixture(),
+  },
+});
+
+describe('ProductVariantsSection mutations', () => {
+  let pushStateSpy: ReturnType<typeof vi.spyOn>;
+  let replaceStateSpy: ReturnType<typeof vi.spyOn>;
+
+  beforeEach(() => {
+    pushStateSpy = vi
+      .spyOn(window.history, 'pushState')
+      .mockImplementation(() => {});
+    replaceStateSpy = vi
+      .spyOn(window.history, 'replaceState')
+      .mockImplementation(() => {});
+    navigationMocks.searchParams = new URLSearchParams('variant=102');
+    vi.mocked(updateProductVariant).mockReset();
+    vi.mocked(createProductVariants).mockReset();
+    vi.mocked(deleteProductVariant).mockReset();
+  });
+
+  afterEach(() => {
+    pushStateSpy.mockRestore();
+    replaceStateSpy.mockRestore();
+  });
+
+  it('keeps Active variants read-only without activate or actions menu buttons', () => {
+    navigationMocks.searchParams = new URLSearchParams('variant=101');
+    setup();
+
+    expect(
+      screen.queryByRole('button', { name: 'Activate' })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', {
+        name: 'Actions for Classic Cotton Tee Navy S',
+      })
+    ).not.toBeInTheDocument();
+  });
+
+  it('allows inline partial updates for Draft variants and closes without PATCH on no-op', async () => {
+    const user = userEvent.setup();
+    vi.mocked(updateProductVariant).mockResolvedValue({
+      ok: true,
+      data: {
+        id: 102,
+        name: 'Classic Cotton Tee Olive M Updated',
+        description: 'Olive medium description',
+        status: PRODUCT_STATUS.DRAFT,
+        sku: 'TEE-OLV-M',
+        barcode: '5060891240014',
+        createdAt: '2026-07-03T07:20:30.291Z',
+        productVariantAttributeValues: [],
+      },
+    });
+
+    setup();
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Actions for Classic Cotton Tee Olive M',
+      })
+    );
+    await user.click(
+      await screen.findByRole('menuitem', { name: 'Edit variant' })
+    );
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    expect(updateProductVariant).not.toHaveBeenCalled();
+    expect(
+      screen.getByRole('button', {
+        name: 'Actions for Classic Cotton Tee Olive M',
+      })
+    ).toHaveFocus();
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Actions for Classic Cotton Tee Olive M',
+      })
+    );
+    await user.click(
+      await screen.findByRole('menuitem', { name: 'Edit variant' })
+    );
+    const nameInput = screen.getByLabelText(/Variant name/i);
+    await user.clear(nameInput);
+    await user.type(nameInput, 'Classic Cotton Tee Olive M Updated');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    await waitFor(() => {
+      expect(updateProductVariant).toHaveBeenCalledWith({
+        name: 'Classic Cotton Tee Olive M Updated',
+        productVariantId: 102,
+      });
+    });
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('button', {
+          name: 'Actions for Classic Cotton Tee Olive M',
+        })
+      ).toBeVisible();
+    });
+  });
+
+  it('maps backend field errors into the inline variant editor on failure', async () => {
+    const user = userEvent.setup();
+    vi.mocked(updateProductVariant).mockResolvedValue({
+      ok: false,
+      error: {
+        status: 422,
+        message: 'Validation failed',
+        fieldErrors: {
+          sku: 'SKU already exists',
+        },
+      },
+    });
+
+    setup();
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Actions for Classic Cotton Tee Olive M',
+      })
+    );
+    await user.click(
+      await screen.findByRole('menuitem', { name: 'Edit variant' })
+    );
+    const skuInput = screen.getByLabelText(/SKU/i);
+    await user.clear(skuInput);
+    await user.type(skuInput, 'DUP-SKU');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    expect(await screen.findByText('SKU already exists')).toBeVisible();
+  });
+
+  it('disables Activate when the parent product is Draft and activates when parent is Active', async () => {
+    const user = userEvent.setup();
+    vi.mocked(updateProductVariant).mockResolvedValue({
+      ok: true,
+      data: {
+        id: 102,
+        name: 'Classic Cotton Tee Olive M',
+        description: 'Olive medium description',
+        status: PRODUCT_STATUS.ACTIVE,
+        sku: 'TEE-OLV-M',
+        barcode: '5060891240014',
+        createdAt: '2026-07-03T07:20:30.291Z',
+        productVariantAttributeValues: [],
+      },
+    });
+
+    const { renderResult } = setup({
+      product: createProductFixture({ status: PRODUCT_STATUS.DRAFT }),
+    });
+
+    expect(screen.getByRole('button', { name: 'Activate' })).toBeDisabled();
+
+    renderResult.rerender({
+      product: createProductFixture({ status: PRODUCT_STATUS.ACTIVE }),
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Activate' }));
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Activate variant',
+    });
+    await user.click(within(dialog).getByRole('button', { name: 'Activate' }));
+
+    await waitFor(() => {
+      expect(updateProductVariant).toHaveBeenCalledWith({
+        productVariantId: 102,
+        status: PRODUCT_STATUS.ACTIVE,
+      });
+    });
+  });
+
+  it('deletes a Draft variant after confirmation and clears ?variant selection', async () => {
+    const user = userEvent.setup();
+    vi.mocked(deleteProductVariant).mockResolvedValue({
+      ok: true,
+      data: undefined,
+    });
+
+    setup();
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Actions for Classic Cotton Tee Olive M',
+      })
+    );
+    await user.click(
+      await screen.findByRole('menuitem', { name: 'Delete variant' })
+    );
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Delete variant',
+    });
+    await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
+
+    await waitFor(() => {
+      expect(deleteProductVariant).toHaveBeenCalledWith(102);
+    });
+    await waitFor(() => {
+      expect(replaceStateSpy).toHaveBeenCalledWith(null, '', '/products/42');
+    });
+  });
+
+  it('creates a new Draft variant from Add variant and selects it', async () => {
+    const user = userEvent.setup();
+    vi.mocked(createProductVariants).mockResolvedValue({
+      ok: true,
+      data: [
+        {
+          id: 205,
+          sku: 'TEE-BLK-L',
+          barcode: '5060891240099',
+          productVariantAttributeValues: [],
+        },
+      ],
+    });
+
+    setup();
+
+    await user.click(screen.getByRole('button', { name: 'Add variant' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Add variant' });
+
+    await user.type(within(dialog).getByLabelText(/Variant name/i), 'Black L');
+    await user.type(within(dialog).getByLabelText(/SKU/i), 'TEE-BLK-L');
+    await user.type(within(dialog).getByLabelText(/Barcode/i), '5060891240099');
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Create variant' })
+    );
+
+    await waitFor(() => {
+      expect(createProductVariants).toHaveBeenCalledWith({
+        productGroupId: 42,
+        variants: [
+          {
+            barcode: '5060891240099',
+            name: 'Black L',
+            sku: 'TEE-BLK-L',
+            status: PRODUCT_STATUS.DRAFT,
+          },
+        ],
+      });
+    });
+
+    await waitFor(() => {
+      expect(replaceStateSpy).toHaveBeenCalledWith(
+        null,
+        '',
+        '/products/42?variant=205'
+      );
+    });
+  });
+});

@@ -29,6 +29,40 @@ export type UpdateProductGroupData = UpdateProductGroupFieldData & {
   productGroupId: string | number;
 };
 
+export type UpdateProductVariantFieldData = {
+  attributeValueIds?: number[];
+  barcode?: string;
+  description?: string | null;
+  name?: string;
+  sku?: string;
+  status?: ProductStatus;
+};
+
+export type UpdateProductVariantData = UpdateProductVariantFieldData & {
+  productVariantId: string | number;
+};
+
+export type CreateProductVariantItemInput = {
+  attributeValueIds?: number[];
+  barcode: string;
+  description?: string;
+  name: string;
+  sku: string;
+  status: ProductStatus;
+};
+
+export type CreateProductVariantsData = {
+  productGroupId: string | number;
+  variants: CreateProductVariantItemInput[];
+};
+
+export type CreateProductVariantResponse = {
+  barcode: string;
+  id: number;
+  productVariantAttributeValues: { id: number }[];
+  sku: string;
+};
+
 type CreateProductGroupInput = {
   categoryId: number;
   description?: string;
@@ -83,5 +117,42 @@ export const updateProductGroup = ({
     {
       method: 'PATCH',
       body: input,
+    }
+  );
+
+export const updateProductVariant = ({
+  productVariantId,
+  ...input
+}: UpdateProductVariantData) =>
+  apiFetch<ProductVariant>(
+    tokenizePath(CLIENT_BACKEND_PATHS.productVariant, { id: productVariantId }),
+    {
+      method: 'PATCH',
+      body: input,
+    }
+  );
+
+export const createProductVariants = ({
+  productGroupId,
+  variants,
+}: CreateProductVariantsData) =>
+  apiFetch<CreateProductVariantResponse[]>(
+    tokenizePath(CLIENT_BACKEND_PATHS.productGroupVariants, {
+      id: productGroupId,
+    }),
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(variants),
+    }
+  );
+
+export const deleteProductVariant = (productVariantId: string | number) =>
+  apiFetch<void>(
+    tokenizePath(CLIENT_BACKEND_PATHS.productVariant, { id: productVariantId }),
+    {
+      method: 'DELETE',
     }
   );

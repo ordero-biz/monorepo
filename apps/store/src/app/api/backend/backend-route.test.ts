@@ -123,6 +123,74 @@ describe('backend proxy route handler', () => {
     expect(requestInit?.method).toBe('POST');
   });
 
+  it('forwards variant creation with the backend trailing slash and JSON array', async () => {
+    fetchBackendResponseMocked.mockResolvedValue({
+      ok: true,
+      data: Response.json([{ id: 201 }]),
+    });
+    const variants = [
+      { name: 'Black L', sku: 'TEE-BLK-L', barcode: '123', status: 'DRAFT' },
+    ];
+
+    const response = await POST(
+      new NextRequest(
+        'http://localhost/api/backend/api/v1/products/42/variants',
+        {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            cookie: `${AUTH_TOKEN_COOKIE_NAME}=jwt-token`,
+          },
+          body: JSON.stringify(variants),
+        }
+      ),
+      {
+        params: Promise.resolve({
+          path: ['api', 'v1', 'products', '42', 'variants'],
+        }),
+      }
+    );
+
+    expect(response.status).toBe(200);
+    const [backendRequest] = fetchBackendResponseMocked.mock.calls[0] ?? [];
+    expect(backendRequest).toMatchObject({
+      path: 'api/v1/products/42/variants/',
+      token: 'jwt-token',
+      init: { method: 'POST' },
+    });
+    expect(new Headers(backendRequest?.init?.headers).get('Content-Type')).toBe(
+      'application/json'
+    );
+    await expect(
+      new Response(backendRequest?.init?.body).json()
+    ).resolves.toEqual(variants);
+  });
+
+  it('forwards the product variant list without a trailing slash', async () => {
+    fetchBackendResponseMocked.mockResolvedValue({
+      ok: true,
+      data: Response.json([]),
+    });
+
+    await GET(
+      new NextRequest(
+        'http://localhost/api/backend/api/v1/products/42/variants',
+        {
+          headers: { cookie: `${AUTH_TOKEN_COOKIE_NAME}=jwt-token` },
+        }
+      ),
+      {
+        params: Promise.resolve({
+          path: ['api', 'v1', 'products', '42', 'variants'],
+        }),
+      }
+    );
+
+    expect(fetchBackendResponseMocked).toHaveBeenCalledWith(
+      expect.objectContaining({ path: 'api/v1/products/42/variants' })
+    );
+  });
+
   it('preserves successful backend status codes and headers', async () => {
     fetchBackendResponseMocked.mockResolvedValue({
       ok: true,

@@ -15,6 +15,7 @@ import {
   VARIANT_STATUS_FILTER,
 } from '@/lib/domain/products/constants';
 import { ProductStatusChip } from '../../shared/ProductStatusChip';
+import { CreateProductVariantDialogTrigger } from '../CreateProductVariant';
 import type { ProductVariantListPaneProps, VariantStatusFilter } from './types';
 
 const isVariantStatusFilter = (
@@ -31,6 +32,8 @@ export const ProductVariantListPane = ({
   onSearchQueryChange,
   onSelectVariant,
   onStatusFilterChange,
+  onVariantCreated,
+  productId,
   searchQuery,
   statusCounts,
   statusFilter,
@@ -55,6 +58,11 @@ export const ProductVariantListPane = ({
             {totalCount}
           </Chip>
         </div>
+
+        <CreateProductVariantDialogTrigger
+          onCreated={onVariantCreated}
+          productId={productId}
+        />
       </Card.Header>
 
       <Card.Content>

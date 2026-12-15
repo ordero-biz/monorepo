@@ -6,14 +6,15 @@ import {
   Typography,
 } from '@ordero/ui';
 import { X } from 'lucide-react';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type {
   AttributeDropdown,
   AttributeValue,
 } from '@/lib/domain/attributes/types';
-import { AttributeValuesRow } from '../../shared/ProductAttributeFields';
-import { ProductAttributesCombobox } from '../../shared/ProductAttributesCombobox';
-import { ProductAttributeValuesCombobox } from '../../shared/ProductAttributeValuesCombobox';
+import { AttributeValuesRow } from '../ProductAttributeFields';
+import { ProductAttributesCombobox } from '../ProductAttributesCombobox';
+import { ProductAttributeValuesCombobox } from '../ProductAttributeValuesCombobox';
+import { mergeVariantAttributesWithDropdown } from './resolveVariantAttributes';
 import type { EditProductVariantAttributesDialogProps } from './types';
 
 export const EditProductVariantAttributesDialog = ({
@@ -31,18 +32,32 @@ export const EditProductVariantAttributesDialog = ({
 
   const fieldId = useId();
   const [selectedAttributes, setSelectedAttributes] = useState(attributes);
-  const [isAddingAttribute, setIsAddingAttribute] = useState(false);
+  const [isAddingAttribute, setIsAddingAttribute] = useState(
+    attributes.length === 0
+  );
   const [focusAttributeId, setFocusAttributeId] = useState<number | null>(null);
   const [announcement, setAnnouncement] = useState('');
+  const wasOpenRef = useRef(false);
 
   useEffect(() => {
-    if (open) {
+    if (!open) {
+      wasOpenRef.current = false;
+      return;
+    }
+
+    if (!wasOpenRef.current) {
+      wasOpenRef.current = true;
       setSelectedAttributeValueIds(attributeValueIds);
       setSelectedAttributes(attributes);
-      setIsAddingAttribute(false);
+      setIsAddingAttribute(attributes.length === 0);
       setFocusAttributeId(null);
       setAnnouncement('');
+      return;
     }
+
+    setSelectedAttributes((current) =>
+      mergeVariantAttributesWithDropdown(current, attributes)
+    );
   }, [attributeValueIds, attributes, open]);
 
   const updateAttributeValues = (

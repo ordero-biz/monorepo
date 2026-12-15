@@ -357,7 +357,7 @@ describe('Product creation', () => {
     await user.click(
       screen.getByRole('button', { name: 'Add attributes for Shirt' })
     );
-    await addAttribute(user, 'Color');
+    await user.click(await screen.findByRole('option', { name: /^Color\b/ }));
     await user.click(screen.getByRole('combobox', { name: 'Color' }));
     await user.click(screen.getByRole('option', { name: 'Blue' }));
     await user.click(screen.getByRole('option', { name: 'Red' }));
@@ -378,7 +378,7 @@ describe('Product creation', () => {
     expect(
       screen.queryByRole('combobox', { name: 'Color' })
     ).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Add attribute' })).toBeVisible();
+    expect(screen.getByRole('combobox', { name: 'Attribute' })).toBeVisible();
   });
 
   it('shows a load error and lets users cancel when attributes cannot be loaded', async () => {
