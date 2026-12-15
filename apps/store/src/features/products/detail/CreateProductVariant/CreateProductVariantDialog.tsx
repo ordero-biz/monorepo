@@ -39,11 +39,11 @@ export const CreateProductVariantDialog = ({
 
   const { form } = useCreateProductVariantForm({
     onCreated: async (variantId) => {
-      onOpenChange(false);
       await invalidateProductQueries(queryClient, productId);
       if (variantId !== undefined) {
         await onCreated?.(variantId);
       }
+      onOpenChange(false);
     },
     productId,
   });
@@ -90,9 +90,17 @@ export const CreateProductVariantDialog = ({
     return chips;
   }, [attributeValueIds, selectedAttributes]);
 
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (!nextOpen && isSubmitting) {
+      return;
+    }
+
+    onOpenChange(nextOpen);
+  };
+
   return (
     <>
-      <Dialog.Root onOpenChange={onOpenChange} open={open}>
+      <Dialog.Root onOpenChange={handleOpenChange} open={open}>
         <Dialog.Portal>
           <Dialog.Backdrop />
           <Dialog.Viewport>

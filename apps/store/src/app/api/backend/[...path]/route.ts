@@ -25,13 +25,8 @@ const handleBackendRequest = async (
   }
 
   const { path } = await context.params;
-  const backendPath = path.join('/');
-  // Variant creation requires a trailing slash, while the list endpoint omits it.
-  const isProductVariantCreation =
-    request.method === 'POST' &&
-    /^api\/v1\/products\/-?\d+\/variants$/.test(backendPath);
   const result = await fetchBackendResponse({
-    path: isProductVariantCreation ? `${backendPath}/` : backendPath,
+    path: path.join('/'),
     search: request.nextUrl.search,
     token,
     init: {

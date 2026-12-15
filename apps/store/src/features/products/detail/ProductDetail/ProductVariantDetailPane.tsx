@@ -39,18 +39,29 @@ export const ProductVariantDetailPane = ({
   const id = useId();
   const actionsTriggerId = `${id}-variant-actions`;
   const [editingVariantId, setEditingVariantId] = useState<number | null>(null);
-  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [deleteDialogVariantId, setDeleteDialogVariantId] = useState<
+    number | null
+  >(null);
+  const variantId = variant?.id ?? null;
   const isVariantDraft = variant?.status === PRODUCT_STATUS.DRAFT;
   const isEditing =
-    Boolean(variant) && isVariantDraft && editingVariantId === variant?.id;
-  const wasEditingRef = useRef(isEditing);
+    Boolean(variant) && isVariantDraft && editingVariantId === variantId;
+  const isDeleteDialogOpen =
+    Boolean(variant) && deleteDialogVariantId === variantId;
+  const previousEditingRef = useRef({ isEditing, variantId });
 
   useEffect(() => {
-    if (wasEditingRef.current && !isEditing) {
+    const previous = previousEditingRef.current;
+
+    if (previous.variantId !== variantId) {
+      setEditingVariantId(null);
+      setDeleteDialogVariantId(null);
+    } else if (previous.isEditing && !isEditing) {
       document.getElementById(actionsTriggerId)?.focus();
     }
-    wasEditingRef.current = isEditing;
-  }, [actionsTriggerId, isEditing]);
+
+    previousEditingRef.current = { isEditing, variantId };
+  }, [actionsTriggerId, isEditing, variantId]);
 
   if (!variant) {
     return (
@@ -152,6 +163,7 @@ export const ProductVariantDetailPane = ({
             ) : (
               <>
                 <ActivateProductVariantDialogTrigger
+                  key={`activate-${variant.id}`}
                   disabled={isProductDraft}
                   productId={product.id}
                   variant={variant}
@@ -181,7 +193,7 @@ export const ProductVariantDetailPane = ({
                         </Menu.Item>
                         <Menu.Item
                           color="error"
-                          onClick={() => setIsDeleteDialogOpen(true)}
+                          onClick={() => setDeleteDialogVariantId(variant.id)}
                         >
                           <Trash2
                             aria-hidden="true"
@@ -195,8 +207,11 @@ export const ProductVariantDetailPane = ({
                 </Menu.Root>
 
                 <DeleteProductVariantDialog
+                  key={`delete-${variant.id}`}
                   onDeleted={onVariantDeleted}
-                  onOpenChange={setIsDeleteDialogOpen}
+                  onOpenChange={(nextOpen) => {
+                    setDeleteDialogVariantId(nextOpen ? variant.id : null);
+                  }}
                   open={isDeleteDialogOpen}
                   productId={product.id}
                   variant={variant}

@@ -123,7 +123,7 @@ describe('backend proxy route handler', () => {
     expect(requestInit?.method).toBe('POST');
   });
 
-  it('forwards variant creation with the backend trailing slash and JSON array', async () => {
+  it('forwards variant creation to the slashless path with a JSON array', async () => {
     fetchBackendResponseMocked.mockResolvedValue({
       ok: true,
       data: Response.json([{ id: 201 }]),
@@ -154,7 +154,7 @@ describe('backend proxy route handler', () => {
     expect(response.status).toBe(200);
     const [backendRequest] = fetchBackendResponseMocked.mock.calls[0] ?? [];
     expect(backendRequest).toMatchObject({
-      path: 'api/v1/products/42/variants/',
+      path: 'api/v1/products/42/variants',
       token: 'jwt-token',
       init: { method: 'POST' },
     });

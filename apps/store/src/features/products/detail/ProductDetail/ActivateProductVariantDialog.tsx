@@ -17,8 +17,16 @@ export const ActivateProductVariantDialog = ({
     variantName: variant.name,
   });
 
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (!nextOpen && isActivating) {
+      return;
+    }
+
+    onOpenChange(nextOpen);
+  };
+
   return (
-    <Dialog.Root onOpenChange={onOpenChange} open={open}>
+    <Dialog.Root onOpenChange={handleOpenChange} open={open}>
       <Dialog.Portal>
         <Dialog.Backdrop />
         <Dialog.Viewport>

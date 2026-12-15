@@ -61,13 +61,18 @@ export const ProductVariantsSection = ({
     const nextVariant = filteredVariants[nextIndex];
 
     if (nextVariant) {
-      selectVariant(nextVariant.id);
+      selectVariant(nextVariant.id, { replace: true });
     }
   };
 
   const handleClearFilters = () => {
     setSearchQuery('');
     setStatusFilter(VARIANT_STATUS_FILTER.ALL);
+  };
+
+  const handleVariantCreated = (variantId: number) => {
+    handleClearFilters();
+    selectVariant(variantId, { replace: true });
   };
 
   return (
@@ -86,7 +91,7 @@ export const ProductVariantsSection = ({
           onSearchQueryChange={setSearchQuery}
           onSelectVariant={selectVariant}
           onStatusFilterChange={setStatusFilter}
-          onVariantCreated={selectVariant}
+          onVariantCreated={handleVariantCreated}
           productId={product.id}
           searchQuery={searchQuery}
           statusCounts={statusCounts}
@@ -107,7 +112,9 @@ export const ProductVariantsSection = ({
             activeIndex={activeIndex}
             filteredVariants={filteredVariants}
             onBackToVariants={clearVariantSelection}
-            onSelectVariant={selectVariant}
+            onSelectVariant={(variantId) =>
+              selectVariant(variantId, { replace: true })
+            }
             onStepVariant={handleStepVariant}
             onVariantDeleted={clearVariantSelection}
             product={product}

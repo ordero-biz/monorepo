@@ -19,8 +19,16 @@ export const DeleteProductVariantDialog = ({
     variantName: variant.name,
   });
 
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (!nextOpen && isDeleting) {
+      return;
+    }
+
+    onOpenChange(nextOpen);
+  };
+
   return (
-    <Dialog.Root onOpenChange={onOpenChange} open={open}>
+    <Dialog.Root onOpenChange={handleOpenChange} open={open}>
       <Dialog.Portal>
         <Dialog.Backdrop />
         <Dialog.Viewport>

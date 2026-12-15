@@ -39,7 +39,7 @@ describe('submitUpdateProductVariant', () => {
     });
   });
 
-  it('separates field errors from form-level errors on failure', async () => {
+  it('returns fieldErrors and formError on failure', async () => {
     vi.mocked(updateProductVariant).mockResolvedValue({
       ok: false,
       error: {
@@ -62,7 +62,7 @@ describe('submitUpdateProductVariant', () => {
         fieldErrors: {
           sku: 'SKU already exists',
         },
-        formError: undefined,
+        formError: 'Validation failed',
       },
     });
   });

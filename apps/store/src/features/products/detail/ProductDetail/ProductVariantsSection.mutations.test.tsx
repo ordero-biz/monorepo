@@ -327,4 +327,260 @@ describe('ProductVariantsSection mutations', () => {
       );
     });
   });
+
+  it('exits edit mode cleanly when switching variants without re-entering edit mode on return', async () => {
+    const user = userEvent.setup();
+    const secondDraftProduct = createProductFixture({
+      productVariants: [
+        {
+          id: 101,
+          name: 'Classic Cotton Tee Navy S',
+          description: 'Navy small description',
+          status: PRODUCT_STATUS.DRAFT,
+          sku: 'TEE-NVY-S',
+          barcode: '5060891240007',
+          createdAt: '2026-07-03T07:20:30.291Z',
+          productVariantAttributeValues: [],
+        },
+        {
+          id: 102,
+          name: 'Classic Cotton Tee Olive M',
+          description: 'Olive medium description',
+          status: PRODUCT_STATUS.DRAFT,
+          sku: 'TEE-OLV-M',
+          barcode: '5060891240014',
+          createdAt: '2026-07-03T07:20:30.291Z',
+          productVariantAttributeValues: [],
+        },
+      ],
+    });
+    const { renderResult } = setup({ product: secondDraftProduct });
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Actions for Classic Cotton Tee Olive M',
+      })
+    );
+    await user.click(
+      await screen.findByRole('menuitem', { name: 'Edit variant' })
+    );
+    expect(screen.getByRole('button', { name: 'Save changes' })).toBeVisible();
+
+    navigationMocks.searchParams = new URLSearchParams('variant=101');
+    renderResult.rerender({ product: secondDraftProduct });
+
+    expect(
+      screen.queryByRole('button', { name: 'Save changes' })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', {
+        name: 'Actions for Classic Cotton Tee Navy S',
+      })
+    ).not.toHaveFocus();
+
+    navigationMocks.searchParams = new URLSearchParams('variant=102');
+    renderResult.rerender({ product: secondDraftProduct });
+
+    expect(
+      screen.queryByRole('button', { name: 'Save changes' })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', {
+        name: 'Actions for Classic Cotton Tee Olive M',
+      })
+    ).toBeVisible();
+  });
+
+  it('clears active filters when creating a new Draft variant so it is not hidden', async () => {
+    const user = userEvent.setup();
+    vi.mocked(createProductVariants).mockResolvedValue({
+      ok: true,
+      data: [
+        {
+          id: 205,
+          sku: 'TEE-BLK-L',
+          barcode: '5060891240099',
+          productVariantAttributeValues: [],
+        },
+      ],
+    });
+
+    setup();
+
+    await user.click(screen.getByRole('button', { name: 'Active (1)' }));
+    await user.type(screen.getByLabelText('Search variants'), 'Navy');
+
+    await user.click(screen.getByRole('button', { name: 'Add variant' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Add variant' });
+
+    await user.type(within(dialog).getByLabelText(/Variant name/i), 'Black L');
+    await user.type(within(dialog).getByLabelText(/SKU/i), 'TEE-BLK-L');
+    await user.type(within(dialog).getByLabelText(/Barcode/i), '5060891240099');
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Create variant' })
+    );
+
+    await waitFor(() => {
+      expect(replaceStateSpy).toHaveBeenCalledWith(
+        null,
+        '',
+        '/products/42?variant=205'
+      );
+    });
+    expect(screen.getByLabelText('Search variants')).toHaveValue('');
+    expect(screen.getByRole('button', { name: 'All (2)' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+  });
+
+  it('blocks dismissing the create variant dialog via Escape while submission is pending', async () => {
+    const user = userEvent.setup();
+    let resolveCreate:
+      | ((value: Awaited<ReturnType<typeof createProductVariants>>) => void)
+      | undefined;
+    vi.mocked(createProductVariants).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveCreate = resolve;
+        })
+    );
+
+    setup();
+
+    await user.click(screen.getByRole('button', { name: 'Add variant' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Add variant' });
+
+    await user.type(within(dialog).getByLabelText(/Variant name/i), 'Black L');
+    await user.type(within(dialog).getByLabelText(/SKU/i), 'TEE-BLK-L');
+    await user.type(within(dialog).getByLabelText(/Barcode/i), '5060891240099');
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Create variant' })
+    );
+
+    await waitFor(() => {
+      expect(
+        within(dialog).getByRole('button', { name: 'Creating...' })
+      ).toBeDisabled();
+    });
+
+    await user.keyboard('{Escape}');
+    expect(screen.getByRole('dialog', { name: 'Add variant' })).toBeVisible();
+    expect(within(dialog).getByLabelText(/Variant name/i)).toHaveValue(
+      'Black L'
+    );
+
+    resolveCreate?.({
+      ok: true,
+      data: [
+        {
+          id: 205,
+          sku: 'TEE-BLK-L',
+          barcode: '5060891240099',
+          productVariantAttributeValues: [],
+        },
+      ],
+    });
+
+    await waitFor(() => {
+      expect(
+        screen.queryByRole('dialog', { name: 'Add variant' })
+      ).not.toBeInTheDocument();
+    });
+  });
+
+  it('does not revert remotely updated untouched fields when saving an edited draft variant', async () => {
+    const user = userEvent.setup();
+    const initialProduct = createProductFixture();
+    const [activeVariant, draftVariant] = initialProduct.productVariants ?? [];
+    if (!activeVariant || !draftVariant) {
+      throw new Error('Expected initial product variants');
+    }
+
+    vi.mocked(updateProductVariant).mockResolvedValue({
+      ok: true,
+      data: {
+        ...draftVariant,
+        name: 'Classic Cotton Tee Forest M',
+        sku: 'TEE-OLV-M-V2',
+      },
+    });
+
+    const { renderResult } = setup({ product: initialProduct });
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Actions for Classic Cotton Tee Olive M',
+      })
+    );
+    await user.click(
+      await screen.findByRole('menuitem', { name: 'Edit variant' })
+    );
+
+    const nameInput = screen.getByLabelText(/Variant name/i);
+    await user.clear(nameInput);
+    await user.type(nameInput, 'Classic Cotton Tee Forest M');
+
+    renderResult.rerender({
+      product: createProductFixture({
+        productVariants: [
+          activeVariant,
+          {
+            ...draftVariant,
+            sku: 'TEE-OLV-M-V2',
+          },
+        ],
+      }),
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    await waitFor(() => {
+      expect(updateProductVariant).toHaveBeenCalledWith({
+        name: 'Classic Cotton Tee Forest M',
+        productVariantId: 102,
+      });
+    });
+  });
+
+  it('does not replace the URL after unmounting while a variant deletion is pending', async () => {
+    const user = userEvent.setup();
+    let resolveDelete:
+      | ((value: Awaited<ReturnType<typeof deleteProductVariant>>) => void)
+      | undefined;
+    vi.mocked(deleteProductVariant).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveDelete = resolve;
+        })
+    );
+
+    const { renderResult } = setup();
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Actions for Classic Cotton Tee Olive M',
+      })
+    );
+    await user.click(
+      await screen.findByRole('menuitem', { name: 'Delete variant' })
+    );
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Delete variant',
+    });
+    await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
+
+    renderResult.unmount();
+
+    resolveDelete?.({
+      ok: true,
+      data: undefined,
+    });
+
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(replaceStateSpy).not.toHaveBeenCalled();
+    expect(pushStateSpy).not.toHaveBeenCalled();
+  });
 });
