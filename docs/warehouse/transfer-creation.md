@@ -241,8 +241,6 @@ the shared [form conventions](../forms.md).
 - **Transfers list** (`/warehouse/transfers`) has no status filter yet.
 - **Available is a snapshot.** It changes only when the saved draft is loaded or
   refreshed; the backend must make the final stock check when saving.
-- **Draft price estimates are not shown.** The backend returns `totalPrice` for
-  saved drafts and their rows; the editor does not display it.
 - **The create response has no Available amounts for drafts.** The draft page
   loads them with its own detail request instead of reusing that response.
 - **Stock picker search and sorting** are not available; options use the

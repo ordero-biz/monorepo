@@ -124,7 +124,6 @@ describe('transfer entry utils', () => {
           },
           quantity: 5,
           availableQuantity: null,
-          totalPrice: null,
           comment: null,
         },
       ],

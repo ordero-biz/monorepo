@@ -384,7 +384,6 @@ const server = createServer(async (request, response) => {
             availableQuantity:
               sourceStock.find((item) => item.productVariant.id === product.id)
                 ?.quantity ?? null,
-            totalPrice: null,
             receivedQuantity: null,
             comment: entry.comment ?? null,
           };

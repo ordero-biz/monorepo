@@ -40,7 +40,6 @@ const transfer: TransferDetails = {
   createdBy: 'owner@example.test',
   updatedAt: '2026-11-17T10:00:00Z',
   updatedBy: 'owner@example.test',
-  totalPrice: null,
   transferEntries: [],
   version: 1,
 };
