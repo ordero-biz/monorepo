@@ -66,3 +66,9 @@ export type TransferLossPreview = {
   totalLoss: number;
   lossAllocations: TransferLossAllocation[];
 };
+
+export type TransferSurplusPreview = {
+  transferEntryId: number;
+  surplusQuantity: number;
+  suggestedUnitCost: number | null;
+};

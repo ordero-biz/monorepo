@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import {
   acceptTransfer,
   previewTransferLosses,
+  previewTransferSurpluses,
 } from '@/lib/client/api/transfers';
 import { getWarehouseDetailRoute } from '@/lib/client/routes';
 import { TRANSFER_STATUS } from '@/lib/domain/transfers/constants';
@@ -17,10 +18,12 @@ vi.mock('@/lib/client/api/transfers', async () => ({
   )),
   acceptTransfer: vi.fn(),
   previewTransferLosses: vi.fn(),
+  previewTransferSurpluses: vi.fn(),
 }));
 
 const acceptTransferMock = vi.mocked(acceptTransfer);
 const previewTransferLossesMock = vi.mocked(previewTransferLosses);
+const previewTransferSurplusesMock = vi.mocked(previewTransferSurpluses);
 
 const transfer: TransferDetails = {
   id: 5,
@@ -107,6 +110,8 @@ describe('TransferInProgressDetail', () => {
   beforeEach(() => {
     acceptTransferMock.mockReset();
     previewTransferLossesMock.mockReset();
+    previewTransferSurplusesMock.mockReset();
+    previewTransferSurplusesMock.mockResolvedValue({ ok: true, data: [] });
     previewTransferLossesMock.mockResolvedValue({
       ok: true,
       data: [
@@ -438,6 +443,143 @@ describe('TransferInProgressDetail', () => {
           .map((cell) => cell.textContent)
       ).toEqual(expected)
     );
+    expect(
+      screen.getByRole('button', { name: 'Receive and create act' })
+    ).toBeEnabled();
+  });
+
+  it('fills in the suggested surplus price and lets the receiver change it', async () => {
+    const receivedTransfer = {
+      ...transfer,
+      status: TRANSFER_STATUS.COMPLETED,
+      version: 3,
+    };
+    acceptTransferMock.mockResolvedValue({ ok: true, data: receivedTransfer });
+    let resolvePreview: (
+      result: Awaited<ReturnType<typeof previewTransferSurpluses>>
+    ) => void = () => undefined;
+    previewTransferSurplusesMock.mockReturnValue(
+      new Promise((resolve) => {
+        resolvePreview = resolve;
+      })
+    );
+    const user = userEvent.setup();
+    const { onReceived } = setup({ onReceived: vi.fn() });
+
+    await user.type(
+      screen.getByRole('textbox', {
+        name: 'Received quantity of Jasmine Rice 5kg',
+      }),
+      '1202'
+    );
+    await user.type(
+      screen.getByRole('textbox', { name: 'Received quantity of Rice sample' }),
+      '8'
+    );
+    await user.click(screen.getByRole('button', { name: 'Receive' }));
+
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Received quantities differ from what was sent',
+    });
+    const confirmButton = within(dialog).getByRole('button', {
+      name: 'Receive and create act',
+    });
+    expect(confirmButton).toBeDisabled();
+    expect(within(dialog).queryByRole('textbox')).not.toBeInTheDocument();
+    expect(previewTransferSurplusesMock).toHaveBeenCalledExactlyOnceWith({
+      transferId: 5,
+      entries: [
+        {
+          transferEntryId: 17,
+          dispatchedQuantity: 1200,
+          receivedQuantity: 1202,
+        },
+        { transferEntryId: 18, dispatchedQuantity: 5, receivedQuantity: 8 },
+      ],
+    });
+
+    resolvePreview({
+      ok: true,
+      data: [
+        { transferEntryId: 17, surplusQuantity: 2, suggestedUnitCost: 1.5 },
+        { transferEntryId: 18, surplusQuantity: 3, suggestedUnitCost: 4 },
+      ],
+    });
+
+    const riceInput = await within(dialog).findByRole('textbox', {
+      name: 'Unit price for Jasmine Rice 5kg',
+    });
+    expect(riceInput).toHaveValue('1.5');
+    expect(within(dialog).getByText('$3.00')).toBeVisible();
+    expect(within(dialog).getByText('$12.00')).toBeVisible();
+    expect(within(dialog).getByText(/check the suggested price/)).toBeVisible();
+    expect(confirmButton).toBeEnabled();
+
+    await user.clear(riceInput);
+    await user.type(riceInput, '2');
+    await user.click(confirmButton);
+
+    await waitFor(() =>
+      expect(onReceived).toHaveBeenCalledWith(receivedTransfer)
+    );
+    expect(acceptTransferMock).toHaveBeenCalledExactlyOnceWith({
+      transferId: 5,
+      transferEntries: [
+        {
+          transferEntryId: 17,
+          sentQuantity: 1200,
+          receivedQuantity: 1202,
+          surplusUnitCost: 2,
+        },
+        {
+          transferEntryId: 18,
+          sentQuantity: 5,
+          receivedQuantity: 8,
+          surplusUnitCost: 4,
+        },
+      ],
+    });
+  });
+
+  it.each([
+    {
+      name: 'has no price',
+      result: {
+        ok: true as const,
+        data: [
+          { transferEntryId: 18, surplusQuantity: 1, suggestedUnitCost: null },
+        ],
+      },
+    },
+    {
+      name: 'fails',
+      result: {
+        ok: false as const,
+        error: { status: 500, message: 'Could not preview surpluses.' },
+      },
+    },
+  ])('asks for a surplus price when the suggestion $name', async ({
+    result,
+  }) => {
+    previewTransferSurplusesMock.mockResolvedValue(result);
+    const user = userEvent.setup();
+    setup();
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Match sent quantity for Jasmine Rice 5kg',
+      })
+    );
+    await user.type(
+      screen.getByRole('textbox', { name: 'Received quantity of Rice sample' }),
+      '6'
+    );
+    await user.click(screen.getByRole('button', { name: 'Receive' }));
+
+    expect(
+      await screen.findByRole('textbox', { name: 'Unit price for Rice sample' })
+    ).toHaveValue('');
+    expect(screen.getByText(/set the price for the extra units/)).toBeVisible();
     expect(
       screen.getByRole('button', { name: 'Receive and create act' })
     ).toBeEnabled();

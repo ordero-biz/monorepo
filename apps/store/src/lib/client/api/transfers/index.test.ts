@@ -7,6 +7,7 @@ import {
   getTransfers,
   getTransfersPath,
   previewTransferLosses,
+  previewTransferSurpluses,
   updateTransfer,
 } from '.';
 
@@ -173,6 +174,28 @@ describe('transfer client helpers', () => {
     ).resolves.toEqual({ ok: true, data: losses });
     expect(fetchMock).toHaveBeenCalledWith(
       '/api/backend/api/v1/warehouse-transfers/5/acceptance-preview/losses',
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({ entries }),
+      })
+    );
+  });
+
+  it('previews surpluses with dispatched and received quantities', async () => {
+    const fetchMock = vi.mocked(fetch);
+    const entries = [
+      { transferEntryId: 17, dispatchedQuantity: 3, receivedQuantity: 5 },
+    ];
+    const surpluses = [
+      { transferEntryId: 17, surplusQuantity: 2, suggestedUnitCost: 12 },
+    ];
+    fetchMock.mockResolvedValue(new Response(JSON.stringify(surpluses)));
+
+    await expect(
+      previewTransferSurpluses({ transferId: 5, entries })
+    ).resolves.toEqual({ ok: true, data: surpluses });
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/backend/api/v1/warehouse-transfers/5/acceptance-preview/surpluses',
       expect.objectContaining({
         method: 'POST',
         body: JSON.stringify({ entries }),

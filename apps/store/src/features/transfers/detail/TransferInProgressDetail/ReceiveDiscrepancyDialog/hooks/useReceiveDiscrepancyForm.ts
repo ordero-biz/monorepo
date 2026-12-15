@@ -1,27 +1,38 @@
 'use client';
 
 import { useForm } from '@tanstack/react-form';
-import type { ReceiveDiscrepancies } from '../../types';
 import type {
   ReceiveDiscrepancyFormValues,
   UseReceiveDiscrepancyFormArgs,
 } from '../types';
 
 const getReceiveDiscrepancyFormDefaults = ({
-  surpluses,
-}: ReceiveDiscrepancies): ReceiveDiscrepancyFormValues => ({
-  surpluses: surpluses.map(({ entry }) => ({
+  discrepancies,
+  surplusPreviews,
+}: Pick<
+  UseReceiveDiscrepancyFormArgs,
+  'discrepancies' | 'surplusPreviews'
+>): ReceiveDiscrepancyFormValues => ({
+  surpluses: discrepancies.surpluses.map(({ entry }) => ({
     entryId: entry.id,
-    surplusUnitCost: undefined,
+    surplusUnitCost:
+      surplusPreviews?.find(
+        ({ transferEntryId }) => transferEntryId === entry.id
+      )?.suggestedUnitCost ?? undefined,
   })),
 });
 
 export const useReceiveDiscrepancyForm = ({
   discrepancies,
+  surplusPreviews,
   onConfirm,
 }: UseReceiveDiscrepancyFormArgs) => {
   const form = useForm({
-    defaultValues: getReceiveDiscrepancyFormDefaults(discrepancies),
+    // Suggested prices arrive after mount and fill the form while it is untouched.
+    defaultValues: getReceiveDiscrepancyFormDefaults({
+      discrepancies,
+      surplusPreviews,
+    }),
     onSubmit: ({ value }) => {
       onConfirm(
         // Derive entryId from current discrepancies so re-opening after edits never sends stale ids.

@@ -7,6 +7,7 @@ import type {
   TransferEntryCount,
   TransferLossPreview,
   TransferStatus,
+  TransferSurplusPreview,
 } from '@/lib/domain/transfers/types';
 import type { PaginatedResponse } from '@/lib/server/types';
 import { tokenizePath } from '@/lib/utils/tokenizePath';
@@ -55,7 +56,7 @@ export type AcceptTransferData = {
   transferEntries: AcceptTransferEntryData[];
 };
 
-export type PreviewTransferLossesData = {
+export type PreviewTransferAcceptanceData = {
   transferId: string | number;
   entries: TransferEntryCount[];
 };
@@ -100,9 +101,23 @@ export const acceptTransfer = ({ transferId, ...input }: AcceptTransferData) =>
 export const previewTransferLosses = ({
   transferId,
   ...input
-}: PreviewTransferLossesData) =>
+}: PreviewTransferAcceptanceData) =>
   apiFetch<TransferLossPreview[]>(
     tokenizePath(CLIENT_BACKEND_PATHS.transferLossPreview, { id: transferId }),
+    {
+      method: 'POST',
+      body: input,
+    }
+  );
+
+export const previewTransferSurpluses = ({
+  transferId,
+  ...input
+}: PreviewTransferAcceptanceData) =>
+  apiFetch<TransferSurplusPreview[]>(
+    tokenizePath(CLIENT_BACKEND_PATHS.transferSurplusPreview, {
+      id: transferId,
+    }),
     {
       method: 'POST',
       body: input,

@@ -163,8 +163,9 @@ with `PATCH /api/v1/warehouse-transfers/{id}` and optimistic concurrency
 table with editable received quantities. Enter a count for each entry or use
 **Match all sent** to fill the counts from the sent quantities. **Receive**
 opens confirmation when the counts match. When they differ, review losses and
-surpluses and enter a unit price for each surplus before confirming. Losses are
-[valued by the backend](#loss-valuation-on-receipt). Cancel to return to the
+surpluses and confirm a unit price for each surplus. Losses are
+[valued by the backend](#loss-valuation-on-receipt), and surplus prices are
+[suggested](#surplus-price-suggestion-on-receipt). Cancel to return to the
 counts. On failure the entered counts are retained so the receiver can retry.
 Successful receipt adds stock and opens the **Completed** detail. A background
 refresh also opens this detail if someone else received the transfer.
@@ -201,6 +202,26 @@ sent and 7 were received: the loss is 3 × $12 = $36.
 
 If both columns stay "-", check the response of the preview request, then cancel
 and select **Receive** again to repeat it.
+
+### Surplus price suggestion on receipt
+
+When the counts contain a surplus, the discrepancy dialog requests
+`POST /api/v1/warehouse-transfers/{id}/acceptance-preview/surpluses` with the
+entries received over the sent quantity. The request saves nothing.
+
+The suggested price is the unit cost of the latest supply or surplus of the same
+product variant in the same unit, in any warehouse. It can differ from the cost
+of the units in this transfer. The confirmed price is sent as `surplusUnitCost`
+and becomes the cost of the surplus stock.
+
+| Situation | **Unit price** and **Amount** in the Surplus table |
+| --- | --- |
+| Suggestion is loading | Placeholders. **Receive and create act** is disabled. |
+| Price is suggested | The price is filled in and can be changed. Amount follows it. |
+| No earlier cost exists, or the request fails | The price is empty and required. Receiving stays available. |
+
+If a price is unexpectedly empty, check the response of the suggestion request.
+The receiver can enter the price manually.
 
 ### Background refresh
 
@@ -250,6 +271,8 @@ the shared [form conventions](../forms.md).
 | Show the summary only for complete rows. | Invalid or partial rows would make the totals misleading. |
 | Confirm before **Transfer** but not before **Save draft**. | Products in transit are unavailable for stock operations; a draft does not affect stock. |
 | Keep receiving available when the loss preview fails. | The preview is informational; the receive request does not include loss values. |
+| Fill in the suggested surplus price instead of only showing it. | It saves typing for each row; the table caption asks the receiver to check the price. |
+| Wait for the suggestion before the surplus price can be edited. | A late suggestion must not replace a typed price. |
 | Show the product in the discrepancy dialog without an image or copy button. | The dialog is narrow, and the space keeps the SKU on one line. |
 | Allow drafts without products. | A draft records the plan before its contents are known. |
 
@@ -291,7 +314,8 @@ findings from usability testing.
   product list conflicts.
 - [Loss preview mapping](../../apps/store/src/features/transfers/detail/TransferInProgressDetail/ReceiveDiscrepancyDialog/utils/lossPreview.ts)
   and [receiving tests](../../apps/store/src/features/transfers/detail/TransferInProgressDetail/TransferInProgressDetail.test.tsx)
-  cover the preview request, loss prices, and a failed preview.
+  cover the preview requests, loss prices, suggested surplus prices, and failed
+  previews.
 - [Validation rules](../../apps/store/src/features/transfers/shared/TransferEditorForm/validations.ts)
   and [validation tests](../../apps/store/src/features/transfers/shared/TransferEditorForm/validations.test.ts)
   cover required fields, destination rules, and quantity limits.

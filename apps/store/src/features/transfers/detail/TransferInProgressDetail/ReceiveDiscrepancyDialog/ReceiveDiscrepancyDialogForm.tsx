@@ -1,9 +1,11 @@
 'use client';
 
 import { Dialog } from '@ordero/ui';
+import { useTransferSurplusPreviewQuery } from '@/lib/hooks/transfers/useTransferSurplusPreviewQuery';
 import { useReceiveDiscrepancyForm } from './hooks/useReceiveDiscrepancyForm';
 import { ReceiveDiscrepancyDialogFormContent } from './ReceiveDiscrepancyDialogFormContent';
 import type { ReceiveDiscrepancyDialogFormProps } from './types';
+import { getPreviewEntries } from './utils/getPreviewEntries';
 
 // Mounted only while the dialog is open, so every opening starts with fresh
 // form defaults derived from the current discrepancies.
@@ -13,7 +15,16 @@ export const ReceiveDiscrepancyDialogForm = ({
   disabled,
   onConfirm,
 }: ReceiveDiscrepancyDialogFormProps) => {
-  const { form } = useReceiveDiscrepancyForm({ discrepancies, onConfirm });
+  const { data: surplusPreviews, isLoading: isSurplusPreviewLoading } =
+    useTransferSurplusPreviewQuery(
+      transferId,
+      getPreviewEntries(discrepancies.surpluses)
+    );
+  const { form } = useReceiveDiscrepancyForm({
+    discrepancies,
+    surplusPreviews,
+    onConfirm,
+  });
 
   return (
     <form
@@ -38,6 +49,8 @@ export const ReceiveDiscrepancyDialogForm = ({
         discrepancies={discrepancies}
         disabled={disabled}
         form={form}
+        isSurplusPreviewLoading={isSurplusPreviewLoading}
+        surplusPreviews={surplusPreviews}
         transferId={transferId}
       />
     </form>

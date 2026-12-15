@@ -5,6 +5,7 @@ import { WAREHOUSE_STATUS } from '@/lib/domain/warehouses/constants';
 import {
   transferLossPreviewQueryOptions,
   transferQueryOptions,
+  transferSurplusPreviewQueryOptions,
   transfersListQueryOptions,
 } from './transfersQueryOptions';
 
@@ -119,6 +120,38 @@ describe('transfer query options', () => {
       losses
     );
     expect(fetchTransferLossPreview).toHaveBeenCalledWith({
+      transferId: 7,
+      entries,
+    });
+  });
+
+  it('keys surplus previews by transfer id and counted entries', async () => {
+    const entries = [
+      { transferEntryId: 17, dispatchedQuantity: 5, receivedQuantity: 7 },
+    ];
+    const surpluses = [
+      { transferEntryId: 17, surplusQuantity: 2, suggestedUnitCost: 12 },
+    ];
+    const fetchTransferSurplusPreview = vi.fn(async () => ({
+      ok: true as const,
+      data: surpluses,
+    }));
+    const options = transferSurplusPreviewQueryOptions({
+      transferId: 7,
+      entries,
+      fetchTransferSurplusPreview,
+    });
+
+    expect(options.queryKey).toEqual([
+      'transfers',
+      'surplus-preview',
+      '7',
+      entries,
+    ]);
+    await expect(createQueryClient().fetchQuery(options)).resolves.toEqual(
+      surpluses
+    );
+    expect(fetchTransferSurplusPreview).toHaveBeenCalledWith({
       transferId: 7,
       entries,
     });

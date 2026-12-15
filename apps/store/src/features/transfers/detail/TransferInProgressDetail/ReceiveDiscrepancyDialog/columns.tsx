@@ -5,6 +5,7 @@ import {
   type DataTableColumnDef,
   DataTableColumnHeader,
   NumericField,
+  Skeleton,
   Typography,
 } from '@ordero/ui';
 import { CurrencyValue } from '@/lib/components/CurrencyValue';
@@ -20,12 +21,9 @@ type GetColumnsArgs = {
   formatNumber: Localization['formatNumber'];
 };
 
-type GetQuantityColumnsArgs = GetColumnsArgs & {
-  productWidth: number;
-};
-
 type GetSurplusColumnsArgs = GetColumnsArgs & {
   form: ReceiveDiscrepancyForm;
+  loading: boolean;
 };
 
 type GetLossColumnsArgs = GetColumnsArgs & {
@@ -38,10 +36,10 @@ const findLossPreview = (
   { entry }: ReceiveDiscrepancy
 ) => lossPreviews?.find(({ transferEntryId }) => transferEntryId === entry.id);
 
+// Both tables use the same fixed widths, so their columns line up in the dialog.
 const getQuantityColumns = ({
   formatNumber,
-  productWidth,
-}: GetQuantityColumnsArgs): DataTableColumnDef<ReceiveDiscrepancy>[] => [
+}: GetColumnsArgs): DataTableColumnDef<ReceiveDiscrepancy>[] => [
   {
     id: 'product',
     header: ({ column }) => (
@@ -59,7 +57,7 @@ const getQuantityColumns = ({
         </div>
       </DataTableCell>
     ),
-    meta: { width: productWidth, wrap: 'wrap' },
+    meta: { width: 200, wrap: 'wrap' },
   },
   {
     id: 'sent',
@@ -69,7 +67,7 @@ const getQuantityColumns = ({
     cell: ({ row }) => (
       <DataTableCell>{formatNumber(row.original.entry.quantity)}</DataTableCell>
     ),
-    meta: { align: 'right', wrap: 'nowrap' },
+    meta: { align: 'right', width: 64, wrap: 'nowrap' },
   },
   {
     id: 'received',
@@ -81,7 +79,7 @@ const getQuantityColumns = ({
         {formatNumber(row.original.receivedQuantity)}
       </DataTableCell>
     ),
-    meta: { align: 'right', wrap: 'nowrap' },
+    meta: { align: 'right', width: 92, wrap: 'nowrap' },
   },
   {
     id: 'difference',
@@ -99,15 +97,16 @@ const getQuantityColumns = ({
         </Chip>
       </DataTableCell>
     ),
-    meta: { align: 'right', width: 64, wrap: 'nowrap' },
+    meta: { align: 'right', width: 72, wrap: 'nowrap' },
   },
 ];
 
 export const getSurplusColumns = ({
   form,
   formatNumber,
+  loading,
 }: GetSurplusColumnsArgs): DataTableColumnDef<ReceiveDiscrepancy>[] => [
-  ...getQuantityColumns({ formatNumber, productWidth: 192 }),
+  ...getQuantityColumns({ formatNumber }),
   {
     id: 'unitPrice',
     header: ({ column }) => (
@@ -115,40 +114,44 @@ export const getSurplusColumns = ({
     ),
     cell: ({ row }) => (
       <DataTableCell width="full">
-        <form.Field
-          name={`surpluses[${row.index}].surplusUnitCost` as const}
-          validators={{
-            onChange: validateSurplusUnitCost,
-            onSubmit: validateSurplusUnitCost,
-          }}
-        >
-          {(field) => (
-            <form.Subscribe selector={(state) => state.submissionAttempts}>
-              {(submissionAttempts) => {
-                const errorText = getFieldSubmitChangeErrorText(
-                  field.state.meta,
-                  submissionAttempts
-                );
-                return (
-                  <NumericField
-                    aria-label={`Unit price for ${row.original.entry.productVariant.name}`}
-                    errorText={errorText}
-                    invalid={Boolean(errorText)}
-                    name={field.name}
-                    onBlur={field.handleBlur}
-                    onValueChange={(value) => field.handleChange(value)}
-                    required
-                    size="s"
-                    value={field.state.value}
-                  />
-                );
-              }}
-            </form.Subscribe>
-          )}
-        </form.Field>
+        {loading ? (
+          <Skeleton />
+        ) : (
+          <form.Field
+            name={`surpluses[${row.index}].surplusUnitCost` as const}
+            validators={{
+              onChange: validateSurplusUnitCost,
+              onSubmit: validateSurplusUnitCost,
+            }}
+          >
+            {(field) => (
+              <form.Subscribe selector={(state) => state.submissionAttempts}>
+                {(submissionAttempts) => {
+                  const errorText = getFieldSubmitChangeErrorText(
+                    field.state.meta,
+                    submissionAttempts
+                  );
+                  return (
+                    <NumericField
+                      aria-label={`Unit price for ${row.original.entry.productVariant.name}`}
+                      errorText={errorText}
+                      invalid={Boolean(errorText)}
+                      name={field.name}
+                      onBlur={field.handleBlur}
+                      onValueChange={(value) => field.handleChange(value)}
+                      required
+                      size="s"
+                      value={field.state.value}
+                    />
+                  );
+                }}
+              </form.Subscribe>
+            )}
+          </form.Field>
+        )}
       </DataTableCell>
     ),
-    meta: { align: 'right', width: 144 },
+    meta: { width: 128 },
   },
   {
     id: 'amount',
@@ -156,22 +159,26 @@ export const getSurplusColumns = ({
       <DataTableColumnHeader column={column} title="Amount" />
     ),
     cell: ({ row }) => (
-      <DataTableCell>
-        <form.Subscribe
-          selector={(state) =>
-            state.values.surpluses[row.index]?.surplusUnitCost
-          }
-        >
-          {(surplusUnitCost) => (
-            <CurrencyValue
-              currency="USD"
-              value={(surplusUnitCost ?? 0) * row.original.difference}
-            />
-          )}
-        </form.Subscribe>
+      <DataTableCell width={loading ? 'full' : undefined}>
+        {loading ? (
+          <Skeleton />
+        ) : (
+          <form.Subscribe
+            selector={(state) =>
+              state.values.surpluses[row.index]?.surplusUnitCost
+            }
+          >
+            {(surplusUnitCost) => (
+              <CurrencyValue
+                currency="USD"
+                value={(surplusUnitCost ?? 0) * row.original.difference}
+              />
+            )}
+          </form.Subscribe>
+        )}
       </DataTableCell>
     ),
-    meta: { align: 'right', minWidth: 104, wrap: 'nowrap' },
+    meta: { width: 112, wrap: 'nowrap' },
   },
 ];
 
@@ -180,7 +187,7 @@ export const getLossColumns = ({
   lossPreviews,
   loading,
 }: GetLossColumnsArgs): DataTableColumnDef<ReceiveDiscrepancy>[] => [
-  ...getQuantityColumns({ formatNumber, productWidth: 216 }),
+  ...getQuantityColumns({ formatNumber }),
   {
     id: 'unitPrice',
     header: ({ column }) => (
@@ -192,7 +199,7 @@ export const getLossColumns = ({
         lossPreview={findLossPreview(lossPreviews, row.original)}
       />
     ),
-    meta: { align: 'right', width: 112, wrap: 'nowrap' },
+    meta: { width: 128, wrap: 'nowrap' },
   },
   {
     id: 'amount',
@@ -205,6 +212,6 @@ export const getLossColumns = ({
         lossPreview={findLossPreview(lossPreviews, row.original)}
       />
     ),
-    meta: { align: 'right', minWidth: 104, wrap: 'nowrap' },
+    meta: { width: 112, wrap: 'nowrap' },
   },
 ];
