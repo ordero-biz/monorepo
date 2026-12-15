@@ -79,8 +79,7 @@ const getStockKey = (entry: TransferFormValues['transferEntries'][number]) =>
     ? `${entry.stockItem.productVariant.id}:${entry.stockItem.unitOfMeasurement.id}`
     : null;
 
-// Refresh server-derived stock details; the user's picks and quantities stay.
-const withLatestStockDetails = (
+const withLatestAvailable = (
   values: TransferFormValues,
   latestValues: TransferFormValues
 ): TransferFormValues => {
@@ -88,10 +87,10 @@ const withLatestStockDetails = (
     return values;
   }
 
-  const latestStockItems = new Map(
+  const latestAvailable = new Map(
     latestValues.transferEntries.flatMap((entry) => {
       const key = getStockKey(entry);
-      return key && entry.stockItem ? [[key, entry.stockItem] as const] : [];
+      return key ? [[key, entry.stockItem?.available] as const] : [];
     })
   );
 
@@ -99,18 +98,13 @@ const withLatestStockDetails = (
     ...values,
     transferEntries: values.transferEntries.map((entry) => {
       const key = getStockKey(entry);
-      const latestStockItem = key ? latestStockItems.get(key) : undefined;
-      if (!entry.stockItem || !latestStockItem) {
+      if (!entry.stockItem || !key || !latestAvailable.has(key)) {
         return entry;
       }
 
       return {
         ...entry,
-        stockItem: {
-          ...entry.stockItem,
-          available: latestStockItem.available,
-          unitPrice: latestStockItem.unitPrice,
-        },
+        stockItem: { ...entry.stockItem, available: latestAvailable.get(key) },
       };
     }),
   };
@@ -199,13 +193,13 @@ export const mergeTransferChanges = ({
   if (!hasCoupledSourceAndEntriesConflict) {
     return {
       ...result,
-      values: withLatestStockDetails(result.values, latestValues),
+      values: withLatestAvailable(result.values, latestValues),
     };
   }
 
   const coupledChoice = choices?.transferEntries ?? choices?.sourceWarehouse;
   const useServerSourceAndEntries = coupledChoice === 'server';
-  const values = withLatestStockDetails(
+  const values = withLatestAvailable(
     {
       ...result.values,
       sourceWarehouse: useServerSourceAndEntries

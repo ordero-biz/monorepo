@@ -131,64 +131,17 @@ describe('UpdateTransfer', () => {
     expect(quantity).toHaveAccessibleDescription('Only 12 available');
   });
 
-  it('previews the row total from the saved unit price and takes the saved price after saving', async () => {
-    const savedEntry = { ...transfer.transferEntries[0], totalPrice: 25 };
-    updateTransferMock.mockResolvedValue({
-      ok: true,
-      data: {
-        ...transfer,
-        totalPrice: 46,
-        transferEntries: [{ ...savedEntry, quantity: 8, totalPrice: 46 }],
-        version: 2,
-      },
-    });
-    const user = userEvent.setup();
-    setup({ transfer: { ...transfer, transferEntries: [savedEntry] } });
-
-    const quantity = screen.getByRole('textbox', {
-      name: 'Quantity for row 1',
-    });
-    const row = quantity.closest('tr') as HTMLElement;
-    expect(within(row).getByText('$25.00')).toBeVisible();
-
-    await user.clear(quantity);
-    await user.type(quantity, '8');
-    expect(within(row).getByText('$40.00')).toBeVisible();
-
-    await user.click(screen.getByRole('button', { name: 'Save draft' }));
-    expect(await screen.findByText('$46.00')).toBeVisible();
-    expect(screen.queryByText('$40.00')).not.toBeInTheDocument();
-  });
-
-  it('formats the row total and the update log with the Store locale', () => {
+  it('formats the update log with the Store locale', () => {
     const { setup: setupUk } = prepareStoreSetup({
       component: UpdateTransfer,
-      props: {
-        transfer: {
-          ...transfer,
-          transferEntries: [{ ...transfer.transferEntries[0], totalPrice: 40 }],
-        },
-      },
+      props: { transfer },
       locale: 'uk-UA',
     });
     setupUk();
 
-    const row = screen
-      .getByRole('textbox', { name: 'Quantity for row 1' })
-      .closest('tr') as HTMLElement;
-    expect(within(row).getByText(/^40,00\sUSD$/)).toBeVisible();
     expect(
       screen.getByText('Updated: 17 лист. 2026 р., 10:00 · owner@example.test')
     ).toBeVisible();
-  });
-
-  it('shows no row total without a saved price', () => {
-    setup();
-
-    const row = screen
-      .getByRole('textbox', { name: 'Quantity for row 1' })
-      .closest('tr') as HTMLElement;
-    expect(within(row).queryByText(/\$/)).not.toBeInTheDocument();
   });
 
   it('does not limit saved rows without a known available quantity', () => {

@@ -3,7 +3,6 @@ import type { TransferEntryFormValues } from '../types';
 import {
   getStockItemKey,
   getTransferEntriesPayload,
-  getTransferEntryTotal,
   getTransferFormDefaults,
   hasOnlyBlankTransferEntry,
   isBlankTransferEntry,
@@ -133,63 +132,6 @@ describe('transfer entry utils', () => {
     } as TransferDetails).transferEntries;
 
     expect(restored.stockItem?.available).toBeUndefined();
-  });
-
-  it('restores the average unit price of saved rows', () => {
-    const [restored] = getTransferFormDefaults({
-      id: 5,
-      sourceWarehouse: { id: 7, name: 'North', status: 'ACTIVE' },
-      destinationWarehouse: { id: 8, name: 'East', status: 'ACTIVE' },
-      transferNumber: 'TR-5',
-      status: 'DRAFT',
-      comment: null,
-      dispatchedAt: null,
-      dispatchedBy: null,
-      completedAt: null,
-      completedBy: null,
-      createdAt: '2026-11-17T10:00:00Z',
-      createdBy: 'owner@example.test',
-      updatedAt: '2026-11-17T10:00:00Z',
-      updatedBy: 'owner@example.test',
-      totalPrice: 25,
-      transferEntries: [
-        {
-          id: 17,
-          productVariant: { id: 11, name: 'Rice', sku: 'GR-1', barcode: '' },
-          unitOfMeasurement: {
-            id: 4,
-            name: 'Bag',
-            symbol: 'bag',
-            status: 'ACTIVE',
-            comment: null,
-          },
-          quantity: 5,
-          availableQuantity: 12,
-          totalPrice: 25,
-          receivedQuantity: null,
-          comment: null,
-        },
-      ],
-      version: 1,
-    }).transferEntries;
-
-    expect(restored.stockItem?.unitPrice).toBe(5);
-  });
-
-  it('calculates the row total from the quantity and the saved unit price', () => {
-    expect(
-      getTransferEntryTotal(
-        entry({ stockItem: { ...stockItem, unitPrice: 2.5 }, quantity: 4 })
-      )
-    ).toBe(10);
-    expect(getTransferEntryTotal(entry({ stockItem, quantity: 4 }))).toBe(
-      undefined
-    );
-    expect(
-      getTransferEntryTotal(
-        entry({ stockItem: { ...stockItem, unitPrice: 2.5 } })
-      )
-    ).toBe(undefined);
   });
 
   it('treats a row without product, quantity and comment as blank', () => {

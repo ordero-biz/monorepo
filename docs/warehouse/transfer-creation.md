@@ -11,8 +11,8 @@ quantities to move.
 This specification covers the `/warehouse/transfers/add` page, from choosing
 the warehouses to creating the transfer. A saved Draft opens at
 `/warehouse/transfers/{id}` in the same editor, including the source warehouse change
-confirmation; rows restored from the draft show the Available amount and the
-estimated Total the backend returned for the saved draft. In transit transfers show the route and sent quantities
+confirmation; rows restored from the draft show the Available amount the backend
+returned for the saved draft. In transit transfers show the route and sent quantities
 and let the receiver enter counts. Completed transfers open read-only with the
 route, the dispatch and receive log, and each entry's sent and received
 quantities with their difference.
@@ -26,7 +26,6 @@ quantities with their difference.
 | Stock line | One product variant in one unit of measurement held in the source warehouse. The same variant in two units is two stock lines. |
 | Transfer entry | One table row: a stock line, the quantity to transfer, and an optional comment. |
 | Available | The stock line's quantity in the source warehouse when the picker loaded it. |
-| Total | The row's estimated FIFO cost from the source warehouse lots. The backend calculates it for a saved draft. |
 
 ## Entry points
 
@@ -66,7 +65,7 @@ record, even if the transfer is abandoned. It follows the same principle as
 ## Products to transfer
 
 The **Products to transfer** table has the columns Product, Unit, Available,
-Quantity to transfer, Total, and Comment, plus a row actions menu with **Delete**.
+Quantity to transfer, and Comment, plus a row actions menu with **Delete**.
 
 ### Picking stock lines
 
@@ -86,20 +85,6 @@ Quantity to transfer, Total, and Comment, plus a row actions menu with **Delete*
   It appears only after a stock line is picked and is disabled when the
   quantity already equals Available.
 - There is no bulk "fill all" action. Row selection is used only for deletion.
-
-### Total
-
-- A saved draft row shows the `totalPrice` the backend estimated by FIFO over
-  the source warehouse lots.
-- While the quantity changes before saving, the row previews quantity × the
-  saved average unit price (`totalPrice / quantity`). FIFO cost is not linear
-  across lots, so this is only an approximation.
-- **Save draft** replaces the preview with the backend's estimate from the
-  response.
-- The row shows "—" when the backend returned no price (not enough stock), for
-  new rows, and after a different stock line is picked. A new transfer has no
-  prices until it is saved.
-- The transfer-level `totalPrice` is typed but not shown.
 
 ### Rows
 
@@ -216,9 +201,8 @@ When the saved transfer changes in the background (for example, on window focus)
   different source warehouses while products are present and both sides changed
   either the source warehouse or products, the conflict review resolves the
   source warehouse and product list together as one choice.
-- **Stock details of kept rows:** rows that stay on the page take Available and
-  the saved unit price of the same stock line from the latest version, so
-  Total previews use the latest backend estimate.
+- **Stock details of kept rows:** rows that stay on the page take Available of
+  the same stock line from the latest version.
 
 ## Validation
 
@@ -246,8 +230,6 @@ the shared [form conventions](../forms.md).
 | Show the summary only for complete rows. | Invalid or partial rows would make the totals misleading. |
 | Confirm before **Transfer** but not before **Save draft**. | Products in transit are unavailable for stock operations; a draft does not affect stock. |
 | Allow drafts without products. | A draft records the plan before its contents are known. |
-| Preview Total from the saved average unit price and replace it with the backend estimate after **Save draft**. | FIFO cost depends on the source lots and only the backend can calculate it; an immediate preview keeps the figure responsive while quantities change. |
-| Show no transfer-level total. | The backend sums only rows with a price, so a draft with a row that lacks stock would show a misleading partial total. |
 
 ## Limitations and future decisions
 
@@ -259,9 +241,10 @@ the shared [form conventions](../forms.md).
 - **Transfers list** (`/warehouse/transfers`) has no status filter yet.
 - **Available is a snapshot.** It changes only when the saved draft is loaded or
   refreshed; the backend must make the final stock check when saving.
-- **Total is an estimate.** It is unknown for new rows and on the create page
-  until the transfer is saved, and the unsaved preview ignores FIFO lot
-  boundaries.
+- **Draft price estimates are not shown.** The backend returns `totalPrice` for
+  saved drafts and their rows; the editor does not display it.
+- **The create response has no Available amounts for drafts.** The draft page
+  loads them with its own detail request instead of reusing that response.
 - **Stock picker search and sorting** are not available; options use the
   backend's default order.
 - **Mixed units in the summary** are summed as plain numbers. A per-unit
@@ -286,10 +269,6 @@ findings from usability testing.
   and [merge tests](../../apps/store/src/features/transfers/detail/UpdateTransfer/utils/mergeTransferChanges.test.ts)
   cover 3-way field merging, local row additions, coupled source-warehouse +
   product list conflicts, and refreshed stock details of kept rows.
-- [Entry helpers](../../apps/store/src/features/transfers/shared/TransferEditorForm/utils/entries.ts)
-  and [their tests](../../apps/store/src/features/transfers/shared/TransferEditorForm/utils/entries.test.ts)
-  derive the saved unit price and the row Total; [Update transfer tests](../../apps/store/src/features/transfers/detail/UpdateTransfer/UpdateTransfer.test.tsx)
-  cover the Total preview, the estimate after saving, and both Store locales.
 - [Validation rules](../../apps/store/src/features/transfers/shared/TransferEditorForm/validations.ts)
   and [validation tests](../../apps/store/src/features/transfers/shared/TransferEditorForm/validations.test.ts)
   cover required fields, destination rules, and quantity limits.
