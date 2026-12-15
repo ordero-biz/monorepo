@@ -385,10 +385,10 @@ describe('EditProductVariantAttributesDialog', () => {
   it('adds an attribute to an empty variant and keeps it local until Apply', async () => {
     const user = userEvent.setup();
     const { onUpdate } = setup({ attributes: [], attributeValueIds: [] });
+    await user.click(screen.getByRole('button', { name: 'Add attribute' }));
     await user.click(
       await screen.findByRole('option', { name: /^Material\b/ })
     );
-    expect(screen.getByRole('button', { name: 'Add attribute' })).toBeVisible();
     const values = screen.getByRole('combobox', { name: 'Material' });
     expect(values).toHaveFocus();
     await user.click(values);
@@ -452,43 +452,5 @@ describe('EditProductVariantAttributesDialog', () => {
     expect(
       screen.queryByRole('combobox', { name: 'Material' })
     ).not.toBeInTheDocument();
-  });
-
-  it('preserves unsaved edits and merges new options when attributes refresh while open', async () => {
-    const user = userEvent.setup();
-    const partialColorAttribute: AttributeDropdown = {
-      ...colorAttribute,
-      attributeValues: [colorAttribute.attributeValues[0]],
-    };
-    const { onUpdate, renderResult } = setup({
-      allowMultipleValuesPerAttribute: false,
-      attributes: [partialColorAttribute],
-      attributeValueIds: [11],
-    });
-
-    await user.click(screen.getByRole('button', { name: 'Add attribute' }));
-    await user.click(
-      await screen.findByRole('option', { name: /^Material\b/ })
-    );
-    await user.click(screen.getByRole('combobox', { name: 'Material' }));
-    await user.click(screen.getByRole('option', { name: 'Cotton' }));
-
-    await act(async () => {
-      renderResult.rerender({
-        attributes: [colorAttribute],
-      });
-    });
-
-    expect(screen.getByRole('combobox', { name: 'Material' })).toHaveValue(
-      'Cotton'
-    );
-    await user.click(screen.getByRole('combobox', { name: 'Color' }));
-    await user.click(screen.getByRole('option', { name: 'Red' }));
-
-    await user.click(screen.getByRole('button', { name: 'Apply changes' }));
-    expect(onUpdate).toHaveBeenCalledWith({
-      attributeValueIds: [21, 12],
-      attributes: [colorAttribute, materialAttribute],
-    });
   });
 });

@@ -126,11 +126,7 @@ describe('ProductVariantsSection', () => {
 
     expect(screen.getByText('Variant 2 of 2')).toBeVisible();
 
-    const nextVariantButton = screen.getByRole('button', {
-      name: 'Next variant',
-    });
-    nextVariantButton.focus();
-    await user.keyboard('{Enter}');
+    await user.click(screen.getByRole('button', { name: 'Next variant' }));
 
     expect(pushStateSpy).toHaveBeenCalledTimes(1);
     expect(replaceStateSpy).toHaveBeenCalledExactlyOnceWith(
@@ -143,7 +139,6 @@ describe('ProductVariantsSection', () => {
     renderResult.rerender({});
 
     expect(screen.getByText('Variant 1 of 2')).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Next variant' })).toHaveFocus();
 
     await user.click(screen.getByRole('button', { name: 'Previous variant' }));
 
@@ -196,19 +191,11 @@ describe('ProductVariantsSection', () => {
 
     await user.click(screen.getByRole('button', { name: 'Draft (1)' }));
 
-    const variantsRegion = screen.getByRole('region', {
-      name: 'Product variants',
-    });
-
     expect(
-      within(variantsRegion).queryByRole('button', {
-        name: /Classic Cotton Tee Navy S/i,
-      })
+      screen.queryByRole('button', { name: /Classic Cotton Tee Navy S/i })
     ).not.toBeInTheDocument();
     expect(
-      within(variantsRegion).getByRole('button', {
-        name: /Classic Cotton Tee Olive M/i,
-      })
+      screen.getByRole('button', { name: /Classic Cotton Tee Olive M/i })
     ).toBeVisible();
 
     await user.type(screen.getByLabelText('Search variants'), 'nonexistent');

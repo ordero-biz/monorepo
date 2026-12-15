@@ -35,27 +35,6 @@ export type ActivateProductDialogTriggerProps = {
   product: ProductGroupDetails;
 };
 
-export type ActivateProductVariantDialogProps = {
-  onOpenChange: (open: boolean) => void;
-  open: boolean;
-  productId: number;
-  variant: ProductVariant;
-};
-
-export type ActivateProductVariantDialogTriggerProps = {
-  disabled?: boolean;
-  productId: number;
-  variant: ProductVariant;
-};
-
-export type DeleteProductVariantDialogProps = {
-  onDeleted: () => Promise<void> | void;
-  onOpenChange: (open: boolean) => void;
-  open: boolean;
-  productId: number;
-  variant: ProductVariant;
-};
-
 export type ProductVariantsSectionProps = {
   product: ProductGroupDetails;
 };
@@ -67,8 +46,6 @@ export type ProductVariantListPaneProps = {
   onSearchQueryChange: (query: string) => void;
   onSelectVariant: (variantId: number) => void;
   onStatusFilterChange: (status: VariantStatusFilter) => void;
-  onVariantCreated: (variantId: number) => void;
-  productId: number;
   searchQuery: string;
   statusCounts: VariantStatusCounts;
   statusFilter: VariantStatusFilter;
@@ -81,7 +58,6 @@ export type ProductVariantDetailPaneProps = {
   onBackToVariants: () => void;
   onSelectVariant: (variantId: number) => void;
   onStepVariant: (direction: -1 | 1) => void;
-  onVariantDeleted: () => void;
   product: ProductGroupDetails;
   variant?: ProductVariant;
 };

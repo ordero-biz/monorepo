@@ -118,6 +118,16 @@ export type ProductVariantsGeneratedArgs = {
   status: ProductStatus;
 };
 
+export type EditProductVariantAttributesDialogProps = {
+  allowMultipleValuesPerAttribute: boolean;
+  attributeValueIds: number[];
+  attributes: AttributeDropdown[];
+  onOpenChange: (open: boolean) => void;
+  onUpdate: (values: ProductVariantAttributesUpdate) => void;
+  open: boolean;
+  productVariantName: string;
+};
+
 export type ProductImageDropzoneProps = {
   className?: string;
   titleId: string;

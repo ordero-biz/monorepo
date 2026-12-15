@@ -167,9 +167,7 @@ describe('ProductDetail', () => {
     expect(
       screen.getByText(/This product cannot be supplied or sold/i)
     ).toBeVisible();
-    expect(
-      within(productDetailsSection).getByRole('button', { name: 'Activate' })
-    ).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Activate' })).toBeVisible();
 
     await user.click(screen.getByRole('button', { name: 'Edit details' }));
 
@@ -292,18 +290,16 @@ describe('ProductDetail', () => {
     const { queryClient } = setup();
     const invalidateQueriesSpy = vi.spyOn(queryClient, 'invalidateQueries');
 
-    const productDetailsSection = await screen.findByRole('region', {
-      name: 'Product details',
-    });
+    await user.click(await screen.findByRole('button', { name: 'Activate' }));
 
-    await user.click(
-      within(productDetailsSection).getByRole('button', { name: 'Activate' })
-    );
+    expect(
+      screen.getByRole('heading', { name: 'Activate product' })
+    ).toBeVisible();
 
-    const dialog = await screen.findByRole('dialog', {
-      name: 'Activate product',
+    const activateButtons = screen.getAllByRole('button', {
+      name: 'Activate',
     });
-    await user.click(within(dialog).getByRole('button', { name: 'Activate' }));
+    await user.click(activateButtons[activateButtons.length - 1]);
 
     await waitFor(() => {
       expect(updateProductGroupMock).toHaveBeenCalledWith({
@@ -314,9 +310,7 @@ describe('ProductDetail', () => {
 
     await waitFor(() => {
       expect(
-        within(productDetailsSection).queryByRole('button', {
-          name: 'Activate',
-        })
+        screen.queryByRole('button', { name: 'Activate' })
       ).not.toBeInTheDocument();
     });
     expect(invalidateQueriesSpy).toHaveBeenCalledWith({

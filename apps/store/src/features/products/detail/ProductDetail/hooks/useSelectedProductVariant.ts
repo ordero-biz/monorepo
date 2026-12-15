@@ -1,5 +1,4 @@
 import { usePathname, useSearchParams } from 'next/navigation';
-import { useEffect, useRef } from 'react';
 import { PRODUCT_VARIANT_SEARCH_PARAM } from '@/lib/domain/products/constants';
 import type { ProductVariant } from '@/lib/domain/products/types';
 
@@ -16,22 +15,6 @@ export const useSelectedProductVariant = ({
 }: UseSelectedProductVariantArgs) => {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const isMountedRef = useRef(true);
-  const latestPathnameRef = useRef(pathname);
-  const latestSearchParamsRef = useRef(searchParams);
-  const matchedWindowPathnameRef = useRef(false);
-
-  latestPathnameRef.current = pathname;
-  latestSearchParamsRef.current = searchParams;
-
-  useEffect(() => {
-    isMountedRef.current = true;
-    matchedWindowPathnameRef.current = window.location.pathname === pathname;
-
-    return () => {
-      isMountedRef.current = false;
-    };
-  }, [pathname]);
 
   const rawVariantId = searchParams.get(PRODUCT_VARIANT_SEARCH_PARAM);
   const filteredSelectedVariant = rawVariantId
@@ -45,26 +28,14 @@ export const useSelectedProductVariant = ({
     nextVariantId: number | null,
     { replace = false }: UpdateVariantParamOptions = {}
   ) => {
-    if (
-      !isMountedRef.current ||
-      latestPathnameRef.current !== pathname ||
-      (matchedWindowPathnameRef.current &&
-        window.location.pathname !== pathname)
-    ) {
-      return;
-    }
-
     const nextRawVariantId =
       nextVariantId === null ? null : String(nextVariantId);
-    const currentSearch =
-      window.location.pathname === pathname
-        ? window.location.search
-        : latestSearchParamsRef.current.toString();
-    const nextParams = new URLSearchParams(currentSearch);
 
-    if (nextParams.get(PRODUCT_VARIANT_SEARCH_PARAM) === nextRawVariantId) {
+    if (rawVariantId === nextRawVariantId) {
       return;
     }
+
+    const nextParams = new URLSearchParams(searchParams.toString());
 
     if (nextRawVariantId === null) {
       nextParams.delete(PRODUCT_VARIANT_SEARCH_PARAM);
