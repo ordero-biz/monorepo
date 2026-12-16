@@ -1,1 +1,0 @@
-export { TransferRejectedDetail } from './TransferRejectedDetail';

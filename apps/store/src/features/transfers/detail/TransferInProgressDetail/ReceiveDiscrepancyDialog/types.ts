@@ -7,6 +7,7 @@ import type { useReceiveDiscrepancyForm } from './hooks/useReceiveDiscrepancyFor
 
 export type ReceiveDiscrepancyDialogProps = {
   transferId: number;
+  description: string;
   discrepancies: ReceiveDiscrepancies;
   disabled: boolean;
   open: boolean;
@@ -16,6 +17,7 @@ export type ReceiveDiscrepancyDialogProps = {
 
 export type ReceiveDiscrepancyDialogFormProps = {
   transferId: number;
+  description: string;
   discrepancies: ReceiveDiscrepancies;
   disabled: boolean;
   onConfirm: (surplusUnitCosts: ReceiveSurplusUnitCost[]) => void;

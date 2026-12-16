@@ -1,16 +1,21 @@
-import { acceptTransfer } from '@/lib/client/api/transfers';
+import {
+  acceptTransfer,
+  receiveTransferReturn,
+} from '@/lib/client/api/transfers';
 import { TRANSFER_STATUS } from '@/lib/domain/transfers/constants';
 import type { TransferDetails } from '@/lib/domain/transfers/types';
-import { submitReceiveTransfer } from './submitAction';
+import { submitReceiveReturn, submitReceiveTransfer } from './submitAction';
 
 vi.mock('@/lib/client/api/transfers', async () => ({
   ...(await vi.importActual<typeof import('@/lib/client/api/transfers')>(
     '@/lib/client/api/transfers'
   )),
   acceptTransfer: vi.fn(),
+  receiveTransferReturn: vi.fn(),
 }));
 
 const acceptTransferMock = vi.mocked(acceptTransfer);
+const receiveTransferReturnMock = vi.mocked(receiveTransferReturn);
 
 const transfer: TransferDetails = {
   id: 5,
@@ -63,5 +68,20 @@ describe('submitReceiveTransfer', () => {
     const result = await submitReceiveTransfer(submitData);
 
     expect(result).toEqual({ ok: false, error });
+  });
+});
+
+describe('submitReceiveReturn', () => {
+  it('receives the transfer back without accepting it', async () => {
+    acceptTransferMock.mockReset();
+    receiveTransferReturnMock.mockResolvedValue({ ok: true, data: transfer });
+
+    const result = await submitReceiveReturn(submitData);
+
+    expect(receiveTransferReturnMock).toHaveBeenCalledExactlyOnceWith(
+      submitData
+    );
+    expect(acceptTransferMock).not.toHaveBeenCalled();
+    expect(result).toEqual({ ok: true, data: transfer });
   });
 });

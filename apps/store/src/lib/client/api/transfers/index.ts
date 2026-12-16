@@ -139,6 +139,20 @@ export const rejectTransfer = ({ transferId, ...input }: RejectTransferData) =>
     }
   );
 
+export const receiveTransferReturn = ({
+  transferId,
+  ...input
+}: AcceptTransferData) =>
+  apiFetch<TransferDetails>(
+    tokenizePath(CLIENT_BACKEND_PATHS.transferReceiveReturn, {
+      id: transferId,
+    }),
+    {
+      method: 'POST',
+      body: input,
+    }
+  );
+
 export const deleteTransfer = (transferId: string | number) =>
   apiFetch<void>(
     tokenizePath(CLIENT_BACKEND_PATHS.transfer, { id: transferId }),

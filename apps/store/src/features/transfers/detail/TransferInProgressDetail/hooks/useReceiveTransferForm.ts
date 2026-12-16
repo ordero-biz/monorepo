@@ -3,6 +3,7 @@
 import { useToastManager } from '@ordero/ui';
 import { useForm } from '@tanstack/react-form';
 import { useState } from 'react';
+import { TRANSFER_STATUS } from '@/lib/domain/transfers/constants';
 import type { TransferDetails } from '@/lib/domain/transfers/types';
 import type {
   ReceiveSurplusUnitCost,
@@ -14,7 +15,10 @@ import {
   getReceiveTransferEntries,
   hasReceivedDifference,
 } from '../utils/getReceiveData';
-import { submitReceiveTransfer } from '../utils/submitAction';
+import {
+  submitReceiveReturn,
+  submitReceiveTransfer,
+} from '../utils/submitAction';
 
 type ReceiveTransferSubmitMeta = {
   intent: ReceiveTransferSubmitIntent;
@@ -40,6 +44,7 @@ export const useReceiveTransferForm = ({
   onReceived,
 }: UseReceiveTransferFormArgs) => {
   const { add: addToast } = useToastManager();
+  const isReturn = transfer.status === TRANSFER_STATUS.REJECTED;
   const [pendingIntent, setPendingIntent] =
     useState<ReceiveTransferSubmitIntent | null>(null);
   const form = useForm({
@@ -74,7 +79,10 @@ export const useReceiveTransferForm = ({
         return;
       }
 
-      const result = await submitReceiveTransfer({
+      const submitReceipt = isReturn
+        ? submitReceiveReturn
+        : submitReceiveTransfer;
+      const result = await submitReceipt({
         transferId: transfer.id,
         transferEntries,
       });
@@ -82,14 +90,17 @@ export const useReceiveTransferForm = ({
       if (!result.ok) {
         addToast({
           description:
-            result.error.message || 'Could not receive the transfer.',
+            result.error.message ||
+            `Could not receive the ${isReturn ? 'return' : 'transfer'}.`,
           type: 'error',
         });
         return;
       }
 
       addToast({
-        description: 'Transfer received. Products were added to stock.',
+        description: isReturn
+          ? 'Return received. Products were added back to stock.'
+          : 'Transfer received. Products were added to stock.',
         type: 'success',
       });
 

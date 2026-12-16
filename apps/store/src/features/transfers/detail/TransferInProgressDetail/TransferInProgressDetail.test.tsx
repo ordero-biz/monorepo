@@ -4,6 +4,7 @@ import {
   acceptTransfer,
   previewTransferLosses,
   previewTransferSurpluses,
+  receiveTransferReturn,
 } from '@/lib/client/api/transfers';
 import { getWarehouseDetailRoute } from '@/lib/client/routes';
 import { TRANSFER_STATUS } from '@/lib/domain/transfers/constants';
@@ -19,11 +20,13 @@ vi.mock('@/lib/client/api/transfers', async () => ({
   acceptTransfer: vi.fn(),
   previewTransferLosses: vi.fn(),
   previewTransferSurpluses: vi.fn(),
+  receiveTransferReturn: vi.fn(),
 }));
 
 const acceptTransferMock = vi.mocked(acceptTransfer);
 const previewTransferLossesMock = vi.mocked(previewTransferLosses);
 const previewTransferSurplusesMock = vi.mocked(previewTransferSurpluses);
+const receiveTransferReturnMock = vi.mocked(receiveTransferReturn);
 
 const transfer: TransferDetails = {
   id: 5,
@@ -911,5 +914,135 @@ describe('TransferInProgressDetail', () => {
         name: 'Unit price for Jasmine Rice 5kg',
       })
     ).toHaveValue('2');
+  });
+});
+
+describe('TransferInProgressDetail for a rejected transfer', () => {
+  const rejectedTransfer: TransferDetails = {
+    ...transfer,
+    status: TRANSFER_STATUS.REJECTED,
+    rejectedAt: '2026-11-01T10:05:00Z',
+    rejectedBy: 'receiver@example.test',
+    rejectionReason: 'Damaged products',
+    version: 3,
+  };
+
+  beforeEach(() => {
+    acceptTransferMock.mockReset();
+    receiveTransferReturnMock.mockReset();
+  });
+
+  it('shows the rejection details and the route back to the source warehouse', () => {
+    setup({ transfer: rejectedTransfer });
+
+    expect(screen.getByRole('note')).toHaveTextContent(
+      'Rejected. The products were not added to East Warehouse and are locked until received back at Main Warehouse. Only received quantities can be changed.'
+    );
+    expect(screen.getByText('Awaiting return')).toBeVisible();
+    expect(screen.queryByText('Awaiting receipt')).not.toBeInTheDocument();
+    expect(
+      screen
+        .getAllByRole('definition')
+        .slice(-3)
+        .map((item) => item.textContent)
+    ).toEqual([
+      'Nov 1, 2026, 10:05 AM · receiver@example.test',
+      'Damaged products',
+      '-',
+    ]);
+    expect(
+      screen.queryByRole('button', { name: 'Reject' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('receives the products back after confirmation', async () => {
+    const returnedTransfer = { ...rejectedTransfer, version: 4 };
+    receiveTransferReturnMock.mockResolvedValue({
+      ok: true,
+      data: returnedTransfer,
+    });
+    const user = userEvent.setup();
+    const { onReceived } = setup({
+      transfer: rejectedTransfer,
+      onReceived: vi.fn(),
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Match all sent' }));
+    await user.click(screen.getByRole('button', { name: 'Receive return' }));
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Receive return of Weekend restock?',
+    });
+    expect(dialog).toHaveAccessibleDescription(
+      "The received quantities (1,205 units) will be added back to Main Warehouse stock, and the transfer will be marked as Returned. This can't be undone."
+    );
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Receive return' })
+    );
+
+    await waitFor(() =>
+      expect(onReceived).toHaveBeenCalledWith(returnedTransfer)
+    );
+    expect(receiveTransferReturnMock).toHaveBeenCalledExactlyOnceWith({
+      transferId: 5,
+      transferEntries: [
+        { transferEntryId: 17, sentQuantity: 1200, receivedQuantity: 1200 },
+        { transferEntryId: 18, sentQuantity: 5, receivedQuantity: 5 },
+      ],
+    });
+    expect(acceptTransferMock).not.toHaveBeenCalled();
+    expect(
+      await screen.findByText(
+        'Return received. Products were added back to stock.'
+      )
+    ).toBeVisible();
+  });
+
+  it('names a single returned unit in the singular', async () => {
+    const user = userEvent.setup();
+    setup({
+      transfer: {
+        ...rejectedTransfer,
+        transferEntries: [{ ...transfer.transferEntries[1], quantity: 1 }],
+      },
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Match all sent' }));
+    await user.click(screen.getByRole('button', { name: 'Receive return' }));
+
+    expect(await screen.findByText(/\(1 unit\)/)).toBeVisible();
+  });
+
+  it('reviews differences against the source warehouse with their prices', async () => {
+    previewTransferLossesMock.mockResolvedValue({
+      ok: true,
+      data: [
+        {
+          transferEntryId: 18,
+          totalLoss: 24,
+          lossAllocations: [
+            { missingQuantity: 2, unitCost: 12, totalLoss: 24, origin: null },
+          ],
+        },
+      ],
+    });
+    const user = userEvent.setup();
+    setup({ transfer: rejectedTransfer });
+
+    await user.click(screen.getByRole('button', { name: 'Match all sent' }));
+    const input = screen.getByRole('textbox', {
+      name: 'Received quantity of Rice sample',
+    });
+    await user.clear(input);
+    await user.type(input, '3');
+    await user.click(screen.getByRole('button', { name: 'Receive return' }));
+
+    expect(
+      await screen.findByRole('dialog', {
+        name: 'Received quantities differ from what was sent',
+      })
+    ).toHaveAccessibleDescription(
+      'The products will be received back at Main Warehouse, and a discrepancy act will be created for the items below.'
+    );
+    expect(await screen.findByText('$24.00')).toBeVisible();
   });
 });

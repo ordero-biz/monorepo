@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
   acceptTransfer,
+  receiveTransferReturn,
   rejectTransfer,
   updateTransfer,
 } from '@/lib/client/api/transfers';
@@ -22,11 +23,13 @@ vi.mock('@/lib/client/api/transfers', async () => ({
     '@/lib/client/api/transfers'
   )),
   acceptTransfer: vi.fn(),
+  receiveTransferReturn: vi.fn(),
   rejectTransfer: vi.fn(),
   updateTransfer: vi.fn(),
 }));
 
 const acceptTransferMock = vi.mocked(acceptTransfer);
+const receiveTransferReturnMock = vi.mocked(receiveTransferReturn);
 const rejectTransferMock = vi.mocked(rejectTransfer);
 const updateTransferMock = vi.mocked(updateTransfer);
 
@@ -84,6 +87,7 @@ const { setup } = prepareStoreSetup({
 describe('UpdateTransfer', () => {
   beforeEach(() => {
     acceptTransferMock.mockReset();
+    receiveTransferReturnMock.mockReset();
     rejectTransferMock.mockReset();
     updateTransferMock.mockReset();
   });
@@ -185,6 +189,10 @@ describe('UpdateTransfer', () => {
     const { queryClient } = setup({ transfer: inTransitTransfer });
     const invalidateQueries = vi.spyOn(queryClient, 'invalidateQueries');
 
+    await user.type(
+      screen.getByRole('textbox', { name: 'Received quantity of Rice' }),
+      '4'
+    );
     await user.click(screen.getByRole('button', { name: 'Reject' }));
     const dialog = await screen.findByRole('dialog', {
       name: 'Reject transfer Weekend restock?',
@@ -206,6 +214,9 @@ describe('UpdateTransfer', () => {
     expect(
       screen.queryByRole('button', { name: 'Receive' })
     ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('textbox', { name: 'Received quantity of Rice' })
+    ).toHaveValue('');
     expect(queryClient.getQueryData(transfersQueryKeys.detail(5))).toEqual(
       rejectedTransfer
     );
@@ -215,6 +226,48 @@ describe('UpdateTransfer', () => {
     expect(invalidateQueries).toHaveBeenCalledWith({
       queryKey: warehousesQueryKeys.detail(2),
     });
+  });
+
+  it('receives a rejected transfer back and refreshes both warehouses', async () => {
+    const rejectedTransfer = {
+      ...transfer,
+      status: TRANSFER_STATUS.REJECTED,
+      version: 3,
+    };
+    const returnedTransfer = {
+      ...rejectedTransfer,
+      status: 'RETURNED' as TransferStatus,
+      version: 4,
+    };
+    receiveTransferReturnMock.mockResolvedValue({
+      ok: true,
+      data: returnedTransfer,
+    });
+    const user = userEvent.setup();
+    const { queryClient } = setup({ transfer: rejectedTransfer });
+    const invalidateQueries = vi.spyOn(queryClient, 'invalidateQueries');
+
+    await user.click(screen.getByRole('button', { name: 'Match all sent' }));
+    await user.click(screen.getByRole('button', { name: 'Receive return' }));
+    await user.click(
+      within(
+        await screen.findByRole('dialog', {
+          name: 'Receive return of Weekend restock?',
+        })
+      ).getByRole('button', { name: 'Receive return' })
+    );
+
+    await waitFor(() =>
+      expect(queryClient.getQueryData(transfersQueryKeys.detail(5))).toEqual(
+        returnedTransfer
+      )
+    );
+    expect(acceptTransferMock).not.toHaveBeenCalled();
+    for (const warehouseId of [1, 2]) {
+      expect(invalidateQueries).toHaveBeenCalledWith({
+        queryKey: warehousesQueryKeys.stock(warehouseId),
+      });
+    }
   });
 
   it('caches the saved draft, refreshes the list and saves against the new version', async () => {
