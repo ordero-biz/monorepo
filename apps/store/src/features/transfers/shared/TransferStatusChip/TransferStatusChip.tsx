@@ -10,6 +10,7 @@ const statusColors = {
   [TRANSFER_STATUS.IN_TRANSIT]: 'info',
   [TRANSFER_STATUS.REJECTED]: 'error',
   [TRANSFER_STATUS.COMPLETED]: 'primary',
+  [TRANSFER_STATUS.RETURNED]: 'inherit',
 } as const;
 
 const InTransitIndicator = () => (

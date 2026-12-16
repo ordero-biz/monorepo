@@ -1,6 +1,6 @@
 'use client';
 
-import { Alert, Card, Typography } from '@ordero/ui';
+import { Alert } from '@ordero/ui';
 import { useStore } from '@tanstack/react-form';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -115,7 +115,10 @@ export const UpdateTransfer = ({
     );
   }
 
-  if (detailTransfer.status === TRANSFER_STATUS.COMPLETED) {
+  if (
+    detailTransfer.status === TRANSFER_STATUS.COMPLETED ||
+    detailTransfer.status === TRANSFER_STATUS.RETURNED
+  ) {
     return (
       <div className="flex flex-col gap-[var(--space-2)]">
         <TransferDetailHeader
@@ -123,24 +126,6 @@ export const UpdateTransfer = ({
           transfer={detailTransfer}
         />
         <TransferCompletedDetail transfer={detailTransfer} />
-      </div>
-    );
-  }
-
-  if (detailTransfer.status !== TRANSFER_STATUS.DRAFT) {
-    return (
-      <div className="flex flex-col gap-[var(--space-2)]">
-        <TransferDetailHeader
-          referenceTime={referenceTime}
-          transfer={detailTransfer}
-        />
-        <Card.Root variant="filled">
-          <Card.Content>
-            <Typography color="text-secondary" variant="body2">
-              Details for this transfer status are not available yet.
-            </Typography>
-          </Card.Content>
-        </Card.Root>
       </div>
     );
   }

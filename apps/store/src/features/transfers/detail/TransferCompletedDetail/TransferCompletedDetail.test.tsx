@@ -135,6 +135,46 @@ describe('TransferCompletedDetail', () => {
     expect(screen.queryByRole('note')).not.toBeInTheDocument();
   });
 
+  it('displays a returned transfer with the route back and the rejection log', () => {
+    setup({
+      transfer: {
+        ...transfer,
+        status: TRANSFER_STATUS.RETURNED,
+        rejectedAt: '2026-11-01T10:05:00Z',
+        rejectedBy: 'receiver@example.test',
+        rejectionReason: 'Damaged products',
+        rejectionComment: 'Boxes are wet',
+        completedBy: 'sender@example.test',
+      },
+    });
+
+    expect(screen.getAllByRole('term').map((term) => term.textContent)).toEqual(
+      [
+        'From warehouse',
+        'To warehouse',
+        'Comment',
+        'Created',
+        'Dispatched',
+        'Rejected',
+        'Returned',
+        'Rejection reason',
+        'Rejection comment',
+      ]
+    );
+    expect(
+      screen
+        .getAllByRole('definition')
+        .slice(-4)
+        .map((item) => item.textContent)
+    ).toEqual([
+      'Nov 1, 2026, 10:05 AM · receiver@example.test',
+      'Nov 4, 2026, 2:30 PM · sender@example.test',
+      'Damaged products',
+      'Boxes are wet',
+    ]);
+    expect(screen.queryByText('Awaiting return')).not.toBeInTheDocument();
+  });
+
   it('formats the receipt timestamp using the Store locale', () => {
     const { setup } = prepareStoreSetup({
       component: TransferCompletedDetail,

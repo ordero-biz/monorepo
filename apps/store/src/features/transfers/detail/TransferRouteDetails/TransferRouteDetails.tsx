@@ -16,6 +16,8 @@ const inTransitRoute = {
   sourceState: 'Dispatched',
   sourceStateColor: 'inherit',
   destinationState: 'Awaiting receipt',
+  destinationStateColor: 'info',
+  isMoving: true,
 } as const;
 
 const completedRoute = {
@@ -26,6 +28,8 @@ const completedRoute = {
   sourceState: 'Dispatched',
   sourceStateColor: 'inherit',
   destinationState: 'Received',
+  destinationStateColor: 'success',
+  isMoving: false,
 } as const;
 
 // Rejected products travel back, so the route points to the source warehouse.
@@ -37,6 +41,29 @@ const rejectedRoute = {
   sourceState: 'Awaiting return',
   sourceStateColor: 'info',
   destinationState: 'Rejected',
+  destinationStateColor: 'error',
+  isMoving: true,
+} as const;
+
+const returnedRoute = {
+  ChipIcon: Truck,
+  color: 'inherit',
+  iconClassName: '-scale-x-100',
+  arrowClassName: '-scale-x-100 text-grey-400',
+  sourceState: 'Returned',
+  sourceStateColor: 'success',
+  destinationState: 'Rejected',
+  destinationStateColor: 'error',
+  isMoving: false,
+} as const;
+
+const routeByStatus = {
+  // Drafts are edited in the form and do not show the route.
+  [TRANSFER_STATUS.DRAFT]: inTransitRoute,
+  [TRANSFER_STATUS.IN_TRANSIT]: inTransitRoute,
+  [TRANSFER_STATUS.COMPLETED]: completedRoute,
+  [TRANSFER_STATUS.REJECTED]: rejectedRoute,
+  [TRANSFER_STATUS.RETURNED]: returnedRoute,
 } as const;
 
 export const TransferRouteDetails = ({
@@ -57,7 +84,8 @@ export const TransferRouteDetails = ({
   };
 
   const isCompleted = transfer.status === TRANSFER_STATUS.COMPLETED;
-  const isRejected = transfer.status === TRANSFER_STATUS.REJECTED;
+  const isReturned = transfer.status === TRANSFER_STATUS.RETURNED;
+  const isRejected = transfer.status === TRANSFER_STATUS.REJECTED || isReturned;
   const {
     ChipIcon,
     color,
@@ -66,11 +94,9 @@ export const TransferRouteDetails = ({
     sourceState,
     sourceStateColor,
     destinationState,
-  } = isCompleted
-    ? completedRoute
-    : isRejected
-      ? rejectedRoute
-      : inTransitRoute;
+    destinationStateColor,
+    isMoving,
+  } = routeByStatus[transfer.status];
   const skuCount = new Set(
     transfer.transferEntries.map(({ productVariant }) => productVariant.id)
   ).size;
@@ -101,6 +127,17 @@ export const TransferRouteDetails = ({
             label: 'Rejected',
             value: formatAuditEntry(transfer.rejectedAt, transfer.rejectedBy),
           },
+          ...(isReturned
+            ? [
+                {
+                  label: 'Returned',
+                  value: formatAuditEntry(
+                    transfer.completedAt,
+                    transfer.completedBy
+                  ),
+                },
+              ]
+            : []),
           { label: 'Rejection reason', value: transfer.rejectionReason },
           { label: 'Rejection comment', value: transfer.rejectionComment },
         ]
@@ -128,7 +165,7 @@ export const TransferRouteDetails = ({
           />
 
           <div className="flex items-center justify-center gap-[var(--space-1)] py-[var(--space-0-5)] md:flex-col md:px-[var(--space-1)]">
-            <div className={cn(!isCompleted && 'transfer-route-chip')}>
+            <div className={cn(isMoving && 'transfer-route-chip')}>
               <Chip
                 color={color}
                 size="s"
@@ -150,7 +187,7 @@ export const TransferRouteDetails = ({
               <span
                 className={cn(
                   'transfer-route-dots h-[var(--space-0-5)] w-[var(--space-14)]',
-                  !isCompleted && 'transfer-route-dots-moving'
+                  isMoving && 'transfer-route-dots-moving'
                 )}
               />
               <ChevronRight
@@ -163,7 +200,7 @@ export const TransferRouteDetails = ({
           <TransferRouteWarehouse
             label="To warehouse"
             state={destinationState}
-            stateColor={color}
+            stateColor={destinationStateColor}
             warehouse={transfer.destinationWarehouse}
           />
         </div>
@@ -175,7 +212,7 @@ export const TransferRouteDetails = ({
         <dl
           className={cn(
             'grid gap-[var(--space-3)]',
-            isCompleted ? 'md:grid-cols-4' : 'md:grid-cols-3'
+            isCompleted || isReturned ? 'md:grid-cols-4' : 'md:grid-cols-3'
           )}
         >
           {details.map(({ label, value }) => (
