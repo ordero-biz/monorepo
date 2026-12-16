@@ -538,4 +538,85 @@ describe('products client helpers', () => {
       })
     );
   });
+
+  it('returns normalized failures from variant update, create, and delete requests', async () => {
+    const fetchMock = vi.mocked(fetch);
+
+    fetchMock.mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          message: 'Variant update failed.',
+          fieldErrors: { sku: 'SKU already exists' },
+        }),
+        { status: 422, statusText: 'Unprocessable Entity' }
+      )
+    );
+
+    await expect(
+      updateProductVariant({
+        productVariantId: 102,
+        sku: 'DUP-SKU',
+      })
+    ).resolves.toEqual({
+      ok: false,
+      error: {
+        status: 422,
+        message: 'Variant update failed.',
+        code: undefined,
+        fieldErrors: { sku: 'SKU already exists' },
+      },
+    });
+
+    fetchMock.mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          message: 'Variant creation failed.',
+          fieldErrors: { '[0].barcode': 'Barcode already exists' },
+        }),
+        { status: 422, statusText: 'Unprocessable Entity' }
+      )
+    );
+
+    await expect(
+      createProductVariants({
+        productGroupId: 42,
+        variants: [
+          {
+            name: 'Black L',
+            sku: 'TEE-BLK-L',
+            barcode: '5060891240099',
+            status: 'DRAFT',
+          },
+        ],
+      })
+    ).resolves.toEqual({
+      ok: false,
+      error: {
+        status: 422,
+        message: 'Variant creation failed.',
+        code: undefined,
+        fieldErrors: { '[0].barcode': 'Barcode already exists' },
+      },
+    });
+
+    fetchMock.mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          message: 'Active variants cannot be deleted.',
+          code: 'VARIANT_DELETE_FORBIDDEN',
+        }),
+        { status: 409, statusText: 'Conflict' }
+      )
+    );
+
+    await expect(deleteProductVariant(102)).resolves.toEqual({
+      ok: false,
+      error: {
+        status: 409,
+        message: 'Active variants cannot be deleted.',
+        code: 'VARIANT_DELETE_FORBIDDEN',
+        fieldErrors: undefined,
+      },
+    });
+  });
 });

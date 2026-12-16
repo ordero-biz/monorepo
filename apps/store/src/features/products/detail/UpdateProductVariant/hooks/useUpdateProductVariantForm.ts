@@ -21,6 +21,9 @@ export const useUpdateProductVariantForm = ({
   const [baselineVariant] = useState(variant);
   const form = useForm({
     defaultValues: getProductVariantDefaultValues(baselineVariant),
+    onSubmitInvalid: ({ formApi }) => {
+      void formApi.validateAllFields('submit');
+    },
     onSubmit: async ({ formApi, value }) => {
       const updateChanges = getProductVariantUpdateChanges({
         formValue: value,

@@ -406,6 +406,117 @@ const server = createServer(async (request, response) => {
       respond({ response, body: session.productGroup });
       return;
     }
+    const createVariantsMatch = path.match(
+      /^\/api\/v1\/products\/(\d+)\/variants$/
+    );
+    if (
+      request.method === 'POST' &&
+      createVariantsMatch &&
+      session.productGroup &&
+      String(session.productGroup.id) === createVariantsMatch[1]
+    ) {
+      const inputs =
+        await readJson<
+          {
+            barcode: string;
+            description?: string;
+            name: string;
+            sku: string;
+            status?: ProductVariant['status'];
+          }[]
+        >(request);
+      const existingVariants = session.productGroup.productVariants ?? [];
+      const nextBaseId =
+        existingVariants.reduce((max, item) => Math.max(max, item.id), 200) + 1;
+      const createdVariants: ProductVariant[] = inputs.map((item, index) => ({
+        id: nextBaseId + index,
+        name: item.name,
+        description: item.description ?? '',
+        status: item.status ?? 'DRAFT',
+        sku: item.sku,
+        barcode: item.barcode,
+        createdAt: '2026-07-04T10:00:00.000Z',
+        productVariantAttributeValues: [],
+      }));
+      session.productGroup = {
+        ...session.productGroup,
+        productVariants: [...existingVariants, ...createdVariants],
+      };
+      session.products = [...session.products, ...createdVariants];
+      respond({
+        response,
+        body: createdVariants.map((variant) => ({
+          id: variant.id,
+          sku: variant.sku,
+          barcode: variant.barcode,
+          productVariantAttributeValues: variant.productVariantAttributeValues,
+        })),
+      });
+      return;
+    }
+    const productVariantMatch = path.match(
+      /^\/api\/v1\/products\/variants\/(\d+)$/
+    );
+    if (productVariantMatch && session.productGroup) {
+      const variantId = Number(productVariantMatch[1]);
+      const existingVariants = session.productGroup.productVariants ?? [];
+      const targetIndex = existingVariants.findIndex(
+        (variant) => variant.id === variantId
+      );
+      if (targetIndex === -1) {
+        respond({
+          response,
+          status: 404,
+          body: { message: 'Variant not found.' },
+        });
+        return;
+      }
+      if (request.method === 'PATCH') {
+        const patch = await readJson<{
+          barcode?: string;
+          description?: string | null;
+          name?: string;
+          sku?: string;
+          status?: ProductVariant['status'];
+        }>(request);
+        const current = existingVariants[targetIndex];
+        const updated: ProductVariant = {
+          ...current,
+          ...(patch.name !== undefined ? { name: patch.name } : {}),
+          ...(patch.sku !== undefined ? { sku: patch.sku } : {}),
+          ...(patch.barcode !== undefined ? { barcode: patch.barcode } : {}),
+          ...(patch.description !== undefined
+            ? { description: patch.description ?? '' }
+            : {}),
+          ...(patch.status !== undefined ? { status: patch.status } : {}),
+        };
+        const nextVariants = [...existingVariants];
+        nextVariants[targetIndex] = updated;
+        session.productGroup = {
+          ...session.productGroup,
+          productVariants: nextVariants,
+        };
+        session.products = session.products.map((item) =>
+          item.id === variantId ? updated : item
+        );
+        respond({ response, body: updated });
+        return;
+      }
+      if (request.method === 'DELETE') {
+        session.productGroup = {
+          ...session.productGroup,
+          productVariants: existingVariants.filter(
+            (variant) => variant.id !== variantId
+          ),
+        };
+        session.products = session.products.filter(
+          (item) => item.id !== variantId
+        );
+        response.writeHead(204);
+        response.end();
+        return;
+      }
+    }
     const lists: Record<string, unknown[]> = {
       '/api/v1/supplies': [saved],
       '/api/v1/warehouse-transfers': savedTransfer ? [savedTransfer] : [],

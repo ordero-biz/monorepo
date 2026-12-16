@@ -1,10 +1,16 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { getAttributesDropdown } from '@/lib/client/api/attributes';
 import {
   createProductVariants,
   deleteProductVariant,
   updateProductVariant,
 } from '@/lib/client/api/products';
+import {
+  ATTRIBUTE_STATUS,
+  ATTRIBUTE_VALUE_STATUS,
+} from '@/lib/domain/attributes/constants';
+import type { AttributeDropdown } from '@/lib/domain/attributes/types';
 import { PRODUCT_STATUS } from '@/lib/domain/products/constants';
 import type { ProductGroupDetails } from '@/lib/domain/products/types';
 import { prepareStoreSetup } from '@/test/prepareSetup';
@@ -19,6 +25,13 @@ vi.mock('next/navigation', async () => ({
   )),
   usePathname: () => '/products/42',
   useSearchParams: () => new URLSearchParams(window.location.search),
+}));
+
+vi.mock('@/lib/client/api/attributes', async () => ({
+  ...(await vi.importActual<typeof import('@/lib/client/api/attributes')>(
+    '@/lib/client/api/attributes'
+  )),
+  getAttributesDropdown: vi.fn(),
 }));
 
 vi.mock('@/lib/client/api/products', async () => ({
@@ -83,6 +96,7 @@ describe('ProductVariantsSection mutations', () => {
     replaceBrowserUrl(null, '', '/products/42?variant=102');
     pushStateSpy = vi.spyOn(window.history, 'pushState');
     replaceStateSpy = vi.spyOn(window.history, 'replaceState');
+    vi.mocked(getAttributesDropdown).mockReset();
     vi.mocked(updateProductVariant).mockReset();
     vi.mocked(createProductVariants).mockReset();
     vi.mocked(deleteProductVariant).mockReset();
@@ -616,5 +630,371 @@ describe('ProductVariantsSection mutations', () => {
 
     expect(replaceStateSpy).not.toHaveBeenCalled();
     expect(pushStateSpy).not.toHaveBeenCalled();
+  });
+
+  it('lazy-loads attributes dropdown, edits variant attributes, and submits updated attributeValueIds', async () => {
+    const user = userEvent.setup();
+    const colorDropdown: AttributeDropdown = {
+      id: 10,
+      name: 'Color',
+      sortOrder: 1,
+      status: ATTRIBUTE_STATUS.ACTIVE,
+      createdAt: '2026-07-01T07:20:30.291Z',
+      attributeValues: [
+        {
+          id: 21,
+          name: 'Olive',
+          sortOrder: 1,
+          status: ATTRIBUTE_VALUE_STATUS.ACTIVE,
+          createdAt: '2026-07-01T07:20:30.291Z',
+        },
+        {
+          id: 22,
+          name: 'Forest',
+          sortOrder: 2,
+          status: ATTRIBUTE_VALUE_STATUS.ACTIVE,
+          createdAt: '2026-07-01T07:20:30.291Z',
+        },
+      ],
+    };
+    vi.mocked(getAttributesDropdown).mockResolvedValue({
+      ok: true,
+      data: [colorDropdown],
+    });
+    vi.mocked(updateProductVariant).mockResolvedValue({
+      ok: true,
+      data: {
+        id: 102,
+        name: 'Classic Cotton Tee Olive M',
+        description: 'Olive medium description',
+        status: PRODUCT_STATUS.DRAFT,
+        sku: 'TEE-OLV-M',
+        barcode: '5060891240014',
+        createdAt: '2026-07-03T07:20:30.291Z',
+        productVariantAttributeValues: [],
+      },
+    });
+
+    const baseProduct = createProductFixture();
+    const [activeVariant, draftVariant] = baseProduct.productVariants ?? [];
+    if (!activeVariant || !draftVariant) {
+      throw new Error('Expected initial product variants');
+    }
+
+    setup({
+      product: createProductFixture({
+        productVariants: [
+          activeVariant,
+          {
+            ...draftVariant,
+            productVariantAttributeValues: [
+              {
+                id: 1,
+                attribute: {
+                  id: 10,
+                  name: 'Color',
+                  sortOrder: 1,
+                  createdAt: '2026-07-01T07:20:30.291Z',
+                },
+                attributeValue: {
+                  id: 21,
+                  name: 'Olive',
+                  sortOrder: 1,
+                  createdAt: '2026-07-01T07:20:30.291Z',
+                },
+              },
+            ],
+          },
+        ],
+      }),
+    });
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Actions for Classic Cotton Tee Olive M',
+      })
+    );
+    await user.click(
+      await screen.findByRole('menuitem', { name: 'Edit variant' })
+    );
+
+    expect(getAttributesDropdown).not.toHaveBeenCalled();
+    expect(screen.getByText('Olive')).toBeVisible();
+
+    await user.click(screen.getByRole('button', { name: 'Edit attributes' }));
+    const attributesDialog = await screen.findByRole('dialog', {
+      name: 'Edit attributes',
+    });
+    await waitFor(() => expect(getAttributesDropdown).toHaveBeenCalledTimes(1));
+
+    const colorCombobox = within(attributesDialog).getByRole('combobox', {
+      name: 'Color',
+    });
+    await user.click(colorCombobox);
+    await user.click(await screen.findByRole('option', { name: 'Forest' }));
+    await user.click(
+      within(attributesDialog).getByRole('button', { name: 'Apply changes' })
+    );
+
+    expect(screen.getByText('Forest')).toBeVisible();
+
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    await waitFor(() => {
+      expect(updateProductVariant).toHaveBeenCalledWith({
+        attributeValueIds: [22],
+        productVariantId: 102,
+      });
+    });
+  });
+
+  it('validates create variant fields, shows backend errors, and resets form and attributes on cancel', async () => {
+    const user = userEvent.setup();
+    const colorDropdown: AttributeDropdown = {
+      id: 10,
+      name: 'Color',
+      sortOrder: 1,
+      status: ATTRIBUTE_STATUS.ACTIVE,
+      createdAt: '2026-07-01T07:20:30.291Z',
+      attributeValues: [
+        {
+          id: 21,
+          name: 'Black',
+          sortOrder: 1,
+          status: ATTRIBUTE_VALUE_STATUS.ACTIVE,
+          createdAt: '2026-07-01T07:20:30.291Z',
+        },
+      ],
+    };
+    vi.mocked(getAttributesDropdown).mockResolvedValue({
+      ok: true,
+      data: [colorDropdown],
+    });
+    vi.mocked(createProductVariants)
+      .mockResolvedValueOnce({
+        ok: false,
+        error: {
+          status: 422,
+          message: 'Validation failed',
+          fieldErrors: {
+            '[0].sku': 'SKU already exists',
+          },
+        },
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        data: [
+          {
+            id: 206,
+            sku: 'TEE-BLK-XL',
+            barcode: '5060891240105',
+            productVariantAttributeValues: [],
+          },
+        ],
+      });
+
+    setup();
+
+    await user.click(screen.getByRole('button', { name: 'Add variant' }));
+    let dialog = await screen.findByRole('dialog', { name: 'Add variant' });
+
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Create variant' })
+    );
+    expect(
+      await within(dialog).findByText('Product variant name is required')
+    ).toBeVisible();
+    expect(await within(dialog).findByText('SKU is required')).toBeVisible();
+    expect(
+      await within(dialog).findByText('Barcode is required')
+    ).toBeVisible();
+    expect(createProductVariants).not.toHaveBeenCalled();
+
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Add attributes' })
+    );
+    const attributesDialog = await screen.findByRole('dialog', {
+      name: 'Edit attributes',
+    });
+    await user.click(await screen.findByRole('option', { name: /^Color\b/ }));
+    const colorInput = within(attributesDialog).getByRole('combobox', {
+      name: 'Color',
+    });
+    await user.click(colorInput);
+    await user.click(await screen.findByRole('option', { name: 'Black' }));
+    await user.click(
+      within(attributesDialog).getByRole('button', { name: 'Apply changes' })
+    );
+    expect(within(dialog).getByText('Black')).toBeVisible();
+
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('dialog', { name: 'Add variant' })
+      ).not.toBeInTheDocument()
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Add variant' }));
+    dialog = await screen.findByRole('dialog', { name: 'Add variant' });
+    expect(
+      within(dialog).getByText('No attributes assigned yet')
+    ).toBeVisible();
+
+    await user.type(within(dialog).getByLabelText(/Variant name/i), 'Black XL');
+    await user.type(within(dialog).getByLabelText(/SKU/i), 'DUP-SKU');
+    await user.type(within(dialog).getByLabelText(/Barcode/i), '5060891240105');
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Create variant' })
+    );
+
+    expect(await within(dialog).findByText('SKU already exists')).toBeVisible();
+    expect(dialog).toBeVisible();
+
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Add attributes' })
+    );
+    const secondAttributesDialog = await screen.findByRole('dialog', {
+      name: 'Edit attributes',
+    });
+    await user.click(await screen.findByRole('option', { name: /^Color\b/ }));
+    const secondColorInput = within(secondAttributesDialog).getByRole(
+      'combobox',
+      { name: 'Color' }
+    );
+    await user.click(secondColorInput);
+    await user.click(await screen.findByRole('option', { name: 'Black' }));
+    await user.click(
+      within(secondAttributesDialog).getByRole('button', {
+        name: 'Apply changes',
+      })
+    );
+
+    const skuInput = within(dialog).getByLabelText(/SKU/i);
+    await user.clear(skuInput);
+    await user.type(skuInput, 'TEE-BLK-XL');
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Create variant' })
+    );
+
+    await waitFor(() => {
+      expect(createProductVariants).toHaveBeenLastCalledWith({
+        productGroupId: 42,
+        variants: [
+          {
+            attributeValueIds: [21],
+            barcode: '5060891240105',
+            name: 'Black XL',
+            sku: 'TEE-BLK-XL',
+            status: PRODUCT_STATUS.DRAFT,
+          },
+        ],
+      });
+    });
+  });
+
+  it('blocks dismissing delete dialog while pending and keeps it open on API failure', async () => {
+    const user = userEvent.setup();
+    let resolveDelete:
+      | ((value: Awaited<ReturnType<typeof deleteProductVariant>>) => void)
+      | undefined;
+    vi.mocked(deleteProductVariant).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveDelete = resolve;
+        })
+    );
+
+    const { queryClient } = setup();
+    const invalidateQueriesSpy = vi.spyOn(queryClient, 'invalidateQueries');
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Actions for Classic Cotton Tee Olive M',
+      })
+    );
+    await user.click(
+      await screen.findByRole('menuitem', { name: 'Delete variant' })
+    );
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Delete variant',
+    });
+    await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
+
+    await waitFor(() => {
+      expect(
+        within(dialog).getByRole('button', { name: 'Deleting...' })
+      ).toBeDisabled();
+    });
+    expect(
+      within(dialog).getByRole('button', { name: 'Cancel' })
+    ).toBeDisabled();
+
+    await user.keyboard('{Escape}');
+    expect(dialog).toBeVisible();
+
+    await act(async () => {
+      resolveDelete?.({
+        ok: false,
+        error: {
+          status: 409,
+          message: 'Variant cannot be deleted right now.',
+        },
+      });
+    });
+
+    expect(
+      await screen.findByText('Variant cannot be deleted right now.')
+    ).toBeVisible();
+    expect(dialog).toBeVisible();
+    expect(invalidateQueriesSpy).not.toHaveBeenCalled();
+    expect(replaceStateSpy).not.toHaveBeenCalled();
+  });
+
+  it('blocks dismissing activate dialog while pending and keeps it open on API failure', async () => {
+    const user = userEvent.setup();
+    let resolveActivate:
+      | ((value: Awaited<ReturnType<typeof updateProductVariant>>) => void)
+      | undefined;
+    vi.mocked(updateProductVariant).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveActivate = resolve;
+        })
+    );
+
+    const { queryClient } = setup();
+    const invalidateQueriesSpy = vi.spyOn(queryClient, 'invalidateQueries');
+
+    await user.click(screen.getByRole('button', { name: 'Activate' }));
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Activate variant',
+    });
+    await user.click(within(dialog).getByRole('button', { name: 'Activate' }));
+
+    await waitFor(() => {
+      expect(
+        within(dialog).getByRole('button', { name: 'Activating...' })
+      ).toBeDisabled();
+    });
+    expect(
+      within(dialog).getByRole('button', { name: 'Cancel' })
+    ).toBeDisabled();
+
+    await user.keyboard('{Escape}');
+    expect(dialog).toBeVisible();
+
+    await act(async () => {
+      resolveActivate?.({
+        ok: false,
+        error: {
+          status: 409,
+          message: 'Variant activation failed.',
+        },
+      });
+    });
+
+    expect(await screen.findByText('Variant activation failed.')).toBeVisible();
+    expect(dialog).toBeVisible();
+    expect(invalidateQueriesSpy).not.toHaveBeenCalled();
   });
 });

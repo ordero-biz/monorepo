@@ -85,3 +85,24 @@ export type ProductVariantDetailPaneProps = {
   product: ProductGroupDetails;
   variant?: ProductVariant;
 };
+
+export type ProductVariantStepperProps = {
+  activeIndex: number;
+  onStepVariant: (direction: -1 | 1) => void;
+  totalCount: number;
+};
+
+export type ProductVariantDraftActionsProps = {
+  actionsTriggerId: string;
+  isEditing: boolean;
+  isProductDraft: boolean;
+  onEdit: () => void;
+  onVariantDeleted: () => void;
+  productId: number;
+  variant: ProductVariant;
+};
+
+export type ProductVariantSummaryProps = {
+  categoryName: string;
+  variant: ProductVariant;
+};

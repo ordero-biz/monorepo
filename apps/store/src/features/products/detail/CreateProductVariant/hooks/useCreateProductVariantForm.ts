@@ -15,6 +15,9 @@ export const useCreateProductVariantForm = ({
   const { add: addToast } = useToastManager();
   const form = useForm({
     defaultValues: createProductVariantDefaultValues,
+    onSubmitInvalid: ({ formApi }) => {
+      void formApi.validateAllFields('submit');
+    },
     onSubmit: async ({ formApi, value }) => {
       const result = await submitCreateProductVariant({
         productId,

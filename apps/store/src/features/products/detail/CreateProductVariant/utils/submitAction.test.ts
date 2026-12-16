@@ -57,6 +57,45 @@ describe('submitCreateProductVariant', () => {
     });
   });
 
+  it('sends trimmed description and sorted deduplicated attributeValueIds when provided', async () => {
+    vi.mocked(createProductVariants).mockResolvedValue({
+      ok: true,
+      data: [
+        {
+          id: 202,
+          sku: 'TEE-BLK-L',
+          barcode: '5060891240099',
+          productVariantAttributeValues: [],
+        },
+      ],
+    });
+
+    await submitCreateProductVariant({
+      productId: 42,
+      values: {
+        attributeValueIds: [21, 11, 21],
+        barcode: '5060891240099',
+        description: '  Heavyweight cotton  ',
+        name: 'Black L',
+        sku: 'TEE-BLK-L',
+      },
+    });
+
+    expect(createProductVariants).toHaveBeenCalledWith({
+      productGroupId: 42,
+      variants: [
+        {
+          attributeValueIds: [11, 21],
+          barcode: '5060891240099',
+          description: 'Heavyweight cotton',
+          name: 'Black L',
+          sku: 'TEE-BLK-L',
+          status: PRODUCT_STATUS.DRAFT,
+        },
+      ],
+    });
+  });
+
   it('normalizes array-indexed backend field errors to form field names', async () => {
     vi.mocked(createProductVariants).mockResolvedValue({
       ok: false,
@@ -65,6 +104,8 @@ describe('submitCreateProductVariant', () => {
         message: 'Validation failed',
         fieldErrors: {
           '[0].sku': 'SKU already exists',
+          'variants[0].barcode': 'Barcode already exists',
+          'productVariants[0].name': 'Variant name is invalid',
         },
       },
     });
@@ -84,6 +125,8 @@ describe('submitCreateProductVariant', () => {
       ok: false,
       error: {
         fieldErrors: {
+          barcode: 'Barcode already exists',
+          name: 'Variant name is invalid',
           sku: 'SKU already exists',
         },
         formError: 'Validation failed',
