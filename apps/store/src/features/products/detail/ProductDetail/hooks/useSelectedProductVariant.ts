@@ -2,6 +2,10 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { useLayoutEffect, useRef } from 'react';
 import { PRODUCT_VARIANT_SEARCH_PARAM } from '@/lib/domain/products/constants';
 import type { ProductVariant } from '@/lib/domain/products/types';
+import {
+  buildProductVariantHistoryState,
+  getProductVariantHistoryDepth,
+} from '../utils/productVariantHistory';
 
 type UseSelectedProductVariantArgs = {
   filteredVariants: ProductVariant[];
@@ -63,12 +67,22 @@ export const useSelectedProductVariant = ({
     const queryString = nextParams.toString();
     const nextUrl = queryString ? `${pathname}?${queryString}` : pathname;
 
+    const currentDepth = getProductVariantHistoryDepth(pathname);
+
     if (replace) {
-      window.history.replaceState(null, '', nextUrl);
+      window.history.replaceState(
+        buildProductVariantHistoryState({ depth: currentDepth, pathname }),
+        '',
+        nextUrl
+      );
       return;
     }
 
-    window.history.pushState(null, '', nextUrl);
+    window.history.pushState(
+      buildProductVariantHistoryState({ depth: currentDepth + 1, pathname }),
+      '',
+      nextUrl
+    );
   };
 
   return {

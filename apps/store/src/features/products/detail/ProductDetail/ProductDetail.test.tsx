@@ -406,6 +406,91 @@ describe('ProductDetail', () => {
     expect(screen.queryByText('Loading product...')).not.toBeInTheDocument();
   });
 
+  it('unwinds pushed variant history entries before replacing the route when deleting a Draft product', async () => {
+    const productWithTwoVariants = createProductGroupFixture({
+      productVariants: [
+        {
+          id: 101,
+          name: 'Classic Cotton Tee S',
+          description: '',
+          status: PRODUCT_STATUS.DRAFT,
+          sku: 'TEE-S',
+          barcode: '123456',
+          createdAt: '2026-07-03T07:20:30.291Z',
+          productVariantAttributeValues: [],
+        },
+        {
+          id: 102,
+          name: 'Classic Cotton Tee M',
+          description: '',
+          status: PRODUCT_STATUS.DRAFT,
+          sku: 'TEE-M',
+          barcode: '123457',
+          createdAt: '2026-07-03T07:20:30.291Z',
+          productVariantAttributeValues: [],
+        },
+      ],
+    });
+
+    getProductGroupMock.mockResolvedValue({
+      ok: true,
+      data: productWithTwoVariants,
+    });
+    deleteProductGroupMock.mockResolvedValue({
+      ok: true,
+      data: undefined,
+    });
+
+    const historyGoSpy = vi
+      .spyOn(window.history, 'go')
+      .mockImplementation(() => {
+        window.history.replaceState(null, '', '/products/42');
+        window.dispatchEvent(new PopStateEvent('popstate'));
+      });
+
+    try {
+      const user = userEvent.setup();
+      setup();
+
+      const variantsRegion = await screen.findByRole('region', {
+        name: 'Product variants',
+      });
+      await user.click(
+        within(variantsRegion).getByRole('button', {
+          name: /Classic Cotton Tee M/i,
+        })
+      );
+      expect(window.location.search).toBe('?variant=102');
+
+      const productDetailsSection = screen.getByRole('region', {
+        name: 'Product details',
+      });
+      await user.click(
+        within(productDetailsSection).getByRole('button', {
+          name: 'Actions for Classic Cotton Tee',
+        })
+      );
+      await user.click(
+        await screen.findByRole('menuitem', { name: 'Delete product' })
+      );
+
+      const dialog = await screen.findByRole('dialog', {
+        name: 'Delete product',
+      });
+      await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
+
+      await waitFor(() => {
+        expect(historyGoSpy).toHaveBeenCalledWith(-1);
+      });
+      await waitFor(() => {
+        expect(routerMocks.replace).toHaveBeenCalledWith(clientRoutes.products);
+      });
+      expect(getProductGroupMock).toHaveBeenCalledTimes(1);
+    } finally {
+      historyGoSpy.mockRestore();
+    }
+  });
+
   it('keeps the user on the detail page and preserves caches when deleting a Draft product fails', async () => {
     getProductGroupMock.mockResolvedValue({
       ok: true,

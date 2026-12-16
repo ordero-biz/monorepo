@@ -196,10 +196,7 @@ test('creates, edits, activates, and deletes draft product variants', async ({
     await expect(page).toHaveURL(/\/products\/42\?variant=201$/);
     await expect(detailRegion.getByText('Black L')).toBeVisible();
 
-    await detailRegion
-      .getByRole('button', { name: 'Actions for Black L' })
-      .click();
-    await page.getByRole('menuitem', { name: 'Edit variant' }).click();
+    await detailRegion.getByRole('button', { name: 'Edit' }).click();
     await detailRegion.getByLabel(/Variant name/i).fill('Black L Updated');
     await detailRegion.getByRole('button', { name: 'Save changes' }).click();
 
@@ -235,6 +232,78 @@ test('creates, edits, activates, and deletes draft product variants', async ({
         name: /Classic Cotton Tee Olive M/i,
       })
     ).toBeHidden();
+  } finally {
+    await request.delete(endpoint);
+  }
+});
+
+test('skips the deleted draft product on browser Back after selecting a variant', async ({
+  context,
+  page,
+  request,
+  baseURL,
+}) => {
+  const token = `product-detail-delete-history-${randomUUID()}`;
+  const endpoint = `http://127.0.0.1:3101/__test/sessions/${token}`;
+  const draftProductFixture: ProductGroupDetails = {
+    ...productGroupFixture,
+    status: 'DRAFT',
+    productVariants: (productGroupFixture.productVariants ?? []).map(
+      (variant) => ({
+        ...variant,
+        status: 'DRAFT',
+      })
+    ),
+  };
+  const session = await request.put(endpoint, {
+    data: {
+      productGroup: draftProductFixture,
+      saved: draftSupply,
+      products: draftProductFixture.productVariants ?? [],
+      unit: draftSupply.supplyEntries[0].unitOfMeasurement,
+    },
+  });
+  expect(session.ok()).toBeTruthy();
+
+  try {
+    await context.addCookies([
+      {
+        name: 'ordero_access_token',
+        value: token,
+        url: baseURL,
+        httpOnly: true,
+        sameSite: 'Lax',
+      },
+    ]);
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/warehouses');
+    await expect(page).toHaveURL(/\/warehouses$/);
+
+    await page.goto('/products/42');
+    const variantsRegion = page.getByRole('region', {
+      name: 'Product variants',
+    });
+    const productDetailsRegion = page.getByRole('region', {
+      name: 'Product details',
+    });
+
+    await variantsRegion
+      .getByRole('button', { name: /Classic Cotton Tee Olive M/i })
+      .click();
+    await expect(page).toHaveURL(/\/products\/42\?variant=102$/);
+
+    await productDetailsRegion
+      .getByRole('button', { name: 'Actions for Classic Cotton Tee' })
+      .click();
+    await page.getByRole('menuitem', { name: 'Delete product' }).click();
+    const deleteDialog = page.getByRole('dialog', { name: 'Delete product' });
+    await deleteDialog.getByRole('button', { name: 'Delete' }).click();
+
+    await expect(page).toHaveURL(/\/products$/);
+
+    await page.goBack();
+    await expect(page).toHaveURL(/\/warehouses$/);
   } finally {
     await request.delete(endpoint);
   }

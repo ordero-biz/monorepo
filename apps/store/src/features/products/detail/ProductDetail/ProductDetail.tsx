@@ -1,7 +1,7 @@
 'use client';
 
 import { Button, Card, Typography } from '@ordero/ui';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { clientRoutes, getProductDetailRoute } from '@/lib/client/routes';
 import { useProductGroupQuery } from '@/lib/hooks/products/useProductGroupQuery';
 import { useReplaceFromPath } from '@/lib/hooks/useReplaceFromPath';
@@ -9,16 +9,56 @@ import { ProductDetailHeader } from './ProductDetailHeader';
 import { ProductDetailsCard } from './ProductDetailsCard';
 import { ProductVariantsSection } from './ProductVariantsSection';
 import type { ProductDetailProps } from './types';
+import { getProductVariantHistoryDepth } from './utils/productVariantHistory';
 
 export const ProductDetail = ({ productId }: ProductDetailProps) => {
   const [isDeleted, setIsDeleted] = useState(false);
+  const detailPath = getProductDetailRoute(productId);
   const replaceDeletedDetail = useReplaceFromPath(
-    getProductDetailRoute(productId),
+    detailPath,
     clientRoutes.products
   );
+  const cleanupPopstateRef = useRef<(() => void) | null>(null);
   const productQuery = useProductGroupQuery(productId, {
     enabled: !isDeleted,
   });
+
+  useEffect(
+    () => () => {
+      cleanupPopstateRef.current?.();
+    },
+    []
+  );
+
+  const handleDeleted = () => {
+    setIsDeleted(true);
+
+    if (window.location.pathname !== detailPath) {
+      return;
+    }
+
+    const pushedVariantEntries = getProductVariantHistoryDepth(detailPath);
+
+    if (pushedVariantEntries === 0) {
+      replaceDeletedDetail();
+      return;
+    }
+
+    const handlePopState = () => {
+      cleanupPopstateRef.current = null;
+      window.removeEventListener('popstate', handlePopState);
+      replaceDeletedDetail();
+    };
+
+    cleanupPopstateRef.current?.();
+    window.addEventListener('popstate', handlePopState);
+    cleanupPopstateRef.current = () => {
+      window.removeEventListener('popstate', handlePopState);
+      cleanupPopstateRef.current = null;
+    };
+
+    window.history.go(-pushedVariantEntries);
+  };
 
   if (isDeleted) {
     return null;
@@ -64,10 +104,7 @@ export const ProductDetail = ({ productId }: ProductDetailProps) => {
     <div className="flex flex-col gap-[var(--space-2)]">
       <ProductDetailHeader product={productQuery.data} />
       <ProductDetailsCard
-        onDeleted={() => {
-          setIsDeleted(true);
-          replaceDeletedDetail();
-        }}
+        onDeleted={handleDeleted}
         product={productQuery.data}
       />
       <ProductVariantsSection product={productQuery.data} />

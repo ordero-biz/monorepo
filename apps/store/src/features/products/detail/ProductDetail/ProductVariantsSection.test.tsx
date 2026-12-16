@@ -109,7 +109,12 @@ describe('ProductVariantsSection', () => {
     );
 
     expect(pushStateSpy).toHaveBeenCalledExactlyOnceWith(
-      null,
+      expect.objectContaining({
+        __orderoProductVariantHistory: {
+          depth: 1,
+          pathname: '/products/42',
+        },
+      }),
       '',
       '/products/42?variant=102'
     );
@@ -127,7 +132,12 @@ describe('ProductVariantsSection', () => {
 
     expect(pushStateSpy).toHaveBeenCalledTimes(1);
     expect(replaceStateSpy).toHaveBeenCalledExactlyOnceWith(
-      null,
+      expect.objectContaining({
+        __orderoProductVariantHistory: {
+          depth: 1,
+          pathname: '/products/42',
+        },
+      }),
       '',
       '/products/42?variant=101'
     );
@@ -142,7 +152,12 @@ describe('ProductVariantsSection', () => {
     expect(pushStateSpy).toHaveBeenCalledTimes(1);
     expect(replaceStateSpy).toHaveBeenCalledTimes(2);
     expect(replaceStateSpy).toHaveBeenLastCalledWith(
-      null,
+      expect.objectContaining({
+        __orderoProductVariantHistory: {
+          depth: 1,
+          pathname: '/products/42',
+        },
+      }),
       '',
       '/products/42?variant=102'
     );
@@ -161,7 +176,12 @@ describe('ProductVariantsSection', () => {
 
     expect(pushStateSpy).not.toHaveBeenCalled();
     expect(replaceStateSpy).toHaveBeenCalledExactlyOnceWith(
-      null,
+      expect.objectContaining({
+        __orderoProductVariantHistory: {
+          depth: 0,
+          pathname: '/products/42',
+        },
+      }),
       '',
       '/products/42?variant=102'
     );
@@ -177,7 +197,12 @@ describe('ProductVariantsSection', () => {
 
     expect(pushStateSpy).not.toHaveBeenCalled();
     expect(replaceStateSpy).toHaveBeenCalledExactlyOnceWith(
-      null,
+      expect.objectContaining({
+        __orderoProductVariantHistory: {
+          depth: 0,
+          pathname: '/products/42',
+        },
+      }),
       '',
       '/products/42?tab=variants'
     );
@@ -255,7 +280,12 @@ describe('ProductVariantsSection', () => {
 
     expect(pushStateSpy).not.toHaveBeenCalled();
     expect(replaceStateSpy).toHaveBeenCalledExactlyOnceWith(
-      null,
+      expect.objectContaining({
+        __orderoProductVariantHistory: {
+          depth: 0,
+          pathname: '/products/42',
+        },
+      }),
       '',
       '/products/42?variant=103'
     );

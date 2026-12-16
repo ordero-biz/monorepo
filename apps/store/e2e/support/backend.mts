@@ -398,13 +398,26 @@ const server = createServer(async (request, response) => {
     }
     const productGroupMatch = path.match(/^\/api\/v1\/products\/(\d+)$/);
     if (
-      request.method === 'GET' &&
       productGroupMatch &&
       session.productGroup &&
       String(session.productGroup.id) === productGroupMatch[1]
     ) {
-      respond({ response, body: session.productGroup });
-      return;
+      if (request.method === 'GET') {
+        respond({ response, body: session.productGroup });
+        return;
+      }
+      if (request.method === 'DELETE') {
+        const deletedVariantIds = new Set(
+          (session.productGroup.productVariants ?? []).map(({ id }) => id)
+        );
+        session.productGroup = undefined;
+        session.products = session.products.filter(
+          (item) => !deletedVariantIds.has(item.id)
+        );
+        response.writeHead(200);
+        response.end();
+        return;
+      }
     }
     const createVariantsMatch = path.match(
       /^\/api\/v1\/products\/(\d+)\/variants$/
@@ -522,6 +535,7 @@ const server = createServer(async (request, response) => {
       '/api/v1/warehouse-transfers': savedTransfer ? [savedTransfer] : [],
       '/api/v1/suppliers': [saved.supplier],
       '/api/v1/warehouses': session.warehouses ?? [warehouse],
+      '/api/v1/products': session.productGroup ? [session.productGroup] : [],
       '/api/v1/products/variants': session.products,
       '/api/v1/units-of-measurement': [session.unit],
     };
