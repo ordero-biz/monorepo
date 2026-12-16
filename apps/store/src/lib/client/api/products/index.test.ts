@@ -1,6 +1,7 @@
 import {
   createProductGroup,
   createProductVariants,
+  deleteProductGroup,
   deleteProductVariant,
   getProductGroup,
   getProductGroups,
@@ -515,6 +516,25 @@ describe('products client helpers', () => {
             attributeValueIds: [11],
           },
         ]),
+        cache: 'no-store',
+      })
+    );
+  });
+
+  it('deletes a product group by id', async () => {
+    const fetchMock = vi.mocked(fetch);
+
+    fetchMock.mockResolvedValue(new Response(null, { status: 200 }));
+
+    await expect(deleteProductGroup(42)).resolves.toEqual({
+      ok: true,
+      data: undefined,
+    });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/backend/api/v1/products/42',
+      expect.objectContaining({
+        method: 'DELETE',
         cache: 'no-store',
       })
     );

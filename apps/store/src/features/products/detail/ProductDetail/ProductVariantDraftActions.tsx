@@ -1,5 +1,5 @@
-import { Menu, Typography } from '@ordero/ui';
-import { EllipsisVertical, Pencil, Trash2 } from 'lucide-react';
+import { Button, Menu, Typography } from '@ordero/ui';
+import { EllipsisVertical, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { ActivateProductVariantDialogTrigger } from './ActivateProductVariantDialogTrigger';
 import { DeleteProductVariantDialog } from './DeleteProductVariantDialog';
@@ -24,6 +24,17 @@ export const ProductVariantDraftActions = ({
         </Typography>
       ) : (
         <>
+          <Button
+            color="inherit"
+            id={actionsTriggerId}
+            onClick={onEdit}
+            size="s"
+            type="button"
+            variant="outlined"
+          >
+            Edit
+          </Button>
+
           <ActivateProductVariantDialogTrigger
             key={`activate-${variant.id}`}
             disabled={isProductDraft}
@@ -35,7 +46,6 @@ export const ProductVariantDraftActions = ({
             <Menu.Trigger
               aria-label={`Actions for ${variant.name}`}
               appearance="iconButton"
-              id={actionsTriggerId}
               size="s"
               title={`Actions for ${variant.name}`}
             >
@@ -44,13 +54,6 @@ export const ProductVariantDraftActions = ({
             <Menu.Portal>
               <Menu.Positioner align="end">
                 <Menu.Popup>
-                  <Menu.Item onClick={onEdit}>
-                    <Pencil
-                      aria-hidden="true"
-                      className="size-[var(--icon-button-xs-icon)]"
-                    />
-                    Edit variant
-                  </Menu.Item>
                   <Menu.Item
                     color="error"
                     onClick={() => setIsDeleteDialogOpen(true)}
