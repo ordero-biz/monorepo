@@ -17,6 +17,7 @@ export const DeleteProductDialog = ({
 
   const { handleDelete, isDeleting } = useDeleteProduct({
     onDeleted: async () => {
+      await onDeleted?.();
       queryClient.removeQueries({
         queryKey: productGroupsQueryKeys.detail(product.id),
       });
@@ -28,7 +29,6 @@ export const DeleteProductDialog = ({
         queryClient.invalidateQueries({
           queryKey: productVariantsQueryKeys.list,
         }),
-        onDeleted?.(),
       ]);
 
       onOpenChange(false);

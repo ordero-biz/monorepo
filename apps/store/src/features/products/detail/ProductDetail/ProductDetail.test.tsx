@@ -402,6 +402,55 @@ describe('ProductDetail', () => {
     expect(invalidateQueriesSpy).toHaveBeenCalledWith({
       queryKey: productVariantsQueryKeys.list,
     });
+    expect(getProductGroupMock).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('Loading product...')).not.toBeInTheDocument();
+  });
+
+  it('keeps the user on the detail page and preserves caches when deleting a Draft product fails', async () => {
+    getProductGroupMock.mockResolvedValue({
+      ok: true,
+      data: createProductGroupFixture(),
+    });
+    deleteProductGroupMock.mockResolvedValue({
+      ok: false,
+      error: {
+        status: 400,
+        message: 'Only draft products can be deleted.',
+      },
+    });
+
+    const user = userEvent.setup();
+    const { queryClient } = setup();
+    const removeQueriesSpy = vi.spyOn(queryClient, 'removeQueries');
+    const invalidateQueriesSpy = vi.spyOn(queryClient, 'invalidateQueries');
+
+    const productDetailsSection = await screen.findByRole('region', {
+      name: 'Product details',
+    });
+    await user.click(
+      within(productDetailsSection).getByRole('button', {
+        name: 'Actions for Classic Cotton Tee',
+      })
+    );
+    await user.click(
+      await screen.findByRole('menuitem', { name: 'Delete product' })
+    );
+
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Delete product',
+    });
+    await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
+
+    expect(
+      await screen.findByText('Only draft products can be deleted.')
+    ).toBeVisible();
+    expect(dialog).toBeVisible();
+    expect(
+      within(dialog).getByRole('button', { name: 'Delete' })
+    ).toBeEnabled();
+    expect(routerMocks.replace).not.toHaveBeenCalled();
+    expect(removeQueriesSpy).not.toHaveBeenCalled();
+    expect(invalidateQueriesSpy).not.toHaveBeenCalled();
   });
 
   it('renders an Active product as read-only without a status banner, Locked wording, or Switch to Draft controls', async () => {

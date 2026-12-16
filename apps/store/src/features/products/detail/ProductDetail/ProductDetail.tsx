@@ -1,6 +1,7 @@
 'use client';
 
 import { Button, Card, Typography } from '@ordero/ui';
+import { useState } from 'react';
 import { clientRoutes, getProductDetailRoute } from '@/lib/client/routes';
 import { useProductGroupQuery } from '@/lib/hooks/products/useProductGroupQuery';
 import { useReplaceFromPath } from '@/lib/hooks/useReplaceFromPath';
@@ -10,11 +11,18 @@ import { ProductVariantsSection } from './ProductVariantsSection';
 import type { ProductDetailProps } from './types';
 
 export const ProductDetail = ({ productId }: ProductDetailProps) => {
+  const [isDeleted, setIsDeleted] = useState(false);
   const replaceDeletedDetail = useReplaceFromPath(
     getProductDetailRoute(productId),
     clientRoutes.products
   );
-  const productQuery = useProductGroupQuery(productId);
+  const productQuery = useProductGroupQuery(productId, {
+    enabled: !isDeleted,
+  });
+
+  if (isDeleted) {
+    return null;
+  }
 
   if (productQuery.isPending) {
     return (
@@ -56,7 +64,10 @@ export const ProductDetail = ({ productId }: ProductDetailProps) => {
     <div className="flex flex-col gap-[var(--space-2)]">
       <ProductDetailHeader product={productQuery.data} />
       <ProductDetailsCard
-        onDeleted={replaceDeletedDetail}
+        onDeleted={() => {
+          setIsDeleted(true);
+          replaceDeletedDetail();
+        }}
         product={productQuery.data}
       />
       <ProductVariantsSection product={productQuery.data} />
