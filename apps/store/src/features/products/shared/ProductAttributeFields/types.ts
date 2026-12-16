@@ -14,6 +14,12 @@ export type AttributeValuesRowProps = {
   children: ReactNode;
 };
 
+export type ProductAttributeValuesChange = {
+  attribute: AttributeDropdown;
+  values: AttributeValue[];
+  nextAttributes: AttributeDropdown[];
+};
+
 export type ProductAttributeValuesEditorProps = {
   addAttributeButtonRef?: Ref<HTMLButtonElement>;
   attributes: AttributeDropdown[];
@@ -33,10 +39,6 @@ export type ProductAttributeValuesEditorProps = {
     remainingAttributes: AttributeDropdown[]
   ) => void;
   onValuesBlur?: () => void;
-  onValuesChange: (
-    attribute: AttributeDropdown,
-    values: AttributeValue[],
-    nextAttributes: AttributeDropdown[]
-  ) => void;
+  onValuesChange: (change: ProductAttributeValuesChange) => void;
   valuesError?: string;
 };

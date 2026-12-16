@@ -10,11 +10,15 @@ import { ProductAttributeValuesCombobox } from '../ProductAttributeValuesCombobo
 import { AttributeValuesRow } from './AttributeValuesRow';
 import type { ProductAttributeValuesEditorProps } from './types';
 
-const syncAttributeValues = (
-  attributes: AttributeDropdown[],
-  attributeId: number,
-  values: AttributeValue[]
-) => {
+const syncAttributeValues = ({
+  attributes,
+  attributeId,
+  values,
+}: {
+  attributes: AttributeDropdown[];
+  attributeId: number;
+  values: AttributeValue[];
+}) => {
   const valuesById = new Map(values.map((value) => [value.id, value]));
 
   return attributes.map((item) =>
@@ -56,12 +60,12 @@ export const ProductAttributeValuesEditor = ({
     attribute: AttributeDropdown,
     values: AttributeValue[]
   ) => {
-    const nextAttributes = syncAttributeValues(
+    const nextAttributes = syncAttributeValues({
       attributes,
-      attribute.id,
-      values
-    );
-    onValuesChange(attribute, values, nextAttributes);
+      attributeId: attribute.id,
+      values,
+    });
+    onValuesChange({ attribute, values, nextAttributes });
   };
 
   return (

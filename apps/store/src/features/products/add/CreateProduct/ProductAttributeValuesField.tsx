@@ -80,7 +80,7 @@ export const ProductAttributeValuesField = ({
                     );
                   }}
                   onValuesBlur={valuesField.handleBlur}
-                  onValuesChange={(attribute, values, nextAttributes) => {
+                  onValuesChange={({ attribute, values, nextAttributes }) => {
                     attributesField.handleChange(nextAttributes);
                     valuesField.handleChange({
                       ...valuesField.state.value,

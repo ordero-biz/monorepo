@@ -1,5 +1,5 @@
 import { Button, Dialog, Typography } from '@ordero/ui';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import type {
   AttributeDropdown,
   AttributeValue,
@@ -22,26 +22,23 @@ export const EditProductVariantAttributesDialog = ({
   const [selectedAttributes, setSelectedAttributes] =
     useState<AttributeDropdown[]>(attributes);
   const [sessionKey, setSessionKey] = useState(0);
-  const wasOpenRef = useRef(open);
+  const [prevOpen, setPrevOpen] = useState(open);
+  const [prevAttributes, setPrevAttributes] = useState(attributes);
 
-  useEffect(() => {
-    if (!open) {
-      wasOpenRef.current = false;
-      return;
-    }
-
-    if (!wasOpenRef.current) {
-      wasOpenRef.current = true;
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    if (open) {
       setSelectedAttributeValueIds(attributeValueIds);
       setSelectedAttributes(attributes);
+      setPrevAttributes(attributes);
       setSessionKey((current) => current + 1);
-      return;
     }
-
+  } else if (open && attributes !== prevAttributes) {
+    setPrevAttributes(attributes);
     setSelectedAttributes((current) =>
       mergeVariantAttributesWithDropdown(current, attributes)
     );
-  }, [attributeValueIds, attributes, open]);
+  }
 
   const replaceAttributeValueIds = (
     attribute: AttributeDropdown,
@@ -89,7 +86,7 @@ export const EditProductVariantAttributesDialog = ({
                   setSelectedAttributes(remainingAttributes);
                   replaceAttributeValueIds(attribute, []);
                 }}
-                onValuesChange={(attribute, values, nextAttributes) => {
+                onValuesChange={({ attribute, values, nextAttributes }) => {
                   setSelectedAttributes(nextAttributes);
                   replaceAttributeValueIds(attribute, values);
                 }}
