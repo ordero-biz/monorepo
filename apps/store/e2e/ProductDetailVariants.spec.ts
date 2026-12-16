@@ -54,7 +54,7 @@ const productGroupFixture: ProductGroupDetails = {
   ],
 };
 
-test('synchronizes variant selection with URL history on desktop and switches panes on mobile', async ({
+test('replaces variant URL without pushing browser history on desktop and switches panes on mobile', async ({
   context,
   page,
   request,
@@ -84,6 +84,9 @@ test('synchronizes variant selection with URL history on desktop and switches pa
     ]);
 
     await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/warehouses');
+    await expect(page).toHaveURL(/\/warehouses$/);
+
     await page.goto('/products/42');
 
     const variantsRegion = page.getByRole('region', {
@@ -112,13 +115,10 @@ test('synchronizes variant selection with URL history on desktop and switches pa
 
     await page.goBack();
 
-    await expect(page).toHaveURL(/\/products\/42$/);
-    await expect(detailRegion.getByText('Variant 1 of 2')).toBeVisible();
-    await expect(
-      detailRegion.getByText('Classic Cotton Tee Navy S')
-    ).toBeVisible();
+    await expect(page).toHaveURL(/\/warehouses$/);
 
     await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/products/42');
 
     await expect(variantsRegion).toBeVisible();
     await expect(detailRegion).toBeHidden();
