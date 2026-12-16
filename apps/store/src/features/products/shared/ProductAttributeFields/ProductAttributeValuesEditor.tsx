@@ -8,30 +8,8 @@ import type {
 import { ProductAttributesCombobox } from '../ProductAttributesCombobox';
 import { ProductAttributeValuesCombobox } from '../ProductAttributeValuesCombobox';
 import { AttributeValuesRow } from './AttributeValuesRow';
+import { syncAttributeValues } from './syncAttributeValues';
 import type { ProductAttributeValuesEditorProps } from './types';
-
-const syncAttributeValues = ({
-  attributes,
-  attributeId,
-  values,
-}: {
-  attributes: AttributeDropdown[];
-  attributeId: number;
-  values: AttributeValue[];
-}) => {
-  const valuesById = new Map(values.map((value) => [value.id, value]));
-
-  return attributes.map((item) =>
-    item.id === attributeId
-      ? {
-          ...item,
-          attributeValues: item.attributeValues.map(
-            (value) => valuesById.get(value.id) ?? value
-          ),
-        }
-      : item
-  );
-};
 
 export const ProductAttributeValuesEditor = ({
   addAttributeButtonRef,

@@ -4,7 +4,10 @@ import type {
   AttributeDropdown,
   AttributeValue,
 } from '@/lib/domain/attributes/types';
-import { ProductAttributeValuesEditor } from '../ProductAttributeFields';
+import {
+  ProductAttributeValuesEditor,
+  syncAttributeValues,
+} from '../ProductAttributeFields';
 import { mergeVariantAttributesWithDropdown } from './resolveVariantAttributes';
 import type { EditProductVariantAttributesDialogProps } from './types';
 
@@ -79,15 +82,27 @@ export const EditProductVariantAttributesDialog = ({
                 }
                 initialIsAddingAttribute={attributes.length === 0}
                 multiple={allowMultipleValuesPerAttribute}
-                onAddAttribute={(_attribute, nextAttributes) => {
-                  setSelectedAttributes(nextAttributes);
+                onAddAttribute={(attribute) => {
+                  setSelectedAttributes((current) =>
+                    current.some((item) => item.id === attribute.id)
+                      ? current
+                      : [...current, attribute]
+                  );
                 }}
-                onRemoveAttribute={(attribute, remainingAttributes) => {
-                  setSelectedAttributes(remainingAttributes);
+                onRemoveAttribute={(attribute) => {
+                  setSelectedAttributes((current) =>
+                    current.filter((item) => item.id !== attribute.id)
+                  );
                   replaceAttributeValueIds(attribute, []);
                 }}
-                onValuesChange={({ attribute, values, nextAttributes }) => {
-                  setSelectedAttributes(nextAttributes);
+                onValuesChange={({ attribute, values }) => {
+                  setSelectedAttributes((current) =>
+                    syncAttributeValues({
+                      attributes: current,
+                      attributeId: attribute.id,
+                      values,
+                    })
+                  );
                   replaceAttributeValueIds(attribute, values);
                 }}
               />
