@@ -8,6 +8,37 @@ import { TransferRouteWarehouse } from './TransferRouteWarehouse';
 import './styles.css';
 import type { TransferRouteDetailsProps } from './types';
 
+const inTransitRoute = {
+  ChipIcon: Truck,
+  color: 'info',
+  iconClassName: undefined,
+  arrowClassName: 'text-[var(--info-main)]',
+  sourceState: 'Dispatched',
+  sourceStateColor: 'inherit',
+  destinationState: 'Awaiting receipt',
+} as const;
+
+const completedRoute = {
+  ChipIcon: CircleCheck,
+  color: 'success',
+  iconClassName: undefined,
+  arrowClassName: 'text-swap-dark-light-success',
+  sourceState: 'Dispatched',
+  sourceStateColor: 'inherit',
+  destinationState: 'Received',
+} as const;
+
+// Rejected products travel back, so the route points to the source warehouse.
+const rejectedRoute = {
+  ChipIcon: Truck,
+  color: 'error',
+  iconClassName: '-scale-x-100',
+  arrowClassName: '-scale-x-100 text-swap-dark-light-error opacity-48',
+  sourceState: 'Awaiting return',
+  sourceStateColor: 'info',
+  destinationState: 'Rejected',
+} as const;
+
 export const TransferRouteDetails = ({
   transfer,
 }: TransferRouteDetailsProps) => {
@@ -26,7 +57,20 @@ export const TransferRouteDetails = ({
   };
 
   const isCompleted = transfer.status === TRANSFER_STATUS.COMPLETED;
-  const ChipIcon = isCompleted ? CircleCheck : Truck;
+  const isRejected = transfer.status === TRANSFER_STATUS.REJECTED;
+  const {
+    ChipIcon,
+    color,
+    iconClassName,
+    arrowClassName,
+    sourceState,
+    sourceStateColor,
+    destinationState,
+  } = isCompleted
+    ? completedRoute
+    : isRejected
+      ? rejectedRoute
+      : inTransitRoute;
   const skuCount = new Set(
     transfer.transferEntries.map(({ productVariant }) => productVariant.id)
   ).size;
@@ -51,6 +95,16 @@ export const TransferRouteDetails = ({
           },
         ]
       : []),
+    ...(isRejected
+      ? [
+          {
+            label: 'Rejected',
+            value: formatAuditEntry(transfer.rejectedAt, transfer.rejectedBy),
+          },
+          { label: 'Rejection reason', value: transfer.rejectionReason },
+          { label: 'Rejection comment', value: transfer.rejectionComment },
+        ]
+      : []),
   ];
 
   return (
@@ -68,20 +122,20 @@ export const TransferRouteDetails = ({
         <div className="grid grid-cols-1 items-center gap-[var(--space-2)] md:grid-cols-[1fr_auto_1fr]">
           <TransferRouteWarehouse
             label="From warehouse"
-            state="Dispatched"
-            stateColor="inherit"
+            state={sourceState}
+            stateColor={sourceStateColor}
             warehouse={transfer.sourceWarehouse}
           />
 
           <div className="flex items-center justify-center gap-[var(--space-1)] py-[var(--space-0-5)] md:flex-col md:px-[var(--space-1)]">
             <div className={cn(!isCompleted && 'transfer-route-chip')}>
               <Chip
-                color={isCompleted ? 'success' : 'info'}
+                color={color}
                 size="s"
                 startIcon={
                   <ChipIcon
                     aria-hidden="true"
-                    className="size-[var(--space-1-75)]"
+                    className={cn('size-[var(--space-1-75)]', iconClassName)}
                   />
                 }
                 variant="soft"
@@ -91,12 +145,7 @@ export const TransferRouteDetails = ({
             </div>
             <div
               aria-hidden="true"
-              className={cn(
-                'hidden items-center md:flex',
-                isCompleted
-                  ? 'text-swap-dark-light-success'
-                  : 'text-[var(--info-main)]'
-              )}
+              className={cn('hidden items-center md:flex', arrowClassName)}
             >
               <span
                 className={cn(
@@ -113,8 +162,8 @@ export const TransferRouteDetails = ({
 
           <TransferRouteWarehouse
             label="To warehouse"
-            state={isCompleted ? 'Received' : 'Awaiting receipt'}
-            stateColor={isCompleted ? 'success' : 'info'}
+            state={destinationState}
+            stateColor={color}
             warehouse={transfer.destinationWarehouse}
           />
         </div>

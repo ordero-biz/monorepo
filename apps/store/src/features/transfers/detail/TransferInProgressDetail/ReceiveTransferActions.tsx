@@ -9,6 +9,7 @@ export const ReceiveTransferActions = ({
   pendingIntent,
   onMatchAllSent,
   onReceive,
+  onReject,
 }: ReceiveTransferActionsProps) => (
   <>
     <div aria-hidden="true" className="h-[var(--space-12)]" />
@@ -26,6 +27,16 @@ export const ReceiveTransferActions = ({
               variant="soft"
             >
               Match all sent
+            </Button>
+            <Button
+              color="error"
+              disabled={pendingIntent !== null}
+              onClick={onReject}
+              size="m"
+              type="button"
+              variant="outlined"
+            >
+              Reject
             </Button>
             <Button
               color="primary"

@@ -69,6 +69,10 @@ export const eastWarehouseStock: WarehouseStockItem[] = [
 export const draftTransfer: TransferDetails = {
   dispatchedAt: null,
   dispatchedBy: null,
+  rejectedAt: null,
+  rejectedBy: null,
+  rejectionReason: null,
+  rejectionComment: null,
   completedAt: null,
   completedBy: null,
   createdAt: '2026-10-28T10:00:00Z',

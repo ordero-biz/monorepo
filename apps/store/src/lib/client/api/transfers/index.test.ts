@@ -8,6 +8,7 @@ import {
   getTransfersPath,
   previewTransferLosses,
   previewTransferSurpluses,
+  rejectTransfer,
   updateTransfer,
 } from '.';
 
@@ -199,6 +200,30 @@ describe('transfer client helpers', () => {
       expect.objectContaining({
         method: 'POST',
         body: JSON.stringify({ entries }),
+      })
+    );
+  });
+
+  it('rejects an in-transit transfer with an optional reason and comment', async () => {
+    const fetchMock = vi.mocked(fetch);
+    const transfer = { id: 5, status: TRANSFER_STATUS.REJECTED, version: 3 };
+    fetchMock.mockResolvedValue(new Response(JSON.stringify(transfer)));
+
+    await expect(
+      rejectTransfer({
+        transferId: 5,
+        rejectionReason: 'Damaged',
+        rejectionComment: 'Boxes are wet',
+      })
+    ).resolves.toEqual({ ok: true, data: transfer });
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/backend/api/v1/warehouse-transfers/5/reject',
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({
+          rejectionReason: 'Damaged',
+          rejectionComment: 'Boxes are wet',
+        }),
       })
     );
   });

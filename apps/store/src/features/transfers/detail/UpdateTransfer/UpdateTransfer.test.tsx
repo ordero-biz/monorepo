@@ -1,9 +1,16 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { acceptTransfer, updateTransfer } from '@/lib/client/api/transfers';
+import {
+  acceptTransfer,
+  rejectTransfer,
+  updateTransfer,
+} from '@/lib/client/api/transfers';
 import { clientRoutes } from '@/lib/client/routes';
 import { TRANSFER_STATUS } from '@/lib/domain/transfers/constants';
-import type { TransferDetails } from '@/lib/domain/transfers/types';
+import type {
+  TransferDetails,
+  TransferStatus,
+} from '@/lib/domain/transfers/types';
 import { WAREHOUSE_STATUS } from '@/lib/domain/warehouses/constants';
 import { transfersQueryKeys } from '@/lib/query/transfers/transfersQueryKeys';
 import { warehousesQueryKeys } from '@/lib/query/warehouses/warehousesQueryKeys';
@@ -15,10 +22,12 @@ vi.mock('@/lib/client/api/transfers', async () => ({
     '@/lib/client/api/transfers'
   )),
   acceptTransfer: vi.fn(),
+  rejectTransfer: vi.fn(),
   updateTransfer: vi.fn(),
 }));
 
 const acceptTransferMock = vi.mocked(acceptTransfer);
+const rejectTransferMock = vi.mocked(rejectTransfer);
 const updateTransferMock = vi.mocked(updateTransfer);
 
 const transfer: TransferDetails = {
@@ -38,6 +47,10 @@ const transfer: TransferDetails = {
   comment: null,
   dispatchedAt: null,
   dispatchedBy: null,
+  rejectedAt: null,
+  rejectedBy: null,
+  rejectionReason: null,
+  rejectionComment: null,
   completedAt: null,
   completedBy: null,
   createdAt: '2026-11-17T10:00:00Z',
@@ -71,6 +84,7 @@ const { setup } = prepareStoreSetup({
 describe('UpdateTransfer', () => {
   beforeEach(() => {
     acceptTransferMock.mockReset();
+    rejectTransferMock.mockReset();
     updateTransferMock.mockReset();
   });
 
@@ -101,7 +115,8 @@ describe('UpdateTransfer', () => {
 
   it('shows a placeholder for statuses without a detail view yet', () => {
     setup({
-      transfer: { ...transfer, status: TRANSFER_STATUS.REJECTED },
+      // The backend can return statuses that Store does not support yet.
+      transfer: { ...transfer, status: 'RETURNED' as TransferStatus },
     });
 
     expect(
@@ -149,6 +164,57 @@ describe('UpdateTransfer', () => {
     expect(
       screen.queryByRole('form', { name: 'Transfer' })
     ).not.toBeInTheDocument();
+  });
+
+  it('rejects an in-transit transfer and shows its rejected detail', async () => {
+    const inTransitTransfer = {
+      ...transfer,
+      status: TRANSFER_STATUS.IN_TRANSIT,
+      version: 2,
+    };
+    const rejectedTransfer = {
+      ...inTransitTransfer,
+      status: TRANSFER_STATUS.REJECTED,
+      rejectedAt: '2026-11-18T10:00:00Z',
+      rejectedBy: 'receiver@example.test',
+      rejectionReason: 'Damaged products',
+      version: 3,
+    };
+    rejectTransferMock.mockResolvedValue({ ok: true, data: rejectedTransfer });
+    const user = userEvent.setup();
+    const { queryClient } = setup({ transfer: inTransitTransfer });
+    const invalidateQueries = vi.spyOn(queryClient, 'invalidateQueries');
+
+    await user.click(screen.getByRole('button', { name: 'Reject' }));
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Reject transfer Weekend restock?',
+    });
+    await user.click(within(dialog).getByRole('combobox', { name: 'Reason' }));
+    await user.click(
+      await screen.findByRole('option', { name: 'Damaged products' })
+    );
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Reject transfer' })
+    );
+
+    expect(await screen.findByText('Rejection reason')).toBeVisible();
+    expect(screen.getByText('Damaged products')).toBeVisible();
+    expect(rejectTransferMock).toHaveBeenCalledExactlyOnceWith({
+      transferId: 5,
+      rejectionReason: 'Damaged products',
+    });
+    expect(
+      screen.queryByRole('button', { name: 'Receive' })
+    ).not.toBeInTheDocument();
+    expect(queryClient.getQueryData(transfersQueryKeys.detail(5))).toEqual(
+      rejectedTransfer
+    );
+    expect(invalidateQueries).toHaveBeenCalledWith({
+      queryKey: transfersQueryKeys.list,
+    });
+    expect(invalidateQueries).toHaveBeenCalledWith({
+      queryKey: warehousesQueryKeys.detail(2),
+    });
   });
 
   it('caches the saved draft, refreshes the list and saves against the new version', async () => {

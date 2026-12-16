@@ -61,6 +61,12 @@ export type PreviewTransferAcceptanceData = {
   entries: TransferEntryCount[];
 };
 
+export type RejectTransferData = {
+  transferId: string | number;
+  rejectionReason?: string;
+  rejectionComment?: string;
+};
+
 export const getTransfersPath = (input?: PaginationSearchInput) =>
   `${CLIENT_BACKEND_PATHS.transfers}?${getPaginationSearch(input)}`;
 
@@ -118,6 +124,15 @@ export const previewTransferSurpluses = ({
     tokenizePath(CLIENT_BACKEND_PATHS.transferSurplusPreview, {
       id: transferId,
     }),
+    {
+      method: 'POST',
+      body: input,
+    }
+  );
+
+export const rejectTransfer = ({ transferId, ...input }: RejectTransferData) =>
+  apiFetch<TransferDetails>(
+    tokenizePath(CLIENT_BACKEND_PATHS.transferReject, { id: transferId }),
     {
       method: 'POST',
       body: input,

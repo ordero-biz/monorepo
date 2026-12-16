@@ -7,6 +7,7 @@ import type { useReceiveTransferForm } from './hooks/useReceiveTransferForm';
 export type TransferInProgressDetailProps = {
   transfer: TransferDetails;
   onReceived: (transfer: TransferDetails) => Promise<void> | void;
+  onRejected: (transfer: TransferDetails) => Promise<void> | void;
 };
 
 export type ReceiveTransferEntryFormValues = {
@@ -55,6 +56,7 @@ export type ReceiveTransferActionsProps = {
   matchAllDisabled: boolean;
   pendingIntent: ReceiveTransferSubmitIntent | null;
   onMatchAllSent: () => void;
+  onReject: () => void;
   onReceive: () => void;
 };
 

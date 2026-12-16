@@ -1,0 +1,109 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { rejectTransfer } from '@/lib/client/api/transfers';
+import { WAREHOUSE_STATUS } from '@/lib/domain/warehouses/constants';
+import { prepareStoreSetup } from '@/test/prepareSetup';
+import { RejectTransferDialog } from './RejectTransferDialog';
+import type { RejectTransferDialogProps } from './types';
+
+vi.mock('@/lib/client/api/transfers', async () => ({
+  ...(await vi.importActual<typeof import('@/lib/client/api/transfers')>(
+    '@/lib/client/api/transfers'
+  )),
+  rejectTransfer: vi.fn(),
+}));
+
+const rejectTransferMock = vi.mocked(rejectTransfer);
+
+const { setup } = prepareStoreSetup<RejectTransferDialogProps>({
+  component: RejectTransferDialog,
+  props: {
+    transfer: {
+      id: 5,
+      transferNumber: 'Weekend restock',
+      sourceWarehouse: {
+        id: 1,
+        name: 'Main Warehouse',
+        status: WAREHOUSE_STATUS.ACTIVE,
+      },
+      destinationWarehouse: {
+        id: 2,
+        name: 'East Warehouse',
+        status: WAREHOUSE_STATUS.ACTIVE,
+      },
+    },
+    onRejected: vi.fn(),
+    onOpenChange: vi.fn(),
+    open: true,
+  },
+});
+
+const getDialog = () =>
+  within(
+    screen.getByRole('dialog', { name: 'Reject transfer Weekend restock?' })
+  );
+
+describe('RejectTransferDialog', () => {
+  beforeEach(() => {
+    rejectTransferMock.mockReset();
+  });
+
+  it('explains what happens to the products', () => {
+    setup();
+
+    expect(
+      screen.getByRole('dialog', { name: 'Reject transfer Weekend restock?' })
+    ).toHaveAccessibleDescription(
+      "The products won't be added to East Warehouse and will stay out of Main Warehouse stock until they are received back there. This can't be undone."
+    );
+  });
+
+  it('rejects without a reason or comment', async () => {
+    rejectTransferMock.mockReturnValue(new Promise(() => undefined));
+    const user = userEvent.setup();
+    setup();
+
+    await user.click(
+      getDialog().getByRole('button', { name: 'Reject transfer' })
+    );
+
+    expect(rejectTransferMock).toHaveBeenCalledExactlyOnceWith({
+      transferId: 5,
+    });
+    expect(
+      await getDialog().findByRole('button', { name: 'Rejecting...' })
+    ).toBeDisabled();
+    expect(getDialog().getByRole('button', { name: 'Cancel' })).toBeDisabled();
+  });
+
+  it('keeps the dialog and entered values after a failed request', async () => {
+    rejectTransferMock.mockResolvedValue({
+      ok: false,
+      error: { status: 409, message: 'Transfer was already received.' },
+    });
+    const user = userEvent.setup();
+    const { onRejected, onOpenChange } = setup({
+      onRejected: vi.fn(),
+      onOpenChange: vi.fn(),
+    });
+
+    await user.type(
+      getDialog().getByRole('textbox', { name: 'Comment' }),
+      'Boxes are wet'
+    );
+    await user.click(
+      getDialog().getByRole('button', { name: 'Reject transfer' })
+    );
+
+    expect(
+      await screen.findByText('Transfer was already received.')
+    ).toBeVisible();
+    await waitFor(() =>
+      expect(getDialog().getByRole('textbox', { name: 'Comment' })).toHaveValue(
+        'Boxes are wet'
+      )
+    );
+    expect(onRejected).not.toHaveBeenCalled();
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+});

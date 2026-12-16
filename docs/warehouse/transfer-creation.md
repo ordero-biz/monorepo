@@ -1,7 +1,7 @@
 # Transfer Creation Business Rules and UX Decisions
 
 Status: accepted behavior for the current implementation, with limitations
-listed below. Updated: 2026-12-15.
+listed below. Updated: 2026-12-16.
 
 A transfer moves stock from one warehouse (the **source**) to another warehouse
 (the **destination**). The create-transfer page helps store operators prepare
@@ -13,7 +13,8 @@ the warehouses to creating the transfer. A saved Draft opens at
 `/warehouse/transfers/{id}` in the same editor, including the source warehouse change
 confirmation; rows restored from the draft show Available as "—" until the stock
 line is picked again. In transit transfers show the route and sent quantities
-and let the receiver enter counts. Completed transfers open read-only with the
+and let the receiver enter counts or reject the transfer. Completed and rejected
+transfers open read-only. Completed transfers show the
 route, the dispatch and receive log, and each entry's sent and received
 quantities with their difference.
 
@@ -174,8 +175,37 @@ refresh also opens this detail if someone else received the transfer.
 **Received** log entry (`completedAt` · `completedBy`), and a read-only table with
 **Sent** (`quantity`), **Received** (`receivedQuantity`, "-" when missing) and
 **Difference** (received minus sent). The route badge counts each SKU once
-even when it appears on multiple lines in different units. Other statuses show
-the transfer header with **Details for this transfer status are not available yet.**
+even when it appears on multiple lines in different units.
+
+**Rejected** transfers show a notice that the products wait to be received back,
+and the same route card with the arrow pointing to the source warehouse
+(**Awaiting return**). The card adds the **Rejected** log entry
+(`rejectedAt` · `rejectedBy`), **Rejection reason** and **Rejection comment**
+("-" when missing), and a read-only table with **Sent** quantities. Other
+statuses, such as Returned, show the transfer header with **Details for this transfer status are not available yet.**
+
+### Rejecting a transfer
+
+**Reject** in the bottom bar of an In transit transfer opens the
+**Reject transfer {name}?** confirmation. It sends
+`POST /api/v1/warehouse-transfers/{id}/reject`.
+
+| Field | Rule |
+| --- | --- |
+| Reason | Optional, one of a fixed list. Its text is sent as `rejectionReason` (the service accepts up to 255 characters). |
+| Comment | Optional, trimmed (`rejectionComment`). |
+
+Empty fields are not sent. Entered received quantities are not saved. Rejection
+cannot be undone: the products are not added to the destination stock, and they
+stay out of the source stock until they are received back there.
+
+On success, a toast shows **Transfer was rejected.**, the rejected detail opens,
+and the transfers list and both warehouses are refreshed. On failure, the service
+message is shown in a toast and the dialog keeps the entered values. The service
+rejects only transfers that are still In transit, so if it refuses, reload the
+page to check whether the transfer was already received or rejected elsewhere.
+
+### Deleting a draft
 
 - **Deleting a draft:** the header actions menu offers **Delete transfer** only
   while the transfer is a Draft. Confirming sends
@@ -274,15 +304,20 @@ the shared [form conventions](../forms.md).
 | Fill in the suggested surplus price instead of only showing it. | It saves typing for each row; the table caption asks the receiver to check the price. |
 | Wait for the suggestion before the surplus price can be edited. | A late suggestion must not replace a typed price. |
 | Show the product in the discrepancy dialog without an image or copy button. | The dialog is narrow, and the space keeps the SKU on one line. |
+| Keep the rejection reason and comment optional. | The service does not require them, and the transfer can be rejected without an explanation. |
+| Offer rejection reasons as a fixed list. | The same wording is easier to compare between transfers; details go to the comment. |
+| Point the route arrow back for a rejected transfer. | The products return to the source warehouse, where they must be received. |
 | Allow drafts without products. | A draft records the plan before its contents are known. |
 
 ## Limitations and future decisions
 
 - **Transfer detail** allows full editing for Drafts and count entry for
-  In transit transfers. Rejection is planned. Completed transfers show
+  In transit transfers. Completed transfers show
   quantity differences. The posted surplus and loss records are planned for a
   future update.
   Starting a transfer from the create page returns to the source warehouse.
+- **Receiving rejected products back** at the source warehouse is not available in
+  Store yet, although the service supports it.
 - **Transfers list** (`/warehouse/transfers`) has no status filter yet.
 - **Available is a snapshot.** It is not refreshed while the page is open; the
   backend must make the final stock check when saving.
@@ -305,7 +340,10 @@ findings from usability testing.
   owns the create page and source change flow; [Update transfer](../../apps/store/src/features/transfers/detail/UpdateTransfer/)
   owns draft editing, conflict resolution, and the detail header; [In-progress transfer detail](../../apps/store/src/features/transfers/detail/TransferInProgressDetail/)
   owns receiving and discrepancy review; [Completed transfer detail](../../apps/store/src/features/transfers/detail/TransferCompletedDetail/)
-  owns the read-only view after receipt; [Delete transfer](../../apps/store/src/features/transfers/detail/DeleteTransfer/)
+  owns the read-only view after receipt; [Reject transfer](../../apps/store/src/features/transfers/detail/RejectTransfer/)
+  owns the rejection form, with [tests](../../apps/store/src/features/transfers/detail/RejectTransfer/RejectTransferDialog.test.tsx);
+  [Rejected transfer detail](../../apps/store/src/features/transfers/detail/TransferRejectedDetail/)
+  owns the read-only view after rejection; [Delete transfer](../../apps/store/src/features/transfers/detail/DeleteTransfer/)
   owns draft deletion confirmation and cache cleanup; the [shared editor](../../apps/store/src/features/transfers/shared/TransferEditorForm/)
   owns transfer information and the entries table.
 - [Transfer merge rules](../../apps/store/src/features/transfers/detail/UpdateTransfer/utils/mergeTransferChanges.ts)

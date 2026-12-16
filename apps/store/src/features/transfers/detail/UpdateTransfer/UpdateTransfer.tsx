@@ -18,6 +18,7 @@ import {
 } from '../../shared/TransferEditorForm';
 import { TransferCompletedDetail } from '../TransferCompletedDetail';
 import { TransferInProgressDetail } from '../TransferInProgressDetail';
+import { TransferRejectedDetail } from '../TransferRejectedDetail';
 import { transferConflictPolicy } from './conflictPolicy';
 import { useUpdateTransferForm } from './hooks/useUpdateTransferForm';
 import { TransferDetailHeader } from './TransferDetailHeader';
@@ -63,6 +64,10 @@ export const UpdateTransfer = ({
       ]),
     ]);
   };
+  const handleTransferFinished = async (finishedTransfer: TransferDetails) => {
+    await syncSavedTransfer(finishedTransfer);
+    setBaseline(finishedTransfer);
+  };
   const { form, submit, pendingIntent } = useUpdateTransferForm({
     transfer: baseline,
     onUpdated: async (updatedTransfer) => {
@@ -98,10 +103,8 @@ export const UpdateTransfer = ({
           transfer={detailTransfer}
         />
         <TransferInProgressDetail
-          onReceived={async (receivedTransfer) => {
-            await syncSavedTransfer(receivedTransfer);
-            setBaseline(receivedTransfer);
-          }}
+          onReceived={handleTransferFinished}
+          onRejected={handleTransferFinished}
           transfer={detailTransfer}
         />
       </div>
@@ -116,6 +119,18 @@ export const UpdateTransfer = ({
           transfer={detailTransfer}
         />
         <TransferCompletedDetail transfer={detailTransfer} />
+      </div>
+    );
+  }
+
+  if (detailTransfer.status === TRANSFER_STATUS.REJECTED) {
+    return (
+      <div className="flex flex-col gap-[var(--space-2)]">
+        <TransferDetailHeader
+          referenceTime={referenceTime}
+          transfer={detailTransfer}
+        />
+        <TransferRejectedDetail transfer={detailTransfer} />
       </div>
     );
   }
