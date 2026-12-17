@@ -1,5 +1,6 @@
 'use client';
 
+import { useLocalization } from '@ordero/localization/react';
 import { Alert, Card, Typography } from '@ordero/ui';
 import { useStore } from '@tanstack/react-form';
 import { useQueryClient } from '@tanstack/react-query';
@@ -16,6 +17,7 @@ import {
   TransferEditorForm,
   useSourceWarehouseChange,
 } from '../../shared/TransferEditorForm';
+import { formatAuditEntry } from '../../shared/utils/formatAuditEntry';
 import { TransferCompletedDetail } from '../TransferCompletedDetail';
 import { TransferInProgressDetail } from '../TransferInProgressDetail';
 import { transferConflictPolicy } from './conflictPolicy';
@@ -29,6 +31,7 @@ export const UpdateTransfer = ({
   onDeleted,
 }: UpdateTransferProps) => {
   const queryClient = useQueryClient();
+  const { formatDateTime } = useLocalization();
   // The PATCH baseline and expected version must advance together, only after
   // a successful save or an accepted refresh of the editor.
   const [baseline, setBaseline] = useState(transfer);
@@ -168,11 +171,21 @@ export const UpdateTransfer = ({
           change everything until you press Transfer.
         </Alert>
         <TransferEditorForm
+          created={formatAuditEntry({
+            formatDateTime,
+            timestamp: baseline.createdAt,
+            actor: baseline.createdBy,
+          })}
           form={form}
           onSourceWarehouseChange={sourceChange.requestChange}
           pendingIntent={pendingIntent}
           sourceWarehouseRef={sourceWarehouseRef}
           submit={submit}
+          updated={formatAuditEntry({
+            formatDateTime,
+            timestamp: baseline.updatedAt,
+            actor: baseline.updatedBy,
+          })}
         >
           <SourceWarehouseChangeDialog
             onCancel={sourceChange.cancelChange}

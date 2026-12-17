@@ -1,7 +1,7 @@
 # Transfer Creation Business Rules and UX Decisions
 
 Status: accepted behavior for the current implementation, with limitations
-listed below. Updated: 2026-11-25.
+listed below. Updated: 2026-12-15.
 
 A transfer moves stock from one warehouse (the **source**) to another warehouse
 (the **destination**). The create-transfer page helps store operators prepare
@@ -11,8 +11,8 @@ quantities to move.
 This specification covers the `/warehouse/transfers/add` page, from choosing
 the warehouses to creating the transfer. A saved Draft opens at
 `/warehouse/transfers/{id}` in the same editor, including the source warehouse change
-confirmation; rows restored from the draft show Available as "—" until the stock
-line is picked again. In transit transfers show the route and sent quantities
+confirmation; rows restored from the draft show the Available amount the backend
+returned for the saved draft. In transit transfers show the route and sent quantities
 and let the receiver enter counts. Completed transfers open read-only with the
 route, the dispatch and receive log, and each entry's sent and received
 quantities with their difference.
@@ -25,7 +25,7 @@ quantities with their difference.
 | Destination warehouse | The **To warehouse** that will receive the products. It must differ from the source. |
 | Stock line | One product variant in one unit of measurement held in the source warehouse. The same variant in two units is two stock lines. |
 | Transfer entry | One table row: a stock line, the quantity to transfer, and an optional comment. |
-| Available | The stock line's quantity in the source warehouse when the picker loaded it. |
+| Available | The stock line's quantity in the source warehouse when loaded from the picker or restored from a saved draft. |
 
 ## Entry points
 
@@ -82,8 +82,9 @@ Quantity to transfer, and Comment, plus a row actions menu with **Delete**.
 
 - The quantity is a number greater than 0 and at most Available.
 - The input's **Use all available** icon button sets the quantity to Available.
-  It appears only after a stock line is picked and is disabled when the
-  quantity already equals Available.
+  It appears when a row has a known positive Available amount (picked or
+  restored from a draft) and is disabled when the quantity already equals
+  Available.
 - There is no bulk "fill all" action. Row selection is used only for deletion.
 
 ### Rows
@@ -159,7 +160,9 @@ when not empty).
 
 Opening `/warehouse/transfers/{id}` for a Draft loads the same transfer editor
 with `PATCH /api/v1/warehouse-transfers/{id}` and optimistic concurrency
-(`expectedVersion`). **In transit** transfers show the route and an entries
+(`expectedVersion`), showing **Created** (`createdAt` · `createdBy`) and
+**Updated** (`updatedAt` · `updatedBy`) in a divided footer row of
+**Transfer information**. **In transit** transfers show the route and an entries
 table with editable received quantities. Enter a count for each entry or use
 **Match all sent** to fill the counts from the sent quantities. **Receive**
 opens confirmation when the counts match. When they differ, review losses and
@@ -201,6 +204,8 @@ When the saved transfer changes in the background (for example, on window focus)
   different source warehouses while products are present and both sides changed
   either the source warehouse or products, the conflict review resolves the
   source warehouse and product list together as one choice.
+- **Stock details of kept rows:** rows that stay on the page take Available of
+  the same stock line from the latest version.
 
 ## Validation
 
@@ -237,8 +242,10 @@ the shared [form conventions](../forms.md).
   future update.
   Starting a transfer from the create page returns to the source warehouse.
 - **Transfers list** (`/warehouse/transfers`) has no status filter yet.
-- **Available is a snapshot.** It is not refreshed while the page is open; the
-  backend must make the final stock check when saving.
+- **Available is a snapshot.** It changes only when the saved draft is loaded or
+  refreshed; the backend must make the final stock check when saving.
+- **The create response has no Available amounts for drafts.** The draft page
+  loads them with its own detail request instead of reusing that response.
 - **Stock picker search and sorting** are not available; options use the
   backend's default order.
 - **Mixed units in the summary** are summed as plain numbers. A per-unit
@@ -261,8 +268,8 @@ findings from usability testing.
   owns transfer information and the entries table.
 - [Transfer merge rules](../../apps/store/src/features/transfers/detail/UpdateTransfer/utils/mergeTransferChanges.ts)
   and [merge tests](../../apps/store/src/features/transfers/detail/UpdateTransfer/utils/mergeTransferChanges.test.ts)
-  cover 3-way field merging, local row additions, and coupled source-warehouse +
-  product list conflicts.
+  cover 3-way field merging, local row additions, coupled source-warehouse +
+  product list conflicts, and refreshed stock details of kept rows.
 - [Validation rules](../../apps/store/src/features/transfers/shared/TransferEditorForm/validations.ts)
   and [validation tests](../../apps/store/src/features/transfers/shared/TransferEditorForm/validations.test.ts)
   cover required fields, destination rules, and quantity limits.
