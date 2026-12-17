@@ -1,10 +1,16 @@
 import type { Localization } from '@ordero/localization';
 
-export const formatAuditEntry = (
-  formatDateTime: Localization['formatDateTime'],
-  timestamp: string | null,
-  actor: string | null
-) => {
+type FormatAuditEntryArgs = {
+  formatDateTime: Localization['formatDateTime'];
+  timestamp: string | null;
+  actor: string | null;
+};
+
+export const formatAuditEntry = ({
+  formatDateTime,
+  timestamp,
+  actor,
+}: FormatAuditEntryArgs) => {
   if (!timestamp) {
     return actor || null;
   }

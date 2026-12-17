@@ -142,6 +142,26 @@ describe('UpdateTransfer', () => {
     ).toBeVisible();
   });
 
+  it('hides the use-all-available action when a restored row has zero available stock', () => {
+    setup({
+      transfer: {
+        ...transfer,
+        transferEntries: [
+          { ...transfer.transferEntries[0], availableQuantity: 0 },
+        ],
+      },
+    });
+
+    const quantity = screen.getByRole('textbox', {
+      name: 'Quantity for row 1',
+    });
+    const row = quantity.closest('tr') as HTMLElement;
+    expect(within(row).getByText('0')).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: 'Use all available for row 1' })
+    ).not.toBeInTheDocument();
+  });
+
   it('does not limit saved rows without a known available quantity', () => {
     setup();
 

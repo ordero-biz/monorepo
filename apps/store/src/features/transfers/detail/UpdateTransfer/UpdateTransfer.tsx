@@ -176,11 +176,11 @@ export const UpdateTransfer = ({
           pendingIntent={pendingIntent}
           sourceWarehouseRef={sourceWarehouseRef}
           submit={submit}
-          updated={formatAuditEntry(
+          updated={formatAuditEntry({
             formatDateTime,
-            baseline.updatedAt,
-            baseline.updatedBy
-          )}
+            timestamp: baseline.updatedAt,
+            actor: baseline.updatedBy,
+          })}
         >
           <SourceWarehouseChangeDialog
             onCancel={sourceChange.cancelChange}

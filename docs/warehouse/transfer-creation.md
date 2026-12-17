@@ -25,7 +25,7 @@ quantities with their difference.
 | Destination warehouse | The **To warehouse** that will receive the products. It must differ from the source. |
 | Stock line | One product variant in one unit of measurement held in the source warehouse. The same variant in two units is two stock lines. |
 | Transfer entry | One table row: a stock line, the quantity to transfer, and an optional comment. |
-| Available | The stock line's quantity in the source warehouse when the picker loaded it. |
+| Available | The stock line's quantity in the source warehouse when loaded from the picker or restored from a saved draft. |
 
 ## Entry points
 
@@ -159,7 +159,8 @@ when not empty).
 
 Opening `/warehouse/transfers/{id}` for a Draft loads the same transfer editor
 with `PATCH /api/v1/warehouse-transfers/{id}` and optimistic concurrency
-(`expectedVersion`). **In transit** transfers show the route and an entries
+(`expectedVersion`), showing `Updated: {updatedAt} · {updatedBy}` in the
+**Transfer information** header. **In transit** transfers show the route and an entries
 table with editable received quantities. Enter a count for each entry or use
 **Match all sent** to fill the counts from the sent quantities. **Receive**
 opens confirmation when the counts match. When they differ, review losses and

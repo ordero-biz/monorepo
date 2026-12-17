@@ -26,29 +26,29 @@ export const TransferRouteDetails = ({
     { label: 'Comment', value: transfer.comment },
     {
       label: 'Created',
-      value: formatAuditEntry(
+      value: formatAuditEntry({
         formatDateTime,
-        transfer.createdAt,
-        transfer.createdBy
-      ),
+        timestamp: transfer.createdAt,
+        actor: transfer.createdBy,
+      }),
     },
     {
       label: 'Dispatched',
-      value: formatAuditEntry(
+      value: formatAuditEntry({
         formatDateTime,
-        transfer.dispatchedAt,
-        transfer.dispatchedBy
-      ),
+        timestamp: transfer.dispatchedAt,
+        actor: transfer.dispatchedBy,
+      }),
     },
     ...(isCompleted
       ? [
           {
             label: 'Received',
-            value: formatAuditEntry(
+            value: formatAuditEntry({
               formatDateTime,
-              transfer.completedAt,
-              transfer.completedBy
-            ),
+              timestamp: transfer.completedAt,
+              actor: transfer.completedBy,
+            }),
           },
         ]
       : []),

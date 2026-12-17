@@ -203,6 +203,31 @@ describe('mergeTransferChanges', () => {
     expect(merged.values.transferEntries[0].stockItem?.available).toBe(20);
   });
 
+  it('keeps local available stock when the latest matching entry has null availableQuantity', () => {
+    const current = getTransferFormDefaults({
+      ...baseline,
+      transferEntries: [
+        { ...baseline.transferEntries[0], availableQuantity: 15 },
+      ],
+    });
+    current.transferEntries[0].quantity = 3;
+    const merged = mergeTransferChanges({
+      baseline,
+      current,
+      latest: {
+        ...baseline,
+        transferNumber: 'Monday restock',
+        transferEntries: [
+          { ...baseline.transferEntries[0], availableQuantity: null },
+        ],
+        version: 2,
+      },
+    });
+
+    expect(merged.conflicts).toEqual([]);
+    expect(merged.values.transferEntries[0].stockItem?.available).toBe(15);
+  });
+
   it('keeps available stock of rows the latest version does not have', () => {
     const current = getTransferFormDefaults(baseline);
     if (current.transferEntries[0].stockItem) {

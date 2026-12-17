@@ -90,7 +90,8 @@ const withLatestAvailable = (
   const latestAvailable = new Map(
     latestValues.transferEntries.flatMap((entry) => {
       const key = getStockKey(entry);
-      return key ? [[key, entry.stockItem?.available] as const] : [];
+      const available = entry.stockItem?.available;
+      return key && available !== undefined ? [[key, available] as const] : [];
     })
   );
 
