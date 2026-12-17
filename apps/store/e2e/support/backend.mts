@@ -406,6 +406,23 @@ const server = createServer(async (request, response) => {
         respond({ response, body: session.productGroup });
         return;
       }
+      if (request.method === 'PATCH') {
+        const body = await readJson<{
+          description?: string | null;
+          name?: string;
+          status?: ProductGroupDetails['status'];
+        }>(request);
+        session.productGroup = {
+          ...session.productGroup,
+          ...(body.name !== undefined ? { name: body.name } : {}),
+          ...(body.description !== undefined
+            ? { description: body.description ?? '' }
+            : {}),
+          ...(body.status !== undefined ? { status: body.status } : {}),
+        };
+        respond({ response, body: session.productGroup });
+        return;
+      }
       if (request.method === 'DELETE') {
         const deletedVariantIds = new Set(
           (session.productGroup.productVariants ?? []).map(({ id }) => id)

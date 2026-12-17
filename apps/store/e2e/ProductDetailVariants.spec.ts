@@ -308,3 +308,106 @@ test('skips the deleted draft product on browser Back after selecting a variant'
     await request.delete(endpoint);
   }
 });
+
+test('edits and activates a draft product, unlocking variant activation', async ({
+  context,
+  page,
+  request,
+  baseURL,
+}) => {
+  const token = `product-detail-draft-lifecycle-${randomUUID()}`;
+  const endpoint = `http://127.0.0.1:3101/__test/sessions/${token}`;
+  const draftProductFixture: ProductGroupDetails = {
+    ...productGroupFixture,
+    status: 'DRAFT',
+    productVariants: (productGroupFixture.productVariants ?? []).map(
+      (variant) => ({
+        ...variant,
+        status: 'DRAFT',
+      })
+    ),
+  };
+  const session = await request.put(endpoint, {
+    data: {
+      productGroup: draftProductFixture,
+      saved: draftSupply,
+      products: draftProductFixture.productVariants ?? [],
+      unit: draftSupply.supplyEntries[0].unitOfMeasurement,
+    },
+  });
+  expect(session.ok()).toBeTruthy();
+
+  try {
+    await context.addCookies([
+      {
+        name: 'ordero_access_token',
+        value: token,
+        url: baseURL,
+        httpOnly: true,
+        sameSite: 'Lax',
+      },
+    ]);
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/products/42');
+
+    const productDetailsRegion = page.getByRole('region', {
+      name: 'Product details',
+    });
+    const detailRegion = page.getByRole('region', {
+      name: 'Selected variant details',
+    });
+
+    await expect(
+      detailRegion.getByRole('button', { name: 'Activate' })
+    ).toBeDisabled();
+
+    await productDetailsRegion.getByRole('button', { name: 'Edit' }).click();
+    await productDetailsRegion
+      .getByLabel(/Product name/i)
+      .fill('Heavyweight Cotton Tee');
+    await productDetailsRegion
+      .getByRole('button', { name: 'Save changes' })
+      .click();
+
+    await expect(
+      page.getByRole('heading', { name: 'Heavyweight Cotton Tee' })
+    ).toBeVisible();
+
+    await productDetailsRegion
+      .getByRole('button', { name: 'Activate' })
+      .click();
+    const activateProductDialog = page.getByRole('dialog', {
+      name: 'Activate product',
+    });
+    await activateProductDialog
+      .getByRole('button', { name: 'Activate' })
+      .click();
+
+    await expect(activateProductDialog).toBeHidden();
+    await expect(
+      productDetailsRegion.getByRole('button', { name: 'Edit' })
+    ).toBeHidden();
+    await expect(
+      productDetailsRegion.getByRole('button', { name: 'Activate' })
+    ).toBeHidden();
+
+    const activateVariantButton = detailRegion.getByRole('button', {
+      name: 'Activate',
+    });
+    await expect(activateVariantButton).toBeEnabled();
+    await activateVariantButton.click();
+
+    const activateVariantDialog = page.getByRole('dialog', {
+      name: 'Activate variant',
+    });
+    await activateVariantDialog
+      .getByRole('button', { name: 'Activate' })
+      .click();
+
+    await expect(activateVariantDialog).toBeHidden();
+    await expect(activateVariantButton).toBeHidden();
+  } finally {
+    await request.delete(endpoint);
+  }
+});
