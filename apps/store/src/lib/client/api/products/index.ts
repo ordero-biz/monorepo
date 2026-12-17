@@ -120,6 +120,14 @@ export const updateProductGroup = ({
     }
   );
 
+export const deleteProductGroup = (productGroupId: string | number) =>
+  apiFetch<void>(
+    tokenizePath(CLIENT_BACKEND_PATHS.productGroup, { id: productGroupId }),
+    {
+      method: 'DELETE',
+    }
+  );
+
 export const updateProductVariant = ({
   productVariantId,
   ...input

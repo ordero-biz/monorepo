@@ -7,10 +7,6 @@ type UseSelectedProductVariantArgs = {
   filteredVariants: ProductVariant[];
 };
 
-type UpdateVariantParamOptions = {
-  replace?: boolean;
-};
-
 export const useSelectedProductVariant = ({
   filteredVariants,
 }: UseSelectedProductVariantArgs) => {
@@ -34,10 +30,7 @@ export const useSelectedProductVariant = ({
   const hasExplicitSelection = Boolean(filteredSelectedVariant);
   const activeVariant = filteredSelectedVariant ?? filteredVariants[0];
 
-  const updateVariantParam = (
-    nextVariantId: number | null,
-    { replace = false }: UpdateVariantParamOptions = {}
-  ) => {
+  const updateVariantParam = (nextVariantId: number | null) => {
     // A pending mutation can finish after the product page has been left.
     if (
       mountedPathnameRef.current !== pathname ||
@@ -63,19 +56,13 @@ export const useSelectedProductVariant = ({
     const queryString = nextParams.toString();
     const nextUrl = queryString ? `${pathname}?${queryString}` : pathname;
 
-    if (replace) {
-      window.history.replaceState(null, '', nextUrl);
-      return;
-    }
-
-    window.history.pushState(null, '', nextUrl);
+    window.history.replaceState(null, '', nextUrl);
   };
 
   return {
     activeVariant,
-    clearVariantSelection: () => updateVariantParam(null, { replace: true }),
+    clearVariantSelection: () => updateVariantParam(null),
     hasExplicitSelection,
-    selectVariant: (variantId: number, options?: UpdateVariantParamOptions) =>
-      updateVariantParam(variantId, options),
+    selectVariant: (variantId: number) => updateVariantParam(variantId),
   };
 };

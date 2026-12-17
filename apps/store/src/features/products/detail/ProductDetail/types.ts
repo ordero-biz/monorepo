@@ -22,6 +22,7 @@ export type ProductDetailHeaderProps = {
 };
 
 export type ProductDetailsCardProps = {
+  onDeleted?: () => Promise<void> | void;
   product: ProductGroupDetails;
 };
 

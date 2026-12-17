@@ -93,7 +93,7 @@ describe('ProductVariantsSection', () => {
     replaceBrowserUrl(null, '', '/');
   });
 
-  it('pushes ?variant when selecting from the list and replaces ?variant when stepping next and previous', async () => {
+  it('replaces ?variant when selecting from the list and stepping next and previous', async () => {
     const user = userEvent.setup();
     const { renderResult } = setup();
 
@@ -108,12 +108,12 @@ describe('ProductVariantsSection', () => {
       })
     );
 
-    expect(pushStateSpy).toHaveBeenCalledExactlyOnceWith(
+    expect(pushStateSpy).not.toHaveBeenCalled();
+    expect(replaceStateSpy).toHaveBeenCalledExactlyOnceWith(
       null,
       '',
       '/products/42?variant=102'
     );
-    expect(replaceStateSpy).not.toHaveBeenCalled();
 
     renderResult.rerender({});
 
@@ -125,8 +125,9 @@ describe('ProductVariantsSection', () => {
     nextVariantButton.focus();
     await user.keyboard('{Enter}');
 
-    expect(pushStateSpy).toHaveBeenCalledTimes(1);
-    expect(replaceStateSpy).toHaveBeenCalledExactlyOnceWith(
+    expect(pushStateSpy).not.toHaveBeenCalled();
+    expect(replaceStateSpy).toHaveBeenCalledTimes(2);
+    expect(replaceStateSpy).toHaveBeenLastCalledWith(
       null,
       '',
       '/products/42?variant=101'
@@ -139,8 +140,8 @@ describe('ProductVariantsSection', () => {
 
     await user.click(screen.getByRole('button', { name: 'Previous variant' }));
 
-    expect(pushStateSpy).toHaveBeenCalledTimes(1);
-    expect(replaceStateSpy).toHaveBeenCalledTimes(2);
+    expect(pushStateSpy).not.toHaveBeenCalled();
+    expect(replaceStateSpy).toHaveBeenCalledTimes(3);
     expect(replaceStateSpy).toHaveBeenLastCalledWith(
       null,
       '',
@@ -261,7 +262,7 @@ describe('ProductVariantsSection', () => {
     );
   });
 
-  it('does not push a duplicate history entry when clicking the already-selected ?variant', async () => {
+  it('does not update history when clicking the already-selected ?variant', async () => {
     replaceBrowserUrl(null, '', '/products/42?variant=101');
     const user = userEvent.setup();
     setup();

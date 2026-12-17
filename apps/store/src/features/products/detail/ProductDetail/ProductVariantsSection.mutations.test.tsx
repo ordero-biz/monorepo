@@ -113,6 +113,9 @@ describe('ProductVariantsSection mutations', () => {
     setup();
 
     expect(
+      screen.queryByRole('button', { name: 'Edit' })
+    ).not.toBeInTheDocument();
+    expect(
       screen.queryByRole('button', { name: 'Activate' })
     ).not.toBeInTheDocument();
     expect(
@@ -140,31 +143,13 @@ describe('ProductVariantsSection mutations', () => {
 
     setup();
 
-    await user.click(
-      screen.getByRole('button', {
-        name: 'Actions for Classic Cotton Tee Olive M',
-      })
-    );
-    await user.click(
-      await screen.findByRole('menuitem', { name: 'Edit variant' })
-    );
+    await user.click(screen.getByRole('button', { name: 'Edit' }));
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
 
     expect(updateProductVariant).not.toHaveBeenCalled();
-    expect(
-      screen.getByRole('button', {
-        name: 'Actions for Classic Cotton Tee Olive M',
-      })
-    ).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Edit' })).toHaveFocus();
 
-    await user.click(
-      screen.getByRole('button', {
-        name: 'Actions for Classic Cotton Tee Olive M',
-      })
-    );
-    await user.click(
-      await screen.findByRole('menuitem', { name: 'Edit variant' })
-    );
+    await user.click(screen.getByRole('button', { name: 'Edit' }));
     const nameInput = screen.getByLabelText(/Variant name/i);
     await user.clear(nameInput);
     await user.type(nameInput, 'Classic Cotton Tee Olive M Updated');
@@ -178,11 +163,7 @@ describe('ProductVariantsSection mutations', () => {
     });
 
     await waitFor(() => {
-      expect(
-        screen.getByRole('button', {
-          name: 'Actions for Classic Cotton Tee Olive M',
-        })
-      ).toBeVisible();
+      expect(screen.getByRole('button', { name: 'Edit' })).toBeVisible();
     });
   });
 
@@ -201,14 +182,7 @@ describe('ProductVariantsSection mutations', () => {
 
     setup();
 
-    await user.click(
-      screen.getByRole('button', {
-        name: 'Actions for Classic Cotton Tee Olive M',
-      })
-    );
-    await user.click(
-      await screen.findByRole('menuitem', { name: 'Edit variant' })
-    );
+    await user.click(screen.getByRole('button', { name: 'Edit' }));
     const skuInput = screen.getByLabelText(/SKU/i);
     await user.clear(skuInput);
     await user.type(skuInput, 'DUP-SKU');
@@ -398,14 +372,7 @@ describe('ProductVariantsSection mutations', () => {
     });
     const { renderResult } = setup({ product: secondDraftProduct });
 
-    await user.click(
-      screen.getByRole('button', {
-        name: 'Actions for Classic Cotton Tee Olive M',
-      })
-    );
-    await user.click(
-      await screen.findByRole('menuitem', { name: 'Edit variant' })
-    );
+    await user.click(screen.getByRole('button', { name: 'Edit' }));
     expect(screen.getByRole('button', { name: 'Save changes' })).toBeVisible();
 
     replaceBrowserUrl(null, '', '/products/42?variant=101');
@@ -414,11 +381,7 @@ describe('ProductVariantsSection mutations', () => {
     expect(
       screen.queryByRole('button', { name: 'Save changes' })
     ).not.toBeInTheDocument();
-    expect(
-      screen.getByRole('button', {
-        name: 'Actions for Classic Cotton Tee Navy S',
-      })
-    ).not.toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Edit' })).not.toHaveFocus();
 
     replaceBrowserUrl(null, '', '/products/42?variant=102');
     renderResult.rerender({ product: secondDraftProduct });
@@ -550,14 +513,7 @@ describe('ProductVariantsSection mutations', () => {
 
     const { renderResult } = setup({ product: initialProduct });
 
-    await user.click(
-      screen.getByRole('button', {
-        name: 'Actions for Classic Cotton Tee Olive M',
-      })
-    );
-    await user.click(
-      await screen.findByRole('menuitem', { name: 'Edit variant' })
-    );
+    await user.click(screen.getByRole('button', { name: 'Edit' }));
 
     const nameInput = screen.getByLabelText(/Variant name/i);
     await user.clear(nameInput);
@@ -709,14 +665,7 @@ describe('ProductVariantsSection mutations', () => {
       }),
     });
 
-    await user.click(
-      screen.getByRole('button', {
-        name: 'Actions for Classic Cotton Tee Olive M',
-      })
-    );
-    await user.click(
-      await screen.findByRole('menuitem', { name: 'Edit variant' })
-    );
+    await user.click(screen.getByRole('button', { name: 'Edit' }));
 
     expect(getAttributesDropdown).not.toHaveBeenCalled();
     expect(screen.getByText('Olive')).toBeVisible();
