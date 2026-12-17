@@ -82,8 +82,9 @@ Quantity to transfer, and Comment, plus a row actions menu with **Delete**.
 
 - The quantity is a number greater than 0 and at most Available.
 - The input's **Use all available** icon button sets the quantity to Available.
-  It appears only after a stock line is picked and is disabled when the
-  quantity already equals Available.
+  It appears when a row has a known positive Available amount (picked or
+  restored from a draft) and is disabled when the quantity already equals
+  Available.
 - There is no bulk "fill all" action. Row selection is used only for deletion.
 
 ### Rows
