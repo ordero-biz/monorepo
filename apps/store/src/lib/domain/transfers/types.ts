@@ -35,6 +35,8 @@ export type Transfer = {
 };
 
 export type TransferDetails = Transfer & {
+  /** Cost of the sent products; an estimate for drafts, null when unknown. */
+  totalPrice: number | null;
   dispatchedBy: string | null;
   rejectedAt: string | null;
   rejectedBy: string | null;

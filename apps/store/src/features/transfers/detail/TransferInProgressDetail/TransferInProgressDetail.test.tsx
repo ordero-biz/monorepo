@@ -49,6 +49,7 @@ const transfer: TransferDetails = {
   rejectedBy: null,
   rejectionReason: null,
   rejectionComment: null,
+  totalPrice: 423.6,
   completedAt: null,
   completedBy: null,
   createdAt: '2026-10-29T10:00:00Z',
@@ -143,11 +144,19 @@ describe('TransferInProgressDetail', () => {
       screen.getByRole('heading', { name: 'Transfer route & details' })
     ).toBeVisible();
     expect(screen.getAllByRole('term').map((term) => term.textContent)).toEqual(
-      ['From warehouse', 'To warehouse', 'Comment', 'Created', 'Dispatched']
+      [
+        'Transfer value · at cost',
+        'From warehouse',
+        'To warehouse',
+        'Comment',
+        'Created',
+        'Dispatched',
+      ]
     );
     expect(
       screen.getAllByRole('definition').map((item) => item.textContent)
     ).toEqual([
+      '$423.60',
       'Main Warehouse',
       'East Warehouse',
       'Fragile items on top',
@@ -696,6 +705,7 @@ describe('TransferInProgressDetail', () => {
         comment: null,
         dispatchedAt: null,
         dispatchedBy: null,
+        totalPrice: null,
         transferEntries: [],
       },
     });
@@ -703,7 +713,7 @@ describe('TransferInProgressDetail', () => {
     expect(screen.getByText('No products in this transfer.')).toBeVisible();
     expect(screen.getByText('0 SKUs')).toBeVisible();
     expect(screen.getByText('0')).toBeVisible();
-    expect(screen.getAllByText('-')).toHaveLength(2);
+    expect(screen.getAllByText('-')).toHaveLength(3);
     expect(
       screen.queryByRole('row', { name: /Total/ })
     ).not.toBeInTheDocument();

@@ -1,6 +1,7 @@
 import { Card, Textarea, TextField } from '@ordero/ui';
 import { useStore } from '@tanstack/react-form';
 import { getFieldSubmitChangeErrorText } from '@/lib/utils/form/error/field';
+import { TransferValue } from '../TransferValue';
 import { TransferWarehouseCombobox } from './selectors';
 import type { TransferInformationProps } from './types';
 import {
@@ -11,6 +12,7 @@ import {
 
 export const TransferInformation = ({
   disabled,
+  estimatedValue,
   form,
   onSourceWarehouseChange,
   sourceWarehouseRef,
@@ -29,6 +31,9 @@ export const TransferInformation = ({
     <Card.Root variant="filled">
       <Card.Header>
         <Card.Title>Transfer information</Card.Title>
+        {estimatedValue !== undefined && (
+          <TransferValue label="Estimated value" value={estimatedValue} />
+        )}
       </Card.Header>
       <Card.Content>
         <div className="grid gap-[var(--space-2)] sm:grid-cols-2">

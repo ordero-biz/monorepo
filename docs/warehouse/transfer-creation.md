@@ -1,7 +1,7 @@
 # Transfer Creation Business Rules and UX Decisions
 
 Status: accepted behavior for the current implementation, with limitations
-listed below. Updated: 2026-12-16.
+listed below. Updated: 2026-12-17.
 
 A transfer moves stock from one warehouse (the **source**) to another warehouse
 (the **destination**). The create-transfer page helps store operators prepare
@@ -27,6 +27,7 @@ entry's sent and received quantities with their difference.
 | Stock line | One product variant in one unit of measurement held in the source warehouse. The same variant in two units is two stock lines. |
 | Transfer entry | One table row: a stock line, the quantity to transfer, and an optional comment. |
 | Available | The stock line's quantity in the source warehouse when the picker loaded it. |
+| Transfer value | The cost of the sent products (`totalPrice`), taken from the stock lots they were dispatched from. For a draft it is an estimate. |
 
 ## Entry points
 
@@ -182,6 +183,26 @@ back to the source warehouse and adds the **Rejected** and **Returned**
 (`completedAt` · `completedBy`) log entries, the rejection reason and comment.
 **Received** holds the quantities counted at the source warehouse.
 
+### Transfer value
+
+The detail page shows the transfer's `totalPrice` in USD, in the header of its
+first card. The backend calculates it at cost, taking the oldest source
+warehouse lots first (FIFO).
+
+| Status | Card and label | Meaning |
+| --- | --- | --- |
+| Draft | **Transfer information**, **Estimated value · at cost** | Estimate from the current source stock. It can change until the transfer starts. |
+| In transit, Rejected, Completed, Returned | **Transfer route & details**, **Transfer value · at cost** | Cost of the sent products, fixed when the transfer starts. Received quantities, losses and surpluses do not change it. |
+
+- The estimate describes the saved draft. Unsaved edits do not change it;
+  **Save draft** replaces it with the value from the response.
+- A refresh of the same draft version updates the estimate and keeps unsaved
+  edits. When a newer version is waiting for review, the estimate stays with the
+  version being edited.
+- "-" means that the backend returned no value, for example for a draft without
+  products. The create page does not show the value, because the backend
+  estimates only saved drafts.
+
 ### Rejecting a transfer
 
 **Reject** in the bottom bar of an In transit transfer opens the
@@ -331,6 +352,7 @@ the shared [form conventions](../forms.md).
 | Receive a return in the In transit view instead of a separate screen. | The source warehouse does the same work: it counts the products and reviews differences. |
 | Show a returned transfer in the Completed view. | Both are closed and show the same quantities; the route and log tell them apart. |
 | Clear the entered counts after a rejection. | They were counted at the destination; the source warehouse counts the products again. |
+| Show the value in the header of an existing card instead of a separate card as on Warehouse detail. | A separate card took too much space on the transfer page. |
 | Allow drafts without products. | A draft records the plan before its contents are known. |
 
 ## Limitations and future decisions
@@ -343,6 +365,10 @@ the shared [form conventions](../forms.md).
 - **Transfers list** (`/warehouse/transfers`) has no status filter yet.
 - **Available is a snapshot.** It is not refreshed while the page is open; the
   backend must make the final stock check when saving.
+- **A draft estimate can be incomplete.** The backend leaves out entries whose
+  quantity exceeds the source stock, and the page does not mark such a total.
+- **The transfers list does not show the value.** The backend does not estimate
+  drafts in the list response.
 - **Stock picker search and sorting** are not available; options use the
   backend's default order.
 - **Loss origin is not shown.** The preview also returns the supply or surplus
@@ -366,7 +392,13 @@ findings from usability testing.
   owns the rejection form, with [tests](../../apps/store/src/features/transfers/detail/RejectTransfer/RejectTransferDialog.test.tsx);
   [Delete transfer](../../apps/store/src/features/transfers/detail/DeleteTransfer/)
   owns draft deletion confirmation and cache cleanup; the [shared editor](../../apps/store/src/features/transfers/shared/TransferEditorForm/)
-  owns transfer information and the entries table.
+  owns transfer information and the entries table;
+  [Transfer value](../../apps/store/src/features/transfers/shared/TransferValue/)
+  is shared by the editor and the route card.
+- [Draft tests](../../apps/store/src/features/transfers/detail/UpdateTransfer/UpdateTransfer.test.tsx)
+  and [completed detail tests](../../apps/store/src/features/transfers/detail/TransferCompletedDetail/TransferCompletedDetail.test.tsx)
+  cover the estimate after saving and refreshing, and the value in both Store
+  locales.
 - [Transfer merge rules](../../apps/store/src/features/transfers/detail/UpdateTransfer/utils/mergeTransferChanges.ts)
   and [merge tests](../../apps/store/src/features/transfers/detail/UpdateTransfer/utils/mergeTransferChanges.test.ts)
   cover 3-way field merging, local row additions, and coupled source-warehouse +

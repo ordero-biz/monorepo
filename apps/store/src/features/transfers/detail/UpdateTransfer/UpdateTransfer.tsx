@@ -94,6 +94,11 @@ export const UpdateTransfer = ({
       ? transfer
       : baseline;
 
+  // The create response and later stock changes keep the version, so take the
+  // estimate from the query until another version is waiting for review.
+  const { totalPrice: estimatedValue } =
+    transfer.version === baseline.version ? transfer : baseline;
+
   if (
     detailTransfer.status === TRANSFER_STATUS.IN_TRANSIT ||
     detailTransfer.status === TRANSFER_STATUS.REJECTED
@@ -160,6 +165,7 @@ export const UpdateTransfer = ({
           change everything until you press Transfer.
         </Alert>
         <TransferEditorForm
+          estimatedValue={estimatedValue}
           form={form}
           onSourceWarehouseChange={sourceChange.requestChange}
           pendingIntent={pendingIntent}

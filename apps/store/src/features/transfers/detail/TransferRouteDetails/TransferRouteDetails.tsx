@@ -4,6 +4,7 @@ import { useLocalization } from '@ordero/localization/react';
 import { Card, Chip, cn, Typography } from '@ordero/ui';
 import { ChevronRight, CircleCheck, Truck } from 'lucide-react';
 import { TRANSFER_STATUS } from '@/lib/domain/transfers/constants';
+import { TransferValue } from '../../shared/TransferValue';
 import { TransferRouteWarehouse } from './TransferRouteWarehouse';
 import './styles.css';
 import type { TransferRouteDetailsProps } from './types';
@@ -153,6 +154,7 @@ export const TransferRouteDetails = ({
             Movement between warehouses and dispatch log
           </Card.Description>
         </div>
+        <TransferValue label="Transfer value" value={transfer.totalPrice} />
       </Card.Header>
 
       <Card.Content>

@@ -73,6 +73,7 @@ export const draftTransfer: TransferDetails = {
   rejectedBy: null,
   rejectionReason: null,
   rejectionComment: null,
+  totalPrice: 10,
   completedAt: null,
   completedBy: null,
   createdAt: '2026-10-28T10:00:00Z',

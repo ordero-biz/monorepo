@@ -96,6 +96,7 @@ const createdTransfer = (
   rejectedBy: null,
   rejectionReason: null,
   rejectionComment: null,
+  totalPrice: null,
   completedAt: null,
   completedBy: null,
   createdAt: '2026-11-16T10:00:00Z',
@@ -342,6 +343,7 @@ describe('CreateTransferForm', () => {
     });
     const { queryClient } = await openWithMainWarehouse();
     const invalidateQueries = vi.spyOn(queryClient, 'invalidateQueries');
+    expect(screen.queryByText(/Estimated value/)).not.toBeInTheDocument();
     await fillTransferInformation(user);
     await pickOption(user, getProduct(1), /Jasmine Rice 5kg/);
     await user.type(getQuantity(1), '20');

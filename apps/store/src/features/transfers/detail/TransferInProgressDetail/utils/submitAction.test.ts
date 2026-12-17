@@ -30,6 +30,7 @@ const transfer: TransferDetails = {
   rejectedBy: null,
   rejectionReason: null,
   rejectionComment: null,
+  totalPrice: null,
   completedAt: '2026-10-31T09:00:00Z',
   completedBy: 'owner@example.test',
   createdAt: '2026-10-29T10:00:00Z',

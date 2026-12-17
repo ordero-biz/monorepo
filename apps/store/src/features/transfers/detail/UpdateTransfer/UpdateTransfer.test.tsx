@@ -51,6 +51,7 @@ const transfer: TransferDetails = {
   rejectedBy: null,
   rejectionReason: null,
   rejectionComment: null,
+  totalPrice: null,
   completedAt: null,
   completedBy: null,
   createdAt: '2026-11-17T10:00:00Z',
@@ -299,6 +300,45 @@ describe('UpdateTransfer', () => {
         expectedVersion: 2,
         comment: 'Fragile',
       })
+    );
+  });
+
+  it('replaces the estimated value with the saved one', async () => {
+    updateTransferMock.mockResolvedValue({
+      ok: true,
+      data: { ...transfer, comment: 'Fragile', totalPrice: 46, version: 2 },
+    });
+    const user = userEvent.setup();
+    setup({ transfer: { ...transfer, totalPrice: 25 } });
+
+    expect(screen.getByText('Estimated value · at cost')).toBeVisible();
+    expect(screen.getByText('$25.00')).toBeVisible();
+
+    await user.type(
+      screen.getByRole('textbox', { name: 'Comment' }),
+      'Fragile'
+    );
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+
+    expect(await screen.findByText('$46.00')).toBeVisible();
+  });
+
+  it('follows a refreshed estimate of the same version without losing edits', async () => {
+    const user = userEvent.setup();
+    const { renderResult } = setup();
+
+    expect(
+      screen.getByText('Estimated value · at cost').closest('dl')
+    ).toHaveTextContent(/-$/);
+    await user.type(
+      screen.getByRole('textbox', { name: 'Comment' }),
+      'Fragile'
+    );
+    renderResult.rerender({ transfer: { ...transfer, totalPrice: 25 } });
+
+    expect(screen.getByText('$25.00')).toBeVisible();
+    expect(screen.getByRole('textbox', { name: 'Comment' })).toHaveValue(
+      'Fragile'
     );
   });
 
