@@ -491,4 +491,80 @@ describe('EditProductVariantAttributesDialog', () => {
       attributes: [colorAttribute, materialAttribute],
     });
   });
+
+  it('preserves refreshed attribute options when draft attribute activation completes', async () => {
+    const user = userEvent.setup();
+    const partialColorAttribute: AttributeDropdown = {
+      ...colorAttribute,
+      attributeValues: [colorAttribute.attributeValues[0]],
+    };
+    const draftMaterial: AttributeDropdown = {
+      ...materialAttribute,
+      status: 'DRAFT',
+    };
+    let resolveActivation:
+      | ((value: Awaited<ReturnType<typeof updateAttribute>>) => void)
+      | undefined;
+
+    vi.mocked(getAttributesDropdown).mockResolvedValue({
+      ok: true,
+      data: [partialColorAttribute, draftMaterial],
+    });
+    vi.mocked(getAttribute).mockResolvedValue({
+      ok: true,
+      data: draftMaterial,
+    });
+    vi.mocked(getAttributeValues).mockResolvedValue({
+      ok: true,
+      data: materialAttribute.attributeValues,
+    });
+    vi.mocked(updateAttribute).mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolveActivation = resolve;
+        })
+    );
+
+    const { onUpdate, renderResult } = setup({
+      allowMultipleValuesPerAttribute: false,
+      attributes: [partialColorAttribute],
+      attributeValueIds: [11],
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Add attribute' }));
+    await user.click(
+      await screen.findByRole('option', { name: 'Material Draft' })
+    );
+    const review = await screen.findByRole('dialog', {
+      name: 'Activate attribute?',
+    });
+    const confirm = within(review).getByRole('button', {
+      name: 'Activate and select',
+    });
+    await waitFor(() => expect(confirm).toBeEnabled());
+    await user.click(confirm);
+
+    await act(async () => {
+      renderResult.rerender({
+        attributes: [colorAttribute],
+      });
+    });
+
+    await act(async () => {
+      resolveActivation?.({
+        ok: true,
+        data: materialAttribute,
+      });
+    });
+
+    await screen.findByRole('combobox', { name: 'Material' });
+    await user.click(screen.getByRole('combobox', { name: 'Color' }));
+    await user.click(screen.getByRole('option', { name: 'Red' }));
+    await user.click(screen.getByRole('button', { name: 'Apply changes' }));
+
+    expect(onUpdate).toHaveBeenCalledWith({
+      attributeValueIds: [12],
+      attributes: [colorAttribute, materialAttribute],
+    });
+  });
 });

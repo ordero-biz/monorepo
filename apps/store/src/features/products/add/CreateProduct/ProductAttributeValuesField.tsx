@@ -1,12 +1,8 @@
-import { Button, FieldHelperText } from '@ordero/ui';
 import { useStore } from '@tanstack/react-form';
-import { useId, useState } from 'react';
 import type { AttributeValue } from '@/lib/domain/attributes/types';
 import { useScrollAfterAppend } from '@/lib/hooks/useScrollAfterAppend';
 import { getFieldSubmitChangeErrorText } from '@/lib/utils/form/error/field';
-import { AttributeValuesRow } from '../../shared/ProductAttributeFields';
-import { ProductAttributesCombobox } from '../../shared/ProductAttributesCombobox';
-import { ProductAttributeValuesCombobox } from '../../shared/ProductAttributeValuesCombobox';
+import { ProductAttributeValuesEditor } from '../../shared/ProductAttributeFields';
 import type { ProductAttributeValuesFieldProps } from './types';
 import { getAttributeValueSelections } from './utils/productGeneration';
 
@@ -19,10 +15,6 @@ export const ProductAttributeValuesField = ({
     productVariantsGenerationForm.store,
     (state) => state.submissionAttempts
   );
-  const fieldId = useId();
-  const [isAddingAttribute, setIsAddingAttribute] = useState(false);
-  const [focusAttributeId, setFocusAttributeId] = useState<number | null>(null);
-  const [announcement, setAnnouncement] = useState('');
 
   const attributeCount = useStore(
     productVariantsGenerationForm.store,
@@ -52,180 +44,51 @@ export const ProductAttributeValuesField = ({
               );
 
               return (
-                <fieldset
-                  aria-label="Product attributes"
-                  className="m-0 flex min-w-0 flex-col gap-[var(--space-2)] border-0 p-0"
-                >
-                  <output aria-live="polite" className="sr-only">
-                    {announcement}
-                  </output>
-                  {attributes.map((attribute) => {
-                    const attributeId = String(attribute.id);
+                <ProductAttributeValuesEditor
+                  addAttributeButtonRef={addAttributeButtonRef}
+                  attributes={attributes}
+                  attributesError={attributesError}
+                  fieldsetAriaLabel="Product attributes"
+                  getSelectedValues={(attribute) => {
                     const selectedIds =
-                      valuesField.state.value[attributeId] ?? [];
+                      valuesField.state.value[String(attribute.id)] ?? [];
 
-                    return (
-                      <AttributeValuesRow
-                        key={attribute.id}
-                        attributeName={attribute.name}
-                        inputId={`${fieldId}-${attributeId}-values`}
-                        hintId={`${fieldId}-${attributeId}-hint`}
-                        empty={selectedIds.length === 0}
-                        multiple
-                        onRemove={() => {
-                          const remainingAttributes = attributes.filter(
-                            (item) => item.id !== attribute.id
-                          );
-                          attributesField.handleChange(remainingAttributes);
-                          valuesField.handleChange(
-                            getAttributeValueSelections(
-                              valuesField.state.value,
-                              remainingAttributes
-                            )
-                          );
-                          setAnnouncement(`${attribute.name} removed.`);
-                        }}
-                      >
-                        <div className="min-w-0">
-                          <ProductAttributeValuesCombobox
-                            attribute={attribute}
-                            id={`${fieldId}-${attributeId}-values`}
-                            aria-label={`${attribute.name} values`}
-                            aria-describedby={
-                              selectedIds.length === 0
-                                ? `${fieldId}-${attributeId}-hint`
-                                : undefined
-                            }
-                            autoFocus={focusAttributeId === attribute.id}
-                            emptyText="No values found"
-                            invalid={Boolean(valuesError)}
-                            multiple
-                            name={`attributeValues[${attributeId}]`}
-                            onBlur={valuesField.handleBlur}
-                            onValueChange={(values) => {
-                              const valuesById = new Map(
-                                values.map((value) => [value.id, value])
-                              );
-                              attributesField.handleChange(
-                                attributes.map((item) =>
-                                  item.id === attribute.id
-                                    ? {
-                                        ...item,
-                                        attributeValues:
-                                          item.attributeValues.map(
-                                            (value) =>
-                                              valuesById.get(value.id) ?? value
-                                          ),
-                                      }
-                                    : item
-                                )
-                              );
-                              valuesField.handleChange({
-                                ...valuesField.state.value,
-                                [attributeId]: values.map(getValueId),
-                              });
-                            }}
-                            options={attribute.attributeValues}
-                            size="s"
-                            value={attribute.attributeValues.filter((value) =>
-                              selectedIds.includes(String(value.id))
-                            )}
-                          />
-                        </div>
-                      </AttributeValuesRow>
+                    return attribute.attributeValues.filter((value) =>
+                      selectedIds.includes(String(value.id))
                     );
-                  })}
-
-                  {isAddingAttribute ? (
-                    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-[var(--space-1)]">
-                      <label
-                        className="col-span-2 text-[length:var(--input-label-size-desktop)] leading-[var(--input-label-line-height-desktop)] font-[var(--input-label-weight)] text-muted-foreground"
-                        htmlFor={`${fieldId}-new-attribute`}
-                      >
-                        Attribute
-                      </label>
-                      <div className="min-w-0">
-                        <ProductAttributesCombobox
-                          aria-label="Attribute"
-                          autoFocus
-                          defaultOpen
-                          name="attributes"
-                          size="s"
-                          value={null}
-                          id={`${fieldId}-new-attribute`}
-                          aria-describedby={`${fieldId}-new-attribute-hint`}
-                          invalid={Boolean(attributesError)}
-                          onValueChange={(attribute) => {
-                            if (!attribute) return;
-                            if (
-                              attributes.some(
-                                (item) => item.id === attribute.id
-                              )
-                            ) {
-                              return;
-                            }
-                            const nextAttributes = [...attributes, attribute];
-                            scheduleScrollAfterAttributeAdd(
-                              nextAttributes.length
-                            );
-                            attributesField.handleChange(nextAttributes);
-                            valuesField.handleChange(
-                              getAttributeValueSelections(
-                                valuesField.state.value,
-                                nextAttributes
-                              )
-                            );
-                            setIsAddingAttribute(false);
-                            setFocusAttributeId(attribute.id);
-                            setAnnouncement(
-                              `${attribute.name} added. Select its values.`
-                            );
-                          }}
-                          onBlur={attributesField.handleBlur}
-                          disabledAttributeIds={attributes.map(
-                            (attribute) => attribute.id
-                          )}
-                        />
-                      </div>
-                      <Button
-                        aria-label="Cancel adding attribute"
-                        color="inherit"
-                        onClick={() => setIsAddingAttribute(false)}
-                        size="s"
-                        type="button"
-                        variant="text"
-                      >
-                        Cancel
-                      </Button>
-                      <div className="col-span-2">
-                        <FieldHelperText
-                          as="p"
-                          id={`${fieldId}-new-attribute-hint`}
-                        >
-                          Choose an attribute, then select its values
-                        </FieldHelperText>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="flex flex-col">
-                      <Button
-                        aria-label="Add attribute"
-                        onClick={() => setIsAddingAttribute(true)}
-                        ref={addAttributeButtonRef}
-                        type="button"
-                        variant="text"
-                      >
-                        + Add attribute
-                      </Button>
-                    </div>
-                  )}
-                  {attributesError ? (
-                    <FieldHelperText invalid>{attributesError}</FieldHelperText>
-                  ) : null}
-                  {valuesError ? (
-                    <FieldHelperText invalid>{valuesError}</FieldHelperText>
-                  ) : null}
-                </fieldset>
+                  }}
+                  getValuesAriaLabel={(attribute) => `${attribute.name} values`}
+                  multiple
+                  onAddAttribute={(_attribute, nextAttributes) => {
+                    scheduleScrollAfterAttributeAdd(nextAttributes.length);
+                    attributesField.handleChange(nextAttributes);
+                    valuesField.handleChange(
+                      getAttributeValueSelections(
+                        valuesField.state.value,
+                        nextAttributes
+                      )
+                    );
+                  }}
+                  onAttributesBlur={attributesField.handleBlur}
+                  onRemoveAttribute={(_attribute, remainingAttributes) => {
+                    attributesField.handleChange(remainingAttributes);
+                    valuesField.handleChange(
+                      getAttributeValueSelections(
+                        valuesField.state.value,
+                        remainingAttributes
+                      )
+                    );
+                  }}
+                  onValuesBlur={valuesField.handleBlur}
+                  onValuesChange={({ attribute, values, nextAttributes }) => {
+                    attributesField.handleChange(nextAttributes);
+                    valuesField.handleChange({
+                      ...valuesField.state.value,
+                      [String(attribute.id)]: values.map(getValueId),
+                    });
+                  }}
+                  valuesError={valuesError}
+                />
               );
             }}
           </productVariantsGenerationForm.Field>
