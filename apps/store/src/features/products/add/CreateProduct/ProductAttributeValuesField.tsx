@@ -3,8 +3,10 @@ import type { AttributeValue } from '@/lib/domain/attributes/types';
 import { useScrollAfterAppend } from '@/lib/hooks/useScrollAfterAppend';
 import { getFieldSubmitChangeErrorText } from '@/lib/utils/form/error/field';
 import { ProductAttributeValuesEditor } from '../../shared/ProductAttributeFields';
+import { PRODUCT_GENERATION_MODE } from './constants';
 import type { ProductAttributeValuesFieldProps } from './types';
 import { getAttributeValueSelections } from './utils/productGeneration';
+import { validateSingleVariantAttributeValues } from './utils/validations';
 
 const getValueId = (value: AttributeValue) => String(value.id);
 
@@ -14,6 +16,11 @@ export const ProductAttributeValuesField = ({
   const submissionAttempts = useStore(
     productVariantsGenerationForm.store,
     (state) => state.submissionAttempts
+  );
+
+  const generationMode = useStore(
+    productVariantsGenerationForm.store,
+    (state) => state.values.generationMode
   );
 
   const attributeCount = useStore(
@@ -38,10 +45,14 @@ export const ProductAttributeValuesField = ({
         return (
           <productVariantsGenerationForm.Field name="attributeValues">
             {(valuesField) => {
-              const valuesError = getFieldSubmitChangeErrorText(
-                valuesField.state.meta,
-                submissionAttempts
-              );
+              // Single mode reports extra values beside the affected attribute.
+              const valuesError =
+                generationMode === PRODUCT_GENERATION_MODE.many
+                  ? getFieldSubmitChangeErrorText(
+                      valuesField.state.meta,
+                      submissionAttempts
+                    )
+                  : undefined;
 
               return (
                 <ProductAttributeValuesEditor
@@ -58,7 +69,16 @@ export const ProductAttributeValuesField = ({
                     );
                   }}
                   getValuesAriaLabel={(attribute) => `${attribute.name} values`}
-                  multiple
+                  getValuesError={(attribute) =>
+                    validateSingleVariantAttributeValues({
+                      generationMode,
+                      value: {
+                        attributes: [attribute],
+                        attributeValues: valuesField.state.value,
+                      },
+                    })
+                  }
+                  multiple={generationMode === PRODUCT_GENERATION_MODE.many}
                   onAddAttribute={(_attribute, nextAttributes) => {
                     scheduleScrollAfterAttributeAdd(nextAttributes.length);
                     attributesField.handleChange(nextAttributes);

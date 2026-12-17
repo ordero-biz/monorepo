@@ -12,7 +12,6 @@ import { mergeVariantAttributesWithDropdown } from './resolveVariantAttributes';
 import type { EditProductVariantAttributesDialogProps } from './types';
 
 export const EditProductVariantAttributesDialog = ({
-  allowMultipleValuesPerAttribute,
   attributes,
   attributeValueIds,
   onOpenChange,
@@ -81,7 +80,7 @@ export const EditProductVariantAttributesDialog = ({
                   )
                 }
                 initialIsAddingAttribute={attributes.length === 0}
-                multiple={allowMultipleValuesPerAttribute}
+                multiple={false}
                 onAddAttribute={(attribute) => {
                   setSelectedAttributes((current) =>
                     current.some((item) => item.id === attribute.id)

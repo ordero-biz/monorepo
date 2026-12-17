@@ -27,7 +27,7 @@ Open a product from the **Products** list (Product Groups mode) to navigate to `
 1. **One-way activation (`DRAFT -> ACTIVE`):** Neither products nor variants can transition from `ACTIVE` back to `DRAFT`. Activation requires confirmation in a dialog and checks that the backend response confirms `ACTIVE` status before reporting success.
 2. **Parent-first dependency:** Activating a product does not automatically activate its variants; each variant keeps its own status and can be activated individually once the product is `ACTIVE`. While the product is `DRAFT`, variant activation is disabled.
 3. **Concrete variant fields (no runtime inheritance):** Variants store their own concrete `name`, `description`, `sku`, `barcode`, and `attributeValueIds`. Editing a Draft product's name or description does not overwrite variant fields. Only `category` is enforced at the product level and displayed as read-only (*"Shared from product"*) on each variant.
-4. **Draft-only deletion:** Only `DRAFT` products and `DRAFT` variants can be deleted from the detail page. Deleting a Draft product warns how many variants will also be deleted, removes `productGroupsQueryKeys.detail(id)` from the query cache, invalidates both product group and variant lists, and redirects back to `/products` while unwinding any `?variant=` history entries so browser Back skips the deleted product.
+4. **Draft-only deletion:** Only `DRAFT` products and `DRAFT` variants can be deleted from the detail page. Deleting a Draft product warns how many variants will also be deleted, removes `productGroupsQueryKeys.detail(id)` from the query cache, invalidates both product group and variant lists, and replaces the detail route with `/products` so browser Back skips the deleted product.
 
 ## Unified responsive master-detail layout (`?variant=<id>`)
 
@@ -37,7 +37,7 @@ One React component tree (`ProductVariantsSection`) handles both desktop and nar
 - **Mobile / tablet (`< 1200px`):**
   - When `?variant` is unset, only `ProductVariantListPane` is visible.
   - Selecting a variant sets `?variant=<id>` and swaps to `ProductVariantDetailPane` full-width, exposing a mobile-only **Back to variants** button and a **Jump to variant** `Combobox`.
-- **Shallow URL updates:** Variant selection updates `?variant=<id>` via `window.history.pushState` / `replaceState` (synced with Next.js `useSearchParams`), avoiding unnecessary `?_rsc=` server round-trips on variant switches.
+- **Shallow URL updates:** Variant selection updates `?variant=<id>` via `window.history.replaceState` (synced with Next.js `useSearchParams`), avoiding unnecessary `?_rsc=` server round-trips on variant switches. Switching variants adds no history entries, so browser Back leaves the product page. On narrow viewports use **Back to variants** to return to the list.
 - **Header balance:** In `ProductVariantDetailPane`, the variant status chip sits on the left next to `< Prev / Next >` stepper controls (or next to the variant title when only one variant exists), keeping the right side focused on actions.
 
 ## Variant search and filtering
@@ -52,8 +52,14 @@ Filtering runs synchronously in memory against `product.productVariants` (`filte
 
 - **Partial `PATCH` updates:** `UpdateProductForm` (`PATCH /api/v1/products/{id}`) and `UpdateProductVariantForm` (`PATCH /api/v1/products/variants/{id}`) normalize values and diff against initial defaults via `getChangedValues`. Unchanged submissions close edit mode without sending a request and restore focus to the **Edit** trigger. Clearing a populated description sends `null`.
 - **Add variant (`POST /api/v1/products/{id}/variants`):** Opens `CreateProductVariantDialog` with a neutral Draft notice, side-by-side `SKU` and `Barcode` inputs on `sm+`, and an optional attributes section showing a dashed empty placeholder when no attributes are assigned. New variants always start in `DRAFT` status and are selected automatically on creation.
-- **Attributes editing (`EditProductVariantAttributesDialog`):** Shared between `CreateProduct`, `CreateProductVariant`, and `UpdateProductVariant`. When opened with zero assigned attributes, the attribute selector opens immediately without an extra click.
+- **Attributes editing (`EditProductVariantAttributesDialog`):** Shared between `CreateProduct`, `CreateProductVariant`, and `UpdateProductVariant`. When opened with zero assigned attributes, the attribute selector opens immediately without an extra click. Each attribute accepts one value, because the service rejects several values of one attribute in a variant (`MULTIPLE_ATTRIBUTE_VALUES_FOR_SAME_ATTRIBUTE`). If a saved variant already has several, all of them stay visible until the user removes the extra ones.
 - **Cache invalidation:** Product and variant writes invalidate `productGroupsQueryKeys.detail(productId)`, `productGroupsQueryKeys.list`, and `productVariantsQueryKeys.list` (which also refreshes variant selector caches). Product deletion removes `productGroupsQueryKeys.detail(productId)` instead of invalidating it so the deleted record is not refetched.
+
+## Request failures
+
+- **Create and edit:** the form stays open with the entered values. Field errors appear beside their inputs and the general message appears in a toast.
+- **Activate and delete:** the dialog stays open, the record is unchanged on screen, and a toast explains the failure so the user can retry. Activation also fails when the response does not confirm `ACTIVE`.
+- **Loading the product:** the page shows an error card with **Retry**.
 
 ## Current limitations and deferred work
 
@@ -63,9 +69,9 @@ Filtering runs synchronously in memory against `product.productVariants` (`filte
 
 ## Implementation and tests
 
-- Route & SSR: `apps/store/src/app/(protected)/products/[id]/page.tsx`, `page.test.tsx`
-- Client API: `apps/store/src/lib/client/api/products/index.ts`, `index.test.ts`
-- Detail UI & actions: `apps/store/src/features/products/detail/ProductDetail/`
-- Forms & dialogs: `apps/store/src/features/products/detail/UpdateProduct/`, `UpdateProductVariant/`, `CreateProductVariant/`, `DeleteProduct/`
-- Shared attribute editor: `apps/store/src/features/products/shared/EditProductVariantAttributesDialog/`
-- Routed E2E coverage: `apps/store/e2e/ProductDetailVariants.spec.ts`
+- [Route and SSR](../../apps/store/src/app/(protected)/products/[id]/page.tsx) and [prefetch tests](../../apps/store/src/app/(protected)/products/[id]/page.test.tsx)
+- [Client API](../../apps/store/src/lib/client/api/products/index.ts) and [request tests](../../apps/store/src/lib/client/api/products/index.test.ts)
+- [Detail UI and actions](../../apps/store/src/features/products/detail/ProductDetail/ProductDetail.tsx), [detail tests](../../apps/store/src/features/products/detail/ProductDetail/ProductDetail.test.tsx) and [variant mutation tests](../../apps/store/src/features/products/detail/ProductDetail/ProductVariantsSection.mutations.test.tsx)
+- [Product editor](../../apps/store/src/features/products/detail/UpdateProduct/UpdateProductForm.tsx), [variant editor](../../apps/store/src/features/products/detail/UpdateProductVariant/UpdateProductVariantForm.tsx), [variant creation](../../apps/store/src/features/products/detail/CreateProductVariant/CreateProductVariantDialog.tsx) and [product deletion](../../apps/store/src/features/products/detail/DeleteProduct/DeleteProductDialog.tsx)
+- [Variant attributes field](../../apps/store/src/features/products/shared/ProductVariantAttributesField/ProductVariantAttributesField.tsx), [attributes dialog](../../apps/store/src/features/products/shared/EditProductVariantAttributesDialog/EditProductVariantAttributesDialog.tsx) and the [attribute values editor](../../apps/store/src/features/products/shared/ProductAttributeFields/ProductAttributeValuesEditor.tsx) it shares with product creation
+- [Routed E2E coverage](../../apps/store/e2e/ProductDetailVariants.spec.ts)

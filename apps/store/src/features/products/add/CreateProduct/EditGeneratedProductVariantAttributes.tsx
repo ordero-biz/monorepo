@@ -6,7 +6,6 @@ import {
 import type { EditGeneratedProductVariantAttributesProps } from './types';
 
 export const EditGeneratedProductVariantAttributes = ({
-  allowMultipleValuesPerAttribute,
   onAttributesUpdated,
   attributes,
   productVariantsCreationForm,
@@ -33,7 +32,6 @@ export const EditGeneratedProductVariantAttributes = ({
 
   return (
     <EditProductVariantAttributesDialog
-      allowMultipleValuesPerAttribute={allowMultipleValuesPerAttribute}
       attributes={attributes}
       attributeValueIds={productVariant?.attributeValueIds ?? []}
       onOpenChange={onOpenChange}
