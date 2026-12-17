@@ -409,7 +409,7 @@ coverage; this documentation change does not represent a new test run.
 - [Variant table tests](../../apps/store/src/features/products/add/CreateProduct/ProductVariantsTable.test.tsx)
   cover hidden-error expansion, applying attributes without validation, incremental
   rendering, retained focus, and submission of the full collection.
-- [Attribute editor tests](../../apps/store/src/features/products/add/CreateProduct/EditProductVariantAttributesDialog.test.tsx)
+- [Attribute editor tests](../../apps/store/src/features/products/shared/EditProductVariantAttributesDialog/EditProductVariantAttributesDialog.test.tsx)
   cover local selection and nested activation reviews.
 - [Category review tests](../../apps/store/src/features/products/shared/ProductCategoryCombobox/ProductCategoryCombobox.test.tsx),
   [attribute review tests](../../apps/store/src/features/products/shared/ProductAttributesCombobox/ProductAttributesCombobox.test.tsx),

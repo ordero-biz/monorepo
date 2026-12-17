@@ -1,9 +1,9 @@
 import { useStore } from '@tanstack/react-form';
-import { EditProductVariantAttributesDialog } from './EditProductVariantAttributesDialog';
-import type {
-  EditGeneratedProductVariantAttributesProps,
-  ProductVariantAttributesUpdate,
-} from './types';
+import {
+  EditProductVariantAttributesDialog,
+  type ProductVariantAttributesUpdate,
+} from '../../shared/EditProductVariantAttributesDialog';
+import type { EditGeneratedProductVariantAttributesProps } from './types';
 
 export const EditGeneratedProductVariantAttributes = ({
   allowMultipleValuesPerAttribute,

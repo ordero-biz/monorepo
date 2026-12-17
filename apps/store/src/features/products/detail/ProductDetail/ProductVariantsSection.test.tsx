@@ -6,17 +6,14 @@ import { prepareStoreSetup } from '@/test/prepareSetup';
 import { ProductVariantsSection } from './ProductVariantsSection';
 import type { ProductVariantsSectionProps } from './types';
 
-const navigationMocks = vi.hoisted(() => ({
-  pathname: '/products/42',
-  searchParams: new URLSearchParams(),
-}));
+const replaceBrowserUrl = window.history.replaceState.bind(window.history);
 
 vi.mock('next/navigation', async () => ({
   ...(await vi.importActual<typeof import('next/navigation')>(
     'next/navigation'
   )),
-  usePathname: () => navigationMocks.pathname,
-  useSearchParams: () => navigationMocks.searchParams,
+  usePathname: () => '/products/42',
+  useSearchParams: () => new URLSearchParams(window.location.search),
 }));
 
 const createProductFixture = (
@@ -85,18 +82,15 @@ describe('ProductVariantsSection', () => {
   let replaceStateSpy: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
-    pushStateSpy = vi
-      .spyOn(window.history, 'pushState')
-      .mockImplementation(() => {});
-    replaceStateSpy = vi
-      .spyOn(window.history, 'replaceState')
-      .mockImplementation(() => {});
-    navigationMocks.searchParams = new URLSearchParams();
+    replaceBrowserUrl(null, '', '/products/42');
+    pushStateSpy = vi.spyOn(window.history, 'pushState');
+    replaceStateSpy = vi.spyOn(window.history, 'replaceState');
   });
 
   afterEach(() => {
     pushStateSpy.mockRestore();
     replaceStateSpy.mockRestore();
+    replaceBrowserUrl(null, '', '/');
   });
 
   it('pushes ?variant when selecting from the list and replaces ?variant when stepping next and previous', async () => {
@@ -121,12 +115,15 @@ describe('ProductVariantsSection', () => {
     );
     expect(replaceStateSpy).not.toHaveBeenCalled();
 
-    navigationMocks.searchParams = new URLSearchParams('variant=102');
     renderResult.rerender({});
 
     expect(screen.getByText('Variant 2 of 2')).toBeVisible();
 
-    await user.click(screen.getByRole('button', { name: 'Next variant' }));
+    const nextVariantButton = screen.getByRole('button', {
+      name: 'Next variant',
+    });
+    nextVariantButton.focus();
+    await user.keyboard('{Enter}');
 
     expect(pushStateSpy).toHaveBeenCalledTimes(1);
     expect(replaceStateSpy).toHaveBeenCalledExactlyOnceWith(
@@ -135,10 +132,10 @@ describe('ProductVariantsSection', () => {
       '/products/42?variant=101'
     );
 
-    navigationMocks.searchParams = new URLSearchParams('variant=101');
     renderResult.rerender({});
 
     expect(screen.getByText('Variant 1 of 2')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Next variant' })).toHaveFocus();
 
     await user.click(screen.getByRole('button', { name: 'Previous variant' }));
 
@@ -170,18 +167,19 @@ describe('ProductVariantsSection', () => {
     );
   });
 
-  it('replaces URL to clear ?variant when clicking Back to variants', async () => {
-    navigationMocks.searchParams = new URLSearchParams('variant=102');
+  it('clears ?variant and preserves other URL parameters when clicking Back to variants', async () => {
+    replaceBrowserUrl(null, '', '/products/42?variant=102');
     const user = userEvent.setup();
     setup();
 
+    replaceBrowserUrl(null, '', '/products/42?variant=102&tab=variants');
     await user.click(screen.getByRole('button', { name: /Back to variants/i }));
 
     expect(pushStateSpy).not.toHaveBeenCalled();
     expect(replaceStateSpy).toHaveBeenCalledExactlyOnceWith(
       null,
       '',
-      '/products/42'
+      '/products/42?tab=variants'
     );
   });
 
@@ -191,11 +189,19 @@ describe('ProductVariantsSection', () => {
 
     await user.click(screen.getByRole('button', { name: 'Draft (1)' }));
 
+    const variantsRegion = screen.getByRole('region', {
+      name: 'Product variants',
+    });
+
     expect(
-      screen.queryByRole('button', { name: /Classic Cotton Tee Navy S/i })
+      within(variantsRegion).queryByRole('button', {
+        name: /Classic Cotton Tee Navy S/i,
+      })
     ).not.toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: /Classic Cotton Tee Olive M/i })
+      within(variantsRegion).getByRole('button', {
+        name: /Classic Cotton Tee Olive M/i,
+      })
     ).toBeVisible();
 
     await user.type(screen.getByLabelText('Search variants'), 'nonexistent');
@@ -215,7 +221,7 @@ describe('ProductVariantsSection', () => {
   });
 
   it('falls back to the first filtered variant and steps within filtered variants when ?variant is excluded', async () => {
-    navigationMocks.searchParams = new URLSearchParams('variant=101');
+    replaceBrowserUrl(null, '', '/products/42?variant=101');
     const user = userEvent.setup();
     setup({
       product: createProductFixture({
@@ -256,7 +262,7 @@ describe('ProductVariantsSection', () => {
   });
 
   it('does not push a duplicate history entry when clicking the already-selected ?variant', async () => {
-    navigationMocks.searchParams = new URLSearchParams('variant=101');
+    replaceBrowserUrl(null, '', '/products/42?variant=101');
     const user = userEvent.setup();
     setup();
 
@@ -269,7 +275,7 @@ describe('ProductVariantsSection', () => {
   });
 
   it('shows Draft explanation only for Draft variants and adapts copy when product is Draft', () => {
-    navigationMocks.searchParams = new URLSearchParams('variant=101');
+    replaceBrowserUrl(null, '', '/products/42?variant=101');
     setup();
 
     expect(screen.queryByRole('note')).not.toBeInTheDocument();
@@ -285,7 +291,7 @@ describe('ProductVariantsSection', () => {
   });
 
   it('explains that the product must be activated first when both product and variant are Draft', () => {
-    navigationMocks.searchParams = new URLSearchParams('variant=102');
+    replaceBrowserUrl(null, '', '/products/42?variant=102');
     setup({
       product: createProductFixture({ status: PRODUCT_STATUS.DRAFT }),
     });
@@ -298,7 +304,7 @@ describe('ProductVariantsSection', () => {
   });
 
   it('explains that a Draft variant under an Active product cannot be supplied or sold yet', () => {
-    navigationMocks.searchParams = new URLSearchParams('variant=102');
+    replaceBrowserUrl(null, '', '/products/42?variant=102');
     setup({
       product: createProductFixture({ status: PRODUCT_STATUS.ACTIVE }),
     });

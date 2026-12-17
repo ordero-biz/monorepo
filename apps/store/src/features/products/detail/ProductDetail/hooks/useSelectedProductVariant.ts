@@ -1,4 +1,5 @@
 import { usePathname, useSearchParams } from 'next/navigation';
+import { useLayoutEffect, useRef } from 'react';
 import { PRODUCT_VARIANT_SEARCH_PARAM } from '@/lib/domain/products/constants';
 import type { ProductVariant } from '@/lib/domain/products/types';
 
@@ -15,6 +16,15 @@ export const useSelectedProductVariant = ({
 }: UseSelectedProductVariantArgs) => {
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const mountedPathnameRef = useRef<string | null>(null);
+
+  useLayoutEffect(() => {
+    mountedPathnameRef.current = pathname;
+
+    return () => {
+      mountedPathnameRef.current = null;
+    };
+  }, [pathname]);
 
   const rawVariantId = searchParams.get(PRODUCT_VARIANT_SEARCH_PARAM);
   const filteredSelectedVariant = rawVariantId
@@ -28,14 +38,21 @@ export const useSelectedProductVariant = ({
     nextVariantId: number | null,
     { replace = false }: UpdateVariantParamOptions = {}
   ) => {
-    const nextRawVariantId =
-      nextVariantId === null ? null : String(nextVariantId);
-
-    if (rawVariantId === nextRawVariantId) {
+    // A pending mutation can finish after the product page has been left.
+    if (
+      mountedPathnameRef.current !== pathname ||
+      window.location.pathname !== pathname
+    ) {
       return;
     }
 
-    const nextParams = new URLSearchParams(searchParams.toString());
+    const nextRawVariantId =
+      nextVariantId === null ? null : String(nextVariantId);
+    const nextParams = new URLSearchParams(window.location.search);
+
+    if (nextParams.get(PRODUCT_VARIANT_SEARCH_PARAM) === nextRawVariantId) {
+      return;
+    }
 
     if (nextRawVariantId === null) {
       nextParams.delete(PRODUCT_VARIANT_SEARCH_PARAM);

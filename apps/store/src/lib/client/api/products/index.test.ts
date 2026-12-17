@@ -1,11 +1,14 @@
 import {
   createProductGroup,
+  createProductVariants,
+  deleteProductVariant,
   getProductGroup,
   getProductGroups,
   getProductGroupsPath,
   getProductVariants,
   getProductVariantsPath,
   updateProductGroup,
+  updateProductVariant,
 } from '.';
 
 describe('products client helpers', () => {
@@ -425,5 +428,195 @@ describe('products client helpers', () => {
         cache: 'no-store',
       })
     );
+  });
+
+  it('patches a product variant with partial fields including null description clearing', async () => {
+    const fetchMock = vi.mocked(fetch);
+    const updatedVariant = {
+      id: 102,
+      name: 'Olive M Updated',
+      description: '',
+      status: 'DRAFT',
+      sku: 'TEE-OLV-M',
+      barcode: '5060891240014',
+      createdAt: '2026-07-03T07:20:30.291Z',
+      productVariantAttributeValues: [],
+    };
+
+    fetchMock.mockResolvedValue(new Response(JSON.stringify(updatedVariant)));
+
+    await expect(
+      updateProductVariant({
+        productVariantId: 102,
+        name: 'Olive M Updated',
+        description: null,
+        attributeValueIds: [11, 22],
+      })
+    ).resolves.toEqual({
+      ok: true,
+      data: updatedVariant,
+    });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/backend/api/v1/products/variants/102',
+      expect.objectContaining({
+        method: 'PATCH',
+        body: JSON.stringify({
+          name: 'Olive M Updated',
+          description: null,
+          attributeValueIds: [11, 22],
+        }),
+        cache: 'no-store',
+      })
+    );
+  });
+
+  it('posts new product variants for a product group', async () => {
+    const fetchMock = vi.mocked(fetch);
+    const createdVariants = [
+      {
+        id: 201,
+        sku: 'TEE-BLK-L',
+        barcode: '5060891240099',
+        productVariantAttributeValues: [{ id: 1 }],
+      },
+    ];
+
+    fetchMock.mockResolvedValue(new Response(JSON.stringify(createdVariants)));
+
+    await expect(
+      createProductVariants({
+        productGroupId: 42,
+        variants: [
+          {
+            name: 'Black L',
+            sku: 'TEE-BLK-L',
+            barcode: '5060891240099',
+            status: 'DRAFT',
+            attributeValueIds: [11],
+          },
+        ],
+      })
+    ).resolves.toEqual({
+      ok: true,
+      data: createdVariants,
+    });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/backend/api/v1/products/42/variants',
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify([
+          {
+            name: 'Black L',
+            sku: 'TEE-BLK-L',
+            barcode: '5060891240099',
+            status: 'DRAFT',
+            attributeValueIds: [11],
+          },
+        ]),
+        cache: 'no-store',
+      })
+    );
+  });
+
+  it('deletes a product variant by id', async () => {
+    const fetchMock = vi.mocked(fetch);
+
+    fetchMock.mockResolvedValue(new Response(null, { status: 200 }));
+
+    await expect(deleteProductVariant(102)).resolves.toEqual({
+      ok: true,
+      data: undefined,
+    });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/backend/api/v1/products/variants/102',
+      expect.objectContaining({
+        method: 'DELETE',
+        cache: 'no-store',
+      })
+    );
+  });
+
+  it('returns normalized failures from variant update, create, and delete requests', async () => {
+    const fetchMock = vi.mocked(fetch);
+
+    fetchMock.mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          message: 'Variant update failed.',
+          fieldErrors: { sku: 'SKU already exists' },
+        }),
+        { status: 422, statusText: 'Unprocessable Entity' }
+      )
+    );
+
+    await expect(
+      updateProductVariant({
+        productVariantId: 102,
+        sku: 'DUP-SKU',
+      })
+    ).resolves.toEqual({
+      ok: false,
+      error: {
+        status: 422,
+        message: 'Variant update failed.',
+        code: undefined,
+        fieldErrors: { sku: 'SKU already exists' },
+      },
+    });
+
+    fetchMock.mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          message: 'Variant creation failed.',
+          fieldErrors: { '[0].barcode': 'Barcode already exists' },
+        }),
+        { status: 422, statusText: 'Unprocessable Entity' }
+      )
+    );
+
+    await expect(
+      createProductVariants({
+        productGroupId: 42,
+        variants: [
+          {
+            name: 'Black L',
+            sku: 'TEE-BLK-L',
+            barcode: '5060891240099',
+            status: 'DRAFT',
+          },
+        ],
+      })
+    ).resolves.toEqual({
+      ok: false,
+      error: {
+        status: 422,
+        message: 'Variant creation failed.',
+        code: undefined,
+        fieldErrors: { '[0].barcode': 'Barcode already exists' },
+      },
+    });
+
+    fetchMock.mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          message: 'Active variants cannot be deleted.',
+          code: 'VARIANT_DELETE_FORBIDDEN',
+        }),
+        { status: 409, statusText: 'Conflict' }
+      )
+    );
+
+    await expect(deleteProductVariant(102)).resolves.toEqual({
+      ok: false,
+      error: {
+        status: 409,
+        message: 'Active variants cannot be deleted.',
+        code: 'VARIANT_DELETE_FORBIDDEN',
+        fieldErrors: undefined,
+      },
+    });
   });
 });

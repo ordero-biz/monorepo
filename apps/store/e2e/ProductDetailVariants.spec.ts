@@ -145,3 +145,97 @@ test('synchronizes variant selection with URL history on desktop and switches pa
     await request.delete(endpoint);
   }
 });
+
+test('creates, edits, activates, and deletes draft product variants', async ({
+  context,
+  page,
+  request,
+  baseURL,
+}) => {
+  const token = `product-detail-variant-mutations-${randomUUID()}`;
+  const endpoint = `http://127.0.0.1:3101/__test/sessions/${token}`;
+  const session = await request.put(endpoint, {
+    data: {
+      productGroup: productGroupFixture,
+      saved: draftSupply,
+      products: productGroupFixture.productVariants ?? [],
+      unit: draftSupply.supplyEntries[0].unitOfMeasurement,
+    },
+  });
+  expect(session.ok()).toBeTruthy();
+
+  try {
+    await context.addCookies([
+      {
+        name: 'ordero_access_token',
+        value: token,
+        url: baseURL,
+        httpOnly: true,
+        sameSite: 'Lax',
+      },
+    ]);
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/products/42');
+
+    const variantsRegion = page.getByRole('region', {
+      name: 'Product variants',
+    });
+    const detailRegion = page.getByRole('region', {
+      name: 'Selected variant details',
+    });
+
+    await variantsRegion.getByRole('button', { name: 'Add variant' }).click();
+    const createDialog = page.getByRole('dialog', { name: 'Add variant' });
+    await createDialog.getByLabel(/Variant name/i).fill('Black L');
+    await createDialog.getByLabel(/SKU/i).fill('TEE-BLK-L');
+    await createDialog.getByLabel(/Barcode/i).fill('5060891240099');
+    await createDialog.getByRole('button', { name: 'Create variant' }).click();
+
+    await expect(createDialog).toBeHidden();
+    await expect(page).toHaveURL(/\/products\/42\?variant=201$/);
+    await expect(detailRegion.getByText('Black L')).toBeVisible();
+
+    await detailRegion
+      .getByRole('button', { name: 'Actions for Black L' })
+      .click();
+    await page.getByRole('menuitem', { name: 'Edit variant' }).click();
+    await detailRegion.getByLabel(/Variant name/i).fill('Black L Updated');
+    await detailRegion.getByRole('button', { name: 'Save changes' }).click();
+
+    await expect(detailRegion.getByText('Black L Updated')).toBeVisible();
+
+    await detailRegion.getByRole('button', { name: 'Activate' }).click();
+    const activateDialog = page.getByRole('dialog', {
+      name: 'Activate variant',
+    });
+    await activateDialog.getByRole('button', { name: 'Activate' }).click();
+
+    await expect(activateDialog).toBeHidden();
+    await expect(
+      detailRegion.getByRole('button', { name: 'Activate' })
+    ).toBeHidden();
+
+    await variantsRegion
+      .getByRole('button', { name: /Classic Cotton Tee Olive M/i })
+      .click();
+    await expect(page).toHaveURL(/\/products\/42\?variant=102$/);
+
+    await detailRegion
+      .getByRole('button', { name: 'Actions for Classic Cotton Tee Olive M' })
+      .click();
+    await page.getByRole('menuitem', { name: 'Delete variant' }).click();
+    const deleteDialog = page.getByRole('dialog', { name: 'Delete variant' });
+    await deleteDialog.getByRole('button', { name: 'Delete' }).click();
+
+    await expect(deleteDialog).toBeHidden();
+    await expect(page).toHaveURL(/\/products\/42$/);
+    await expect(
+      variantsRegion.getByRole('button', {
+        name: /Classic Cotton Tee Olive M/i,
+      })
+    ).toBeHidden();
+  } finally {
+    await request.delete(endpoint);
+  }
+});
