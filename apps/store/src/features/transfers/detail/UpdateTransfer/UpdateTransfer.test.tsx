@@ -94,9 +94,15 @@ describe('UpdateTransfer', () => {
       'Nothing has left the warehouse yet.'
     );
     expect(screen.getByRole('form', { name: 'Transfer' })).toBeVisible();
+    expect(screen.getAllByRole('term').map((term) => term.textContent)).toEqual(
+      ['Created', 'Updated']
+    );
     expect(
-      screen.getByText('Updated: Nov 17, 2026, 10:00 AM · owner@example.test')
-    ).toBeVisible();
+      screen.getAllByRole('definition').map((item) => item.textContent)
+    ).toEqual([
+      'Nov 17, 2026, 10:00 AM · owner@example.test',
+      'Nov 17, 2026, 10:00 AM · owner@example.test',
+    ]);
     expect(
       screen.getByRole('heading', { name: 'Products to transfer' })
     ).toBeVisible();
@@ -137,9 +143,15 @@ describe('UpdateTransfer', () => {
     });
     setupUk();
 
+    expect(screen.getAllByRole('term').map((term) => term.textContent)).toEqual(
+      ['Created', 'Updated']
+    );
     expect(
-      screen.getByText('Updated: 17 лист. 2026 р., 10:00 · owner@example.test')
-    ).toBeVisible();
+      screen.getAllByRole('definition').map((item) => item.textContent)
+    ).toEqual([
+      '17 лист. 2026 р., 10:00 · owner@example.test',
+      '17 лист. 2026 р., 10:00 · owner@example.test',
+    ]);
   });
 
   it('hides the use-all-available action when a restored row has zero available stock', () => {

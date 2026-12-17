@@ -171,6 +171,11 @@ export const UpdateTransfer = ({
           change everything until you press Transfer.
         </Alert>
         <TransferEditorForm
+          created={formatAuditEntry({
+            formatDateTime,
+            timestamp: baseline.createdAt,
+            actor: baseline.createdBy,
+          })}
           form={form}
           onSourceWarehouseChange={sourceChange.requestChange}
           pendingIntent={pendingIntent}

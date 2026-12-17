@@ -159,8 +159,9 @@ when not empty).
 
 Opening `/warehouse/transfers/{id}` for a Draft loads the same transfer editor
 with `PATCH /api/v1/warehouse-transfers/{id}` and optimistic concurrency
-(`expectedVersion`), showing `Updated: {updatedAt} · {updatedBy}` in the
-**Transfer information** header. **In transit** transfers show the route and an entries
+(`expectedVersion`), showing **Created** (`createdAt` · `createdBy`) and
+**Updated** (`updatedAt` · `updatedBy`) in a divided footer row of
+**Transfer information**. **In transit** transfers show the route and an entries
 table with editable received quantities. Enter a count for each entry or use
 **Match all sent** to fill the counts from the sent quantities. **Receive**
 opens confirmation when the counts match. When they differ, review losses and

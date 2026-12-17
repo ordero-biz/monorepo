@@ -11,6 +11,7 @@ export const TransferEditorForm = ({
   pendingIntent,
   onSourceWarehouseChange,
   sourceWarehouseRef,
+  created,
   updated,
   children,
 }: TransferEditorFormProps) => {
@@ -32,6 +33,7 @@ export const TransferEditorForm = ({
       }}
     >
       <TransferInformation
+        created={created}
         disabled={disabled}
         form={form}
         onSourceWarehouseChange={onSourceWarehouseChange}
