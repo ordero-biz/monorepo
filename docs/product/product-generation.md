@@ -1,7 +1,7 @@
 # Product Generation Business Rules and UX Decisions
 
 Status: accepted behavior for the current incremental redesign, with limitations
-listed below. Updated: 2026-11-02.
+listed below. Updated: 2026-12-17.
 
 Product creation helps store operators prepare **one product with one or more
 variants**. It separates choosing shared details and variant combinations from
@@ -35,17 +35,19 @@ it does not establish that required fields are complete or that anything is save
    default). The fields stack on narrower screens.
 2. Choose **Single variant** or **Multiple variants**. The form defaults to
    **Single variant**.
-3. Use **Add attribute** to select an attribute, then choose its values. Setup
-   permits multiple values per attribute in either mode. Already added attributes
+3. Use **Add attribute** to select an attribute, then choose its values. Single
+   mode permits one value per attribute, so choosing another value replaces it.
+   Multiple mode permits several values per attribute. Already added attributes
    cannot be added again. Removing an attribute also removes its value selections.
 4. Review the live **Variant summary**. It explains the count and that all variants
-   belong to one product. In single mode, selecting multiple values adds an
-   explanation that they will stay together in one variant.
+   belong to one product.
 5. Press **Review variants**. Invalid setup stays on step 1 with field errors.
    Valid setup generates the variants locally and moves to **Review & create**.
 
-Changing the mode changes how the existing selections will be interpreted; it
-does not clear them. Adding an attribute focuses its values control and scrolls
+Changing the mode does not clear existing selections. If an attribute has several
+values when the user switches to single mode, all of them stay visible and an error
+appears immediately under that attribute only. The user removes the extra values or chooses multiple
+mode again; until then **Review variants** does not continue. Adding an attribute focuses its values control and scrolls
 the **Add attribute** button into view after the new row renders. Adding
 or removing attributes is announced to assistive technology. Cancelling the add
 control leaves existing selections intact.
@@ -72,7 +74,7 @@ in memory; there is no saved setup draft or reload recovery.
 | --- | --- | --- |
 | Output | Exactly one variant. | One variant for every combination of selected values. |
 | Attributes required | No. | At least one attribute and at least one selected value overall. |
-| Multiple values of one attribute | Kept together on the one variant. | Produce separate combinations. |
+| Multiple values of one attribute | Not allowed. Setup shows a field error and blocks review. | Produce separate combinations. |
 | Attribute with no selected values | Contributes nothing to the variant. | Omitted from the combination calculation; it does not make the count zero. |
 | No selected values anywhere | One variant with no attribute values. | Cannot continue. |
 | Limit | One variant. | Up to 500 generated variants. |
@@ -80,7 +82,8 @@ in memory; there is no saved setup draft or reload recovery.
 For example, a product named **Coffee** with Origin values **Brazil**, **Ethiopia**
 and Grind values **Whole bean**, **Filter** produces:
 
-- In single mode: one variant containing all four values.
+- In single mode: not allowed. One Origin value and one Grind value, such as
+  Brazil and Whole bean, produce one variant with both.
 - In multiple mode: four variants — Brazil / Whole bean, Brazil / Filter,
   Ethiopia / Whole bean, and Ethiopia / Filter.
 
@@ -195,8 +198,8 @@ applied values while newer changes are still visible.
 
 The dialog identifies the variant and states that changes apply only to it. The
 user can add attributes absent from setup, remove original attributes, and change
-or clear values. Single-generation mode permits multiple values per attribute;
-multiple-generation mode permits one value per attribute in this editor.
+or clear values. The editor permits one value per attribute in both modes, because
+a variant cannot have several values of the same attribute.
 
 Changes stay local until **Apply changes**. Cancel discards them. Applying does
 not rename the variant, regenerate siblings, change the row count, or trigger
@@ -301,7 +304,7 @@ enforcement.
 | Variant name | Required after trimming whitespace. Duplicate names are allowed by the current client validator. |
 | SKU and barcode | Required after trimming; each must be unique across the submitted variants. Every conflicting row receives an error. Comparison is case-sensitive. |
 | Variant status | Must be Draft or Active. Active is invalid when the product is Draft. |
-| Attribute values | At least one per variant in multiple mode; optional in single mode. Non-empty value sets must be unique across variants, ignoring ID order and repeated IDs. |
+| Attribute values | At least one per variant in multiple mode; optional in single mode. At most one value per attribute in each variant. The service rejects several with `MULTIPLE_ATTRIBUTE_VALUES_FOR_SAME_ATTRIBUTE`. Non-empty value sets must be unique across variants, ignoring ID order and repeated IDs. |
 | Description | Optional for the product and each variant. |
 | Validation scope | All variant values, including collapsed and not-yet-rendered rows. |
 

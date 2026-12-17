@@ -9,6 +9,7 @@ export type AttributeValuesRowProps = {
   inputId: string;
   hintId: string;
   empty: boolean;
+  errorText?: string;
   multiple: boolean;
   onRemove: () => void;
   children: ReactNode;
@@ -27,6 +28,7 @@ export type ProductAttributeValuesEditorProps = {
   fieldsetAriaLabel: string;
   getSelectedValues: (attribute: AttributeDropdown) => AttributeValue[];
   getValuesAriaLabel?: (attribute: AttributeDropdown) => string;
+  getValuesError?: (attribute: AttributeDropdown) => string | undefined;
   initialIsAddingAttribute?: boolean;
   multiple: boolean;
   onAddAttribute: (

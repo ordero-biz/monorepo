@@ -67,7 +67,6 @@ const materialAttribute: AttributeDropdown = {
 const { setup } = prepareStoreSetup<EditProductVariantAttributesDialogProps>({
   component: EditProductVariantAttributesDialog,
   props: {
-    allowMultipleValuesPerAttribute: true,
     attributeValueIds: [11],
     attributes: [colorAttribute, materialAttribute],
     onOpenChange: vi.fn(),
@@ -91,10 +90,7 @@ describe('EditProductVariantAttributesDialog', () => {
     });
   });
 
-  it.each([
-    false,
-    true,
-  ])('reviews a draft value without applying the editor (multiple=%s)', async (multiple) => {
+  it('reviews a draft value without applying the editor', async () => {
     const user = userEvent.setup();
     const draftRed = {
       ...colorAttribute.attributeValues[1],
@@ -122,7 +118,6 @@ describe('EditProductVariantAttributesDialog', () => {
     });
     const { onUpdate, onOpenChange } = setup({
       attributes: [selectedAttribute],
-      allowMultipleValuesPerAttribute: multiple,
     });
     const input = screen.getByRole('combobox', { name: 'Color' });
     await user.click(input);
@@ -148,16 +143,10 @@ describe('EditProductVariantAttributesDialog', () => {
     expect(getDialog()).toBeVisible();
     expect(onUpdate).not.toHaveBeenCalled();
     expect(onOpenChange).not.toHaveBeenCalled();
-    if (multiple) {
-      expect(
-        screen.getByRole('button', { name: 'Remove Crimson' })
-      ).toBeVisible();
-    } else {
-      expect(input).toHaveValue('Crimson');
-    }
+    expect(input).toHaveValue('Crimson');
     await user.click(screen.getByRole('button', { name: 'Apply changes' }));
     expect(onUpdate).toHaveBeenCalledWith({
-      attributeValueIds: multiple ? [11, 12] : [12],
+      attributeValueIds: [12],
       attributes: [
         {
           ...colorAttribute,
@@ -227,27 +216,21 @@ describe('EditProductVariantAttributesDialog', () => {
     });
   });
 
-  it('adds and removes values for the same attribute without applying until confirmed', async () => {
+  it('keeps every value of an already saved attribute visible until the extra ones are removed', async () => {
     const user = userEvent.setup();
-    const { onOpenChange, onUpdate } = setup();
+    const { onOpenChange, onUpdate } = setup({ attributeValueIds: [11, 12] });
     const dialog = getDialog();
 
     expect(within(dialog).getByText('Running Shoes Blue')).toBeVisible();
-    expect(
-      within(dialog).getByRole('button', { name: 'Remove Blue' })
-    ).toBeVisible();
-    await user.click(within(dialog).getByRole('combobox', { name: 'Color' }));
-    await user.click(screen.getByRole('option', { name: 'Red' }));
-    await user.keyboard('{Escape}');
-    expect(
-      within(dialog).getByRole('button', { name: 'Remove Blue' })
-    ).toBeVisible();
     expect(
       within(dialog).getByRole('button', { name: 'Remove Red' })
     ).toBeVisible();
     await user.click(
       within(dialog).getByRole('button', { name: 'Remove Blue' })
     );
+    const color = within(dialog).getByRole('combobox', { name: 'Color' });
+    expect(color).toHaveValue('Red');
+    await waitFor(() => expect(color).toHaveFocus());
     expect(onUpdate).not.toHaveBeenCalled();
     await user.click(
       within(dialog).getByRole('button', { name: 'Apply changes' })
@@ -260,10 +243,9 @@ describe('EditProductVariantAttributesDialog', () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
-  it('replaces a value only within its attribute when multiple values are not allowed', async () => {
+  it('replaces a value only within its attribute', async () => {
     const user = userEvent.setup();
     const { onUpdate } = setup({
-      allowMultipleValuesPerAttribute: false,
       attributeValueIds: [11, 21],
     });
     const dialog = getDialog();
@@ -291,7 +273,6 @@ describe('EditProductVariantAttributesDialog', () => {
   it('clears a single selection without removing other attribute values', async () => {
     const user = userEvent.setup();
     const { onUpdate } = setup({
-      allowMultipleValuesPerAttribute: false,
       attributeValueIds: [11, 21],
     });
     const dialog = getDialog();
@@ -315,7 +296,7 @@ describe('EditProductVariantAttributesDialog', () => {
 
   it('searches values and supports keyboard selection inside the dialog', async () => {
     const user = userEvent.setup();
-    const { onUpdate } = setup({ allowMultipleValuesPerAttribute: false });
+    const { onUpdate } = setup();
     const dialog = getDialog();
     const color = within(dialog).getByRole('combobox', { name: 'Color' });
     await user.clear(color);
@@ -339,7 +320,7 @@ describe('EditProductVariantAttributesDialog', () => {
 
   it('allows clearing the last value without adding per-attribute requirements', async () => {
     const user = userEvent.setup();
-    const { onUpdate } = setup({ allowMultipleValuesPerAttribute: false });
+    const { onUpdate } = setup();
     const dialog = getDialog();
     await user.click(
       within(dialog).getByRole('button', { name: 'Clear Color' })
@@ -360,7 +341,6 @@ describe('EditProductVariantAttributesDialog', () => {
 
     await user.click(within(dialog).getByRole('combobox', { name: 'Color' }));
     await user.click(screen.getByRole('option', { name: 'Red' }));
-    await user.keyboard('{Escape}');
     await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
 
     expect(onOpenChange).toHaveBeenCalledWith(false, expect.anything());
@@ -375,11 +355,8 @@ describe('EditProductVariantAttributesDialog', () => {
 
     const reopenedDialog = getDialog();
     expect(
-      within(reopenedDialog).getByRole('button', { name: 'Remove Blue' })
-    ).toBeVisible();
-    expect(
-      within(reopenedDialog).queryByRole('button', { name: 'Remove Red' })
-    ).not.toBeInTheDocument();
+      within(reopenedDialog).getByRole('combobox', { name: 'Color' })
+    ).toHaveValue('Blue');
   });
 
   it('adds an attribute to an empty variant and keeps it local until Apply', async () => {
@@ -393,7 +370,6 @@ describe('EditProductVariantAttributesDialog', () => {
     expect(values).toHaveFocus();
     await user.click(values);
     await user.click(screen.getByRole('option', { name: 'Cotton' }));
-    await user.keyboard('{Escape}');
     expect(onUpdate).not.toHaveBeenCalled();
     await user.click(screen.getByRole('button', { name: 'Apply changes' }));
     expect(onUpdate).toHaveBeenCalledWith({
@@ -447,8 +423,7 @@ describe('EditProductVariantAttributesDialog', () => {
     await act(async () => {
       renderResult.rerender({ open: true });
     });
-    expect(screen.getByRole('combobox', { name: 'Color' })).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Remove Blue' })).toBeVisible();
+    expect(screen.getByRole('combobox', { name: 'Color' })).toHaveValue('Blue');
     expect(
       screen.queryByRole('combobox', { name: 'Material' })
     ).not.toBeInTheDocument();
@@ -461,7 +436,6 @@ describe('EditProductVariantAttributesDialog', () => {
       attributeValues: [colorAttribute.attributeValues[0]],
     };
     const { onUpdate, renderResult } = setup({
-      allowMultipleValuesPerAttribute: false,
       attributes: [partialColorAttribute],
       attributeValueIds: [11],
     });
@@ -526,7 +500,6 @@ describe('EditProductVariantAttributesDialog', () => {
     );
 
     const { onUpdate, renderResult } = setup({
-      allowMultipleValuesPerAttribute: false,
       attributes: [partialColorAttribute],
       attributeValueIds: [11],
     });

@@ -1,6 +1,6 @@
 import { Button, FieldHelperText, IconButton } from '@ordero/ui';
 import { X } from 'lucide-react';
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import type {
   AttributeDropdown,
   AttributeValue,
@@ -18,6 +18,7 @@ export const ProductAttributeValuesEditor = ({
   fieldsetAriaLabel,
   getSelectedValues,
   getValuesAriaLabel,
+  getValuesError,
   initialIsAddingAttribute = false,
   multiple,
   onAddAttribute,
@@ -34,6 +35,11 @@ export const ProductAttributeValuesEditor = ({
   const [focusAttributeId, setFocusAttributeId] = useState<number | null>(null);
   const [announcement, setAnnouncement] = useState('');
 
+  useEffect(() => {
+    // Focus once. A later remount, such as a mode change, must not take focus.
+    if (focusAttributeId !== null) setFocusAttributeId(null);
+  }, [focusAttributeId]);
+
   const handleValuesChange = (
     attribute: AttributeDropdown,
     values: AttributeValue[]
@@ -44,6 +50,15 @@ export const ProductAttributeValuesEditor = ({
       values,
     });
     onValuesChange({ attribute, values, nextAttributes });
+
+    // The row switches to a single-value control, so keep focus on it.
+    if (
+      !multiple &&
+      getSelectedValues(attribute).length > 1 &&
+      values.length <= 1
+    ) {
+      setFocusAttributeId(attribute.id);
+    }
   };
 
   return (
@@ -56,9 +71,15 @@ export const ProductAttributeValuesEditor = ({
       </output>
       {attributes.map((attribute) => {
         const selectedValues = getSelectedValues(attribute);
+        // Keep every selected value visible until the extra ones are removed.
+        const allowsMultipleValues = multiple || selectedValues.length > 1;
         const inputId = `${fieldId}-${attribute.id}-values`;
         const hintId = `${fieldId}-${attribute.id}-hint`;
         const valuesAriaLabel = getValuesAriaLabel?.(attribute);
+        const attributeValuesError = getValuesError?.(attribute);
+        const hasHint =
+          selectedValues.length === 0 || Boolean(attributeValuesError);
+        const isInvalid = Boolean(valuesError || attributeValuesError);
 
         return (
           <AttributeValuesRow
@@ -67,7 +88,8 @@ export const ProductAttributeValuesEditor = ({
             inputId={inputId}
             hintId={hintId}
             empty={selectedValues.length === 0}
-            multiple={multiple}
+            errorText={attributeValuesError}
+            multiple={allowsMultipleValues}
             onRemove={() => {
               const remainingAttributes = attributes.filter(
                 (item) => item.id !== attribute.id
@@ -77,17 +99,17 @@ export const ProductAttributeValuesEditor = ({
             }}
           >
             <div className="min-w-0">
-              {multiple ? (
+              {/* Keys remount the control, which cannot switch value shapes. */}
+              {allowsMultipleValues ? (
                 <ProductAttributeValuesCombobox
+                  key="multiple"
                   attribute={attribute}
                   id={inputId}
                   aria-label={valuesAriaLabel}
-                  aria-describedby={
-                    selectedValues.length === 0 ? hintId : undefined
-                  }
+                  aria-describedby={hasHint ? hintId : undefined}
                   autoFocus={focusAttributeId === attribute.id}
                   emptyText="No values found"
-                  invalid={Boolean(valuesError)}
+                  invalid={isInvalid}
                   multiple
                   name={`attributeValues[${attribute.id}]`}
                   onBlur={onValuesBlur}
@@ -101,12 +123,11 @@ export const ProductAttributeValuesEditor = ({
                 />
               ) : (
                 <ProductAttributeValuesCombobox
+                  key="single"
                   attribute={attribute}
                   id={inputId}
                   aria-label={valuesAriaLabel}
-                  aria-describedby={
-                    selectedValues.length === 0 ? hintId : undefined
-                  }
+                  aria-describedby={hasHint ? hintId : undefined}
                   autoFocus={focusAttributeId === attribute.id}
                   emptyText="No values found"
                   endAdornment={
@@ -121,7 +142,7 @@ export const ProductAttributeValuesEditor = ({
                       </IconButton>
                     ) : undefined
                   }
-                  invalid={Boolean(valuesError)}
+                  invalid={isInvalid}
                   name={`attributeValues[${attribute.id}]`}
                   onBlur={onValuesBlur}
                   onValueChange={(value) =>

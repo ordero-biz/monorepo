@@ -110,9 +110,6 @@ export const ProductVariantsTable = ({
       ) : null}
       {editingVariantIndex !== null ? (
         <EditGeneratedProductVariantAttributes
-          allowMultipleValuesPerAttribute={
-            generationMode === PRODUCT_GENERATION_MODE.one
-          }
           attributes={getVariantAttributes(editingVariantIndex)}
           onAttributesUpdated={updateVariantAttributes}
           productVariantsCreationForm={form}

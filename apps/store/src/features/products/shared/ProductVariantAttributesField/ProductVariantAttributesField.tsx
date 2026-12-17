@@ -5,7 +5,6 @@ import { EditProductVariantAttributesDialog } from '../EditProductVariantAttribu
 import type { ProductVariantAttributesFieldProps } from './types';
 
 export const ProductVariantAttributesField = ({
-  allowMultipleValuesPerAttribute = false,
   attributes,
   attributeValueIds,
   errorText,
@@ -92,7 +91,6 @@ export const ProductVariantAttributesField = ({
       </div>
 
       <EditProductVariantAttributesDialog
-        allowMultipleValuesPerAttribute={allowMultipleValuesPerAttribute}
         attributes={attributes}
         attributeValueIds={attributeValueIds}
         onOpenChange={handleDialogOpenChange}

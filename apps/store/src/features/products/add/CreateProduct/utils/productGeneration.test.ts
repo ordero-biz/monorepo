@@ -218,7 +218,7 @@ describe('product generation', () => {
         generationMode: PRODUCT_GENERATION_MODE.one,
         value: {
           attributes,
-          attributeValues: { '1': ['11', '12'], '2': ['21'] },
+          attributeValues: { '1': ['11'], '2': ['21'] },
           category: { id: 3, name: 'Footwear' },
           description: '',
           name: 'Running Shoes',
