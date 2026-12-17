@@ -291,11 +291,7 @@ describe('ProductVariantsSection mutations', () => {
       expect(deleteProductVariant).toHaveBeenCalledWith(102);
     });
     await waitFor(() => {
-      expect(replaceStateSpy).toHaveBeenCalledWith(
-        expect.anything(),
-        '',
-        '/products/42'
-      );
+      expect(replaceStateSpy).toHaveBeenCalledWith(null, '', '/products/42');
     });
   });
 
@@ -341,7 +337,7 @@ describe('ProductVariantsSection mutations', () => {
 
     await waitFor(() => {
       expect(replaceStateSpy).toHaveBeenCalledWith(
-        expect.anything(),
+        null,
         '',
         '/products/42?variant=205'
       );
@@ -431,7 +427,7 @@ describe('ProductVariantsSection mutations', () => {
 
     await waitFor(() => {
       expect(replaceStateSpy).toHaveBeenCalledWith(
-        expect.anything(),
+        null,
         '',
         '/products/42?variant=205'
       );

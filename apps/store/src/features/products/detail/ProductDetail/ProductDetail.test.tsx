@@ -406,7 +406,7 @@ describe('ProductDetail', () => {
     expect(screen.queryByText('Loading product...')).not.toBeInTheDocument();
   });
 
-  it('unwinds pushed variant history entries before replacing the route when deleting a Draft product', async () => {
+  it('replaces the route directly when deleting a Draft product after selecting a variant', async () => {
     const productWithTwoVariants = createProductGroupFixture({
       productVariants: [
         {
@@ -441,12 +441,8 @@ describe('ProductDetail', () => {
       data: undefined,
     });
 
-    const historyGoSpy = vi
-      .spyOn(window.history, 'go')
-      .mockImplementation(() => {
-        window.history.replaceState(null, '', '/products/42');
-        window.dispatchEvent(new PopStateEvent('popstate'));
-      });
+    const pushStateSpy = vi.spyOn(window.history, 'pushState');
+    const historyGoSpy = vi.spyOn(window.history, 'go');
 
     try {
       const user = userEvent.setup();
@@ -461,6 +457,7 @@ describe('ProductDetail', () => {
         })
       );
       expect(window.location.search).toBe('?variant=102');
+      expect(pushStateSpy).not.toHaveBeenCalled();
 
       const productDetailsSection = screen.getByRole('region', {
         name: 'Product details',
@@ -480,13 +477,12 @@ describe('ProductDetail', () => {
       await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
 
       await waitFor(() => {
-        expect(historyGoSpy).toHaveBeenCalledWith(-1);
-      });
-      await waitFor(() => {
         expect(routerMocks.replace).toHaveBeenCalledWith(clientRoutes.products);
       });
+      expect(historyGoSpy).not.toHaveBeenCalled();
       expect(getProductGroupMock).toHaveBeenCalledTimes(1);
     } finally {
+      pushStateSpy.mockRestore();
       historyGoSpy.mockRestore();
     }
   });

@@ -2,17 +2,9 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { useLayoutEffect, useRef } from 'react';
 import { PRODUCT_VARIANT_SEARCH_PARAM } from '@/lib/domain/products/constants';
 import type { ProductVariant } from '@/lib/domain/products/types';
-import {
-  buildProductVariantHistoryState,
-  getProductVariantHistoryDepth,
-} from '../utils/productVariantHistory';
 
 type UseSelectedProductVariantArgs = {
   filteredVariants: ProductVariant[];
-};
-
-type UpdateVariantParamOptions = {
-  replace?: boolean;
 };
 
 export const useSelectedProductVariant = ({
@@ -38,10 +30,7 @@ export const useSelectedProductVariant = ({
   const hasExplicitSelection = Boolean(filteredSelectedVariant);
   const activeVariant = filteredSelectedVariant ?? filteredVariants[0];
 
-  const updateVariantParam = (
-    nextVariantId: number | null,
-    { replace = false }: UpdateVariantParamOptions = {}
-  ) => {
+  const updateVariantParam = (nextVariantId: number | null) => {
     // A pending mutation can finish after the product page has been left.
     if (
       mountedPathnameRef.current !== pathname ||
@@ -67,29 +56,13 @@ export const useSelectedProductVariant = ({
     const queryString = nextParams.toString();
     const nextUrl = queryString ? `${pathname}?${queryString}` : pathname;
 
-    const currentDepth = getProductVariantHistoryDepth(pathname);
-
-    if (replace) {
-      window.history.replaceState(
-        buildProductVariantHistoryState({ depth: currentDepth, pathname }),
-        '',
-        nextUrl
-      );
-      return;
-    }
-
-    window.history.pushState(
-      buildProductVariantHistoryState({ depth: currentDepth + 1, pathname }),
-      '',
-      nextUrl
-    );
+    window.history.replaceState(null, '', nextUrl);
   };
 
   return {
     activeVariant,
-    clearVariantSelection: () => updateVariantParam(null, { replace: true }),
+    clearVariantSelection: () => updateVariantParam(null),
     hasExplicitSelection,
-    selectVariant: (variantId: number, options?: UpdateVariantParamOptions) =>
-      updateVariantParam(variantId, options),
+    selectVariant: (variantId: number) => updateVariantParam(variantId),
   };
 };
