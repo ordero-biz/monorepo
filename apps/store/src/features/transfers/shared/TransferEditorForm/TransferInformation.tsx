@@ -60,7 +60,6 @@ export const TransferInformation = ({
                   name={field.name}
                   onBlur={field.handleBlur}
                   onValueChange={field.handleChange}
-                  placeholder="e.g. Weekend restock"
                   required
                   size="s"
                   value={field.state.value}
@@ -89,7 +88,6 @@ export const TransferInformation = ({
                   name={field.name}
                   onBlur={field.handleBlur}
                   onValueChange={onSourceWarehouseChange}
-                  placeholder="Select warehouse"
                   ref={sourceWarehouseRef}
                   required
                   size="s"
@@ -128,7 +126,6 @@ export const TransferInformation = ({
                   name={field.name}
                   onBlur={field.handleBlur}
                   onValueChange={field.handleChange}
-                  placeholder="Select warehouse"
                   required
                   size="s"
                   value={field.state.value}
@@ -145,7 +142,6 @@ export const TransferInformation = ({
                   name={field.name}
                   onBlur={field.handleBlur}
                   onValueChange={field.handleChange}
-                  placeholder="Add a note for the receiving warehouse"
                   resize="none"
                   rows={2}
                   value={field.state.value}

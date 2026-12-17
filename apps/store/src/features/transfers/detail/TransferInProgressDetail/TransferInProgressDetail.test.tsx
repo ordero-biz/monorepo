@@ -109,7 +109,7 @@ describe('TransferInProgressDetail', () => {
     setup();
 
     expect(screen.getByRole('note')).toHaveTextContent(
-      'In transit. Stock has been deducted from Main Warehouse and is locked until received at East Warehouse. Only received quantities can be changed while in transit.'
+      'In transit. Stock has been deducted from Main Warehouse and is locked until received at East Warehouse.'
     );
     expect(
       screen.getByRole('heading', { name: 'Transfer route & details' })
