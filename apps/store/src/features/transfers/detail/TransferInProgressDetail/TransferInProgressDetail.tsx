@@ -59,11 +59,10 @@ export const TransferInProgressDetail = ({
 
   return (
     <div className="flex flex-col gap-[var(--space-2)]">
-      <Alert role="note">
+      <Alert role="note" severity="neutral">
         <strong>In transit.</strong> Stock has been deducted from{' '}
         <strong>{transfer.sourceWarehouse.name}</strong> and is locked until
-        received at <strong>{transfer.destinationWarehouse.name}</strong>. Only
-        received quantities can be changed while in transit.
+        received at <strong>{transfer.destinationWarehouse.name}</strong>.
       </Alert>
 
       <div className="flex flex-col gap-[var(--space-3)]">

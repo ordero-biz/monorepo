@@ -11,6 +11,8 @@ export const TransferEditorForm = ({
   pendingIntent,
   onSourceWarehouseChange,
   sourceWarehouseRef,
+  created,
+  updated,
   children,
 }: TransferEditorFormProps) => {
   const resolver = FormConflictResolver.useContext();
@@ -31,10 +33,12 @@ export const TransferEditorForm = ({
       }}
     >
       <TransferInformation
+        created={created}
         disabled={disabled}
         form={form}
         onSourceWarehouseChange={onSourceWarehouseChange}
         sourceWarehouseRef={sourceWarehouseRef}
+        updated={updated}
       />
       <form.Subscribe selector={(state) => state.values.transferEntries}>
         {(entries) => (

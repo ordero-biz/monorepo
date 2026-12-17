@@ -6,7 +6,7 @@ const options = [
   {
     value: PRODUCT_GENERATION_MODE.one,
     label: 'Single variant',
-    description: 'Create one variant containing all selected values',
+    description: 'Create one variant with one value per attribute',
   },
   {
     value: PRODUCT_GENERATION_MODE.many,

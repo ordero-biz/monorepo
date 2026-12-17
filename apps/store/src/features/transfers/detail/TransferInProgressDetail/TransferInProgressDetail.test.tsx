@@ -62,6 +62,7 @@ const transfer: TransferDetails = {
         comment: null,
       },
       quantity: 1200,
+      availableQuantity: null,
       receivedQuantity: null,
       comment: 'Keep dry',
     },
@@ -81,6 +82,7 @@ const transfer: TransferDetails = {
         comment: null,
       },
       quantity: 5,
+      availableQuantity: null,
       receivedQuantity: null,
       comment: null,
     },
@@ -125,7 +127,7 @@ describe('TransferInProgressDetail', () => {
     setup();
 
     expect(screen.getByRole('note')).toHaveTextContent(
-      'In transit. Stock has been deducted from Main Warehouse and is locked until received at East Warehouse. Only received quantities can be changed while in transit.'
+      'In transit. Stock has been deducted from Main Warehouse and is locked until received at East Warehouse.'
     );
     expect(
       screen.getByRole('heading', { name: 'Transfer route & details' })

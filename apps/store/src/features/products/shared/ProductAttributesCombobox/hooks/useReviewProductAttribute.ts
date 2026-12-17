@@ -14,6 +14,7 @@ import {
   attributeValuesQueryOptions,
 } from '@/lib/query/attributes/attributesQueryOptions';
 import { getApiErrorMessage } from '@/lib/utils/apiError';
+import { assertActivationConfirmed } from '@/lib/utils/assertActivationConfirmed';
 
 export const useReviewProductAttribute = (attributeId: number) => {
   const { add: addToast } = useToastManager();
@@ -38,18 +39,11 @@ export const useReviewProductAttribute = (attributeId: number) => {
         status: ATTRIBUTE_STATUS.ACTIVE,
       });
 
-      if (!result.ok) {
-        throw result.error;
-      }
-
-      if (result.data.status !== ATTRIBUTE_STATUS.ACTIVE) {
-        throw {
-          message:
-            'Activation could not be confirmed. Check the attribute status and try again.',
-        };
-      }
-
-      return result.data;
+      return assertActivationConfirmed({
+        activeStatus: ATTRIBUTE_STATUS.ACTIVE,
+        entityLabel: 'attribute',
+        result,
+      });
     },
     onError: (error) => {
       addToast({

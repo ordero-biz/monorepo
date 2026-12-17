@@ -7,6 +7,7 @@ import type { Category } from '@/lib/domain/categories/types';
 import { categoriesQueryKeys } from '@/lib/query/categories/categoriesQueryKeys';
 import { categoryQueryOptions } from '@/lib/query/categories/categoriesQueryOptions';
 import { getApiErrorMessage } from '@/lib/utils/apiError';
+import { assertActivationConfirmed } from '@/lib/utils/assertActivationConfirmed';
 
 export const useReviewProductCategory = (categoryId: number) => {
   const { add: addToast } = useToastManager();
@@ -25,18 +26,11 @@ export const useReviewProductCategory = (categoryId: number) => {
         status: CATEGORY_STATUS.ACTIVE,
       });
 
-      if (!result.ok) {
-        throw result.error;
-      }
-
-      if (result.data.status !== CATEGORY_STATUS.ACTIVE) {
-        throw {
-          message:
-            'Activation could not be confirmed. Check the category status and try again.',
-        };
-      }
-
-      return result.data;
+      return assertActivationConfirmed({
+        activeStatus: CATEGORY_STATUS.ACTIVE,
+        entityLabel: 'category',
+        result,
+      });
     },
     onError: (error) => {
       addToast({

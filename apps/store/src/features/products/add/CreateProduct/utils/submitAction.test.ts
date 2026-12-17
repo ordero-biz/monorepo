@@ -122,6 +122,30 @@ describe('submitCreateProduct', () => {
     });
   });
 
+  it('explains the conflict when a variant has several values of one attribute', async () => {
+    createProductGroupMock.mockResolvedValue({
+      ok: false,
+      error: {
+        status: 409,
+        message: 'Conflict',
+        code: 'MULTIPLE_ATTRIBUTE_VALUES_FOR_SAME_ATTRIBUTE',
+      },
+    });
+
+    await expect(
+      submitCreateProduct({
+        name: 'Running Shoes',
+        description: '',
+        category: { id: 2, name: 'Footwear' },
+        status: 'DRAFT',
+        productVariants: [],
+      })
+    ).resolves.toMatchObject({
+      ok: false,
+      error: { formError: 'A variant can have only one value per attribute' },
+    });
+  });
+
   it('omits blank product and variant descriptions', async () => {
     createProductGroupMock.mockResolvedValue({
       ok: true,

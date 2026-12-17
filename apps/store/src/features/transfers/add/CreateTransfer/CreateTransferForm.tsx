@@ -47,10 +47,14 @@ export const CreateTransferForm = ({
           : null,
     },
     onCreated: async (transfer) => {
-      queryClient.setQueryData(
-        transfersQueryKeys.detail(transfer.id),
-        transfer
-      );
+      // The create response omits the available quantities that the detail request
+      // returns for drafts, so let the draft page load them.
+      if (transfer.status !== TRANSFER_STATUS.DRAFT) {
+        queryClient.setQueryData(
+          transfersQueryKeys.detail(transfer.id),
+          transfer
+        );
+      }
 
       const warehouseIds =
         transfer.status === TRANSFER_STATUS.DRAFT
