@@ -187,6 +187,9 @@ back to the source warehouse and adds the **Rejected** and **Returned**
 (`completedAt` · `completedBy`) log entries, the rejection reason and comment.
 **Received** holds the quantities counted at the source warehouse.
 
+Any unrecognized status shows the transfer header with **Details for this
+transfer status are not available yet.** instead of the draft editor.
+
 ### Rejecting a transfer
 
 **Reject** in the bottom bar of an In transit transfer opens the
