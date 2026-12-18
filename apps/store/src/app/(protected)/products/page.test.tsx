@@ -93,10 +93,13 @@ describe('ProductsPage', () => {
     });
 
     expect(screen.getByText('Products list view')).toBeVisible();
-    expect(getServerProductVariantsMock).toHaveBeenCalledWith({
-      page: 1,
-      size: 10,
-    });
+    expect(getServerProductVariantsMock).toHaveBeenCalledWith(
+      {
+        page: 1,
+        size: 10,
+      },
+      undefined
+    );
     expect(productsListViewMock).toHaveBeenCalledWith({
       paginationInput: {
         page: 1,
@@ -113,7 +116,7 @@ describe('ProductsPage', () => {
     ).toEqual(productVariants);
   });
 
-  it('prefetches product variants with pagination from the URL search params', async () => {
+  it('prefetches product variants with pagination and search from the URL search params', async () => {
     const productVariants = {
       content: [],
       page: {
@@ -142,6 +145,7 @@ describe('ProductsPage', () => {
           page: '2',
           size: '10',
           sort: ['name,asc', 'createdAt,desc'],
+          search: 'shoes',
         }),
       }),
       {
@@ -149,13 +153,15 @@ describe('ProductsPage', () => {
       }
     );
 
-    expect(getServerProductVariantsMock).toHaveBeenCalledWith(paginationInput);
+    expect(getServerProductVariantsMock).toHaveBeenCalledWith(paginationInput, {
+      search: 'shoes',
+    });
     expect(productsListViewMock).toHaveBeenCalledWith({
       paginationInput,
     });
     expect(
       queryClient.getQueryData(
-        productVariantsQueryKeys.listPage(paginationInput)
+        productVariantsQueryKeys.listPage(paginationInput, { search: 'shoes' })
       )
     ).toEqual(productVariants);
   });
@@ -193,7 +199,10 @@ describe('ProductsPage', () => {
       }
     );
 
-    expect(getServerProductGroupsMock).toHaveBeenCalledWith(paginationInput);
+    expect(getServerProductGroupsMock).toHaveBeenCalledWith(
+      paginationInput,
+      undefined
+    );
     expect(getServerProductVariantsMock).not.toHaveBeenCalled();
     expect(
       queryClient.getQueryData(productGroupsQueryKeys.listPage(paginationInput))

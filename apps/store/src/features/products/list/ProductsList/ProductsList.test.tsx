@@ -87,6 +87,7 @@ const productGroup = {
 const { setup } = prepareStoreSetup<ProductsListProps>({
   component: ProductsList,
   props: {
+    header: <div>Products search</div>,
     listMode: PRODUCTS_LIST_MODE.productVariants,
     pagination: createPagination(),
   },
@@ -139,6 +140,7 @@ describe('ProductsList', () => {
     expect(
       await screen.findByText("We couldn't load your products right now.")
     ).toBeVisible();
+    expect(screen.getByText('Products search')).toBeVisible();
 
     await user.click(screen.getByRole('button', { name: 'Retry' }));
 
@@ -215,7 +217,7 @@ describe('ProductsList', () => {
     expect(getProductVariantsMock).not.toHaveBeenCalled();
   });
 
-  it('requests product variants with pagination input', async () => {
+  it('requests product variants with pagination input and search', async () => {
     const paginationInput = {
       page: 2,
       size: 10,
@@ -236,12 +238,18 @@ describe('ProductsList', () => {
     });
 
     setup({
+      filter: { search: 'shoes' },
       paginationInput,
     });
 
     await waitFor(() => {
-      expect(getProductVariantsMock).toHaveBeenCalledWith(paginationInput);
+      expect(getProductVariantsMock).toHaveBeenCalledWith(paginationInput, {
+        search: 'shoes',
+      });
     });
+    expect(
+      await screen.findByText('No products match your search.')
+    ).toBeVisible();
   });
 
   it('renders current server page rows without client-side pagination', async () => {

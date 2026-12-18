@@ -17,6 +17,7 @@ For tabular data use `DataTable` from `@ordero/ui` and read [the table contract]
 | Row and bulk delete | `features/attributes/list/AttributesList` and `features/attributes/shared/DeleteAttributes` |
 | Two datasets on one page | `features/products/list/ProductsList/ProductsListView.tsx` and its mode hook |
 | Nested collections and summary filters | `features/warehouses/detail/WarehouseDetail` and `lib/domain/warehouses/url.ts` |
+| Server search in the URL | `lib/components/ListSearchField`, `lib/hooks/useListSearch.ts` and `features/products/list/ProductsList/ProductsListView.tsx` |
 
 ## Connect a server-paginated table
 
@@ -33,6 +34,7 @@ Use equivalent helpers in the target app. The named URL and pagination helpers b
 
 - When several controls share pagination, own one `usePaginationSearchParams` controller and pass it to `getTablePagination`. This lower-level adapter alone does not correct out-of-range pages. Use `resetPagination({ updateSearchParams })` for atomic mode/filter changes. Preserve size and unrelated params, reset page, clear obsolete sort and scoped filters. Check Back/Forward. Warehouse view switching has its own helper.
 - Prefetch the selected dataset and enable only its client query, or mount the active list. Derive loading, errors, counts and rows from that same dataset. Warehouse transfer filters require both valid direction and status. Keep independent summaries outside paged rows.
+- Server search: use `ListSearchField` in the table's `header` slot with `useListSearch`. The hook debounces typing, submits on Enter or blur and starts again from page 1 without one history entry per word. Pass the same filter to server prefetch, the client request and the query key. Render the header in every state and keep the previous page with `keepPreviousData`, so loading neither remounts the field nor drops focus. Announce the result count with `ListSearchStatus`.
 - Hoist static `DataTableColumnDef` arrays. Memoize dynamic definitions, derived rows and controlled sorting with their real dependencies. Use `manualSorting` and controlled `sorting` / `onSortingChange` for server ordering. Sorting one server page locally misrepresents the collection.
 - Use `DataTableCell` and `DataTableColumnHeader` where appropriate. Define sizing in column `meta.width` or `meta.minWidth`. Use the table's `header` slot for controls outside horizontal scrolling, `footerColumns` keyed by column ID for aligned totals and `footer` for standalone content. Identify whether totals cover loaded entries or all records. Warehouse inventory value comes from detail `totalPrice` even on an empty stock page.
 - Use `rowDetails` with `getLabel` and `render`. Control `expandedRows` and `onExpandedRowsChange` when validation must reveal rows. `keepMounted` preserves collapsed editors only on rendered pages. Keep values outside cells for pagination and incremental rendering.

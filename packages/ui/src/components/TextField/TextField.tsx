@@ -30,12 +30,15 @@ export const TextField = ({
   'aria-describedby': ariaDescribedBy,
   'aria-label': ariaLabel,
   'aria-labelledby': ariaLabelledBy,
+  autoCapitalize,
   autoComplete,
+  autoCorrect,
   autoFocus,
   defaultValue,
   disabled = false,
   endAdornment,
   endIcon,
+  enterKeyHint,
   errorIcon,
   errorText,
   helperIcon,
@@ -55,6 +58,7 @@ export const TextField = ({
   ref,
   required,
   size = 'm',
+  spellCheck,
   startAdornment,
   startIcon,
   type = 'text',
@@ -91,12 +95,15 @@ export const TextField = ({
         aria-describedby={describedBy}
         aria-label={ariaLabel}
         aria-labelledby={ariaLabelledBy}
+        autoCapitalize={autoCapitalize}
         autoComplete={autoComplete}
+        autoCorrect={autoCorrect}
         autoFocus={autoFocus}
         defaultValue={defaultValue}
         disabled={disabled}
         endAdornment={endAdornment}
         endIcon={endIcon}
+        enterKeyHint={enterKeyHint}
         focused={focusedState}
         id={id}
         inputMode={inputMode}
@@ -118,6 +125,7 @@ export const TextField = ({
         ref={ref}
         required={required}
         size={size}
+        spellCheck={spellCheck}
         startAdornment={startAdornment}
         startIcon={startIcon}
         type={type}
