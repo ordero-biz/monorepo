@@ -235,12 +235,15 @@ so the page reflects whether it was already received or rejected elsewhere.
 
 ### Receiving a rejected transfer back
 
-A **Rejected** transfer (labeled **Returning** in status badges while the return
-is in progress) opens in the same view as an In transit one, but its
-products are received back at the source warehouse. A notice explains this, and
-the route card points to the source warehouse (**Awaiting return**) and adds the
-**Rejected** log entry (`rejectedAt` · `rejectedBy`), **Rejection reason** and
-**Rejection comment** ("-" when missing).
+A **Rejected** transfer (labeled **Returning** with a pulsing red indicator in
+status badges while the return is in progress) opens in the same view as an In
+transit one, but its products are received back at the source warehouse. The
+header shows the elapsed returning duration from `rejectedAt` (for example,
+`< 1h returning` or `6 days returning`). A notice explains that the products
+are locked until received back, and the route card points to the source
+warehouse (**Awaiting return**) and adds the **Rejected** log entry
+(`rejectedAt` · `rejectedBy`), **Rejection reason** and **Rejection comment**
+("-" when missing).
 
 Counts start empty, even if quantities were entered before the rejection.
 **Match all sent** and the count rules work as for an In transit transfer.
