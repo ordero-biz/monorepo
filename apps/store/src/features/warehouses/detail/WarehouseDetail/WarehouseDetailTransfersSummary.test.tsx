@@ -73,12 +73,12 @@ describe('WarehouseDetailTransfersSummary', () => {
       'Outgoing · Draft: 3',
       'Incoming · In transit: 1',
       'Outgoing · In transit: 0',
-      'Incoming · Rejected: 0',
-      'Outgoing · Rejected: 0',
+      'Incoming · Returning: 0',
+      'Outgoing · Returning: 0',
     ]);
     expect(screen.getByText('8 transfers')).toBeVisible();
     expect(screen.getByText('1 transfer')).toBeVisible();
-    expect(screen.getByText('Rejected')).toBeVisible();
+    expect(screen.getByText('Returning')).toBeVisible();
     expect(screen.getByText('0 transfers')).toBeVisible();
     expect(
       within(
@@ -113,8 +113,8 @@ describe('WarehouseDetailTransfersSummary', () => {
       'Outgoing · Draft: 4',
       'Incoming · In transit: 0',
       'Outgoing · In transit: 0',
-      'Incoming · Rejected: 0',
-      'Outgoing · Rejected: 0',
+      'Incoming · Returning: 0',
+      'Outgoing · Returning: 0',
     ]);
   });
 
@@ -128,7 +128,7 @@ describe('WarehouseDetailTransfersSummary', () => {
     setup();
 
     const rejected = await screen.findByRole('button', {
-      name: 'Incoming · Rejected: 1',
+      name: 'Incoming · Returning: 1',
     });
     expect(rejected).toHaveAttribute('aria-pressed', 'false');
 

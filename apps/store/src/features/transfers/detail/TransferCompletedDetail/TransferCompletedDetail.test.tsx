@@ -27,6 +27,7 @@ const transfer: TransferDetails = {
   rejectedBy: null,
   rejectionReason: null,
   rejectionComment: null,
+  totalPrice: 1423.6,
   completedAt: '2026-11-04T14:30:00Z',
   completedBy: 'receiver@example.test',
   createdAt: '2026-10-29T10:00:00Z',
@@ -112,6 +113,7 @@ describe('TransferCompletedDetail', () => {
     ).toBeVisible();
     expect(screen.getAllByRole('term').map((term) => term.textContent)).toEqual(
       [
+        'Transfer value · at cost',
         'From warehouse',
         'To warehouse',
         'Comment',
@@ -123,6 +125,7 @@ describe('TransferCompletedDetail', () => {
     expect(
       screen.getAllByRole('definition').map((item) => item.textContent)
     ).toEqual([
+      '$1,423.60',
       'Main Warehouse',
       'East Warehouse',
       '-',
@@ -153,6 +156,7 @@ describe('TransferCompletedDetail', () => {
 
     expect(screen.getAllByRole('term').map((term) => term.textContent)).toEqual(
       [
+        'Transfer value · at cost',
         'From warehouse',
         'To warehouse',
         'Comment',
@@ -178,7 +182,7 @@ describe('TransferCompletedDetail', () => {
     expect(screen.queryByText('Awaiting return')).not.toBeInTheDocument();
   });
 
-  it('formats the receipt timestamp using the Store locale', () => {
+  it('formats the transfer value and receipt timestamp using the Store locale', () => {
     const { setup } = prepareStoreSetup({
       component: TransferCompletedDetail,
       props: { transfer },
@@ -189,6 +193,7 @@ describe('TransferCompletedDetail', () => {
     expect(
       screen.getByText('4 лист. 2026 р., 14:30 · receiver@example.test')
     ).toBeVisible();
+    expect(screen.getByText(/^1\s423,60\sUSD$/)).toBeVisible();
   });
 
   it('displays sent and received quantities with their difference without editing controls', () => {

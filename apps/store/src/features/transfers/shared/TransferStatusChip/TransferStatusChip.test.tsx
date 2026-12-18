@@ -15,7 +15,7 @@ describe('TransferStatusChip', () => {
   it.each([
     [TRANSFER_STATUS.DRAFT, 'Draft'],
     [TRANSFER_STATUS.IN_TRANSIT, 'In transit'],
-    [TRANSFER_STATUS.REJECTED, 'Rejected'],
+    [TRANSFER_STATUS.REJECTED, 'Returning'],
     [TRANSFER_STATUS.COMPLETED, 'Completed'],
     [TRANSFER_STATUS.RETURNED, 'Returned'],
   ])('renders the %s status label', (status, label) => {

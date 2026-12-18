@@ -1,3 +1,4 @@
+import { cn } from '@ordero/ui';
 import {
   TRANSFER_STATUS,
   TRANSFER_STATUS_LABELS,
@@ -13,22 +14,48 @@ const statusColors = {
   [TRANSFER_STATUS.RETURNED]: 'inherit',
 } as const;
 
-const InTransitIndicator = () => (
+const activeIndicatorClassByStatus = {
+  [TRANSFER_STATUS.IN_TRANSIT]: 'bg-[var(--info-main)]',
+  [TRANSFER_STATUS.REJECTED]: 'bg-[var(--error-main)]',
+} as const;
+
+const ActiveStatusIndicator = ({ dotClassName }: { dotClassName: string }) => (
   <span aria-hidden="true" className="relative flex size-[var(--space-0-75)]">
-    <span className="absolute inline-flex size-full animate-ping rounded-full bg-[var(--info-main)] opacity-75 motion-reduce:animate-none" />
-    <span className="relative inline-flex size-[var(--space-0-75)] rounded-full bg-[var(--info-main)]" />
+    <span
+      className={cn(
+        'absolute inline-flex size-full animate-ping rounded-full opacity-75 motion-reduce:animate-none',
+        dotClassName
+      )}
+    />
+    <span
+      className={cn(
+        'relative inline-flex size-[var(--space-0-75)] rounded-full',
+        dotClassName
+      )}
+    />
   </span>
 );
 
-export const TransferStatusChip = ({ status }: TransferStatusChipProps) => (
-  <Chip
-    color={statusColors[status]}
-    size="s"
-    startIcon={
-      status === TRANSFER_STATUS.IN_TRANSIT ? <InTransitIndicator /> : undefined
-    }
-    variant="soft"
-  >
-    {TRANSFER_STATUS_LABELS[status]}
-  </Chip>
-);
+export const TransferStatusChip = ({ status }: TransferStatusChipProps) => {
+  const indicatorClass =
+    status in activeIndicatorClassByStatus
+      ? activeIndicatorClassByStatus[
+          status as keyof typeof activeIndicatorClassByStatus
+        ]
+      : undefined;
+
+  return (
+    <Chip
+      color={statusColors[status]}
+      size="s"
+      startIcon={
+        indicatorClass ? (
+          <ActiveStatusIndicator dotClassName={indicatorClass} />
+        ) : undefined
+      }
+      variant="soft"
+    >
+      {TRANSFER_STATUS_LABELS[status]}
+    </Chip>
+  );
+};

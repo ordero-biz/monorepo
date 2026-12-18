@@ -22,14 +22,16 @@ export const TransferDetailHeader = ({
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const isDraft = transfer.status === TRANSFER_STATUS.DRAFT;
   const isInTransit = transfer.status === TRANSFER_STATUS.IN_TRANSIT;
+  const isReturning = transfer.status === TRANSFER_STATUS.REJECTED;
   const hasTransferNumber = Boolean(transfer.transferNumber);
   const transferTitle = transfer.transferNumber || 'Transfer';
+  const referenceDate =
+    referenceTime !== undefined ? new Date(referenceTime) : undefined;
   const transitDuration = isInTransit
-    ? formatTransitDuration(
-        transfer.dispatchedAt,
-        referenceTime !== undefined ? new Date(referenceTime) : undefined
-      )
-    : null;
+    ? formatTransitDuration(transfer.dispatchedAt, referenceDate, 'in transit')
+    : isReturning
+      ? formatTransitDuration(transfer.rejectedAt, referenceDate, 'returning')
+      : null;
 
   return (
     <PageHeader.Root>

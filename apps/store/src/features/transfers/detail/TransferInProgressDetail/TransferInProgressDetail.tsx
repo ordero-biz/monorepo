@@ -73,8 +73,7 @@ export const TransferInProgressDetail = ({
           <strong>Rejected.</strong> The products were not added to{' '}
           <strong>{transfer.destinationWarehouse.name}</strong> and are locked
           until received back at{' '}
-          <strong>{transfer.sourceWarehouse.name}</strong>. Only received
-          quantities can be changed.
+          <strong>{transfer.sourceWarehouse.name}</strong>.
         </Alert>
       ) : (
         <Alert role="note" severity="neutral">

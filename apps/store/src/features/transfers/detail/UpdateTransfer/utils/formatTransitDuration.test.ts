@@ -90,4 +90,22 @@ describe('formatTransitDuration', () => {
       )
     ).toBe('6 days in transit');
   });
+
+  it('supports a custom suffix such as returning', () => {
+    expect(
+      formatTransitDuration(
+        '2026-11-26T11:30:00Z',
+        new Date('2026-11-26T12:00:00Z'),
+        'returning'
+      )
+    ).toBe('< 1h returning');
+
+    expect(
+      formatTransitDuration(
+        '2026-11-20T10:00:00Z',
+        new Date('2026-11-26T15:00:00Z'),
+        'returning'
+      )
+    ).toBe('6 days returning');
+  });
 });
