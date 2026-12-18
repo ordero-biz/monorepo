@@ -5,6 +5,7 @@ import { useForm } from '@tanstack/react-form';
 import { useState } from 'react';
 import { TRANSFER_STATUS } from '@/lib/domain/transfers/constants';
 import type { TransferDetails } from '@/lib/domain/transfers/types';
+import { getApiErrorMessage, isApiConflict } from '@/lib/utils/apiError';
 import type {
   ReceiveSurplusUnitCost,
   ReceiveTransferFormValues,
@@ -42,6 +43,7 @@ export const useReceiveTransferForm = ({
   onConfirmRequired,
   onDifferencesFound,
   onReceived,
+  onConflict,
 }: UseReceiveTransferFormArgs) => {
   const { add: addToast } = useToastManager();
   const isReturn = transfer.status === TRANSFER_STATUS.REJECTED;
@@ -90,10 +92,15 @@ export const useReceiveTransferForm = ({
       if (!result.ok) {
         addToast({
           description:
-            result.error.message ||
+            getApiErrorMessage(result.error) ||
             `Could not receive the ${isReturn ? 'return' : 'transfer'}.`,
           type: 'error',
         });
+
+        if (isApiConflict(result)) {
+          await onConflict?.();
+        }
+
         return;
       }
 

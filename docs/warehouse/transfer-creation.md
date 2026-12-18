@@ -225,8 +225,9 @@ On success, a toast shows **Return received. Products were added back to
 stock.**, the transfer becomes Returned, and the transfers list and both
 warehouses are refreshed. Losses and surpluses are posted to the source
 warehouse. On failure, the service message is shown in a toast and the entered
-counts are kept. The service receives back only Rejected transfers, so if it
-refuses, reload the page to check whether the return was already received.
+counts are kept. If the service returns a conflict (`409`), the transfer detail
+refreshes automatically so the page reflects whether the return was already
+received elsewhere.
 
 ### Deleting a draft
 

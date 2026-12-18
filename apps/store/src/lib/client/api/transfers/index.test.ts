@@ -231,7 +231,7 @@ describe('transfer client helpers', () => {
 
   it('receives a rejected transfer back with sent and received quantities', async () => {
     const fetchMock = vi.mocked(fetch);
-    const transfer = { id: 5, status: 'RETURNED', version: 4 };
+    const transfer = { id: 5, status: TRANSFER_STATUS.RETURNED, version: 4 };
     const transferEntries = [
       { transferEntryId: 17, sentQuantity: 3, receivedQuantity: 3 },
     ];

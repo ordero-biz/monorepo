@@ -39,6 +39,7 @@ export const TransferInProgressDetail = ({
   const [discrepancyDialogOpen, setDiscrepancyDialogOpen] = useState(false);
   const { form, submit, pendingIntent } = useReceiveTransferForm({
     transfer,
+    onConflict,
     onConfirmRequired: () => setReceiveDialogOpen(true),
     onDifferencesFound: ({ entries }) => {
       setDiscrepancies(

@@ -8,10 +8,7 @@ import {
 } from '@/lib/client/api/transfers';
 import { clientRoutes } from '@/lib/client/routes';
 import { TRANSFER_STATUS } from '@/lib/domain/transfers/constants';
-import type {
-  TransferDetails,
-  TransferStatus,
-} from '@/lib/domain/transfers/types';
+import type { TransferDetails } from '@/lib/domain/transfers/types';
 import { WAREHOUSE_STATUS } from '@/lib/domain/warehouses/constants';
 import { transfersQueryKeys } from '@/lib/query/transfers/transfersQueryKeys';
 import { warehousesQueryKeys } from '@/lib/query/warehouses/warehousesQueryKeys';
@@ -202,10 +199,10 @@ describe('UpdateTransfer', () => {
 
   it('shows a placeholder for statuses without a detail view yet', () => {
     setup({
-      // The backend can return statuses that Store does not support yet.
-      transfer: { ...transfer, status: 'RETURNED' as TransferStatus },
+      transfer: { ...transfer, status: TRANSFER_STATUS.RETURNED },
     });
 
+    expect(screen.getByText('Returned')).toBeVisible();
     expect(
       screen.getByText(
         'Details for this transfer status are not available yet.'
@@ -319,7 +316,7 @@ describe('UpdateTransfer', () => {
     };
     const returnedTransfer = {
       ...rejectedTransfer,
-      status: 'RETURNED' as TransferStatus,
+      status: TRANSFER_STATUS.RETURNED,
       version: 4,
     };
     receiveTransferReturnMock.mockResolvedValue({
@@ -340,6 +337,7 @@ describe('UpdateTransfer', () => {
       ).getByRole('button', { name: 'Receive return' })
     );
 
+    expect(await screen.findByText('Returned')).toBeVisible();
     await waitFor(() =>
       expect(queryClient.getQueryData(transfersQueryKeys.detail(5))).toEqual(
         returnedTransfer
@@ -351,6 +349,41 @@ describe('UpdateTransfer', () => {
         queryKey: warehousesQueryKeys.stock(warehouseId),
       });
     }
+  });
+
+  it('refreshes the transfer detail when receiving a return fails with a conflict', async () => {
+    const rejectedTransfer = {
+      ...transfer,
+      status: TRANSFER_STATUS.REJECTED,
+      version: 3,
+    };
+    receiveTransferReturnMock.mockResolvedValue({
+      ok: false,
+      error: { status: 409, message: 'Return was already received.' },
+    });
+    const user = userEvent.setup();
+    const { queryClient } = setup({ transfer: rejectedTransfer });
+    const invalidateQueries = vi.spyOn(queryClient, 'invalidateQueries');
+
+    await user.click(screen.getByRole('button', { name: 'Match all sent' }));
+    await user.click(screen.getByRole('button', { name: 'Receive return' }));
+    await user.click(
+      within(
+        await screen.findByRole('dialog', {
+          name: 'Receive return of Weekend restock?',
+        })
+      ).getByRole('button', { name: 'Receive return' })
+    );
+
+    expect(
+      await screen.findByText('Return was already received.')
+    ).toBeVisible();
+    await waitFor(() =>
+      expect(invalidateQueries).toHaveBeenCalledWith({
+        queryKey: transfersQueryKeys.detail(5),
+        exact: true,
+      })
+    );
   });
 
   it('refreshes the transfer detail when rejection fails with a conflict', async () => {
