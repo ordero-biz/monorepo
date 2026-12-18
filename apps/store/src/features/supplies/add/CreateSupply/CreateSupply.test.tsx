@@ -508,6 +508,35 @@ describe('CreateSupply', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('keeps the row total and action bar in sync when editing a complete row', async () => {
+    const user = userEvent.setup();
+    setup();
+    await addCompleteEntry(user);
+    await user.click(
+      screen.getByRole('button', { name: '+ Add another product' })
+    );
+    const table = within(screen.getByRole('table', { name: 'Supply entries' }));
+    const actions = screen.getByRole('complementary', {
+      name: 'Supply creation actions',
+    });
+    const quantity = table.getByLabelText('Quantity for row 1');
+    const price = table.getByLabelText('Unit price for row 1');
+
+    expect(table.getByText('$560.00')).toBeVisible();
+    expect(actions).toHaveTextContent('1 product · Total $560.00');
+
+    await user.clear(quantity);
+    expect(actions).toHaveTextContent('0 products · Total $0.00');
+    await user.type(quantity, '3');
+    expect(table.getByText('$84.00')).toBeVisible();
+    expect(actions).toHaveTextContent('1 product · Total $84.00');
+
+    await user.clear(price);
+    await user.type(price, '0');
+    expect(actions).toHaveTextContent('1 product · Total $0.00');
+    expect(table.getByLabelText('Quantity for row 2')).toHaveValue('');
+  });
+
   it('disables deletion of the only blank row and enables it once the row has data', async () => {
     const user = userEvent.setup();
     setup();

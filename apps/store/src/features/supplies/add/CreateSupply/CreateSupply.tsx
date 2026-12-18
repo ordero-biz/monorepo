@@ -56,6 +56,7 @@ export const CreateSupply = () => {
       </PageHeader.Root>
 
       <SupplyEditorForm
+        isolateEntryEdits
         form={form}
         pendingIntent={pendingIntent}
         submit={submit}

@@ -93,7 +93,7 @@ export const getSupplyEntriesPayload = (
     }));
 
 export const getSupplyTotal = (
-  value: SupplyFormValues
+  value: Pick<SupplyFormValues, 'supplyEntries'>
 ): { count: number; total: number } => {
   const completeEntries = value.supplyEntries.filter(isCompleteSupplyEntry);
 
