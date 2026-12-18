@@ -8,6 +8,7 @@ import {
   getTransfersPath,
   previewTransferLosses,
   previewTransferSurpluses,
+  receiveTransferReturn,
   rejectTransfer,
   updateTransfer,
 } from '.';
@@ -224,6 +225,26 @@ describe('transfer client helpers', () => {
           rejectionReason: 'Damaged',
           rejectionComment: 'Boxes are wet',
         }),
+      })
+    );
+  });
+
+  it('receives a rejected transfer back with sent and received quantities', async () => {
+    const fetchMock = vi.mocked(fetch);
+    const transfer = { id: 5, status: TRANSFER_STATUS.RETURNED, version: 4 };
+    const transferEntries = [
+      { transferEntryId: 17, sentQuantity: 3, receivedQuantity: 3 },
+    ];
+    fetchMock.mockResolvedValue(new Response(JSON.stringify(transfer)));
+
+    await expect(
+      receiveTransferReturn({ transferId: 5, transferEntries })
+    ).resolves.toEqual({ ok: true, data: transfer });
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/backend/api/v1/warehouse-transfers/5/receive-return',
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({ transferEntries }),
       })
     );
   });

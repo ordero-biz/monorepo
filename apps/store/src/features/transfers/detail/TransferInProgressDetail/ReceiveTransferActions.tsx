@@ -10,22 +10,25 @@ export const ReceiveTransferActions = ({
   onMatchAllSent,
   onReceive,
   onReject,
+  receiveLabel,
 }: ReceiveTransferActionsProps) => (
   <>
     <div aria-hidden="true" className="h-[var(--space-12)]" />
     <BaseLayoutContextualActionBar>
       <ContextualActionBar.Root ariaLabel="Transfer receive actions">
         <ContextualActionBar.Left>
-          <Button
-            color="error"
-            disabled={pendingIntent !== null}
-            onClick={onReject}
-            size="m"
-            type="button"
-            variant="soft"
-          >
-            Reject
-          </Button>
+          {onReject ? (
+            <Button
+              color="error"
+              disabled={pendingIntent !== null}
+              onClick={onReject}
+              size="m"
+              type="button"
+              variant="soft"
+            >
+              Reject
+            </Button>
+          ) : null}
         </ContextualActionBar.Left>
         <ContextualActionBar.Right>
           <div className="flex items-center gap-[var(--space-1)]">
@@ -46,7 +49,7 @@ export const ReceiveTransferActions = ({
               size="m"
               type="button"
             >
-              {pendingIntent === 'receive' ? 'Receiving...' : 'Receive'}
+              {pendingIntent === 'receive' ? 'Receiving...' : receiveLabel}
             </Button>
           </div>
         </ContextualActionBar.Right>

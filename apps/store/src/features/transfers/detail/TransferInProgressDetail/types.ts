@@ -39,7 +39,7 @@ export type ReceiveDiscrepancies = {
   losses: ReceiveDiscrepancy[];
 };
 
-/** `review` validates and asks for confirmation; `receive` accepts the transfer. */
+/** `review` validates and asks for confirmation; `receive` sends the receipt. */
 export type ReceiveTransferSubmitIntent = 'review' | 'receive';
 
 export type UseReceiveTransferFormArgs = {
@@ -47,6 +47,7 @@ export type UseReceiveTransferFormArgs = {
   onConfirmRequired: () => void;
   onDifferencesFound: (value: ReceiveTransferFormValues) => void;
   onReceived: (transfer: TransferDetails) => Promise<void> | void;
+  onConflict?: () => Promise<void> | void;
 };
 
 export type ReceiveTransferForm = ReturnType<
@@ -57,8 +58,21 @@ export type ReceiveTransferActionsProps = {
   matchAllDisabled: boolean;
   pendingIntent: ReceiveTransferSubmitIntent | null;
   onMatchAllSent: () => void;
-  onReject: () => void;
+  /** Omitted for a rejected transfer, which can only be received back. */
+  onReject?: () => void;
   onReceive: () => void;
+  receiveLabel: string;
+};
+
+export type ReceiveReturnDialogProps = {
+  transfer: Pick<
+    TransferDetails,
+    'transferNumber' | 'sourceWarehouse' | 'transferEntries'
+  >;
+  disabled: boolean;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onConfirm: () => void;
 };
 
 export type ReceiveTransferDialogProps = {

@@ -6,6 +6,7 @@ import type { ReceiveDiscrepancyDialogProps } from './types';
 
 export const ReceiveDiscrepancyDialog = ({
   transferId,
+  description,
   discrepancies,
   disabled,
   open,
@@ -18,6 +19,7 @@ export const ReceiveDiscrepancyDialog = ({
       <Dialog.Viewport>
         <Dialog.Popup size="md">
           <ReceiveDiscrepancyDialogForm
+            description={description}
             discrepancies={discrepancies}
             disabled={disabled}
             onConfirm={onConfirm}

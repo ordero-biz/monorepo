@@ -11,6 +11,7 @@ import { getPreviewEntries } from './utils/getPreviewEntries';
 // form defaults derived from the current discrepancies.
 export const ReceiveDiscrepancyDialogForm = ({
   transferId,
+  description,
   discrepancies,
   disabled,
   onConfirm,
@@ -39,10 +40,7 @@ export const ReceiveDiscrepancyDialogForm = ({
         <Dialog.Title>
           Received quantities differ from what was sent
         </Dialog.Title>
-        <Dialog.Description>
-          The transfer will be completed as sent, and a discrepancy act will be
-          created for the items below.
-        </Dialog.Description>
+        <Dialog.Description>{description}</Dialog.Description>
       </Dialog.Header>
 
       <ReceiveDiscrepancyDialogFormContent

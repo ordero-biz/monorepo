@@ -38,6 +38,8 @@ export const CLIENT_BACKEND_PATHS = {
   transferSurplusPreview:
     '/api/backend/api/v1/warehouse-transfers/{id}/acceptance-preview/surpluses',
   transferReject: '/api/backend/api/v1/warehouse-transfers/{id}/reject',
+  transferReceiveReturn:
+    '/api/backend/api/v1/warehouse-transfers/{id}/receive-return',
   warehouses: '/api/backend/api/v1/warehouses',
   warehouse: '/api/backend/api/v1/warehouses/{id}',
   warehouseStock: '/api/backend/api/v1/warehouses/{id}/stock',

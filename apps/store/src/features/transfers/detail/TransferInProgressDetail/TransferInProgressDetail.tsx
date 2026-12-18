@@ -3,12 +3,14 @@
 import { useLocalization } from '@ordero/localization/react';
 import { Alert, Chip, DataTable, Typography } from '@ordero/ui';
 import { useMemo, useState } from 'react';
+import { TRANSFER_STATUS } from '@/lib/domain/transfers/constants';
 import type { TransferEntry } from '@/lib/domain/transfers/types';
 import { RejectTransferDialog } from '../RejectTransfer';
 import { TransferRouteDetails } from '../TransferRouteDetails';
 import { getColumns } from './columns';
 import { useReceiveTransferForm } from './hooks/useReceiveTransferForm';
 import { ReceiveDiscrepancyDialog } from './ReceiveDiscrepancyDialog';
+import { ReceiveReturnDialog } from './ReceiveReturnDialog';
 import { ReceiveTransferActions } from './ReceiveTransferActions';
 import { ReceiveTransferDialog } from './ReceiveTransferDialog';
 import type {
@@ -26,6 +28,8 @@ export const TransferInProgressDetail = ({
   onConflict,
 }: TransferInProgressDetailProps) => {
   const { formatNumber } = useLocalization();
+  // A rejected transfer is received back at its source warehouse.
+  const isReturn = transfer.status === TRANSFER_STATUS.REJECTED;
   const [receiveDialogOpen, setReceiveDialogOpen] = useState(false);
   const [rejectDialogOpen, setRejectDialogOpen] = useState(false);
   const [discrepancies, setDiscrepancies] = useState<ReceiveDiscrepancies>({
@@ -35,6 +39,7 @@ export const TransferInProgressDetail = ({
   const [discrepancyDialogOpen, setDiscrepancyDialogOpen] = useState(false);
   const { form, submit, pendingIntent } = useReceiveTransferForm({
     transfer,
+    onConflict,
     onConfirmRequired: () => setReceiveDialogOpen(true),
     onDifferencesFound: ({ entries }) => {
       setDiscrepancies(
@@ -63,11 +68,21 @@ export const TransferInProgressDetail = ({
 
   return (
     <div className="flex flex-col gap-[var(--space-2)]">
-      <Alert role="note" severity="neutral">
-        <strong>In transit.</strong> Stock has been deducted from{' '}
-        <strong>{transfer.sourceWarehouse.name}</strong> and is locked until
-        received at <strong>{transfer.destinationWarehouse.name}</strong>.
-      </Alert>
+      {isReturn ? (
+        <Alert role="note" severity="neutral">
+          <strong>Rejected.</strong> The products were not added to{' '}
+          <strong>{transfer.destinationWarehouse.name}</strong> and are locked
+          until received back at{' '}
+          <strong>{transfer.sourceWarehouse.name}</strong>. Only received
+          quantities can be changed.
+        </Alert>
+      ) : (
+        <Alert role="note" severity="neutral">
+          <strong>In transit.</strong> Stock has been deducted from{' '}
+          <strong>{transfer.sourceWarehouse.name}</strong> and is locked until
+          received at <strong>{transfer.destinationWarehouse.name}</strong>.
+        </Alert>
+      )}
 
       <div className="flex flex-col gap-[var(--space-3)]">
         <TransferRouteDetails transfer={transfer} />
@@ -103,26 +118,44 @@ export const TransferInProgressDetail = ({
             matchAllDisabled={allMatched}
             onMatchAllSent={handleMatchAllSent}
             onReceive={() => submit('review')}
-            onReject={() => setRejectDialogOpen(true)}
+            onReject={isReturn ? undefined : () => setRejectDialogOpen(true)}
             pendingIntent={pendingIntent}
+            receiveLabel={isReturn ? 'Receive return' : 'Receive'}
           />
         )}
       </form.Subscribe>
-      <RejectTransferDialog
-        onConflict={onConflict}
-        onOpenChange={setRejectDialogOpen}
-        onRejected={onRejected}
-        open={rejectDialogOpen}
-        transfer={transfer}
-      />
-      <ReceiveTransferDialog
-        destinationWarehouseName={transfer.destinationWarehouse.name}
-        disabled={pendingIntent !== null}
-        onConfirm={() => submit('receive')}
-        onOpenChange={setReceiveDialogOpen}
-        open={receiveDialogOpen}
-      />
+      {isReturn ? (
+        <ReceiveReturnDialog
+          disabled={pendingIntent !== null}
+          onConfirm={() => submit('receive')}
+          onOpenChange={setReceiveDialogOpen}
+          open={receiveDialogOpen}
+          transfer={transfer}
+        />
+      ) : (
+        <>
+          <RejectTransferDialog
+            onConflict={onConflict}
+            onOpenChange={setRejectDialogOpen}
+            onRejected={onRejected}
+            open={rejectDialogOpen}
+            transfer={transfer}
+          />
+          <ReceiveTransferDialog
+            destinationWarehouseName={transfer.destinationWarehouse.name}
+            disabled={pendingIntent !== null}
+            onConfirm={() => submit('receive')}
+            onOpenChange={setReceiveDialogOpen}
+            open={receiveDialogOpen}
+          />
+        </>
+      )}
       <ReceiveDiscrepancyDialog
+        description={
+          isReturn
+            ? `The products will be received back at ${transfer.sourceWarehouse.name}, and a discrepancy act will be created for the items below.`
+            : 'The transfer will be completed as sent, and a discrepancy act will be created for the items below.'
+        }
         disabled={pendingIntent !== null}
         discrepancies={discrepancies}
         onConfirm={(surplusUnitCosts) => submit('receive', surplusUnitCosts)}

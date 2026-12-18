@@ -20,7 +20,6 @@ import {
 import { formatAuditEntry } from '../../shared/utils/formatAuditEntry';
 import { TransferCompletedDetail } from '../TransferCompletedDetail';
 import { TransferInProgressDetail } from '../TransferInProgressDetail';
-import { TransferRejectedDetail } from '../TransferRejectedDetail';
 import { transferConflictPolicy } from './conflictPolicy';
 import { useUpdateTransferForm } from './hooks/useUpdateTransferForm';
 import { TransferDetailHeader } from './TransferDetailHeader';
@@ -99,7 +98,10 @@ export const UpdateTransfer = ({
       ? transfer
       : baseline;
 
-  if (detailTransfer.status === TRANSFER_STATUS.IN_TRANSIT) {
+  if (
+    detailTransfer.status === TRANSFER_STATUS.IN_TRANSIT ||
+    detailTransfer.status === TRANSFER_STATUS.REJECTED
+  ) {
     return (
       <div className="flex flex-col gap-[var(--space-2)]">
         <TransferDetailHeader
@@ -107,6 +109,8 @@ export const UpdateTransfer = ({
           transfer={detailTransfer}
         />
         <TransferInProgressDetail
+          // Counts for the destination must not carry over to the return.
+          key={detailTransfer.status}
           onConflict={refreshTransferDetail}
           onReceived={handleTransferFinished}
           onRejected={handleTransferFinished}
@@ -124,18 +128,6 @@ export const UpdateTransfer = ({
           transfer={detailTransfer}
         />
         <TransferCompletedDetail transfer={detailTransfer} />
-      </div>
-    );
-  }
-
-  if (detailTransfer.status === TRANSFER_STATUS.REJECTED) {
-    return (
-      <div className="flex flex-col gap-[var(--space-2)]">
-        <TransferDetailHeader
-          referenceTime={referenceTime}
-          transfer={detailTransfer}
-        />
-        <TransferRejectedDetail transfer={detailTransfer} />
       </div>
     );
   }
