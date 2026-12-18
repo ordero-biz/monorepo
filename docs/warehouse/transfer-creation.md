@@ -235,7 +235,8 @@ so the page reflects whether it was already received or rejected elsewhere.
 
 ### Receiving a rejected transfer back
 
-A **Rejected** transfer opens in the same view as an In transit one, but its
+A **Rejected** transfer (labeled **Returning** in status badges while the return
+is in progress) opens in the same view as an In transit one, but its
 products are received back at the source warehouse. A notice explains this, and
 the route card points to the source warehouse (**Awaiting return**) and adds the
 **Rejected** log entry (`rejectedAt` · `rejectedBy`), **Rejection reason** and
