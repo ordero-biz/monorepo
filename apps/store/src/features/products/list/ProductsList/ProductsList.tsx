@@ -6,8 +6,13 @@ import { useProductVariantsQuery } from '@/lib/hooks/products/useProductVariants
 import { getTablePagination } from '@/lib/hooks/useTablePagination';
 import { Button, Card, DataTable, Typography } from '@/ui/index';
 import { productGroupColumns, productVariantColumns } from './columns';
-import { ProductsListTableHeader } from './ProductsListTableHeader';
+import { ProductsListSearchStatus } from './ProductsListSearchStatus';
 import type { ProductsListProps } from './types';
+
+const emptyMessages = {
+  default: 'No products found.',
+  search: 'No products match your search.',
+} as const;
 
 export const ProductsList = ({
   filter,
@@ -77,42 +82,41 @@ export const ProductsList = ({
     );
   }
 
-  const emptyMessage = filter
-    ? 'No products match your search.'
-    : 'No products found.';
-  const tableHeader = (
-    <ProductsListTableHeader
-      header={header}
-      isFiltered={Boolean(filter)}
-      resultsCount={selectedProductListQuery.data?.page.totalElements ?? 0}
-    />
-  );
-
-  if (isProductVariantsMode) {
-    return (
-      <DataTable
-        ariaLabel="Products list"
-        columns={productVariantColumns}
-        data={productVariantsQuery.data?.content ?? []}
-        emptyMessage={emptyMessage}
-        getRowId={(row) => String(row.id)}
-        header={tableHeader}
-        manualPagination
-        pagination={tablePagination}
-      />
-    );
-  }
+  const emptyMessage = filter ? emptyMessages.search : emptyMessages.default;
 
   return (
-    <DataTable
-      ariaLabel="Products list"
-      columns={productGroupColumns}
-      data={productGroupsQuery.data?.content ?? []}
-      emptyMessage={emptyMessage}
-      getRowId={(row) => String(row.id)}
-      header={tableHeader}
-      manualPagination
-      pagination={tablePagination}
-    />
+    <>
+      <ProductsListSearchStatus
+        isFiltered={Boolean(filter)}
+        resultsCount={
+          selectedProductListQuery.isPlaceholderData
+            ? undefined
+            : (selectedProductListQuery.data?.page.totalElements ?? 0)
+        }
+      />
+      {isProductVariantsMode ? (
+        <DataTable
+          ariaLabel="Products list"
+          columns={productVariantColumns}
+          data={productVariantsQuery.data?.content ?? []}
+          emptyMessage={emptyMessage}
+          getRowId={(row) => String(row.id)}
+          header={header}
+          manualPagination
+          pagination={tablePagination}
+        />
+      ) : (
+        <DataTable
+          ariaLabel="Products list"
+          columns={productGroupColumns}
+          data={productGroupsQuery.data?.content ?? []}
+          emptyMessage={emptyMessage}
+          getRowId={(row) => String(row.id)}
+          header={header}
+          manualPagination
+          pagination={tablePagination}
+        />
+      )}
+    </>
   );
 };

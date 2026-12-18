@@ -20,10 +20,10 @@ export type ProductsListProps = {
   paginationInput?: PaginationSearchInput;
 };
 
-export type ProductsListTableHeaderProps = {
-  header: ReactNode;
+export type ProductsListSearchStatusProps = {
   isFiltered: boolean;
-  resultsCount: number;
+  /** Undefined while previous results are still shown. */
+  resultsCount?: number;
 };
 
 export type ProductsListViewProps = {

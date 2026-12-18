@@ -252,6 +252,59 @@ describe('ProductsList', () => {
     ).toBeVisible();
   });
 
+  it('announces the result count only after the new search results arrive', async () => {
+    let resolveSearch: (
+      value: Awaited<ReturnType<typeof getProductVariants>>
+    ) => void = () => {};
+
+    getProductVariantsMock
+      .mockResolvedValueOnce({
+        ok: true,
+        data: {
+          content: [productVariant],
+          page: {
+            size: 10,
+            number: 0,
+            totalElements: 3,
+            totalPages: 1,
+          },
+        },
+      })
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolveSearch = resolve;
+        })
+      );
+
+    const { renderResult } = setup();
+
+    await screen.findByText('Running Shoes / Blue / 42');
+
+    renderResult.rerender({ filter: { search: 'trail' } });
+
+    await waitFor(() => {
+      expect(getProductVariantsMock).toHaveBeenCalledTimes(2);
+    });
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+
+    resolveSearch({
+      ok: true,
+      data: {
+        content: [],
+        page: {
+          size: 10,
+          number: 0,
+          totalElements: 0,
+          totalPages: 0,
+        },
+      },
+    });
+
+    await waitFor(() => {
+      expect(screen.getByRole('status')).toHaveTextContent('0 products found');
+    });
+  });
+
   it('renders current server page rows without client-side pagination', async () => {
     getProductVariantsMock.mockResolvedValue({
       ok: true,
