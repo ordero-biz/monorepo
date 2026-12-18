@@ -1,7 +1,7 @@
 # Transfer Creation Business Rules and UX Decisions
 
 Status: accepted behavior for the current implementation, with limitations
-listed below. Updated: 2026-12-15.
+listed below. Updated: 2026-12-18.
 
 A transfer moves stock from one warehouse (the **source**) to another warehouse
 (the **destination**). The create-transfer page helps store operators prepare
@@ -319,7 +319,8 @@ findings from usability testing.
   and [merge tests](../../apps/store/src/features/transfers/detail/UpdateTransfer/utils/mergeTransferChanges.test.ts)
   cover 3-way field merging, local row additions, coupled source-warehouse +
   product list conflicts, and refreshed stock details of kept rows.
-- [Loss preview mapping](../../apps/store/src/features/transfers/detail/TransferInProgressDetail/ReceiveDiscrepancyDialog/utils/lossPreview.ts)
+- [Preview entry mapping](../../apps/store/src/features/transfers/detail/TransferInProgressDetail/ReceiveDiscrepancyDialog/utils/getPreviewEntries.ts),
+  [loss preview mapping](../../apps/store/src/features/transfers/detail/TransferInProgressDetail/ReceiveDiscrepancyDialog/utils/lossPreview.ts),
   and [receiving tests](../../apps/store/src/features/transfers/detail/TransferInProgressDetail/TransferInProgressDetail.test.tsx)
   cover the preview requests, loss prices, suggested surplus prices, and failed
   previews.
