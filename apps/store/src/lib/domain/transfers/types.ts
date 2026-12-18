@@ -51,7 +51,7 @@ export type TransferEntryCount = {
 };
 
 export type TransferLossOrigin = {
-  type: 'SUPPLY' | 'SURPLUS';
+  type: string;
   documentId: number;
 };
 
@@ -66,4 +66,10 @@ export type TransferLossPreview = {
   transferEntryId: number;
   totalLoss: number;
   lossAllocations: TransferLossAllocation[];
+};
+
+export type TransferSurplusPreview = {
+  transferEntryId: number;
+  surplusQuantity: number;
+  suggestedUnitCost: number | null;
 };

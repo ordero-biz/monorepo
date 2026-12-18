@@ -1,6 +1,9 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { TransferEntry } from '@/lib/domain/transfers/types';
+import type {
+  TransferEntry,
+  TransferSurplusPreview,
+} from '@/lib/domain/transfers/types';
 import { prepareFormHookTestSetup } from '@/test/prepareFormHookTestSetup';
 import type { ReceiveDiscrepancies } from '../../types';
 import { useReceiveDiscrepancyForm } from './useReceiveDiscrepancyForm';
@@ -28,6 +31,11 @@ const discrepancies: ReceiveDiscrepancies = {
   ],
   losses: [{ entry: createEntry(3, 5), receivedQuantity: 4, difference: -1 }],
 };
+
+const surplusPreviews: TransferSurplusPreview[] = [
+  { transferEntryId: 2, surplusQuantity: 2, suggestedUnitCost: 0 },
+  { transferEntryId: 1, surplusQuantity: 5, suggestedUnitCost: 1.5 },
+];
 
 const shortagesOnly: ReceiveDiscrepancies = { ...discrepancies, surpluses: [] };
 
@@ -59,6 +67,7 @@ const { setup } = prepareFormHookTestSetup<TestHookProps>({
   useFormHook: useTestReceiveDiscrepancyForm,
   hookProps: {
     discrepancies,
+    surplusPreviews: undefined,
     surplusUnitCosts: [1.5, 0],
     onConfirm: vi.fn(),
   },
@@ -70,7 +79,29 @@ describe('useReceiveDiscrepancyForm', () => {
     const { hookProps } = setup({
       hookProps: {
         discrepancies,
+        surplusPreviews: undefined,
         surplusUnitCosts: [1.5, 0],
+        onConfirm: vi.fn(),
+      },
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Submit' }));
+
+    await waitFor(() =>
+      expect(hookProps.onConfirm).toHaveBeenCalledExactlyOnceWith([
+        { entryId: 1, surplusUnitCost: 1.5 },
+        { entryId: 2, surplusUnitCost: 0 },
+      ])
+    );
+  });
+
+  it('confirms with the suggested unit costs when they are not changed', async () => {
+    const user = userEvent.setup();
+    const { hookProps } = setup({
+      hookProps: {
+        discrepancies,
+        surplusPreviews,
+        surplusUnitCosts: [],
         onConfirm: vi.fn(),
       },
     });
@@ -90,6 +121,7 @@ describe('useReceiveDiscrepancyForm', () => {
     const { hookProps } = setup({
       hookProps: {
         discrepancies: shortagesOnly,
+        surplusPreviews: undefined,
         surplusUnitCosts: [],
         onConfirm: vi.fn(),
       },

@@ -35,4 +35,8 @@ export const transfersQueryKeys = {
     ['transfers', 'detail', String(transferId)] as const,
   lossPreview: (transferId: string | number, entries: TransferEntryCount[]) =>
     ['transfers', 'loss-preview', String(transferId), entries] as const,
+  surplusPreview: (
+    transferId: string | number,
+    entries: TransferEntryCount[]
+  ) => ['transfers', 'surplus-preview', String(transferId), entries] as const,
 };

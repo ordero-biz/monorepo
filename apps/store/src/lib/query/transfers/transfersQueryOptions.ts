@@ -5,6 +5,7 @@ import type {
   TransferDetails,
   TransferEntryCount,
   TransferLossPreview,
+  TransferSurplusPreview,
 } from '@/lib/domain/transfers/types';
 import type { PaginatedResponse } from '@/lib/server/types';
 import type { PaginationSearchInput } from '@/lib/utils/url';
@@ -18,15 +19,25 @@ type TransferFetcher = (
   transferId: string | number
 ) => Promise<ApiResult<TransferDetails>>;
 
-type TransferLossPreviewFetcher = (input: {
+type TransferAcceptancePreviewInput = {
   transferId: string | number;
   entries: TransferEntryCount[];
-}) => Promise<ApiResult<TransferLossPreview[]>>;
+};
 
-type TransferLossPreviewQueryOptionsArgs = {
-  transferId: string | number;
-  entries: TransferEntryCount[];
+type TransferLossPreviewFetcher = (
+  input: TransferAcceptancePreviewInput
+) => Promise<ApiResult<TransferLossPreview[]>>;
+
+type TransferSurplusPreviewFetcher = (
+  input: TransferAcceptancePreviewInput
+) => Promise<ApiResult<TransferSurplusPreview[]>>;
+
+type TransferLossPreviewQueryOptionsArgs = TransferAcceptancePreviewInput & {
   fetchTransferLossPreview: TransferLossPreviewFetcher;
+};
+
+type TransferSurplusPreviewQueryOptionsArgs = TransferAcceptancePreviewInput & {
+  fetchTransferSurplusPreview: TransferSurplusPreviewFetcher;
 };
 
 const unwrapApiResult = async <T>(request: Promise<ApiResult<T>>) => {
@@ -67,4 +78,15 @@ export const transferLossPreviewQueryOptions = ({
     queryKey: transfersQueryKeys.lossPreview(transferId, entries),
     queryFn: () =>
       unwrapApiResult(fetchTransferLossPreview({ transferId, entries })),
+  });
+
+export const transferSurplusPreviewQueryOptions = ({
+  transferId,
+  entries,
+  fetchTransferSurplusPreview,
+}: TransferSurplusPreviewQueryOptionsArgs) =>
+  queryOptions({
+    queryKey: transfersQueryKeys.surplusPreview(transferId, entries),
+    queryFn: () =>
+      unwrapApiResult(fetchTransferSurplusPreview({ transferId, entries })),
   });

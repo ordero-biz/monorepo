@@ -5,7 +5,7 @@ import { useTransferLossPreviewQuery } from '@/lib/hooks/transfers/useTransferLo
 import type { ReceiveDiscrepancy } from '../types';
 import { getLossColumns, getSurplusColumns } from './columns';
 import type { ReceiveDiscrepancyDialogFormContentProps } from './types';
-import { getLossPreviewEntries } from './utils/lossPreview';
+import { getPreviewEntries } from './utils/getPreviewEntries';
 
 const getRowId = ({ entry }: ReceiveDiscrepancy) => String(entry.id);
 
@@ -14,17 +14,27 @@ export const ReceiveDiscrepancyDialogFormContent = ({
   discrepancies: { surpluses, losses },
   disabled,
   form,
+  surplusPreviews,
+  isSurplusPreviewLoading,
 }: ReceiveDiscrepancyDialogFormContentProps) => {
   const { formatNumber } = useLocalization();
   const {
     data: lossPreviews,
     isPending,
     isFetching,
-  } = useTransferLossPreviewQuery(transferId, getLossPreviewEntries(losses));
+  } = useTransferLossPreviewQuery(transferId, getPreviewEntries(losses));
   const isLossPreviewLoading = isPending || (isFetching && !lossPreviews);
   const surplusColumns = useMemo(
-    () => getSurplusColumns({ form, formatNumber }),
-    [form, formatNumber]
+    () =>
+      getSurplusColumns({
+        form,
+        formatNumber,
+        loading: isSurplusPreviewLoading,
+      }),
+    [form, formatNumber, isSurplusPreviewLoading]
+  );
+  const hasSuggestedPrice = surplusPreviews?.some(
+    ({ suggestedUnitCost }) => suggestedUnitCost !== null
   );
   const lossColumns = useMemo(
     () =>
@@ -43,13 +53,19 @@ export const ReceiveDiscrepancyDialogFormContent = ({
       <Dialog.Content scrollable>
         <div className="flex w-0 min-w-full flex-col gap-[var(--space-3)]">
           {surpluses.length > 0 ? (
-            <div className="flex flex-col gap-[var(--space-1)]">
+            <div
+              aria-busy={isSurplusPreviewLoading}
+              className="flex flex-col gap-[var(--space-1)]"
+            >
+              <output className="sr-only">
+                {isSurplusPreviewLoading ? 'Loading suggested prices' : ''}
+              </output>
               <div className="flex flex-wrap items-center gap-[var(--space-1)]">
                 <Chip color="info" size="s" variant="soft">
                   {`Surplus · ${getCountLabel(surpluses.length)}`}
                 </Chip>
                 <Typography color="text-secondary" variant="body2">
-                  Received more than sent · set the price for the extra units
+                  {`Received more than sent · ${hasSuggestedPrice ? 'check the suggested' : 'set the'} price for the extra units`}
                 </Typography>
               </div>
               <DataTable
@@ -89,7 +105,11 @@ export const ReceiveDiscrepancyDialogFormContent = ({
       </Dialog.Content>
 
       <Dialog.Footer closeButtonLabel="Cancel">
-        <Button color="primary" disabled={disabled} type="submit">
+        <Button
+          color="primary"
+          disabled={disabled || isSurplusPreviewLoading}
+          type="submit"
+        >
           Receive and create act
         </Button>
       </Dialog.Footer>
