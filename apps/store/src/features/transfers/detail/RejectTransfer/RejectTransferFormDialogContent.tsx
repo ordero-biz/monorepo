@@ -56,7 +56,6 @@ export const RejectTransferFormDialogContent = ({
                     name={field.name}
                     onBlur={field.handleBlur}
                     onValueChange={field.handleChange}
-                    placeholder="Add details for the sender, e.g. which boxes were damaged"
                     resize="none"
                     rows={3}
                     value={field.state.value}
