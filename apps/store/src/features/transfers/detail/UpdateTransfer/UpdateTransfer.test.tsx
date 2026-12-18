@@ -8,7 +8,10 @@ import {
 } from '@/lib/client/api/transfers';
 import { clientRoutes } from '@/lib/client/routes';
 import { TRANSFER_STATUS } from '@/lib/domain/transfers/constants';
-import type { TransferDetails } from '@/lib/domain/transfers/types';
+import type {
+  TransferDetails,
+  TransferStatus,
+} from '@/lib/domain/transfers/types';
 import { WAREHOUSE_STATUS } from '@/lib/domain/warehouses/constants';
 import { transfersQueryKeys } from '@/lib/query/transfers/transfersQueryKeys';
 import { warehousesQueryKeys } from '@/lib/query/warehouses/warehousesQueryKeys';
@@ -199,10 +202,10 @@ describe('UpdateTransfer', () => {
 
   it('shows a placeholder for statuses without a detail view yet', () => {
     setup({
-      transfer: { ...transfer, status: TRANSFER_STATUS.RETURNED },
+      // The backend can return statuses that Store does not support yet.
+      transfer: { ...transfer, status: 'CANCELLED' as TransferStatus },
     });
 
-    expect(screen.getByText('Returned')).toBeVisible();
     expect(
       screen.getByText(
         'Details for this transfer status are not available yet.'
@@ -215,7 +218,6 @@ describe('UpdateTransfer', () => {
       screen.queryByRole('form', { name: 'Transfer' })
     ).not.toBeInTheDocument();
   });
-
   it('shows the completed detail instead of the editor for a completed transfer', () => {
     setup({
       transfer: { ...transfer, status: TRANSFER_STATUS.COMPLETED },
@@ -337,13 +339,18 @@ describe('UpdateTransfer', () => {
       ).getByRole('button', { name: 'Receive return' })
     );
 
-    expect(await screen.findByText('Returned')).toBeVisible();
     await waitFor(() =>
       expect(queryClient.getQueryData(transfersQueryKeys.detail(5))).toEqual(
         returnedTransfer
       )
     );
     expect(acceptTransferMock).not.toHaveBeenCalled();
+    expect(
+      screen.queryByRole('button', { name: 'Receive return' })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('table', { name: 'Transfer entries' })
+    ).toBeVisible();
     for (const warehouseId of [1, 2]) {
       expect(invalidateQueries).toHaveBeenCalledWith({
         queryKey: warehousesQueryKeys.stock(warehouseId),
@@ -418,7 +425,6 @@ describe('UpdateTransfer', () => {
       })
     );
   });
-
   it('caches the saved draft, refreshes the list and saves against the new version', async () => {
     const savedTransfer = {
       ...transfer,

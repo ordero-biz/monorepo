@@ -120,7 +120,10 @@ export const UpdateTransfer = ({
     );
   }
 
-  if (detailTransfer.status === TRANSFER_STATUS.COMPLETED) {
+  if (
+    detailTransfer.status === TRANSFER_STATUS.COMPLETED ||
+    detailTransfer.status === TRANSFER_STATUS.RETURNED
+  ) {
     return (
       <div className="flex flex-col gap-[var(--space-2)]">
         <TransferDetailHeader
