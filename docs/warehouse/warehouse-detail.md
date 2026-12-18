@@ -64,6 +64,7 @@ provide a currency field. Currency selection or conversion is not implemented.
 | Do not show a combined quantity total. | Quantities with different units, such as grams and boxes, cannot be meaningfully added together. |
 | Right-align product quantities and stock values; left-align Supply value in both supply lists. Use tabular numerals. | Keep alignment consistent within each list type. |
 | Keep the active list title and total record count on the left of the DataTable header, with the Products / Supplies / Transfers ToggleButton group on the right. | Preserve collection context and show its size while keeping the switcher separate and outside horizontal scrolling. |
+| Show a returning transfer as incoming for its source warehouse. | The source warehouse waits for the goods and receives the return, so an outgoing label would point the wrong way. |
 | Stack inventory value, warehouse details, and products on narrow screens. | Preserve the reading order when the summary and details cannot fit side by side. |
 
 The responsive warehouse content is implemented. Mobile app navigation remains
@@ -103,6 +104,14 @@ usability on phone screens.
   Warehouse, Status, Created at. Instead of repeating the current warehouse, the
   Warehouse column shows an **In** or **Out** chip beside the counterpart
   warehouse name.
+- Direction in the chip and summary follows where the goods move. A
+  **Returning** (`REJECTED`) transfer travels back to its source warehouse, so
+  the source warehouse sees it as **In** / **Incoming** and the destination as
+  **Out** / **Outgoing**. The backend still files it under the transfer's own
+  direction, so the summary reads the opposite `incoming[]` / `outgoing[]`
+  entry and the URL filter keeps the backend direction. **Returned** transfers
+  keep their original direction. The mapping lives in
+  `lib/domain/warehouses/transferDirection.ts`.
 - Below the Transfers title and switcher, **Transfers summary** groups
   warehouse-wide counts by **Draft**, **In transit**, and **Returning**
   (`REJECTED`), with **Incoming** and **Outgoing** counts in each group. Omitted
