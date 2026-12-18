@@ -1,19 +1,26 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
+  deleteUnitsOfMeasurement,
   getUnitOfMeasurement,
   updateUnitOfMeasurement,
 } from '@/lib/client/api/units-of-measurement';
+import {
+  clientRoutes,
+  getUnitOfMeasurementDetailRoute,
+} from '@/lib/client/routes';
 import { UNIT_OF_MEASUREMENT_STATUS } from '@/lib/domain/units-of-measurement/constants';
 import { prepareStoreSetup } from '@/test/prepareSetup';
 import { UnitOfMeasurementDetail } from './UnitOfMeasurementDetail';
+
+const routerReplaceMock = vi.fn();
 
 vi.mock('next/navigation', async () => ({
   ...(await vi.importActual<typeof import('next/navigation')>(
     'next/navigation'
   )),
   useRouter: () => ({
-    push: vi.fn(),
+    replace: routerReplaceMock,
   }),
 }));
 
@@ -21,10 +28,12 @@ vi.mock('@/lib/client/api/units-of-measurement', async () => ({
   ...(await vi.importActual<
     typeof import('@/lib/client/api/units-of-measurement')
   >('@/lib/client/api/units-of-measurement')),
+  deleteUnitsOfMeasurement: vi.fn(),
   getUnitOfMeasurement: vi.fn(),
   updateUnitOfMeasurement: vi.fn(),
 }));
 
+const deleteUnitsOfMeasurementMock = vi.mocked(deleteUnitsOfMeasurement);
 const getUnitOfMeasurementMock = vi.mocked(getUnitOfMeasurement);
 const updateUnitOfMeasurementMock = vi.mocked(updateUnitOfMeasurement);
 
@@ -44,8 +53,14 @@ const unitOfMeasurement = {
 };
 
 describe('UnitOfMeasurementDetail', () => {
+  afterEach(() => {
+    window.history.replaceState(null, '', '/');
+  });
+
   beforeEach(() => {
+    deleteUnitsOfMeasurementMock.mockReset();
     getUnitOfMeasurementMock.mockReset();
+    routerReplaceMock.mockReset();
     updateUnitOfMeasurementMock.mockReset();
   });
 
@@ -69,10 +84,15 @@ describe('UnitOfMeasurementDetail', () => {
     ).toBeVisible();
   });
 
-  it('opens the delete dialog from the actions menu', async () => {
+  it('deletes the unit and replaces its history entry with the units list', async () => {
+    window.history.replaceState(null, '', getUnitOfMeasurementDetailRoute(1));
     getUnitOfMeasurementMock.mockResolvedValue({
       ok: true,
       data: unitOfMeasurement,
+    });
+    deleteUnitsOfMeasurementMock.mockResolvedValue({
+      ok: true,
+      data: undefined,
     });
     const user = userEvent.setup();
 
@@ -87,9 +107,16 @@ describe('UnitOfMeasurementDetail', () => {
       })
     );
 
-    expect(
-      screen.getByRole('dialog', { name: 'Delete unit of measurement' })
-    ).toBeVisible();
+    const dialog = screen.getByRole('dialog', {
+      name: 'Delete unit of measurement',
+    });
+    await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
+
+    await waitFor(() =>
+      expect(routerReplaceMock).toHaveBeenCalledExactlyOnceWith(
+        clientRoutes.unitsOfMeasurement
+      )
+    );
   });
 
   it('opens an edit dialog without a name field for an active unit of measurement', async () => {

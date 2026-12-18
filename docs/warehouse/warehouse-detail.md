@@ -104,9 +104,10 @@ usability on phone screens.
   Warehouse column shows an **In** or **Out** chip beside the counterpart
   warehouse name.
 - Below the Transfers title and switcher, **Transfers summary** groups
-  warehouse-wide counts by **Draft**, **In transit**, and **Rejected**, with
-  **Incoming** and **Outgoing** counts in each group. Omitted directions and
-  statuses count as zero. Zero-count buttons are disabled unless selected.
+  warehouse-wide counts by **Draft**, **In transit**, and **Returning**
+  (`REJECTED`), with **Incoming** and **Outgoing** counts in each group. Omitted
+  directions and statuses count as zero. Zero-count buttons are disabled unless
+  selected.
 - Selecting a summary count filters the table by `direction` and `status` in
   the URL and resets pagination to page 1. Selecting it again clears the
   filter. Switching to another list also clears the transfer filter.

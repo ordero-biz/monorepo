@@ -26,7 +26,7 @@ const supply: SupplyDetails = {
     {
       id: 17,
       productVariant: {
-        barcode: '',
+        barcode: '4820019200014',
         id: 11,
         name: 'Jasmine Rice 5kg',
         sku: 'RICE-5KG',
@@ -44,10 +44,10 @@ const supply: SupplyDetails = {
     {
       id: 18,
       productVariant: {
-        barcode: '',
+        barcode: '4820019200021',
         id: 12,
         name: 'Rice sample',
-        sku: '',
+        sku: 'RICE-SMPL',
       },
       unitOfMeasurement: { id: 3, name: 'Box', symbol: null, status: 'ACTIVE' },
       quantity: 2,
@@ -80,12 +80,27 @@ describe('SupplyReadOnly', () => {
     expect(within(table).getAllByRole('row')).toHaveLength(4);
     const rice = within(table).getByRole('row', { name: /Jasmine Rice 5kg/ });
     expect(within(rice).getByText('RICE-5KG')).toBeVisible();
+    expect(
+      within(rice).getByRole('button', { name: 'Copy SKU' })
+    ).toBeVisible();
+    expect(within(rice).getByText('4820019200014')).toBeVisible();
+    expect(
+      within(rice).getByRole('button', { name: 'Copy barcode' })
+    ).toBeVisible();
     expect(within(rice).getByText('Bag (bag)')).toBeVisible();
     expect(within(rice).getByText('20')).toBeVisible();
     expect(within(rice).getByText('$28.00')).toBeVisible();
     expect(within(rice).getByText('$560.00')).toBeVisible();
     expect(within(rice).getByText('Keep dry')).toBeVisible();
     const sample = within(table).getByRole('row', { name: /Rice sample/ });
+    expect(within(sample).getByText('RICE-SMPL')).toBeVisible();
+    expect(
+      within(sample).getByRole('button', { name: 'Copy SKU' })
+    ).toBeVisible();
+    expect(within(sample).getByText('4820019200021')).toBeVisible();
+    expect(
+      within(sample).getByRole('button', { name: 'Copy barcode' })
+    ).toBeVisible();
     expect(within(sample).getByText('Box')).toBeVisible();
     expect(within(sample).getAllByText('$0.00')).toHaveLength(2);
     expect(within(sample).getByText('-')).toBeVisible();

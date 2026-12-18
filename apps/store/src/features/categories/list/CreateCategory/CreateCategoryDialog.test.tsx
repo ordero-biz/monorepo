@@ -4,6 +4,7 @@ import { createCategory, getCategories } from '@/lib/client/api/categories';
 import { categoriesQueryKeys } from '@/lib/query/categories/categoriesQueryKeys';
 import { prepareStoreSetup } from '@/test/prepareSetup';
 import { CreateCategoryDialog } from './CreateCategoryDialog';
+import type { CreateCategoryDialogProps } from './types';
 
 const onOpenChangeMock = vi.fn();
 
@@ -18,7 +19,7 @@ vi.mock('@/lib/client/api/categories', async () => ({
 const createCategoryMock = vi.mocked(createCategory);
 const getCategoriesMock = vi.mocked(getCategories);
 
-const { setup } = prepareStoreSetup({
+const { setup } = prepareStoreSetup<CreateCategoryDialogProps>({
   component: CreateCategoryDialog,
   props: {
     onOpenChange: onOpenChangeMock,
@@ -296,5 +297,85 @@ describe('CreateCategoryDialog', () => {
       screen.getByRole('dialog', { name: 'Add new category' })
     ).toBeVisible();
     expect(onOpenChangeMock).not.toHaveBeenCalledWith(false);
+  });
+
+  it('hides parent category, shows child title, and disables Active when parentCategory is a draft', () => {
+    setup({
+      parentCategory: {
+        id: 1,
+        name: 'Shoes',
+        status: 'DRAFT',
+      },
+    });
+
+    const dialog = screen.getByRole('dialog', {
+      name: 'Add new child category for Shoes',
+    });
+
+    expect(
+      within(dialog).queryByRole('combobox', { name: 'Parent category' })
+    ).not.toBeInTheDocument();
+    expect(
+      within(dialog).getByRole('radio', { name: /^Active\b/ })
+    ).toHaveAttribute('aria-disabled', 'true');
+    expect(
+      within(dialog).getByText(
+        'Parent category is a draft. Activate the parent category to enable this'
+      )
+    ).toBeVisible();
+  });
+
+  it('allows creating an active child category when parentCategory is active', async () => {
+    createCategoryMock.mockResolvedValue({
+      ok: true,
+      data: {
+        id: 3,
+        name: 'Sneakers',
+        sortOrder: 15,
+        status: 'ACTIVE',
+        createdAt: '2026-07-01T11:22:53.562Z',
+        parentCategory: {
+          id: 1,
+          name: 'Shoes',
+          status: 'ACTIVE',
+          createdAt: '2026-07-01T10:54:34.839Z',
+        },
+      },
+    });
+    const user = userEvent.setup();
+
+    setup({
+      parentCategory: {
+        id: 1,
+        name: 'Shoes',
+        status: 'ACTIVE',
+      },
+    });
+
+    const dialog = screen.getByRole('dialog', {
+      name: 'Add new child category for Shoes',
+    });
+
+    expect(
+      within(dialog).queryByRole('combobox', { name: 'Parent category' })
+    ).not.toBeInTheDocument();
+
+    const activeRadio = within(dialog).getByRole('radio', {
+      name: /^Active\b/,
+    });
+    expect(activeRadio).not.toHaveAttribute('aria-disabled', 'true');
+
+    await user.type(
+      within(dialog).getByRole('textbox', { name: 'Name' }),
+      'Sneakers'
+    );
+    await user.click(activeRadio);
+    await user.click(within(dialog).getByRole('button', { name: 'Activate' }));
+
+    expect(createCategoryMock).toHaveBeenCalledWith({
+      name: 'Sneakers',
+      parentId: 1,
+      status: 'ACTIVE',
+    });
   });
 });

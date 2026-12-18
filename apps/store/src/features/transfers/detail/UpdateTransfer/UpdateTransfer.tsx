@@ -1,5 +1,6 @@
 'use client';
 
+import { useLocalization } from '@ordero/localization/react';
 import { Alert, Card, Typography } from '@ordero/ui';
 import { useStore } from '@tanstack/react-form';
 import { useQueryClient } from '@tanstack/react-query';
@@ -16,6 +17,8 @@ import {
   TransferEditorForm,
   useSourceWarehouseChange,
 } from '../../shared/TransferEditorForm';
+import { formatAuditEntry } from '../../shared/utils/formatAuditEntry';
+import { TransferCompletedDetail } from '../TransferCompletedDetail';
 import { TransferInProgressDetail } from '../TransferInProgressDetail';
 import { transferConflictPolicy } from './conflictPolicy';
 import { useUpdateTransferForm } from './hooks/useUpdateTransferForm';
@@ -28,45 +31,58 @@ export const UpdateTransfer = ({
   onDeleted,
 }: UpdateTransferProps) => {
   const queryClient = useQueryClient();
+  const { formatDateTime } = useLocalization();
   // The PATCH baseline and expected version must advance together, only after
   // a successful save or an accepted refresh of the editor.
   const [baseline, setBaseline] = useState(transfer);
+  const syncSavedTransfer = async (updatedTransfer: TransferDetails) => {
+    queryClient.setQueryData<TransferDetails>(
+      transfersQueryKeys.detail(updatedTransfer.id),
+      (cachedTransfer) =>
+        cachedTransfer && cachedTransfer.version > updatedTransfer.version
+          ? cachedTransfer
+          : updatedTransfer
+    );
+
+    const warehouseIds =
+      updatedTransfer.status === TRANSFER_STATUS.DRAFT
+        ? []
+        : [
+            updatedTransfer.sourceWarehouse.id,
+            updatedTransfer.destinationWarehouse.id,
+          ];
+
+    await Promise.all([
+      queryClient.invalidateQueries({
+        queryKey: transfersQueryKeys.list,
+      }),
+      ...warehouseIds.flatMap((warehouseId) => [
+        queryClient.invalidateQueries({
+          queryKey: warehousesQueryKeys.stock(warehouseId),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: warehousesQueryKeys.detail(warehouseId),
+        }),
+      ]),
+    ]);
+  };
+  const refreshTransferDetail = () =>
+    queryClient.invalidateQueries({
+      queryKey: transfersQueryKeys.detail(transfer.id),
+      exact: true,
+    });
+  const handleTransferFinished = async (finishedTransfer: TransferDetails) => {
+    await syncSavedTransfer(finishedTransfer);
+    setBaseline(finishedTransfer);
+  };
   const { form, submit, pendingIntent } = useUpdateTransferForm({
     transfer: baseline,
     onUpdated: async (updatedTransfer) => {
-      queryClient.setQueryData<TransferDetails>(
-        transfersQueryKeys.detail(updatedTransfer.id),
-        (cachedTransfer) =>
-          cachedTransfer && cachedTransfer.version > updatedTransfer.version
-            ? cachedTransfer
-            : updatedTransfer
-      );
-
-      const warehouseIds =
-        updatedTransfer.status === TRANSFER_STATUS.DRAFT
-          ? []
-          : [
-              updatedTransfer.sourceWarehouse.id,
-              updatedTransfer.destinationWarehouse.id,
-            ];
-
-      await Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: transfersQueryKeys.list,
-        }),
-        ...warehouseIds.flatMap((warehouseId) => [
-          queryClient.invalidateQueries({
-            queryKey: warehousesQueryKeys.stock(warehouseId),
-          }),
-          queryClient.invalidateQueries({
-            queryKey: warehousesQueryKeys.detail(warehouseId),
-          }),
-        ]),
-      ]);
-
+      await syncSavedTransfer(updatedTransfer);
       form.reset(getTransferFormDefaults(updatedTransfer));
       setBaseline(updatedTransfer);
     },
+    onVersionConflict: refreshTransferDetail,
   });
   const isPristine = useStore(form.store, (state) => state.isPristine);
   const sourceChange = useSourceWarehouseChange(form);
@@ -74,25 +90,62 @@ export const UpdateTransfer = ({
     sourceChange.pendingChange !== null
   );
 
-  if (baseline.status === TRANSFER_STATUS.IN_TRANSIT) {
+  // Draft refreshes go through conflict resolution. Other views can follow
+  // the query as long as it is at least as recent as the local baseline.
+  const detailTransfer =
+    baseline.status !== TRANSFER_STATUS.DRAFT &&
+    transfer.version >= baseline.version
+      ? transfer
+      : baseline;
+
+  // Later stock changes keep the version, so take the estimate from the query
+  // until another version is waiting for review.
+  const { totalPrice: estimatedValue } =
+    transfer.version === baseline.version ? transfer : baseline;
+
+  if (
+    detailTransfer.status === TRANSFER_STATUS.IN_TRANSIT ||
+    detailTransfer.status === TRANSFER_STATUS.REJECTED
+  ) {
     return (
       <div className="flex flex-col gap-[var(--space-2)]">
         <TransferDetailHeader
           referenceTime={referenceTime}
-          transfer={baseline}
+          transfer={detailTransfer}
         />
-        <TransferInProgressDetail transfer={baseline} />
+        <TransferInProgressDetail
+          // Counts for the destination must not carry over to the return.
+          key={detailTransfer.status}
+          onConflict={refreshTransferDetail}
+          onReceived={handleTransferFinished}
+          onRejected={handleTransferFinished}
+          transfer={detailTransfer}
+        />
       </div>
     );
   }
 
-  if (baseline.status !== TRANSFER_STATUS.DRAFT) {
-    // Completed and Rejected get their own views later.
+  if (
+    detailTransfer.status === TRANSFER_STATUS.COMPLETED ||
+    detailTransfer.status === TRANSFER_STATUS.RETURNED
+  ) {
     return (
       <div className="flex flex-col gap-[var(--space-2)]">
         <TransferDetailHeader
           referenceTime={referenceTime}
-          transfer={baseline}
+          transfer={detailTransfer}
+        />
+        <TransferCompletedDetail transfer={detailTransfer} />
+      </div>
+    );
+  }
+
+  if (detailTransfer.status !== TRANSFER_STATUS.DRAFT) {
+    return (
+      <div className="flex flex-col gap-[var(--space-2)]">
+        <TransferDetailHeader
+          referenceTime={referenceTime}
+          transfer={detailTransfer}
         />
         <Card.Root variant="filled">
           <Card.Content>
@@ -135,11 +188,22 @@ export const UpdateTransfer = ({
           change everything until you press Transfer.
         </Alert>
         <TransferEditorForm
+          created={formatAuditEntry({
+            formatDateTime,
+            timestamp: baseline.createdAt,
+            actor: baseline.createdBy,
+          })}
+          estimatedValue={estimatedValue ?? null}
           form={form}
           onSourceWarehouseChange={sourceChange.requestChange}
           pendingIntent={pendingIntent}
           sourceWarehouseRef={sourceWarehouseRef}
           submit={submit}
+          updated={formatAuditEntry({
+            formatDateTime,
+            timestamp: baseline.updatedAt,
+            actor: baseline.updatedBy,
+          })}
         >
           <SourceWarehouseChangeDialog
             onCancel={sourceChange.cancelChange}

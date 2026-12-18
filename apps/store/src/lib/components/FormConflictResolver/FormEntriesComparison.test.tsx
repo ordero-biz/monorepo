@@ -79,14 +79,20 @@ describe('FormEntriesComparison', () => {
     expect(afterTable.getByText('Your added row · kept')).toBeVisible();
     unmount();
 
+    const localValues = { entries: [rice] };
+    const serverValues = { entries: [savedRice, addedBeans] };
     const localOption = renderer.renderChoice?.({
-      value: [rice],
-      otherValue: [savedRice, addedBeans],
+      value: localValues.entries,
+      otherValue: serverValues.entries,
+      values: localValues,
+      otherValues: serverValues,
       choice: 'local',
     });
     const serverOption = renderer.renderChoice?.({
-      value: [savedRice, addedBeans],
-      otherValue: [rice],
+      value: serverValues.entries,
+      otherValue: localValues.entries,
+      values: serverValues,
+      otherValues: localValues,
       choice: 'server',
     });
 

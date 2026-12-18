@@ -92,6 +92,11 @@ const createdTransfer = (
   comment: null,
   dispatchedAt: null,
   dispatchedBy: null,
+  rejectedAt: null,
+  rejectedBy: null,
+  rejectionReason: null,
+  rejectionComment: null,
+  totalPrice: null,
   completedAt: null,
   completedBy: null,
   createdAt: '2026-11-16T10:00:00Z',
@@ -338,6 +343,7 @@ describe('CreateTransferForm', () => {
     });
     const { queryClient } = await openWithMainWarehouse();
     const invalidateQueries = vi.spyOn(queryClient, 'invalidateQueries');
+    expect(screen.queryByText(/Estimated value/)).not.toBeInTheDocument();
     await fillTransferInformation(user);
     await pickOption(user, getProduct(1), /Jasmine Rice 5kg/);
     await user.type(getQuantity(1), '20');
@@ -350,7 +356,8 @@ describe('CreateTransferForm', () => {
       screen.getByRole('button', { name: '+ Add another product' })
     );
 
-    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+    await user.click(screen.getByRole('textbox', { name: 'Name' }));
+    await user.keyboard('{Enter}');
 
     await waitFor(() =>
       expect(mocks.replace).toHaveBeenCalledWith('/warehouse/transfers/5')
@@ -375,6 +382,9 @@ describe('CreateTransferForm', () => {
     expect(invalidateQueries).not.toHaveBeenCalledWith({
       queryKey: warehousesQueryKeys.stock(mainWarehouse.id),
     });
+    expect(
+      queryClient.getQueryData(transfersQueryKeys.detail(5))
+    ).toBeUndefined();
     expect(await screen.findByText('Transfer draft created.')).toBeVisible();
   });
 

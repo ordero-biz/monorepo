@@ -6,6 +6,10 @@ const { requireAuthenticatedRouteMock } = vi.hoisted(() => ({
   requireAuthenticatedRouteMock: vi.fn<() => Promise<void>>(),
 }));
 
+vi.mock('next/headers', () => ({
+  cookies: async () => ({ get: () => undefined }),
+}));
+
 vi.mock('@/lib/server/authPageGuard', () => ({
   requireAuthenticatedRoute: requireAuthenticatedRouteMock,
 }));

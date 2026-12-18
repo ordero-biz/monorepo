@@ -1,5 +1,10 @@
 # Agent Instructions
 
+## Next.js framework decisions
+
+- Before implementing or reviewing Next.js APIs, routing, rendering, caching or configuration, confirm the target app's Next.js version and read the relevant official documentation. Follow the [version-matched lookup and upgrade procedure](.agents/skills/nextjs-rendering/references/next-docs.md), including for APIs absent from project skills.
+- Apply the [rendering skill](.agents/skills/nextjs-rendering/SKILL.md) for project conventions.
+
 ## Quote Style for New Code
 
 - When creating new files or adding new code, use single quotes wherever possible.

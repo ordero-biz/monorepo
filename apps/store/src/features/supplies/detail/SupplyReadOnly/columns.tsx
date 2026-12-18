@@ -1,4 +1,5 @@
 import {
+  Copy,
   DataTableCell,
   type DataTableColumnDef,
   DataTableColumnHeader,
@@ -18,6 +19,25 @@ export const columns: DataTableColumnDef<SupplyEntry>[] = [
         name={row.original.productVariant.name}
         sku={row.original.productVariant.sku}
       />
+    ),
+  },
+  {
+    id: 'barcode',
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} title="Barcode" />
+    ),
+    cell: ({ row }) => (
+      <DataTableCell>
+        <Copy.Root>
+          <span>{row.original.productVariant.barcode}</span>
+          <Copy.Button
+            copyLabel="Copy barcode"
+            onClick={(event) => event.stopPropagation()}
+            size="xs"
+            value={row.original.productVariant.barcode}
+          />
+        </Copy.Root>
+      </DataTableCell>
     ),
   },
   {

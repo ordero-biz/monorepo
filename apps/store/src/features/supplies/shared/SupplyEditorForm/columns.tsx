@@ -2,19 +2,18 @@ import {
   DataTableCell,
   type DataTableColumnDef,
   DataTableColumnHeader,
+  ImagePlaceholder,
   Menu,
   NumericField,
   TextField,
   Typography,
 } from '@ordero/ui';
 import { EllipsisVertical, Trash2 } from 'lucide-react';
+import { ProductVariantsAsyncCombobox } from '@/features/products/shared/ProductVariantsAsyncCombobox';
+import { UnitsOfMeasurementAsyncCombobox } from '@/features/units-of-measurement/shared/UnitsOfMeasurementAsyncCombobox';
 import { CurrencyValue } from '@/lib/components/CurrencyValue';
 import { ProductImagePlaceholder } from '@/lib/components/TableCell';
 import { getFieldSubmitChangeErrorText } from '@/lib/utils/form/error/field';
-import {
-  ProductVariantsAsyncCombobox,
-  UnitsOfMeasurementAsyncCombobox,
-} from './selectors';
 import type { SupplyEntriesProps, SupplyEntryFormValues } from './types';
 import { hasOnlyBlankSupplyEntry, isBlankSupplyEntry } from './utils/entries';
 import {
@@ -31,24 +30,14 @@ export const getColumns = ({
   form,
   onDeleteEntry,
 }: GetColumnsArgs): DataTableColumnDef<SupplyEntryFormValues>[] => {
-  const getEntryValidators = (
-    index: number,
-    field: SupplyEntryValidatedField
-  ) => {
-    const validate = () => {
+  // TanStack runs these onChange validators on submit as well.
+  const getEntryValidator =
+    (index: number, field: SupplyEntryValidatedField) => () => {
       const entry = form.getFieldValue(`supplyEntries[${index}]`);
-      if (!entry) {
-        return undefined;
-      }
-
-      return validateSupplyEntryField({ value: entry, field });
+      return entry
+        ? validateSupplyEntryField({ value: entry, field })
+        : undefined;
     };
-
-    return {
-      // TanStack also runs change validators on submit.
-      onChange: validate,
-    };
-  };
 
   const getEntryListeners = (index: number) => ({
     onChange: async () => {
@@ -81,16 +70,23 @@ export const getColumns = ({
       id: 'product',
       cell: ({ row }) => {
         const index = row.index;
+        const selectedProductName = row.original.productVariant?.name;
 
         return (
           <DataTableCell width="full">
             <div className="flex w-full items-center gap-[var(--space-2)]">
-              <ProductImagePlaceholder />
+              {selectedProductName ? (
+                <ImagePlaceholder name={selectedProductName} />
+              ) : (
+                <ProductImagePlaceholder />
+              )}
               <div className="min-w-0 flex-1">
                 <form.Field
                   listeners={getEntryListeners(index)}
                   name={`supplyEntries[${index}].productVariant` as const}
-                  validators={getEntryValidators(index, 'productVariant')}
+                  validators={{
+                    onChange: getEntryValidator(index, 'productVariant'),
+                  }}
                 >
                   {(field) => (
                     <form.Subscribe
@@ -141,7 +137,9 @@ export const getColumns = ({
             <form.Field
               listeners={getEntryListeners(index)}
               name={`supplyEntries[${index}].unitOfMeasurement` as const}
-              validators={getEntryValidators(index, 'unitOfMeasurement')}
+              validators={{
+                onChange: getEntryValidator(index, 'unitOfMeasurement'),
+              }}
             >
               {(field) => (
                 <form.Subscribe
@@ -187,7 +185,7 @@ export const getColumns = ({
           <form.Field
             listeners={getEntryListeners(row.index)}
             name={`supplyEntries[${row.index}].quantity` as const}
-            validators={getEntryValidators(row.index, 'quantity')}
+            validators={{ onChange: getEntryValidator(row.index, 'quantity') }}
           >
             {(field) => (
               <form.Subscribe
@@ -233,7 +231,7 @@ export const getColumns = ({
           <form.Field
             listeners={getEntryListeners(row.index)}
             name={`supplyEntries[${row.index}].unitPrice` as const}
-            validators={getEntryValidators(row.index, 'unitPrice')}
+            validators={{ onChange: getEntryValidator(row.index, 'unitPrice') }}
           >
             {(field) => (
               <form.Subscribe

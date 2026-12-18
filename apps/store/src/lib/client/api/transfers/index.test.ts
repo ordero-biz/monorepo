@@ -1,10 +1,15 @@
 import { TRANSFER_STATUS } from '@/lib/domain/transfers/constants';
 import {
+  acceptTransfer,
   createTransfer,
   deleteTransfer,
   getTransfer,
   getTransfers,
   getTransfersPath,
+  previewTransferLosses,
+  previewTransferSurpluses,
+  receiveTransferReturn,
+  rejectTransfer,
   updateTransfer,
 } from '.';
 
@@ -115,6 +120,131 @@ describe('transfer client helpers', () => {
             { productVariantId: 11, unitOfMeasurementId: 4, quantity: 3 },
           ],
         }),
+      })
+    );
+  });
+
+  it('accepts an in-transit transfer with sent and received quantities', async () => {
+    const fetchMock = vi.mocked(fetch);
+    const transfer = { id: 5, status: TRANSFER_STATUS.COMPLETED, version: 3 };
+    fetchMock.mockResolvedValue(new Response(JSON.stringify(transfer)));
+
+    await expect(
+      acceptTransfer({
+        transferId: 5,
+        transferEntries: [
+          { transferEntryId: 17, sentQuantity: 3, receivedQuantity: 3 },
+        ],
+      })
+    ).resolves.toEqual({ ok: true, data: transfer });
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/backend/api/v1/warehouse-transfers/5/accept',
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({
+          transferEntries: [
+            { transferEntryId: 17, sentQuantity: 3, receivedQuantity: 3 },
+          ],
+        }),
+      })
+    );
+  });
+
+  it('previews losses with dispatched and received quantities', async () => {
+    const fetchMock = vi.mocked(fetch);
+    const entries = [
+      { transferEntryId: 17, dispatchedQuantity: 3, receivedQuantity: 1 },
+    ];
+    const losses = [
+      {
+        transferEntryId: 17,
+        totalLoss: 24,
+        lossAllocations: [
+          {
+            missingQuantity: 2,
+            unitCost: 12,
+            totalLoss: 24,
+            origin: { type: 'SUPPLY', documentId: 42 },
+          },
+        ],
+      },
+    ];
+    fetchMock.mockResolvedValue(new Response(JSON.stringify(losses)));
+
+    await expect(
+      previewTransferLosses({ transferId: 5, entries })
+    ).resolves.toEqual({ ok: true, data: losses });
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/backend/api/v1/warehouse-transfers/5/acceptance-preview/losses',
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({ entries }),
+      })
+    );
+  });
+
+  it('previews surpluses with dispatched and received quantities', async () => {
+    const fetchMock = vi.mocked(fetch);
+    const entries = [
+      { transferEntryId: 17, dispatchedQuantity: 3, receivedQuantity: 5 },
+    ];
+    const surpluses = [
+      { transferEntryId: 17, surplusQuantity: 2, suggestedUnitCost: 12 },
+    ];
+    fetchMock.mockResolvedValue(new Response(JSON.stringify(surpluses)));
+
+    await expect(
+      previewTransferSurpluses({ transferId: 5, entries })
+    ).resolves.toEqual({ ok: true, data: surpluses });
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/backend/api/v1/warehouse-transfers/5/acceptance-preview/surpluses',
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({ entries }),
+      })
+    );
+  });
+
+  it('rejects an in-transit transfer with an optional reason and comment', async () => {
+    const fetchMock = vi.mocked(fetch);
+    const transfer = { id: 5, status: TRANSFER_STATUS.REJECTED, version: 3 };
+    fetchMock.mockResolvedValue(new Response(JSON.stringify(transfer)));
+
+    await expect(
+      rejectTransfer({
+        transferId: 5,
+        rejectionReason: 'Damaged',
+        rejectionComment: 'Boxes are wet',
+      })
+    ).resolves.toEqual({ ok: true, data: transfer });
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/backend/api/v1/warehouse-transfers/5/reject',
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({
+          rejectionReason: 'Damaged',
+          rejectionComment: 'Boxes are wet',
+        }),
+      })
+    );
+  });
+
+  it('receives a rejected transfer back with sent and received quantities', async () => {
+    const fetchMock = vi.mocked(fetch);
+    const transfer = { id: 5, status: TRANSFER_STATUS.RETURNED, version: 4 };
+    const transferEntries = [
+      { transferEntryId: 17, sentQuantity: 3, receivedQuantity: 3 },
+    ];
+    fetchMock.mockResolvedValue(new Response(JSON.stringify(transfer)));
+
+    await expect(
+      receiveTransferReturn({ transferId: 5, transferEntries })
+    ).resolves.toEqual({ ok: true, data: transfer });
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/backend/api/v1/warehouse-transfers/5/receive-return',
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({ transferEntries }),
       })
     );
   });

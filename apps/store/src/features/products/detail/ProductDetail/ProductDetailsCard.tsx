@@ -1,15 +1,28 @@
-import { Alert, Button, Card, ImagePlaceholder, Typography } from '@ordero/ui';
+import {
+  Alert,
+  Button,
+  Card,
+  ImagePlaceholder,
+  Menu,
+  Typography,
+} from '@ordero/ui';
+import { EllipsisVertical, Trash2 } from 'lucide-react';
 import { useId, useState } from 'react';
 import { PRODUCT_STATUS } from '@/lib/domain/products/constants';
 import { useRestoreFocus } from '@/lib/hooks/accessibility/useRestoreFocus';
 import { ProductStatusChip } from '../../shared/ProductStatusChip';
+import { DeleteProductDialog } from '../DeleteProduct';
 import { UpdateProductForm } from '../UpdateProduct';
 import { ActivateProductDialogTrigger } from './ActivateProductDialogTrigger';
 import type { ProductDetailsCardProps } from './types';
 
-export const ProductDetailsCard = ({ product }: ProductDetailsCardProps) => {
+export const ProductDetailsCard = ({
+  onDeleted,
+  product,
+}: ProductDetailsCardProps) => {
   const id = useId();
   const [isEditing, setIsEditing] = useState(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const editButtonRef = useRestoreFocus(isEditing);
 
   const isDraft = product.status === PRODUCT_STATUS.DRAFT;
@@ -34,7 +47,7 @@ export const ProductDetailsCard = ({ product }: ProductDetailsCardProps) => {
           </div>
 
           {isDraft ? (
-            <div className="flex min-h-[var(--button-sm-height)] flex-wrap items-center gap-[var(--space-1-5)]">
+            <div className="flex min-h-[var(--button-sm-height)] flex-wrap items-center gap-[var(--space-1)]">
               {isEditing ? (
                 <Typography color="text-secondary" variant="body2">
                   Editing
@@ -44,16 +57,51 @@ export const ProductDetailsCard = ({ product }: ProductDetailsCardProps) => {
                   <Button
                     aria-controls={`${id}-editor`}
                     aria-expanded={isEditing}
-                    color="primary"
+                    color="inherit"
                     onClick={() => setIsEditing(true)}
                     ref={editButtonRef}
                     size="s"
                     type="button"
-                    variant="text"
+                    variant="outlined"
                   >
-                    Edit details
+                    Edit
                   </Button>
+
                   <ActivateProductDialogTrigger product={product} />
+
+                  <Menu.Root>
+                    <Menu.Trigger
+                      aria-label={`Actions for ${product.name}`}
+                      appearance="iconButton"
+                      size="s"
+                      title={`Actions for ${product.name}`}
+                    >
+                      <EllipsisVertical aria-hidden="true" />
+                    </Menu.Trigger>
+                    <Menu.Portal>
+                      <Menu.Positioner align="end">
+                        <Menu.Popup>
+                          <Menu.Item
+                            color="error"
+                            onClick={() => setIsDeleteDialogOpen(true)}
+                          >
+                            <Trash2
+                              aria-hidden="true"
+                              className="size-[var(--icon-button-xs-icon)]"
+                            />
+                            Delete product
+                          </Menu.Item>
+                        </Menu.Popup>
+                      </Menu.Positioner>
+                    </Menu.Portal>
+                  </Menu.Root>
+
+                  <DeleteProductDialog
+                    onDeleted={onDeleted}
+                    onOpenChange={setIsDeleteDialogOpen}
+                    open={isDeleteDialogOpen}
+                    product={product}
+                  />
                 </>
               )}
             </div>
@@ -87,7 +135,7 @@ export const ProductDetailsCard = ({ product }: ProductDetailsCardProps) => {
                   <dl className="flex min-w-0 flex-col gap-[var(--space-2)]">
                     <div className="flex flex-col gap-[var(--space-0-5)]">
                       <dt>
-                        <Typography color="text-secondary" variant="caption">
+                        <Typography color="text-secondary" variant="body2">
                           Product name
                         </Typography>
                       </dt>
@@ -99,7 +147,7 @@ export const ProductDetailsCard = ({ product }: ProductDetailsCardProps) => {
                     </div>
                     <div className="flex flex-col gap-[var(--space-0-5)]">
                       <dt>
-                        <Typography color="text-secondary" variant="caption">
+                        <Typography color="text-secondary" variant="body2">
                           Category
                         </Typography>
                       </dt>
@@ -117,7 +165,7 @@ export const ProductDetailsCard = ({ product }: ProductDetailsCardProps) => {
                   <dl className="min-w-0">
                     <div className="flex flex-col gap-[var(--space-0-5)]">
                       <dt>
-                        <Typography color="text-secondary" variant="caption">
+                        <Typography color="text-secondary" variant="body2">
                           Description
                         </Typography>
                       </dt>

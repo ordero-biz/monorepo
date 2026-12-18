@@ -10,6 +10,7 @@ Use this reference with `ui-routine-conventions` and `ui-component-build` when w
 - `pnpm --dir packages/ui test:storybook`
   - Storybook Vitest project
   - use for story-based browser checks and automated accessibility checks
+  - [Storybook preview](../../../../packages/ui/.storybook/preview.ts) sets `parameters.a11y.test` to `'error'`, so detected accessibility violations fail the story test by default. Check story-level overrides when interpreting a passing run. The [Typography stories](../../../../packages/ui/stories/Typography.stories.tsx) set it to `'off'`.
 
 Use Playwright for app-level integration flows rather than as the default shared-component layer.
 

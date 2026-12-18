@@ -12,7 +12,7 @@ import {
   updateTransfer,
 } from '@/lib/client/api/transfers';
 import { getWarehouses } from '@/lib/client/api/warehouses';
-import { clientRoutes } from '@/lib/client/routes';
+import { clientRoutes, getTransferDetailRoute } from '@/lib/client/routes';
 import { TRANSFER_STATUS } from '@/lib/domain/transfers/constants';
 import type { TransferDetails } from '@/lib/domain/transfers/types';
 import { WAREHOUSE_STATUS } from '@/lib/domain/warehouses/constants';
@@ -20,14 +20,14 @@ import { transfersQueryKeys } from '@/lib/query/transfers/transfersQueryKeys';
 import { prepareStoreSetup } from '@/test/prepareSetup';
 import { TransferDetail } from './TransferDetail';
 
-const routerPushMock = vi.fn();
+const routerReplaceMock = vi.fn();
 
 vi.mock('next/navigation', async () => ({
   ...(await vi.importActual<typeof import('next/navigation')>(
     'next/navigation'
   )),
   useRouter: () => ({
-    push: routerPushMock,
+    replace: routerReplaceMock,
   }),
 }));
 
@@ -59,7 +59,7 @@ const { setup } = prepareStoreSetup({
   },
 });
 
-const transfer = {
+const transfer: TransferDetails = {
   id: 5,
   sourceWarehouse: {
     id: 1,
@@ -76,6 +76,11 @@ const transfer = {
   comment: null,
   dispatchedAt: null,
   dispatchedBy: null,
+  rejectedAt: null,
+  rejectedBy: null,
+  rejectionReason: null,
+  rejectionComment: null,
+  totalPrice: null,
   completedAt: null,
   completedBy: null,
   createdAt: '2026-11-17T10:00:00Z',
@@ -94,17 +99,23 @@ const transfer = {
         comment: null,
       },
       quantity: 5,
+      availableQuantity: null,
+      receivedQuantity: null,
       comment: 'Keep dry',
     },
   ],
   version: 1,
-} as TransferDetails;
+};
 
 describe('TransferDetail', () => {
+  afterEach(() => {
+    window.history.replaceState(null, '', '/');
+  });
+
   beforeEach(() => {
     deleteTransferMock.mockReset();
     getTransferMock.mockReset();
-    routerPushMock.mockReset();
+    routerReplaceMock.mockReset();
     updateTransferMock.mockReset();
   });
 
@@ -265,7 +276,8 @@ describe('TransferDetail', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('deletes the draft and navigates to the transfer list', async () => {
+  it('deletes the draft and replaces its history entry with the transfer list', async () => {
+    window.history.replaceState(null, '', getTransferDetailRoute(5));
     getTransferMock.mockResolvedValue({ ok: true, data: transfer });
     deleteTransferMock.mockResolvedValue({ ok: true, data: undefined });
     const user = userEvent.setup();
@@ -286,7 +298,9 @@ describe('TransferDetail', () => {
 
     expect(deleteTransferMock).toHaveBeenCalledWith(5);
     await waitFor(() =>
-      expect(routerPushMock).toHaveBeenCalledWith(clientRoutes.transfers)
+      expect(routerReplaceMock).toHaveBeenCalledExactlyOnceWith(
+        clientRoutes.transfers
+      )
     );
   });
 
@@ -308,6 +322,41 @@ describe('TransferDetail', () => {
     expect(await screen.findByRole('textbox', { name: 'Name' })).toHaveValue(
       'Weekend restock'
     );
+  });
+
+  it('shows the completed detail when a refetch finds the transfer was received elsewhere', async () => {
+    const inTransitTransfer = {
+      ...transfer,
+      status: TRANSFER_STATUS.IN_TRANSIT,
+      version: 2,
+    };
+    const completedTransfer = {
+      ...inTransitTransfer,
+      status: TRANSFER_STATUS.COMPLETED,
+      completedAt: '2026-11-18T10:00:00Z',
+      completedBy: 'receiver@example.test',
+      transferEntries: [
+        { ...transfer.transferEntries[0], receivedQuantity: 4 },
+      ],
+      version: 3,
+    };
+    getTransferMock
+      .mockResolvedValueOnce({ ok: true, data: inTransitTransfer })
+      .mockResolvedValue({ ok: true, data: completedTransfer });
+    const { queryClient } = setup();
+
+    expect(
+      await screen.findByRole('button', { name: 'Receive' })
+    ).toBeVisible();
+
+    await act(() =>
+      queryClient.invalidateQueries({ queryKey: transfersQueryKeys.detail(5) })
+    );
+
+    expect(await screen.findByText('Completed')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Receive' })).toBeNull();
+    expect(screen.getByText(/receiver@example.test/)).toBeVisible();
+    expect(screen.getByRole('cell', { name: '-1' })).toBeVisible();
   });
 
   it('refreshes an untouched editor and saves against the refreshed version', async () => {
@@ -406,6 +455,69 @@ describe('TransferDetail', () => {
         comment: 'Fragile',
       })
     );
+  });
+
+  it('refreshes after a save conflict and retries with the reviewed version', async () => {
+    const latest = {
+      ...transfer,
+      transferNumber: 'Tuesday restock',
+      version: 2,
+    };
+    getTransferMock
+      .mockResolvedValueOnce({ ok: true, data: transfer })
+      .mockResolvedValue({ ok: true, data: latest });
+    updateTransferMock
+      .mockResolvedValueOnce({
+        ok: false,
+        error: {
+          status: 409,
+          message: 'Transfer was changed by another user.',
+        },
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        data: { ...latest, comment: 'Fragile', version: 3 },
+      });
+    const user = userEvent.setup();
+    const { queryClient } = setup();
+    const invalidateQueries = vi.spyOn(queryClient, 'invalidateQueries');
+
+    await user.type(
+      await screen.findByRole('textbox', { name: 'Comment' }),
+      'Fragile'
+    );
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+
+    const notice = await screen.findByRole('dialog', {
+      name: 'Transfer changed',
+    });
+    expect(invalidateQueries).toHaveBeenCalledExactlyOnceWith({
+      queryKey: transfersQueryKeys.detail(5),
+      exact: true,
+    });
+    await user.click(
+      within(notice).getByRole('button', { name: 'Review updates' })
+    );
+    await user.click(screen.getByRole('button', { name: 'Apply changes' }));
+    expect(screen.getByRole('textbox', { name: 'Comment' })).toHaveValue(
+      'Fragile'
+    );
+    expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue(
+      'Tuesday restock'
+    );
+    expect(updateTransferMock).toHaveBeenCalledExactlyOnceWith({
+      transferId: 5,
+      expectedVersion: 1,
+      comment: 'Fragile',
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+    expect(await screen.findByText('Transfer draft saved.')).toBeVisible();
+    expect(updateTransferMock).toHaveBeenNthCalledWith(2, {
+      transferId: 5,
+      expectedVersion: 2,
+      comment: 'Fragile',
+    });
   });
 
   it('applies non-conflicting updates and saves against the accepted version', async () => {
@@ -769,5 +881,32 @@ describe('TransferDetail', () => {
         comment: 'Updated note',
       })
     );
+  });
+
+  it.each([
+    403, 404,
+  ])('hides the cached transfer when a background refresh returns %i', async (status) => {
+    getTransferMock.mockResolvedValueOnce({ ok: true, data: transfer });
+    const { queryClient } = setup();
+
+    expect(await screen.findByRole('textbox', { name: 'Name' })).toHaveValue(
+      'Weekend restock'
+    );
+
+    getTransferMock.mockResolvedValueOnce({
+      ok: false,
+      error: { status, message: 'Unavailable' },
+    });
+
+    await act(() =>
+      queryClient.invalidateQueries({ queryKey: transfersQueryKeys.detail(5) })
+    );
+
+    expect(
+      await screen.findByText("We couldn't load this transfer right now.")
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('textbox', { name: 'Name' })
+    ).not.toBeInTheDocument();
   });
 });

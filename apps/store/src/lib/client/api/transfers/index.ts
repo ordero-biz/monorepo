@@ -4,7 +4,10 @@ import { apiFetch } from '@ordero/api-client';
 import type {
   Transfer,
   TransferDetails,
+  TransferEntryCount,
+  TransferLossPreview,
   TransferStatus,
+  TransferSurplusPreview,
 } from '@/lib/domain/transfers/types';
 import type { PaginatedResponse } from '@/lib/server/types';
 import { tokenizePath } from '@/lib/utils/tokenizePath';
@@ -41,6 +44,29 @@ export type UpdateTransferData = UpdateTransferFieldData & {
   expectedVersion: number;
 };
 
+export type AcceptTransferEntryData = {
+  transferEntryId: number;
+  sentQuantity: number;
+  receivedQuantity: number;
+  surplusUnitCost?: number;
+};
+
+export type AcceptTransferData = {
+  transferId: string | number;
+  transferEntries: AcceptTransferEntryData[];
+};
+
+export type PreviewTransferAcceptanceData = {
+  transferId: string | number;
+  entries: TransferEntryCount[];
+};
+
+export type RejectTransferData = {
+  transferId: string | number;
+  rejectionReason?: string;
+  rejectionComment?: string;
+};
+
 export const getTransfersPath = (input?: PaginationSearchInput) =>
   `${CLIENT_BACKEND_PATHS.transfers}?${getPaginationSearch(input)}`;
 
@@ -65,6 +91,64 @@ export const updateTransfer = ({ transferId, ...input }: UpdateTransferData) =>
     tokenizePath(CLIENT_BACKEND_PATHS.transfer, { id: transferId }),
     {
       method: 'PATCH',
+      body: input,
+    }
+  );
+
+export const acceptTransfer = ({ transferId, ...input }: AcceptTransferData) =>
+  apiFetch<TransferDetails>(
+    tokenizePath(CLIENT_BACKEND_PATHS.transferAccept, { id: transferId }),
+    {
+      method: 'POST',
+      body: input,
+    }
+  );
+
+export const previewTransferLosses = ({
+  transferId,
+  ...input
+}: PreviewTransferAcceptanceData) =>
+  apiFetch<TransferLossPreview[]>(
+    tokenizePath(CLIENT_BACKEND_PATHS.transferLossPreview, { id: transferId }),
+    {
+      method: 'POST',
+      body: input,
+    }
+  );
+
+export const previewTransferSurpluses = ({
+  transferId,
+  ...input
+}: PreviewTransferAcceptanceData) =>
+  apiFetch<TransferSurplusPreview[]>(
+    tokenizePath(CLIENT_BACKEND_PATHS.transferSurplusPreview, {
+      id: transferId,
+    }),
+    {
+      method: 'POST',
+      body: input,
+    }
+  );
+
+export const rejectTransfer = ({ transferId, ...input }: RejectTransferData) =>
+  apiFetch<TransferDetails>(
+    tokenizePath(CLIENT_BACKEND_PATHS.transferReject, { id: transferId }),
+    {
+      method: 'POST',
+      body: input,
+    }
+  );
+
+export const receiveTransferReturn = ({
+  transferId,
+  ...input
+}: AcceptTransferData) =>
+  apiFetch<TransferDetails>(
+    tokenizePath(CLIENT_BACKEND_PATHS.transferReceiveReturn, {
+      id: transferId,
+    }),
+    {
+      method: 'POST',
       body: input,
     }
   );

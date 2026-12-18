@@ -1,11 +1,10 @@
-import { Button, Textarea, TextField } from '@ordero/ui';
+import { Button, ImagePlaceholder, Textarea, TextField } from '@ordero/ui';
 import { useStore } from '@tanstack/react-form';
 import { useQueryClient } from '@tanstack/react-query';
 import { useInitialFocus } from '@/lib/hooks/accessibility/useInitialFocus';
 import { getFieldSubmitChangeErrorText } from '@/lib/utils/form/error/field';
 import { invalidateProductQueries } from '../../shared/invalidateProductQueries';
 import { ProductCategoryCombobox } from '../../shared/ProductCategoryCombobox';
-import { ProductImagePlaceholder } from '../../shared/ProductImagePlaceholder';
 import {
   validateProductCategory,
   validateProductName,
@@ -33,6 +32,7 @@ export const UpdateProductForm = ({
     (state) => state.submissionAttempts
   );
   const isSubmitting = useStore(form.store, (state) => state.isSubmitting);
+  const name = useStore(form.store, (state) => state.values.name);
   const initialFocusRef = useInitialFocus({ preferInvalid: true });
 
   return (
@@ -46,7 +46,7 @@ export const UpdateProductForm = ({
         }}
       >
         <div className="flex flex-wrap items-start gap-[var(--space-2)]">
-          <ProductImagePlaceholder />
+          <ImagePlaceholder name={name} size="xl" />
           <div className="grid min-w-0 flex-1 items-start gap-[var(--space-3)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)]">
             <div className="flex min-w-0 flex-col gap-[var(--space-2)]">
               <form.Field

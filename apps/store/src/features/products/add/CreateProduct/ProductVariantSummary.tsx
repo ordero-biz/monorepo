@@ -11,7 +11,6 @@ const nextStepTasks = [
 
 export const ProductVariantSummary = ({
   hasAttributes,
-  showSingleVariantExplanation = false,
   variantCount,
 }: ProductVariantSummaryProps) => {
   const exceedsLimit = variantCount > DEFAULT_MAX_GENERATED_PRODUCT_VARIANTS;
@@ -48,11 +47,6 @@ export const ProductVariantSummary = ({
                         ? emptyGuidance
                         : 'will be generated when you continue'}
                   </Typography>
-                  {showSingleVariantExplanation ? (
-                    <Typography color="text-secondary" variant="body2">
-                      Your selected values will stay together in one variant
-                    </Typography>
-                  ) : null}
                 </div>
                 <Typography color="text-secondary" variant="body2">
                   All variants belong to one product

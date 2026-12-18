@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import {
+  Copy,
   CopyButton,
   type CopyButtonColor,
   type CopyButtonSize,
@@ -94,5 +95,18 @@ export const Colors: Story = {
         />
       ))}
     </div>
+  ),
+};
+
+export const RevealOnHover: Story = {
+  render: (args) => (
+    <Copy.Root>
+      <span>{args.value}</span>
+      <Copy.Button
+        copyLabel={args.copyLabel}
+        size="xs"
+        value={args.value}
+      />
+    </Copy.Root>
   ),
 };

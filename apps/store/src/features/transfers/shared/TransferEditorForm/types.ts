@@ -52,16 +52,23 @@ export type TransferEditorFormProps = {
     warehouse: TransferWarehouseSelection | null
   ) => void;
   sourceWarehouseRef?: Ref<HTMLInputElement>;
+  /** Saved draft estimate; omitted while the transfer is being created. */
+  estimatedValue?: TransferDetails['totalPrice'];
+  created?: string | null;
+  updated?: string | null;
   children?: ReactNode;
 };
 
 export type TransferInformationProps = {
   disabled: boolean;
+  estimatedValue?: TransferDetails['totalPrice'];
   form: TransferForm;
   onSourceWarehouseChange: (
     warehouse: TransferWarehouseSelection | null
   ) => void;
   sourceWarehouseRef?: Ref<HTMLInputElement>;
+  created?: string | null;
+  updated?: string | null;
 };
 
 export type PendingSourceWarehouseChange = {
@@ -86,7 +93,6 @@ export type TransferEntriesProps = {
   entries: TransferEntryFormValues[];
   form: TransferForm;
   pendingIntent: TransferSubmitIntent | null;
-  onSaveDraft: () => void;
   onTransfer: () => void;
 };
 
@@ -96,7 +102,6 @@ export type TransferActionsProps = {
   onClearSelection: () => void;
   onDeleteSelected: () => void;
   pendingIntent: TransferSubmitIntent | null;
-  onSaveDraft: () => void;
   onTransfer: () => void;
 };
 

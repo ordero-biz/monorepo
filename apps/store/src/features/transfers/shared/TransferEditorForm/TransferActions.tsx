@@ -14,7 +14,6 @@ export const TransferActions = ({
   onClearSelection,
   onDeleteSelected,
   pendingIntent,
-  onSaveDraft,
   onTransfer,
 }: TransferActionsProps) => {
   const resolver = FormConflictResolver.useContext();
@@ -63,9 +62,8 @@ export const TransferActions = ({
                 <Button
                   color="inherit"
                   disabled={isSubmitting || submitDisabled}
-                  onClick={onSaveDraft}
                   size="m"
-                  type="button"
+                  type="submit"
                   variant="outlined"
                 >
                   {pendingIntent === 'draft' ? 'Saving...' : 'Save draft'}

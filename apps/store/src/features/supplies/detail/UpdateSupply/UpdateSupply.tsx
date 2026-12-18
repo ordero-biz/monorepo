@@ -54,6 +54,11 @@ export const UpdateSupply = ({ supply }: UpdateSupplyProps) => {
       form.reset(getSupplyFormDefaults(updatedSupply));
       setBaseline(updatedSupply);
     },
+    onVersionConflict: () =>
+      queryClient.invalidateQueries({
+        queryKey: suppliesQueryKeys.detail(supply.id),
+        exact: true,
+      }),
   });
   const isPristine = useStore(form.store, (state) => state.isPristine);
 

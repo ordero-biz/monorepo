@@ -4,6 +4,7 @@ node_modules
 .pnpm-debug.log
 .turbo
 .next
+.next-docs/
 .dist
 .out
 storybook-static

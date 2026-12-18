@@ -80,6 +80,7 @@ describe('ProductsListView', () => {
             id: 2,
             name: 'Running Shoes',
             description: 'Lightweight daily trainer',
+            status: 'ACTIVE',
             createdAt: '2026-07-03T07:20:30.291Z',
             category: {
               id: 3,

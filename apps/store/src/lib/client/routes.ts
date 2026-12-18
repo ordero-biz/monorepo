@@ -11,6 +11,10 @@ export const clientRoutes = {
   supplies: '/warehouse/supplies',
   addSupply: '/warehouse/supplies/add',
   suppliers: '/warehouse/suppliers',
+  surpluses: '/warehouse/surpluses',
+  addSurplus: '/warehouse/surpluses/add',
+  losses: '/warehouse/losses',
+  addLoss: '/warehouse/losses/add',
   transfers: '/warehouse/transfers',
   addTransfer: '/warehouse/transfers/add',
   unitsOfMeasurement: '/warehouse/units-of-measurement',
@@ -31,11 +35,17 @@ export const getAttributeDetailRoute = (attributeId: string | number) =>
 export const getCategoryDetailRoute = (categoryId: string | number) =>
   `/products/categories/${categoryId}`;
 
+export const getLossDetailRoute = (lossId: string | number) =>
+  `/warehouse/losses/${lossId}`;
+
 export const getSupplierDetailRoute = (supplierId: string | number) =>
   `/warehouse/suppliers/${supplierId}`;
 
 export const getSupplyDetailRoute = (supplyId: string | number) =>
   `/warehouse/supplies/${supplyId}`;
+
+export const getSurplusDetailRoute = (surplusId: string | number) =>
+  `/warehouse/surpluses/${surplusId}`;
 
 export const getWarehouseDetailRoute = (warehouseId: string | number) =>
   `/warehouse/${warehouseId}`;

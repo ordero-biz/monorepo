@@ -34,6 +34,11 @@ const transfer: TransferDetails = {
   comment: null,
   dispatchedAt: null,
   dispatchedBy: null,
+  rejectedAt: null,
+  rejectedBy: null,
+  rejectionReason: null,
+  rejectionComment: null,
+  totalPrice: null,
   completedAt: null,
   completedBy: null,
   createdAt: '2026-11-17T10:00:00Z',
@@ -72,6 +77,7 @@ const { setup } = prepareFormHookTestSetup<TestHookProps>({
     intent: 'draft',
     transferNumber: 'Monday restock',
     onUpdated: vi.fn(),
+    onVersionConflict: vi.fn(),
   },
 });
 
@@ -97,6 +103,7 @@ describe('useUpdateTransferForm', () => {
         intent: 'draft',
         transferNumber: 'Monday restock',
         onUpdated: vi.fn(),
+        onVersionConflict: vi.fn(),
       },
     });
 
@@ -120,6 +127,7 @@ describe('useUpdateTransferForm', () => {
         intent: 'transfer',
         transferNumber: 'Monday restock',
         onUpdated: vi.fn(),
+        onVersionConflict: vi.fn(),
       },
     });
 
@@ -161,6 +169,7 @@ describe('useUpdateTransferForm', () => {
         intent: 'draft',
         transferNumber: ' Weekend restock ',
         onUpdated: vi.fn(),
+        onVersionConflict: vi.fn(),
       },
     });
 
@@ -183,6 +192,7 @@ describe('useUpdateTransferForm', () => {
         intent: 'draft',
         transferNumber: 'Monday restock',
         onUpdated: vi.fn(),
+        onVersionConflict: vi.fn(),
       },
     });
 

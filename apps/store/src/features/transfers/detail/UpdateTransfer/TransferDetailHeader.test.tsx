@@ -25,6 +25,11 @@ const transfer: TransferDetails = {
   comment: null,
   dispatchedAt: null,
   dispatchedBy: null,
+  rejectedAt: null,
+  rejectedBy: null,
+  rejectionReason: null,
+  rejectionComment: null,
+  totalPrice: null,
   completedAt: null,
   completedBy: null,
   createdAt: '2026-11-17T10:00:00Z',
@@ -122,5 +127,19 @@ describe('TransferDetailHeader', () => {
     });
 
     expect(screen.getByText('6 days in transit')).toBeVisible();
+  });
+
+  it('shows the time returning badge for rejected transfers with a rejection timestamp', () => {
+    setup({
+      referenceTime: new Date('2026-11-26T15:00:00Z').getTime(),
+      transfer: {
+        ...transfer,
+        rejectedAt: '2026-11-26T14:30:00Z',
+        status: TRANSFER_STATUS.REJECTED,
+      },
+    });
+
+    expect(screen.getByText('Returning')).toBeVisible();
+    expect(screen.getByText('< 1h returning')).toBeVisible();
   });
 });

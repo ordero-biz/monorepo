@@ -1,6 +1,6 @@
-import type { ProductVariant } from '@/lib/domain/products/types';
+import type { ProductVariantSelection } from '@/lib/domain/products/types';
 import type { Supplier } from '@/lib/domain/suppliers/types';
-import type { UnitOfMeasurement } from '@/lib/domain/units-of-measurement/types';
+import type { UnitOfMeasurementSelection } from '@/lib/domain/units-of-measurement/types';
 import type { WarehouseSelection } from '@/lib/domain/warehouses/types';
 import type { useSubmitSupplyForm } from './hooks/useSubmitSupplyForm';
 
@@ -8,15 +8,9 @@ export type SupplySupplierSelection = Pick<Supplier, 'id' | 'name' | 'status'>;
 
 export type SupplyWarehouseSelection = WarehouseSelection;
 
-export type SupplyProductVariantFormValue = Pick<
-  ProductVariant,
-  'id' | 'name' | 'sku'
->;
+export type SupplyProductVariantFormValue = ProductVariantSelection;
 
-export type SupplyUnitOfMeasurementSelection = Pick<
-  UnitOfMeasurement,
-  'id' | 'name' | 'symbol' | 'status'
->;
+export type SupplyUnitOfMeasurementSelection = UnitOfMeasurementSelection;
 
 export type SupplyEntryFormValues = {
   clientId: string;
@@ -46,7 +40,6 @@ export type SupplyEntriesProps = {
   entries: SupplyEntryFormValues[];
   form: ReturnType<typeof useSubmitSupplyForm>['form'];
   pendingIntent: SupplySubmitIntent | null;
-  onSaveDraft: () => void;
   onFinalize: () => void;
 };
 
@@ -60,7 +53,6 @@ export type SupplyActionsProps = {
   onDeleteSelected: () => void;
   total: number;
   pendingIntent: SupplySubmitIntent | null;
-  onSaveDraft: () => void;
   onFinalize: () => void;
 };
 

@@ -15,7 +15,10 @@ contracts remain in their existing guides.
 
 - [Warehouse detail business rules and UX decisions](warehouse/warehouse-detail.md)
 - [Transfer creation business rules and UX decisions](warehouse/transfer-creation.md)
+- [Surplus detail workflow and read-only rules](warehouse/surplus-detail.md)
+- [Inventory loss workflows and valuation rules](product/inventory-losses.md)
 - [Product generation business rules and UX decisions](product/product-generation.md)
+- [Product detail and variant management rules](product/product-detail.md)
 - [Catalog entity lifecycle rules](product/catalog-lifecycle.md)
 
 ## Workflow Folders

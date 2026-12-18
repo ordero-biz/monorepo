@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type {
   IconButtonColor,
   IconButtonProps,
@@ -11,6 +12,10 @@ export type CopyButtonSize = IconButtonSize;
 
 export type CopyButtonVariant = IconButtonVariant;
 
+export type CopyRootProps = {
+  children: ReactNode;
+};
+
 export type CopyButtonProps = Omit<IconButtonProps, 'children' | 'type'> & {
   copiedDurationMs?: number;
   copiedLabel?: string;
@@ -18,5 +23,6 @@ export type CopyButtonProps = Omit<IconButtonProps, 'children' | 'type'> & {
   defaultCopied?: boolean;
   onCopy?: (value: string) => void;
   onCopyError?: (error: unknown) => void;
+  revealOnHover?: boolean;
   value: string;
 };
