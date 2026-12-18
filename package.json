@@ -8,7 +8,7 @@
   "scripts": {
     "postinstall": "node tools/sync-agent-skills.mjs --if-available",
     "skills:sync": "node tools/sync-agent-skills.mjs",
-    "docs:next": "npx --yes @next/codemod@16.6.0-canary.16 agents-md --version 16.1.6 --output .next-docs/index-16.1.6.md",
+    "docs:next": "pnpm --filter platform --filter store exec node -p \"require.resolve('next/dist/docs/index.md')\"",
     "build": "turbo build",
     "dev": "turbo dev",
     "dev:remote": "turbo run dev:remote",

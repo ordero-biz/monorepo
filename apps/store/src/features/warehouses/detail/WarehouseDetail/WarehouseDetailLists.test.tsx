@@ -114,7 +114,7 @@ describe('WarehouseDetailLists', () => {
       screen.getByRole('button', { name: 'Products', pressed: true })
     ).toBeVisible();
     expect(screen.getByRole('heading', { name: 'Products' })).toBeVisible();
-    expect(screen.getByText('0', { exact: true })).toBeVisible();
+    expect(screen.queryByText('0', { exact: true })).not.toBeInTheDocument();
     expect(getWarehouseSupplies).not.toHaveBeenCalled();
     expect(getWarehouseTransfers).not.toHaveBeenCalled();
   });
@@ -162,6 +162,7 @@ describe('WarehouseDetailLists', () => {
     expect(
       within(table).getByRole('link', { name: 'SUP-0048' })
     ).toHaveAttribute('href', '/warehouse/supplies/48');
+    expect(screen.getByText('21')).toBeVisible();
     for (const text of ['Roastworks', 'INV-148', '$2,400.00']) {
       expect(within(table).getByText(text)).toBeVisible();
     }
@@ -247,7 +248,7 @@ describe('WarehouseDetailLists', () => {
       await screen.findByText('No supplies for this warehouse yet.')
     ).toBeVisible();
     expect(screen.getByRole('heading', { name: 'Supplies' })).toBeVisible();
-    expect(screen.getByText('0', { exact: true })).toBeVisible();
+    expect(screen.queryByText('0', { exact: true })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Products' })).toBeEnabled();
   });
 
@@ -445,7 +446,7 @@ describe('WarehouseDetailLists', () => {
       await screen.findByText('No transfers for this warehouse yet.')
     ).toBeVisible();
     expect(screen.getByRole('heading', { name: 'Transfers' })).toBeVisible();
-    expect(screen.getByText('0', { exact: true })).toBeVisible();
+    expect(screen.queryByText('0', { exact: true })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Products' })).toBeEnabled();
   });
 
