@@ -30,8 +30,10 @@ export function createEntryCell<K extends EntryKey>(
     form,
     index,
     clientId,
-  }: CellProps) {
-    const [blurred, setBlurred] = useState(false);
+    blurredFields,
+  }: CellProps & { blurredFields: Set<string> }) {
+    const key = `${clientId}.${field}`;
+    const [blurred, setBlurred] = useState(() => blurredFields.has(key));
     const value = useStore(
       form.store,
       (state) => state.values.supplyEntries[index]?.[field]
@@ -40,9 +42,7 @@ export function createEntryCell<K extends EntryKey>(
     const errorText = useStore(form.store, (state) => {
       if (!blurred && !state.submissionAttempts) return undefined;
       const errors = state.fieldMeta.supplyEntries?.errorMap.onSubmit;
-      return errors instanceof EntryErrors
-        ? errors.get(`${clientId}.${field}`)
-        : undefined;
+      return errors instanceof EntryErrors ? errors.get(key) : undefined;
     });
     return render({
       index,
@@ -50,16 +50,20 @@ export function createEntryCell<K extends EntryKey>(
       value,
       disabled,
       errorText,
-      onBlur: () => setBlurred(true),
+      onBlur: () => {
+        blurredFields.add(key);
+        setBlurred(true);
+      },
       onValueChange: (next) => editEntry(form, clientId, index, field, next),
     });
   });
 
   return function EntryCell({
-    collection,
+    blurredFields,
     ...props
-  }: CellProps & { collection: boolean }) {
-    if (collection) return <CollectionCell {...props} />;
+  }: CellProps & { blurredFields?: Set<string> }) {
+    if (blurredFields)
+      return <CollectionCell {...props} blurredFields={blurredFields} />;
     const { form, index } = props;
     // TanStack runs these onChange validators on submit as well.
     const validate = () => {

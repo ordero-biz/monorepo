@@ -13,6 +13,7 @@ import { getColumns } from './columns';
 import { removeEntries, validateEntries } from './entryCollection';
 import { SupplyActions } from './SupplyActions';
 import type { SupplyEntriesProps, SupplyTableRow } from './types';
+import { useSupplyRowWindow } from './useSupplyRowWindow';
 import {
   createEmptySupplyEntry,
   getSupplyTotal,
@@ -45,6 +46,7 @@ export const SupplyEntries = ({
     (state) => state.values.supplyEntries,
     collection ? sameTableRows : undefined
   );
+  const rowWindow = useSupplyRowWindow(entries, collection);
   const lastEntry = entries.at(-1);
   const { clearSelection, selectedRows, selection } = useDataTableSelection({
     data: entries,
@@ -98,6 +100,7 @@ export const SupplyEntries = ({
         <DataTable
           ariaLabel="Supply entries"
           columns={columns}
+          rowWindow={rowWindow}
           data={entries}
           emptyMessage="No products in this supply."
           footer={

@@ -83,6 +83,8 @@ export const getColumns = ({
   form,
   onDeleteEntry,
 }: GetColumnsArgs): DataTableColumnDef<SupplyTableRow>[] => {
+  // Cell components can unmount while their rows remain in the form.
+  const blurredFields = collection ? new Set<string>() : undefined;
   return [
     {
       id: 'product',
@@ -102,7 +104,7 @@ export const getColumns = ({
                   form={form}
                   index={row.index}
                   clientId={row.original.clientId}
-                  collection={collection}
+                  blurredFields={blurredFields}
                 />
               </div>
             </div>
@@ -123,7 +125,7 @@ export const getColumns = ({
               form={form}
               index={row.index}
               clientId={row.original.clientId}
-              collection={collection}
+              blurredFields={blurredFields}
             />
           </DataTableCell>
         );
@@ -141,7 +143,7 @@ export const getColumns = ({
             form={form}
             index={row.index}
             clientId={row.original.clientId}
-            collection={collection}
+            blurredFields={blurredFields}
           />
         </DataTableCell>
       ),
@@ -158,7 +160,7 @@ export const getColumns = ({
             form={form}
             index={row.index}
             clientId={row.original.clientId}
-            collection={collection}
+            blurredFields={blurredFields}
           />
         </DataTableCell>
       ),
@@ -198,7 +200,7 @@ export const getColumns = ({
             form={form}
             index={row.index}
             clientId={row.original.clientId}
-            collection={collection}
+            blurredFields={blurredFields}
           />
         </DataTableCell>
       ),

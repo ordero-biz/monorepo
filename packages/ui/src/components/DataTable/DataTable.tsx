@@ -200,6 +200,7 @@ const createSelectionColumn = <TData,>(): DataTableColumnDef<TData> => ({
 
 export const DataTable = <TData,>({
   ariaLabel,
+  rowWindow,
   columns,
   data,
   emptyMessage = 'No results.',
@@ -304,6 +305,13 @@ export const DataTable = <TData,>({
     },
   });
 
+  const rows = table.getRowModel().rows;
+  const windowed =
+    !rowDetails && rowWindow?.items.length ? rowWindow : undefined;
+  const visibleRows = windowed
+    ? windowed.items.map(({ index }) => rows[index])
+    : rows;
+  const headerCount = table.getHeaderGroups().length;
   const footerCells = footerColumns
     ? table.getVisibleLeafColumns().map((column) => ({
         column,
@@ -330,12 +338,18 @@ export const DataTable = <TData,>({
       <div className="overflow-x-auto">
         <table
           aria-label={ariaLabel}
+          aria-rowcount={
+            windowed
+              ? rows.length + headerCount + Number(hasFooterColumns)
+              : undefined
+          }
           className="min-w-full w-max border-collapse border-spacing-0"
         >
           <thead>
             {table.getHeaderGroups().map((headerGroup, groupIndex) => (
               <tr
                 key={headerGroup.id}
+                aria-rowindex={windowed ? groupIndex + 1 : undefined}
                 className="bg-[var(--background-neutral)]"
               >
                 {rowDetails && groupIndex === 0 ? (
@@ -376,98 +390,115 @@ export const DataTable = <TData,>({
               </tr>
             ))}
           </thead>
-          <tbody>
-            {table.getRowModel().rows.length > 0 ? (
-              table.getRowModel().rows.map((row, rowIndex) => (
-                <Fragment key={row.id}>
-                  <tr
-                    className={dataTableRowVariants({
-                      tone: getRowTone?.(row.original, row.index),
-                    })}
-                    data-state={row.getIsSelected() ? 'selected' : undefined}
-                  >
-                    {rowDetails ? (
-                      <td
-                        className={cn(
-                          contentCellClassName,
-                          'w-0 whitespace-nowrap border-b border-dashed border-[var(--color-divider)] border-l-[length:var(--space-2px)] [border-left-style:solid]',
-                          expandedRows[row.id]
-                            ? 'border-l-primary'
-                            : 'border-l-transparent'
-                        )}
-                      >
-                        <DataTableCell variant="actions">
-                          <Button
-                            aria-label={`${expandedRows[row.id] ? 'Hide details' : 'Show details'}: ${rowDetails.getLabel(row.original, row.index)}`}
-                            aria-expanded={Boolean(expandedRows[row.id])}
-                            aria-controls={`${detailsId}-${row.id}`}
-                            onClick={() => toggleRowDetails(row.id)}
-                            type="button"
-                            size="s"
-                            variant="text"
-                            color="primary"
-                            startIcon={
-                              expandedRows[row.id] ? (
-                                <ChevronUp aria-hidden="true" />
-                              ) : (
-                                <ChevronDown aria-hidden="true" />
-                              )
-                            }
-                          >
-                            {expandedRows[row.id]
-                              ? 'Hide details'
-                              : 'Show details'}
-                          </Button>
-                        </DataTableCell>
-                      </td>
-                    ) : null}
-                    {row.getVisibleCells().map((cell) => {
-                      const meta = cell.column.columnDef.meta;
-
-                      return (
+          <tbody ref={rowWindow?.bodyRef}>
+            {rows.length > 0 ? (
+              visibleRows.map((row, rowIndex) => {
+                const item = windowed?.items[rowIndex];
+                return (
+                  <Fragment key={row.id}>
+                    {item && item.gapBefore > 0 ? (
+                      <tr inert>
                         <td
-                          key={cell.id}
+                          colSpan={row.getVisibleCells().length}
+                          className="p-0"
+                          style={{ height: item.gapBefore }}
+                        />
+                      </tr>
+                    ) : null}
+                    <tr
+                      ref={windowed?.measureRow}
+                      data-index={item?.index}
+                      aria-rowindex={
+                        item ? headerCount + item.index + 1 : undefined
+                      }
+                      className={dataTableRowVariants({
+                        tone: getRowTone?.(row.original, row.index),
+                      })}
+                      data-state={row.getIsSelected() ? 'selected' : undefined}
+                    >
+                      {rowDetails ? (
+                        <td
                           className={cn(
                             contentCellClassName,
-                            'border-b border-dashed border-[var(--color-divider)]',
-                            getAlignmentClassName(meta?.align),
-                            meta?.wrap === 'nowrap' && 'whitespace-nowrap'
+                            'w-0 whitespace-nowrap border-b border-dashed border-[var(--color-divider)] border-l-[length:var(--space-2px)] [border-left-style:solid]',
+                            expandedRows[row.id]
+                              ? 'border-l-primary'
+                              : 'border-l-transparent'
                           )}
-                          style={getColumnStyle(meta ?? {})}
                         >
-                          {flexRender(
-                            cell.column.columnDef.cell,
-                            cell.getContext()
-                          )}
+                          <DataTableCell variant="actions">
+                            <Button
+                              aria-label={`${expandedRows[row.id] ? 'Hide details' : 'Show details'}: ${rowDetails.getLabel(row.original, row.index)}`}
+                              aria-expanded={Boolean(expandedRows[row.id])}
+                              aria-controls={`${detailsId}-${row.id}`}
+                              onClick={() => toggleRowDetails(row.id)}
+                              type="button"
+                              size="s"
+                              variant="text"
+                              color="primary"
+                              startIcon={
+                                expandedRows[row.id] ? (
+                                  <ChevronUp aria-hidden="true" />
+                                ) : (
+                                  <ChevronDown aria-hidden="true" />
+                                )
+                              }
+                            >
+                              {expandedRows[row.id]
+                                ? 'Hide details'
+                                : 'Show details'}
+                            </Button>
+                          </DataTableCell>
                         </td>
-                      );
-                    })}
-                  </tr>
-                  {rowDetails &&
-                  (expandedRows[row.id] || rowDetails.keepMounted) ? (
-                    <tr hidden={!expandedRows[row.id]} className="bg-card">
-                      <td
-                        colSpan={row.getVisibleCells().length + 1}
-                        className={cn(
-                          'border-b border-dashed border-[var(--color-divider)] border-l-[length:var(--space-2px)] [border-left-style:solid] border-l-primary p-[var(--spacing-2)]',
-                          rowIndex < table.getRowModel().rows.length - 1 &&
-                            'border-b-[length:var(--spacing-0-5)] [border-bottom-style:solid] border-b-muted'
-                        )}
-                      >
-                        <section
-                          id={`${detailsId}-${row.id}`}
-                          aria-label={rowDetails.getLabel(
-                            row.original,
-                            row.index
+                      ) : null}
+                      {row.getVisibleCells().map((cell) => {
+                        const meta = cell.column.columnDef.meta;
+
+                        return (
+                          <td
+                            key={cell.id}
+                            className={cn(
+                              contentCellClassName,
+                              'border-b border-dashed border-[var(--color-divider)]',
+                              getAlignmentClassName(meta?.align),
+                              meta?.wrap === 'nowrap' && 'whitespace-nowrap'
+                            )}
+                            style={getColumnStyle(meta ?? {})}
+                          >
+                            {flexRender(
+                              cell.column.columnDef.cell,
+                              cell.getContext()
+                            )}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                    {rowDetails &&
+                    (expandedRows[row.id] || rowDetails.keepMounted) ? (
+                      <tr hidden={!expandedRows[row.id]} className="bg-card">
+                        <td
+                          colSpan={row.getVisibleCells().length + 1}
+                          className={cn(
+                            'border-b border-dashed border-[var(--color-divider)] border-l-[length:var(--space-2px)] [border-left-style:solid] border-l-primary p-[var(--spacing-2)]',
+                            rowIndex < table.getRowModel().rows.length - 1 &&
+                              'border-b-[length:var(--spacing-0-5)] [border-bottom-style:solid] border-b-muted'
                           )}
                         >
-                          {rowDetails.render(row.original, row.index)}
-                        </section>
-                      </td>
-                    </tr>
-                  ) : null}
-                </Fragment>
-              ))
+                          <section
+                            id={`${detailsId}-${row.id}`}
+                            aria-label={rowDetails.getLabel(
+                              row.original,
+                              row.index
+                            )}
+                          >
+                            {rowDetails.render(row.original, row.index)}
+                          </section>
+                        </td>
+                      </tr>
+                    ) : null}
+                  </Fragment>
+                );
+              })
             ) : (
               <tr className="bg-card">
                 <td
@@ -483,7 +514,12 @@ export const DataTable = <TData,>({
           </tbody>
           {hasFooterColumns ? (
             <tfoot>
-              <tr className="bg-card">
+              <tr
+                aria-rowindex={
+                  windowed ? headerCount + rows.length + 1 : undefined
+                }
+                className="bg-card"
+              >
                 {rowDetails ? <td /> : null}
                 {footerCells.map(({ column, content }) => {
                   const meta = column.columnDef.meta;
