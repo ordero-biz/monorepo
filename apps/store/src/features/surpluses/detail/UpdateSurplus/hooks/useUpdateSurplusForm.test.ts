@@ -25,7 +25,8 @@ const surplus: SurplusDetails = {
   updatedBy: 'owner@example.test',
 
   id: 9,
-  warehouseTransferId: null,
+  warehouseTransfer: null,
+  type: 'MANUAL',
   warehouse: { id: 4, name: 'Main Warehouse', status: 'ACTIVE' },
   status: SURPLUS_STATUS.DRAFT,
   surplusNumber: 'SUR-001',

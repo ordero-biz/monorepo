@@ -1,9 +1,12 @@
+import type { TransferReference } from '@/lib/domain/transfers/types';
 import type { UnitOfMeasurement } from '@/lib/domain/units-of-measurement/types';
 import type { WarehouseStatus } from '@/lib/domain/warehouses/types';
-import type { SURPLUS_STATUS } from './constants';
+import type { SURPLUS_STATUS, SURPLUS_TYPE } from './constants';
 
 export type SurplusStatus =
   (typeof SURPLUS_STATUS)[keyof typeof SURPLUS_STATUS];
+
+export type SurplusType = (typeof SURPLUS_TYPE)[keyof typeof SURPLUS_TYPE];
 
 type SurplusWarehouseData = {
   id: number;
@@ -14,9 +17,10 @@ type SurplusWarehouseData = {
 export type Surplus = {
   id: number;
   warehouse: SurplusWarehouseData;
-  warehouseTransferId: number | null;
+  warehouseTransfer: TransferReference | null;
   surplusNumber: string;
   status: SurplusStatus;
+  type: SurplusType;
   comment: string | null;
   totalPrice: number;
   completedAt: string | null;

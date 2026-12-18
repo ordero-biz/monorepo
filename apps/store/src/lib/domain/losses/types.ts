@@ -1,8 +1,11 @@
+import type { TransferReference } from '@/lib/domain/transfers/types';
 import type { UnitOfMeasurement } from '@/lib/domain/units-of-measurement/types';
 import type { WarehouseStatus } from '@/lib/domain/warehouses/types';
-import type { LOSS_STATUS } from './constants';
+import type { LOSS_STATUS, LOSS_TYPE } from './constants';
 
 export type LossStatus = (typeof LOSS_STATUS)[keyof typeof LOSS_STATUS];
+
+export type LossType = (typeof LOSS_TYPE)[keyof typeof LOSS_TYPE];
 
 type LossWarehouseData = {
   id: number;
@@ -13,8 +16,10 @@ type LossWarehouseData = {
 export type Loss = {
   id: number;
   warehouse: LossWarehouseData;
+  warehouseTransfer: TransferReference | null;
   lossNumber: string;
   status: LossStatus;
+  type: LossType;
   comment: string | null;
   totalPrice: number;
   completedAt: string | null;

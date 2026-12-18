@@ -120,8 +120,16 @@ keeps the confirmation open so you can retry or close it and continue editing.
 
 - The page header displays the loss number, its status chip (**Draft** or
   **Completed**), and breadcrumbs back to **Losses**.
-- **Loss information** displays **Warehouse**, **Loss number**, and **Comment**
-  (`-` when empty).
+- **Loss information** displays **Warehouse**, **Source**, **Created**,
+  **Completed**, and **Comment** (`-` when empty). The loss number appears only
+  in the page header.
+- **Created** and **Completed** show the date and time with the user, such as
+  `Dec 5, 2026, 10:00 AM · owner@example.test`, formatted like the transfer
+  detail log.
+- **Source** shows **Manual** when `warehouseTransfer` is `null` or omitted.
+  For a loss posted by a transfer acceptance (`type: FROM_TRANSFER`), it links
+  to `/warehouse/transfers/{warehouseTransfer.id}` and shows `Transfer {transferNumber}`
+  as the link text.
 - **Loss entries** lists each entry's **Product** (name and SKU), **Barcode**
   (with a copy action), **Unit**, localized **Quantity**, **Total**, and
   **Comment** (`-` when empty), along with a **Total** footer row. If a loss

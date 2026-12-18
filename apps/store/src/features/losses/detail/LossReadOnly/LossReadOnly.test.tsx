@@ -1,5 +1,5 @@
 import { screen, within } from '@testing-library/react';
-import { LOSS_STATUS } from '@/lib/domain/losses/constants';
+import { LOSS_STATUS, LOSS_TYPE } from '@/lib/domain/losses/constants';
 import type { LossDetails } from '@/lib/domain/losses/types';
 import { prepareStoreSetup } from '@/test/prepareSetup';
 import { LossReadOnly } from './LossReadOnly';
@@ -16,6 +16,8 @@ const loss: LossDetails = {
   warehouse: { id: 4, name: 'Main Warehouse', status: 'ACTIVE' },
   status: LOSS_STATUS.COMPLETED,
   lossNumber: 'LOS-009',
+  warehouseTransfer: null,
+  type: LOSS_TYPE.MANUAL,
   comment: 'Damaged during stocktake',
 
   totalPrice: 560,
@@ -65,8 +67,9 @@ describe('LossReadOnly', () => {
     setup();
 
     expect(screen.getByRole('heading', { name: 'LOS-009' })).toBeVisible();
-    expect(screen.getByText('Completed')).toBeVisible();
+    expect(screen.getByText('Completed', { ignore: 'dt *' })).toBeVisible();
     expect(screen.getByText('Main Warehouse')).toBeVisible();
+    expect(screen.queryByText('Loss number')).not.toBeInTheDocument();
     expect(screen.getByText('Damaged during stocktake')).toBeVisible();
     expect(screen.getByRole('link', { name: 'Losses' })).toHaveAttribute(
       'href',
@@ -101,6 +104,55 @@ describe('LossReadOnly', () => {
         name: /Save draft|Finalize loss|Delete/,
       })
     ).not.toBeInTheDocument();
+  });
+
+  it('shows a manual source when the loss has no transfer', () => {
+    setup();
+
+    expect(screen.getByText('Manual')).toBeVisible();
+    expect(
+      screen
+        .queryAllByRole('link')
+        .some((link) =>
+          link.getAttribute('href')?.startsWith('/warehouse/transfers/')
+        )
+    ).toBe(false);
+  });
+
+  it('links the source transfer when the loss came from a transfer', () => {
+    setup({
+      loss: {
+        ...loss,
+        warehouseTransfer: {
+          id: 31,
+          transferNumber: 'TR-031',
+          completedAt: '2026-12-05T09:00:00Z',
+        },
+        type: LOSS_TYPE.FROM_TRANSFER,
+      },
+    });
+
+    expect(
+      screen.getByRole('link', { name: 'Transfer TR-031' })
+    ).toHaveAttribute('href', '/warehouse/transfers/31');
+    expect(screen.queryByText('Manual')).not.toBeInTheDocument();
+  });
+
+  it('shows the created and completed audit entries like the transfer detail', () => {
+    setup();
+
+    expect(screen.getAllByRole('term').map((term) => term.textContent)).toEqual(
+      ['Warehouse', 'Source', 'Created', 'Completed', 'Comment']
+    );
+    expect(
+      screen.getAllByRole('definition').map((item) => item.textContent)
+    ).toEqual([
+      'Main Warehouse',
+      'Manual',
+      'Dec 5, 2026, 10:00 AM · owner@example.test',
+      'Dec 5, 2026, 12:00 PM · owner@example.test',
+      'Damaged during stocktake',
+    ]);
   });
 
   it('displays empty entries and nullable values without adding a placeholder row', () => {
