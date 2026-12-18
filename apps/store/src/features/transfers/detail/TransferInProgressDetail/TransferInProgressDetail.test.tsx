@@ -587,6 +587,68 @@ describe('TransferInProgressDetail', () => {
     ).toBeEnabled();
   });
 
+  it('waits for suggested surplus prices when retrying a failed preview', async () => {
+    let resolveRetry: (
+      value: Awaited<ReturnType<typeof previewTransferSurpluses>>
+    ) => void = () => {};
+    previewTransferSurplusesMock
+      .mockResolvedValueOnce({
+        ok: false,
+        error: { status: 500, message: 'Could not preview surpluses.' },
+      })
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveRetry = resolve;
+          })
+      );
+    const user = userEvent.setup();
+    setup();
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Match sent quantity for Jasmine Rice 5kg',
+      })
+    );
+    await user.type(
+      screen.getByRole('textbox', { name: 'Received quantity of Rice sample' }),
+      '6'
+    );
+    await user.click(screen.getByRole('button', { name: 'Receive' }));
+
+    expect(
+      await screen.findByRole('textbox', { name: 'Unit price for Rice sample' })
+    ).toHaveValue('');
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    await user.click(screen.getByRole('button', { name: 'Receive' }));
+
+    const retryDialog = await screen.findByRole('dialog', {
+      name: 'Received quantities differ from what was sent',
+    });
+    const confirmButton = within(retryDialog).getByRole('button', {
+      name: 'Receive and create act',
+    });
+    expect(confirmButton).toBeDisabled();
+    expect(within(retryDialog).queryByRole('textbox')).not.toBeInTheDocument();
+    expect(within(retryDialog).getByRole('status')).toHaveTextContent(
+      'Loading suggested prices'
+    );
+
+    resolveRetry({
+      ok: true,
+      data: [{ transferEntryId: 18, surplusQuantity: 1, suggestedUnitCost: 4 }],
+    });
+
+    expect(
+      await within(retryDialog).findByRole('textbox', {
+        name: 'Unit price for Rice sample',
+      })
+    ).toHaveValue('4');
+    expect(confirmButton).toBeEnabled();
+    expect(within(retryDialog).getByRole('status')).toHaveTextContent('');
+  });
+
   it('shows loading placeholders when retrying a failed loss preview', async () => {
     let resolveRetry: (
       value: Awaited<ReturnType<typeof previewTransferLosses>>

@@ -57,9 +57,9 @@ export const ReceiveDiscrepancyDialogFormContent = ({
               aria-busy={isSurplusPreviewLoading}
               className="flex flex-col gap-[var(--space-1)]"
             >
-              {isSurplusPreviewLoading && (
-                <output className="sr-only">Loading suggested prices</output>
-              )}
+              <output className="sr-only">
+                {isSurplusPreviewLoading ? 'Loading suggested prices' : ''}
+              </output>
               <div className="flex flex-wrap items-center gap-[var(--space-1)]">
                 <Chip color="info" size="s" variant="soft">
                   {`Surplus · ${getCountLabel(surpluses.length)}`}
