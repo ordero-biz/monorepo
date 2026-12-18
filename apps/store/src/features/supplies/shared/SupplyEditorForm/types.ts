@@ -35,9 +35,15 @@ export type SupplyInformationProps = {
   disabled: boolean;
 };
 
+// The table owns row identity and labels. Editable values belong to form fields.
+export type SupplyTableRow = Pick<
+  SupplyEntryFormValues,
+  'clientId' | 'productVariant'
+>;
+
 export type SupplyEntriesProps = {
   disabled: boolean;
-  entries: SupplyEntryFormValues[];
+  isolateEntryEdits: boolean;
   form: ReturnType<typeof useSubmitSupplyForm>['form'];
   pendingIntent: SupplySubmitIntent | null;
   onFinalize: () => void;
@@ -57,6 +63,7 @@ export type SupplyActionsProps = {
 };
 
 export type SupplyEditorFormProps = {
+  isolateEntryEdits?: boolean;
   form: ReturnType<typeof useSubmitSupplyForm>['form'];
   submit: ReturnType<typeof useSubmitSupplyForm>['submit'];
   pendingIntent: SupplySubmitIntent | null;
