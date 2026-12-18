@@ -46,6 +46,30 @@ describe('usePaginationSearchParams', () => {
     );
   });
 
+  it('keeps an update whose navigation has not settled', () => {
+    navigationMocks.searchParams = new URLSearchParams('page=1&size=10');
+    const { result } = renderHook(() => usePaginationSearchParams({}));
+
+    act(() =>
+      result.current.resetPagination({
+        replace: true,
+        updateSearchParams: (searchParams) => {
+          searchParams.set('search', 'rice');
+        },
+      })
+    );
+    act(() => result.current.setPagination({ page: 2, size: 10 }));
+
+    expect(navigationMocks.replace).toHaveBeenCalledExactlyOnceWith(
+      '/products?page=1&size=10&search=rice',
+      { scroll: false }
+    );
+    expect(navigationMocks.push).toHaveBeenCalledExactlyOnceWith(
+      '/products?page=2&size=10&search=rice',
+      { scroll: false }
+    );
+  });
+
   it('does not navigate when pagination is already reset', () => {
     const { result } = renderHook(() => usePaginationSearchParams({}));
 

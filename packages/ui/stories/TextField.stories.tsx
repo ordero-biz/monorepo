@@ -204,3 +204,29 @@ export const SmallSizes: Story = {
       },
     }),
 };
+
+export const SearchField: Story = {
+  args: {
+    'aria-label': 'Search products',
+    autoCapitalize: 'none',
+    autoComplete: 'off',
+    autoCorrect: 'off',
+    enterKeyHint: 'search',
+    label: undefined,
+    placeholder: 'Search by name, SKU or barcode',
+    size: 's',
+    spellCheck: false,
+    startIcon: Search,
+    type: 'search',
+  },
+  render: (args) =>
+    renderPair({
+      filled: {
+        ...args,
+        variant: 'filled',
+      },
+      outlined: {
+        ...args,
+      },
+    }),
+};

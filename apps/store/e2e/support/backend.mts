@@ -60,6 +60,14 @@ const paginate = (content: unknown[]) => ({
   page: { size: 100, number: 1, totalElements: content.length, totalPages: 1 },
 });
 
+const filterByName = <T extends { name: string }>(
+  items: T[],
+  search: string | null
+) =>
+  items.filter(({ name }) =>
+    name.toLowerCase().includes(search?.toLowerCase() ?? '')
+  );
+
 const server = createServer(async (request, response) => {
   try {
     const url = new URL(request.url ?? '/', 'http://127.0.0.1');
@@ -559,8 +567,14 @@ const server = createServer(async (request, response) => {
       '/api/v1/warehouse-transfers': savedTransfer ? [savedTransfer] : [],
       '/api/v1/suppliers': [saved.supplier],
       '/api/v1/warehouses': session.warehouses ?? [warehouse],
-      '/api/v1/products': session.productGroup ? [session.productGroup] : [],
-      '/api/v1/products/variants': session.products,
+      '/api/v1/products': filterByName(
+        session.productGroup ? [session.productGroup] : [],
+        url.searchParams.get('search')
+      ),
+      '/api/v1/products/variants': filterByName(
+        session.products,
+        url.searchParams.get('search')
+      ),
       '/api/v1/units-of-measurement': [session.unit],
     };
     if (request.method === 'GET' && lists[path]) {

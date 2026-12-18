@@ -6,20 +6,32 @@ import { useProductVariantsQuery } from '@/lib/hooks/products/useProductVariants
 import { getTablePagination } from '@/lib/hooks/useTablePagination';
 import { Button, Card, DataTable, Typography } from '@/ui/index';
 import { productGroupColumns, productVariantColumns } from './columns';
+import { ProductsListSearchStatus } from './ProductsListSearchStatus';
 import type { ProductsListProps } from './types';
 
+const emptyMessages = {
+  default: 'No products found.',
+  search: 'No products match your search.',
+} as const;
+
 export const ProductsList = ({
+  filter,
+  header,
   listMode,
   pagination,
   paginationInput,
 }: ProductsListProps) => {
   const isProductVariantsMode = listMode === PRODUCTS_LIST_MODE.productVariants;
 
-  const productVariantsQuery = useProductVariantsQuery(paginationInput, {
-    enabled: isProductVariantsMode,
-  });
+  const productVariantsQuery = useProductVariantsQuery(
+    paginationInput,
+    filter,
+    {
+      enabled: isProductVariantsMode,
+    }
+  );
 
-  const productGroupsQuery = useProductGroupsQuery(paginationInput, {
+  const productGroupsQuery = useProductGroupsQuery(paginationInput, filter, {
     enabled: !isProductVariantsMode,
   });
 
@@ -35,6 +47,7 @@ export const ProductsList = ({
   if (selectedProductListQuery.isPending) {
     return (
       <Card.Root variant="filled">
+        <Card.Content>{header}</Card.Content>
         <Card.Content>
           <Typography color="text-secondary" variant="body2">
             Loading products...
@@ -47,6 +60,7 @@ export const ProductsList = ({
   if (selectedProductListQuery.isError) {
     return (
       <Card.Root variant="filled">
+        <Card.Content>{header}</Card.Content>
         <Card.Content>
           <div className="flex flex-col gap-[var(--space-2)]">
             <Typography variant="body2">
@@ -68,29 +82,41 @@ export const ProductsList = ({
     );
   }
 
-  if (isProductVariantsMode) {
-    return (
-      <DataTable
-        ariaLabel="Products list"
-        columns={productVariantColumns}
-        data={productVariantsQuery.data?.content ?? []}
-        emptyMessage="No products found."
-        getRowId={(row) => String(row.id)}
-        manualPagination
-        pagination={tablePagination}
-      />
-    );
-  }
+  const emptyMessage = filter ? emptyMessages.search : emptyMessages.default;
 
   return (
-    <DataTable
-      ariaLabel="Products list"
-      columns={productGroupColumns}
-      data={productGroupsQuery.data?.content ?? []}
-      emptyMessage="No products found."
-      getRowId={(row) => String(row.id)}
-      manualPagination
-      pagination={tablePagination}
-    />
+    <>
+      <ProductsListSearchStatus
+        isFiltered={Boolean(filter)}
+        resultsCount={
+          selectedProductListQuery.isPlaceholderData
+            ? undefined
+            : (selectedProductListQuery.data?.page.totalElements ?? 0)
+        }
+      />
+      {isProductVariantsMode ? (
+        <DataTable
+          ariaLabel="Products list"
+          columns={productVariantColumns}
+          data={productVariantsQuery.data?.content ?? []}
+          emptyMessage={emptyMessage}
+          getRowId={(row) => String(row.id)}
+          header={header}
+          manualPagination
+          pagination={tablePagination}
+        />
+      ) : (
+        <DataTable
+          ariaLabel="Products list"
+          columns={productGroupColumns}
+          data={productGroupsQuery.data?.content ?? []}
+          emptyMessage={emptyMessage}
+          getRowId={(row) => String(row.id)}
+          header={header}
+          manualPagination
+          pagination={tablePagination}
+        />
+      )}
+    </>
   );
 };

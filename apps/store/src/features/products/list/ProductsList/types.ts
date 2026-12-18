@@ -1,4 +1,6 @@
+import type { ReactNode } from 'react';
 import type { PRODUCTS_LIST_MODE } from '@/lib/domain/products/constants';
+import type { ProductsListFilter } from '@/lib/domain/products/types';
 import type { TablePaginationController } from '@/lib/hooks/useTablePagination';
 import type { PaginationSearchInput } from '@/lib/utils/url';
 
@@ -11,9 +13,17 @@ export type ProductsListHeaderProps = {
 };
 
 export type ProductsListProps = {
+  filter?: ProductsListFilter;
+  header: ReactNode;
   listMode: ProductsListMode;
   pagination: TablePaginationController;
   paginationInput?: PaginationSearchInput;
+};
+
+export type ProductsListSearchStatusProps = {
+  isFiltered: boolean;
+  /** Undefined while previous results are still shown. */
+  resultsCount?: number;
 };
 
 export type ProductsListViewProps = {

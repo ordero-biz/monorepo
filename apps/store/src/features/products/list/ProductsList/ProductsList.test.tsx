@@ -87,6 +87,7 @@ const productGroup = {
 const { setup } = prepareStoreSetup<ProductsListProps>({
   component: ProductsList,
   props: {
+    header: <div>Products search</div>,
     listMode: PRODUCTS_LIST_MODE.productVariants,
     pagination: createPagination(),
   },
@@ -139,6 +140,7 @@ describe('ProductsList', () => {
     expect(
       await screen.findByText("We couldn't load your products right now.")
     ).toBeVisible();
+    expect(screen.getByText('Products search')).toBeVisible();
 
     await user.click(screen.getByRole('button', { name: 'Retry' }));
 
@@ -215,7 +217,7 @@ describe('ProductsList', () => {
     expect(getProductVariantsMock).not.toHaveBeenCalled();
   });
 
-  it('requests product variants with pagination input', async () => {
+  it('requests product variants with pagination input and search', async () => {
     const paginationInput = {
       page: 2,
       size: 10,
@@ -236,11 +238,70 @@ describe('ProductsList', () => {
     });
 
     setup({
+      filter: { search: 'shoes' },
       paginationInput,
     });
 
     await waitFor(() => {
-      expect(getProductVariantsMock).toHaveBeenCalledWith(paginationInput);
+      expect(getProductVariantsMock).toHaveBeenCalledWith(paginationInput, {
+        search: 'shoes',
+      });
+    });
+    expect(
+      await screen.findByText('No products match your search.')
+    ).toBeVisible();
+  });
+
+  it('announces the result count only after the new search results arrive', async () => {
+    let resolveSearch: (
+      value: Awaited<ReturnType<typeof getProductVariants>>
+    ) => void = () => {};
+
+    getProductVariantsMock
+      .mockResolvedValueOnce({
+        ok: true,
+        data: {
+          content: [productVariant],
+          page: {
+            size: 10,
+            number: 0,
+            totalElements: 3,
+            totalPages: 1,
+          },
+        },
+      })
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolveSearch = resolve;
+        })
+      );
+
+    const { renderResult } = setup();
+
+    await screen.findByText('Running Shoes / Blue / 42');
+
+    renderResult.rerender({ filter: { search: 'trail' } });
+
+    await waitFor(() => {
+      expect(getProductVariantsMock).toHaveBeenCalledTimes(2);
+    });
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+
+    resolveSearch({
+      ok: true,
+      data: {
+        content: [],
+        page: {
+          size: 10,
+          number: 0,
+          totalElements: 0,
+          totalPages: 0,
+        },
+      },
+    });
+
+    await waitFor(() => {
+      expect(screen.getByRole('status')).toHaveTextContent('0 products found');
     });
   });
 
