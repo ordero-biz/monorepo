@@ -93,6 +93,23 @@ Example:
 
 This keeps the component radius behavior aligned with Figma while preserving shadcn’s expected semantic API.
 
+## Dark Theme
+
+The dark theme reuses the same token layers. Figma dark-mode values override the raw `--figma-*` tokens in the `.dark` block of `tokens-colors.css`, and `globals.css` adjusts the few shadcn semantic tokens that differ. Components never branch on the theme themselves.
+
+- The theme is a `dark` class on `<html>`. Keep it there: semantic tokens resolve on `:root`, so a `.dark` class on a nested element does not switch them.
+- `color-scheme` follows the class (`light` on `:root`, `dark` on `.dark`), so scrollbars and native form controls match.
+- Tailwind `dark:` utilities follow the class through `@custom-variant dark` in `globals.css`.
+- For text that must stay readable on both themes, prefer the Figma swap tokens (`text-swap-main-light-*`, `text-swap-dark-light-*`, `text-swap-darker-lighter-*`) over fixed `--*-main` / `--*-dark` / `--*-darker` values, and semantic tokens such as `foreground`, `background`, `popover` or `action-active` over raw grey or white values.
+
+Apps wire it in three places, all from `@ordero/ui`:
+
+1. `ThemeModeScript` in the root layout `<head>`, with `suppressHydrationWarning` on `<html>`. It applies the stored or OS theme before the first paint.
+2. `ThemeModeProvider` in `src/app/AppProviders.tsx`. It keeps the class in sync with the stored choice, OS changes and other tabs, and exposes `useThemeMode()`.
+3. `ThemeModeToggle` in the app shell top bar.
+
+The preference is `system` by default. The toggle switches to the opposite of the theme on screen; picking the theme that matches the OS clears the stored value (`localStorage` key `theme_mode`), so the app follows the OS again.
+
 ## Why This Structure Is Useful
 
 - It keeps the design system traceable back to Figma.

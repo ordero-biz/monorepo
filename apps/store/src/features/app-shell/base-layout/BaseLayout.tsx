@@ -2,6 +2,7 @@ import {
   cn,
   SidebarNavigationDrawerTrigger,
   SidebarNavigationProvider,
+  ThemeModeToggle,
   TopBar,
   Typography,
 } from '@ordero/ui';
@@ -40,6 +41,9 @@ export const BaseLayout = ({
             <SidebarNavigationDrawerTrigger />
             <Typography variant="h6">Store</Typography>
           </TopBar.Left>
+          <TopBar.Right>
+            <ThemeModeToggle />
+          </TopBar.Right>
         </TopBar.Root>
         <section className={baseLayoutContentClassName}>{children}</section>
       </main>

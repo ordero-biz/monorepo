@@ -133,7 +133,7 @@ const sections: SidebarNavigationSectionConfig[] = [
         href: '/messages',
         icon: <MessageSquareText />,
         badge: (
-          <span className="inline-flex min-w-[24px] items-center justify-center rounded-[var(--radius-0-75-token)] bg-[var(--color-error-8)] px-[var(--space-0-75)] text-[length:var(--label-size-desktop)] leading-[var(--label-line-height-desktop)] font-[var(--label-weight)] text-[var(--error-darker)]">
+          <span className="inline-flex min-w-[24px] items-center justify-center rounded-[var(--radius-0-75-token)] bg-[var(--color-error-8)] px-[var(--space-0-75)] text-[length:var(--label-size-desktop)] leading-[var(--label-line-height-desktop)] font-[var(--label-weight)] text-swap-darker-lighter-error">
             32+
           </span>
         ),
