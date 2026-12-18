@@ -42,6 +42,10 @@ const transfer: TransferDetails = {
   comment: 'Fragile items on top',
   dispatchedAt: '2026-10-30T09:00:00Z',
   dispatchedBy: 'owner@example.test',
+  rejectedAt: null,
+  rejectedBy: null,
+  rejectionReason: null,
+  rejectionComment: null,
   completedAt: null,
   completedBy: null,
   createdAt: '2026-10-29T10:00:00Z',
@@ -105,7 +109,7 @@ const matchAllSentQuantities = async (
 
 const { setup } = prepareStoreSetup({
   component: TransferInProgressDetail,
-  props: { transfer, onReceived: vi.fn() },
+  props: { transfer, onReceived: vi.fn(), onRejected: vi.fn() },
 });
 
 describe('TransferInProgressDetail', () => {
@@ -213,13 +217,16 @@ describe('TransferInProgressDetail', () => {
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: /Save draft|Transfer|Reject/ })
+      screen.queryByRole('button', { name: /Save draft|Transfer/ })
     ).not.toBeInTheDocument();
 
     const actions = screen.getByRole('complementary', {
       name: 'Transfer receive actions',
     });
-    expect(within(actions).getAllByRole('button')).toHaveLength(2);
+    expect(within(actions).getAllByRole('button')).toHaveLength(3);
+    expect(
+      within(actions).getByRole('button', { name: 'Reject' })
+    ).toBeEnabled();
     expect(
       within(actions).getByRole('button', { name: 'Match all sent' })
     ).toBeEnabled();

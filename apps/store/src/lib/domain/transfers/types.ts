@@ -37,6 +37,10 @@ export type Transfer = {
 
 export type TransferDetails = Transfer & {
   dispatchedBy: string | null;
+  rejectedAt: string | null;
+  rejectedBy: string | null;
+  rejectionReason: string | null;
+  rejectionComment: string | null;
   completedBy: string | null;
   createdBy: string;
   updatedAt: string;

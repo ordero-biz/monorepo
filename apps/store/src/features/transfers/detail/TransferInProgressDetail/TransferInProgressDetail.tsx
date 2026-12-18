@@ -4,6 +4,7 @@ import { useLocalization } from '@ordero/localization/react';
 import { Alert, Chip, DataTable, Typography } from '@ordero/ui';
 import { useMemo, useState } from 'react';
 import type { TransferEntry } from '@/lib/domain/transfers/types';
+import { RejectTransferDialog } from '../RejectTransfer';
 import { TransferRouteDetails } from '../TransferRouteDetails';
 import { getColumns } from './columns';
 import { useReceiveTransferForm } from './hooks/useReceiveTransferForm';
@@ -21,9 +22,12 @@ const getRowId = (entry: TransferEntry) => String(entry.id);
 export const TransferInProgressDetail = ({
   transfer,
   onReceived,
+  onRejected,
+  onConflict,
 }: TransferInProgressDetailProps) => {
   const { formatNumber } = useLocalization();
   const [receiveDialogOpen, setReceiveDialogOpen] = useState(false);
+  const [rejectDialogOpen, setRejectDialogOpen] = useState(false);
   const [discrepancies, setDiscrepancies] = useState<ReceiveDiscrepancies>({
     surpluses: [],
     losses: [],
@@ -99,10 +103,18 @@ export const TransferInProgressDetail = ({
             matchAllDisabled={allMatched}
             onMatchAllSent={handleMatchAllSent}
             onReceive={() => submit('review')}
+            onReject={() => setRejectDialogOpen(true)}
             pendingIntent={pendingIntent}
           />
         )}
       </form.Subscribe>
+      <RejectTransferDialog
+        onConflict={onConflict}
+        onOpenChange={setRejectDialogOpen}
+        onRejected={onRejected}
+        open={rejectDialogOpen}
+        transfer={transfer}
+      />
       <ReceiveTransferDialog
         destinationWarehouseName={transfer.destinationWarehouse.name}
         disabled={pendingIntent !== null}
