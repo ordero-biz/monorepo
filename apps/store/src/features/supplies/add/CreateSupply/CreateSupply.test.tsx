@@ -943,4 +943,86 @@ describe('CreateSupply', () => {
     expect(screen.getByRole('button', { name: 'Save draft' })).toBeEnabled();
     expect(createSupplyMock).not.toHaveBeenCalled();
   });
+  it('keeps errors on the surviving product after deleting two selected rows', async () => {
+    const user = userEvent.setup();
+    setup();
+    await fillMetadata(user);
+    for (const index of [1, 2]) {
+      await user.selectOptions(
+        screen.getByLabelText(`Product for row ${index}`),
+        '11'
+      );
+      await user.click(
+        screen.getByRole('button', { name: '+ Add another product' })
+      );
+    }
+    await user.type(screen.getByLabelText('Comment for row 3'), 'Keep');
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+    expect(screen.getAllByText('Quantity is required')).toHaveLength(3);
+    for (const checkbox of screen.getAllByRole('checkbox', {
+      name: 'Select Jasmine Rice 5kg',
+    })) {
+      await user.click(checkbox);
+    }
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    expect(screen.getByLabelText('Comment for row 1')).toHaveValue('Keep');
+    expect(
+      screen.getByLabelText('Quantity for row 1')
+    ).toHaveAccessibleDescription('Quantity is required');
+    expect(screen.getAllByText('Quantity is required')).toHaveLength(1);
+    await user.clear(screen.getByLabelText('Comment for row 1'));
+    expect(screen.queryByText('Quantity is required')).not.toBeInTheDocument();
+    expect(createSupplyMock).not.toHaveBeenCalled();
+  });
+
+  it('maps server errors past a blank entry and clears only the corrected field', async () => {
+    const user = userEvent.setup();
+    createSupplyMock.mockResolvedValueOnce({
+      ok: false,
+      error: {
+        status: 400,
+        message: 'Review products',
+        fieldErrors: {
+          'supplyEntries[0].quantity': 'Quantity rejected',
+          'supplyEntries.0.unitPrice': 'Price rejected',
+        },
+      },
+    });
+    setup();
+    await fillMetadata(user);
+    await user.selectOptions(screen.getByLabelText('Product for row 1'), '11');
+    await user.click(
+      screen.getByRole('button', { name: '+ Add another product' })
+    );
+    await user.selectOptions(screen.getByLabelText('Product for row 1'), '');
+    await user.selectOptions(screen.getByLabelText('Product for row 2'), '11');
+    await user.selectOptions(screen.getByLabelText('Unit for row 2'), '2');
+    const quantity = screen.getByLabelText('Quantity for row 2');
+    const price = screen.getByLabelText('Unit price for row 2');
+    await user.type(quantity, '2');
+    await user.type(price, '3');
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+    expect(await screen.findByText('Review products')).toBeVisible();
+    expect(quantity).toHaveAccessibleDescription('Quantity rejected');
+    expect(price).toHaveAccessibleDescription('Price rejected');
+    await user.type(quantity, '1');
+    expect(screen.queryByText('Quantity rejected')).not.toBeInTheDocument();
+    expect(price).toHaveAccessibleDescription('Price rejected');
+  });
+
+  it('keeps a newly appended row quiet after a rejected draft', async () => {
+    const user = userEvent.setup();
+    setup();
+    await user.selectOptions(screen.getByLabelText('Product for row 1'), '11');
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+    await user.click(
+      screen.getByRole('button', { name: '+ Add another product' })
+    );
+    await user.type(screen.getByLabelText('Comment for row 2'), 'new');
+    expect(screen.getAllByText('Quantity is required')).toHaveLength(1);
+    expect(screen.getByLabelText('Quantity for row 2')).not.toHaveAttribute(
+      'aria-invalid',
+      'true'
+    );
+  });
 });

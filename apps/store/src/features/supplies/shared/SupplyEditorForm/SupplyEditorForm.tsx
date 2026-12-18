@@ -7,7 +7,7 @@ import type { SupplyEditorFormProps } from './types';
 
 export const SupplyEditorForm = ({
   form,
-  isolateEntryEdits = false,
+  collection = false,
   pendingIntent,
   submit,
 }: SupplyEditorFormProps) => {
@@ -31,7 +31,7 @@ export const SupplyEditorForm = ({
 
       <SupplyEntries
         disabled={pendingIntent !== null}
-        isolateEntryEdits={isolateEntryEdits}
+        collection={collection}
         form={form}
         onFinalize={() => {
           if (!submitDisabled) return submit('finalize');

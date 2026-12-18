@@ -10,6 +10,7 @@ import { useStore } from '@tanstack/react-form';
 import { useMemo } from 'react';
 import { useEditableTableRows } from '@/lib/hooks/useEditableTableRows';
 import { getColumns } from './columns';
+import { removeEntries, validateEntries } from './entryCollection';
 import { SupplyActions } from './SupplyActions';
 import type { SupplyEntriesProps, SupplyTableRow } from './types';
 import {
@@ -34,7 +35,7 @@ const getRowCheckboxAriaLabel = (entry: SupplyTableRow) =>
 
 export const SupplyEntries = ({
   disabled,
-  isolateEntryEdits,
+  collection,
   form,
   onFinalize,
   pendingIntent,
@@ -42,7 +43,7 @@ export const SupplyEntries = ({
   const entries: SupplyTableRow[] = useStore(
     form.store,
     (state) => state.values.supplyEntries,
-    isolateEntryEdits ? sameTableRows : undefined
+    collection ? sameTableRows : undefined
   );
   const lastEntry = entries.at(-1);
   const { clearSelection, selectedRows, selection } = useDataTableSelection({
@@ -61,7 +62,11 @@ export const SupplyEntries = ({
     rowsCount: entries.length,
     getRows: () => form.state.values.supplyEntries,
     isSubmitting: () => form.state.isSubmitting,
-    pushRow: (entry) => form.pushFieldValue('supplyEntries', entry),
+    pushRow: (entry) =>
+      form.pushFieldValue('supplyEntries', entry, {
+        dontValidate: collection,
+      }),
+    removeRows: collection ? (ids) => removeEntries(form, ids) : undefined,
     removeRow: (index) => form.removeFieldValue('supplyEntries', index),
     createEmptyRow: createEmptySupplyEntry,
     hasOnlyBlankRow: hasOnlyBlankSupplyEntry,
@@ -71,14 +76,23 @@ export const SupplyEntries = ({
   const columns = useMemo(
     () =>
       getColumns({
+        collection,
         form,
         onDeleteEntry: deleteEntry,
       }),
-    [deleteEntry, form]
+    [deleteEntry, form, collection]
   );
 
   return (
     <>
+      {collection && (
+        <form.Field
+          name="supplyEntries"
+          validators={{ onSubmit: validateEntries }}
+        >
+          {() => null}
+        </form.Field>
+      )}
       <div className="flex flex-col gap-[var(--space-2)]">
         <Typography variant="h6">Supply products</Typography>
         <DataTable

@@ -6,6 +6,7 @@ type UseEditableTableRowsArgs<TRow extends { clientId: string }> = {
   getRows: () => TRow[];
   isSubmitting: () => boolean;
   pushRow: (row: TRow) => void;
+  removeRows?: (ids: Set<string>) => void;
   removeRow: (index: number) => Promise<void> | void;
   createEmptyRow: (clientId: string) => TRow;
   hasOnlyBlankRow: (rows: TRow[]) => boolean;
@@ -17,6 +18,7 @@ export const useEditableTableRows = <TRow extends { clientId: string }>({
   getRows,
   isSubmitting,
   pushRow,
+  removeRows,
   removeRow,
   createEmptyRow,
   hasOnlyBlankRow,
@@ -30,6 +32,7 @@ export const useEditableTableRows = <TRow extends { clientId: string }>({
     getRows,
     isSubmitting,
     pushRow,
+    removeRows,
     removeRow,
     createEmptyRow,
     hasOnlyBlankRow,
@@ -40,6 +43,7 @@ export const useEditableTableRows = <TRow extends { clientId: string }>({
       getRows,
       isSubmitting,
       pushRow,
+      removeRows,
       removeRow,
       createEmptyRow,
       hasOnlyBlankRow,
@@ -49,6 +53,7 @@ export const useEditableTableRows = <TRow extends { clientId: string }>({
     getRows,
     isSubmitting,
     pushRow,
+    removeRows,
     removeRow,
     createEmptyRow,
     hasOnlyBlankRow,
@@ -72,6 +77,7 @@ export const useEditableTableRows = <TRow extends { clientId: string }>({
         getRows: readRows,
         hasOnlyBlankRow: isOnlyBlank,
         isSubmitting: checkSubmitting,
+        removeRows: removeMany,
         removeRow: remove,
       } = latestRef.current;
 
@@ -79,14 +85,17 @@ export const useEditableTableRows = <TRow extends { clientId: string }>({
         return;
       }
 
-      const indexes = readRows().flatMap((row, index) =>
-        clientIds.has(row.clientId) ? [index] : []
-      );
+      if (removeMany) {
+        removeMany(clientIds);
+      } else {
+        const indexes = readRows().flatMap((row, index) =>
+          clientIds.has(row.clientId) ? [index] : []
+        );
 
-      for (const index of indexes.reverse()) {
-        await remove(index);
+        for (const index of indexes.reverse()) {
+          await remove(index);
+        }
       }
-
       if (readRows().length === 0) {
         appendRow();
       }

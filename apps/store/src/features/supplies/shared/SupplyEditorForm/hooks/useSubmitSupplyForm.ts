@@ -6,11 +6,13 @@ import { useForm } from '@tanstack/react-form';
 import { useState } from 'react';
 import { SUPPLY_STATUS } from '@/lib/domain/supplies/constants';
 import type { SupplyDetails, SupplyStatus } from '@/lib/domain/supplies/types';
+import { groupEntryErrors } from '../entryCollection';
 import type { SupplyFormValues, SupplySubmitIntent } from '../types';
 import { isBlankSupplyEntry } from '../utils/entries';
 import { mapSupplyFieldErrors } from '../utils/mapSupplyFieldErrors';
 
 type UseSubmitSupplyFormArgs = {
+  collection?: boolean;
   defaultValues: SupplyFormValues;
   draftSuccessMessage: string;
   submitAction: (args: {
@@ -23,6 +25,7 @@ type UseSubmitSupplyFormArgs = {
 const defaultSubmitMeta: { intent: SupplySubmitIntent } = { intent: 'draft' };
 
 export const useSubmitSupplyForm = ({
+  collection = false,
   defaultValues,
   draftSuccessMessage,
   submitAction,
@@ -64,13 +67,17 @@ export const useSubmitSupplyForm = ({
       }
 
       if (!result.ok) {
+        const currentEntries = formApi.state.values.supplyEntries;
+        const fields = mapSupplyFieldErrors({
+          fieldErrors: result.error.fieldErrors,
+          submittedEntryIds,
+          currentEntries,
+        });
         formApi.setErrorMap({
           onSubmit: {
-            fields: mapSupplyFieldErrors({
-              fieldErrors: result.error.fieldErrors,
-              submittedEntryIds,
-              currentEntries: formApi.state.values.supplyEntries,
-            }),
+            fields: collection
+              ? groupEntryErrors(fields, currentEntries)
+              : fields,
           },
         });
         addToast({
@@ -105,5 +112,5 @@ export const useSubmitSupplyForm = ({
     }
   };
 
-  return { form, submit, pendingIntent };
+  return { form, submit, pendingIntent, collection };
 };
