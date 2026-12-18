@@ -34,7 +34,8 @@ const getSurplusesMock = vi.mocked(getSurpluses);
 const surplus = {
   id: 1,
   warehouse: { id: 3, name: 'Main warehouse', status: 'ACTIVE' },
-  warehouseTransferId: null,
+  warehouseTransfer: null,
+  type: 'MANUAL',
   surplusNumber: 'SUR-001',
   status: SURPLUS_STATUS.DRAFT,
   comment: 'Found on shelf B-4',

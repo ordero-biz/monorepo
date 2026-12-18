@@ -92,8 +92,7 @@ export const getSurplusTotal = (
   return {
     count: completeEntries.length,
     total: completeEntries.reduce(
-      (total, entry) =>
-        total + Number(entry.quantity) * Number(entry.unitCost),
+      (total, entry) => total + Number(entry.quantity) * Number(entry.unitCost),
       0
     ),
   };

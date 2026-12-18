@@ -8,6 +8,7 @@ import { getTransferDetailRoute } from '@/lib/client/routes';
 import { AppBreadcrumbs } from '@/lib/components/AppBreadcrumbs';
 import { CurrencyValue } from '@/lib/components/CurrencyValue';
 import type { SurplusEntry } from '@/lib/domain/surpluses/types';
+import { formatAuditEntry } from '@/lib/utils/formatAuditEntry';
 import { surplusesRootBreadcrumb } from '../../shared/breadcrumbs';
 import { SurplusStatusChip } from '../../shared/SurplusStatusChip';
 import { getColumns } from './columns';
@@ -16,24 +17,39 @@ import type { SurplusReadOnlyProps } from './types';
 const getRowId = (entry: SurplusEntry) => String(entry.id);
 
 export const SurplusReadOnly = ({ surplus }: SurplusReadOnlyProps) => {
-  const { formatNumber } = useLocalization();
+  const { formatDateTime, formatNumber } = useLocalization();
   const columns = useMemo(() => getColumns({ formatNumber }), [formatNumber]);
   const information = [
     { label: 'Warehouse', value: surplus.warehouse.name },
-    { label: 'Surplus number', value: surplus.surplusNumber },
     {
       label: 'Source',
       value:
-        surplus.warehouseTransferId == null ? (
+        surplus.warehouseTransfer == null ? (
           'Manual'
         ) : (
           <Link
             className="rounded-[var(--radius-sm)] outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
-            href={getTransferDetailRoute(surplus.warehouseTransferId)}
+            href={getTransferDetailRoute(surplus.warehouseTransfer.id)}
           >
-            Transfer
+            Transfer {surplus.warehouseTransfer.transferNumber}
           </Link>
         ),
+    },
+    {
+      label: 'Created',
+      value: formatAuditEntry({
+        formatDateTime,
+        timestamp: surplus.createdAt,
+        actor: surplus.createdBy,
+      }),
+    },
+    {
+      label: 'Completed',
+      value: formatAuditEntry({
+        formatDateTime,
+        timestamp: surplus.completedAt,
+        actor: surplus.completedBy,
+      }),
     },
     { label: 'Comment', value: surplus.comment },
   ];
@@ -69,7 +85,7 @@ export const SurplusReadOnly = ({ surplus }: SurplusReadOnlyProps) => {
           </Card.Header>
           <Card.Content>
             <div className="flex flex-col gap-[var(--space-3)]">
-              <dl className="grid gap-[var(--space-3)] md:grid-cols-2">
+              <dl className="grid gap-[var(--space-3)] md:grid-cols-4">
                 {information.map(({ label, value }) => (
                   <div
                     className="flex min-w-0 flex-col gap-[var(--space-1)]"
