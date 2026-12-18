@@ -148,6 +148,54 @@ describe('validateProductTemplate', () => {
       },
     });
   });
+
+  it('rejects several values of one attribute only in single-product mode', () => {
+    const value = {
+      ...getProductGenerationValues(),
+      attributes: [
+        {
+          ...colorAttribute,
+          attributeValues: [11, 12].map((id) => ({
+            id,
+            name: `Value ${id}`,
+            sortOrder: 0,
+            status: 'ACTIVE' as const,
+            createdAt: '2026-07-14T17:54:42.035Z',
+          })),
+        },
+      ],
+      attributeValues: { '7': ['11', '12'] },
+    };
+    const args = {
+      maxGeneratedProductVariants: DEFAULT_MAX_GENERATED_PRODUCT_VARIANTS,
+      value,
+    };
+
+    expect(
+      validateProductTemplate({
+        ...args,
+        generationMode: PRODUCT_GENERATION_MODE.one,
+      })
+    ).toEqual({
+      fields: {
+        attributeValues:
+          'A single variant can have only one value per attribute. Remove the extra values or choose Multiple variants.',
+      },
+    });
+    expect(
+      validateProductTemplate({
+        ...args,
+        generationMode: PRODUCT_GENERATION_MODE.many,
+      })
+    ).toBeUndefined();
+    expect(
+      validateProductTemplate({
+        ...args,
+        generationMode: PRODUCT_GENERATION_MODE.one,
+        value: { ...value, attributeValues: { '7': ['11'] } },
+      })
+    ).toBeUndefined();
+  });
 });
 
 describe('validateProductTemplate generation limit', () => {

@@ -6,6 +6,7 @@ export const AttributeValuesRow = ({
   inputId,
   hintId,
   empty,
+  errorText,
   multiple,
   onRemove,
   children,
@@ -33,12 +34,13 @@ export const AttributeValuesRow = ({
     >
       Remove
     </Button>
-    {empty ? (
+    {empty || errorText ? (
       <div className="col-span-2 md:col-span-1 md:col-start-2">
-        <FieldHelperText as="p" id={hintId}>
-          {multiple
-            ? `Choose one or more ${attributeName.toLowerCase()} values`
-            : `Choose a ${attributeName.toLowerCase()} value`}
+        <FieldHelperText as="p" id={hintId} invalid={Boolean(errorText)}>
+          {errorText ??
+            (multiple
+              ? `Choose one or more ${attributeName.toLowerCase()} values`
+              : `Choose a ${attributeName.toLowerCase()} value`)}
         </FieldHelperText>
       </div>
     ) : null}

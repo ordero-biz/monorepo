@@ -65,6 +65,7 @@ const transfer: TransferDetails = {
         comment: null,
       },
       quantity: 1200,
+      availableQuantity: null,
       receivedQuantity: null,
       comment: 'Keep dry',
     },
@@ -84,6 +85,7 @@ const transfer: TransferDetails = {
         comment: null,
       },
       quantity: 5,
+      availableQuantity: null,
       receivedQuantity: null,
       comment: null,
     },
@@ -130,7 +132,7 @@ describe('TransferInProgressDetail', () => {
     setup();
 
     expect(screen.getByRole('note')).toHaveTextContent(
-      'In transit. Stock has been deducted from Main Warehouse and is locked until received at East Warehouse. Only received quantities can be changed while in transit.'
+      'In transit. Stock has been deducted from Main Warehouse and is locked until received at East Warehouse.'
     );
     expect(
       screen.getByRole('heading', { name: 'Transfer route & details' })
@@ -583,6 +585,98 @@ describe('TransferInProgressDetail', () => {
     expect(
       screen.getByRole('button', { name: 'Receive and create act' })
     ).toBeEnabled();
+  });
+
+  it('shows loading placeholders when retrying a failed loss preview', async () => {
+    let resolveRetry: (
+      value: Awaited<ReturnType<typeof previewTransferLosses>>
+    ) => void = () => {};
+    previewTransferLossesMock
+      .mockResolvedValueOnce({
+        ok: false,
+        error: { status: 500, message: 'Could not preview losses.' },
+      })
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveRetry = resolve;
+          })
+      );
+    const user = userEvent.setup();
+    setup();
+
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Match sent quantity for Jasmine Rice 5kg',
+      })
+    );
+    await user.type(
+      screen.getByRole('textbox', {
+        name: 'Received quantity of Rice sample',
+      }),
+      '1'
+    );
+    await user.click(screen.getByRole('button', { name: 'Receive' }));
+
+    const firstShortage = await screen.findByRole('table', {
+      name: 'Shortage',
+    });
+    const firstRow = within(firstShortage).getByRole('row', {
+      name: /Rice sample/,
+    });
+    await waitFor(() =>
+      expect(
+        within(firstRow)
+          .getAllByRole('cell')
+          .slice(4)
+          .map((cell) => cell.textContent)
+      ).toEqual(['-', '-'])
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    await user.click(screen.getByRole('button', { name: 'Receive' }));
+
+    const retryDialog = await screen.findByRole('dialog', {
+      name: 'Received quantities differ from what was sent',
+    });
+    const retryShortage = within(retryDialog).getByRole('table', {
+      name: 'Shortage',
+    });
+    const retryRow = within(retryShortage).getByRole('row', {
+      name: /Rice sample/,
+    });
+    expect(within(retryDialog).getByRole('status')).toHaveTextContent(
+      'Loading shortage prices'
+    );
+    expect(
+      within(retryRow)
+        .getAllByRole('cell')
+        .slice(4)
+        .map((cell) => cell.textContent)
+    ).toEqual(['', '']);
+
+    resolveRetry({
+      ok: true,
+      data: [
+        {
+          transferEntryId: 18,
+          totalLoss: 48,
+          lossAllocations: [
+            { missingQuantity: 4, unitCost: 12, totalLoss: 48, origin: null },
+          ],
+        },
+      ],
+    });
+
+    await waitFor(() =>
+      expect(
+        within(retryRow)
+          .getAllByRole('cell')
+          .slice(4)
+          .map((cell) => cell.textContent)
+      ).toEqual(['$12.00', '$48.00'])
+    );
+    expect(within(retryDialog).getByRole('status')).toHaveTextContent('');
   });
 
   it('cancels the differences and shows fresh ones after quantities change', async () => {

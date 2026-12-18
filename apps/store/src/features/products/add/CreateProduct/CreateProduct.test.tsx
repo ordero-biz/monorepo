@@ -357,14 +357,11 @@ describe('Product creation', () => {
     await user.click(
       screen.getByRole('button', { name: 'Add attributes for Shirt' })
     );
-    await addAttribute(user, 'Color');
+    await user.click(await screen.findByRole('option', { name: /^Color\b/ }));
     await user.click(screen.getByRole('combobox', { name: 'Color' }));
     await user.click(screen.getByRole('option', { name: 'Blue' }));
-    await user.click(screen.getByRole('option', { name: 'Red' }));
-    await user.keyboard('{Escape}');
     await user.click(screen.getByRole('button', { name: 'Apply changes' }));
     expect(screen.getByRole('button', { name: 'Remove Blue' })).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Remove Red' })).toBeVisible();
     await user.click(
       screen.getByRole('button', { name: 'Edit attributes for Shirt' })
     );
@@ -378,7 +375,7 @@ describe('Product creation', () => {
     expect(
       screen.queryByRole('combobox', { name: 'Color' })
     ).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Add attribute' })).toBeVisible();
+    expect(screen.getByRole('combobox', { name: 'Attribute' })).toBeVisible();
   });
 
   it('shows a load error and lets users cancel when attributes cannot be loaded', async () => {
@@ -929,6 +926,7 @@ describe('Product creation', () => {
   it('replaces the attribute picker with values, prevents duplicates, and clears removed values', async () => {
     const user = userEvent.setup();
     setup();
+    await user.click(screen.getByRole('radio', { name: 'Multiple variants' }));
 
     expect(
       screen.queryByRole('combobox', { name: 'Attribute' })
@@ -982,6 +980,7 @@ describe('Product creation', () => {
   it('can cancel adding an attribute without changing existing selections', async () => {
     const user = userEvent.setup();
     setup();
+    await user.click(screen.getByRole('radio', { name: 'Multiple variants' }));
     await addAttribute(user, 'Color');
     await selectValues(user, { attribute: 'Color', values: ['Blue'] });
     await user.click(screen.getByRole('button', { name: 'Add attribute' }));
@@ -1051,7 +1050,43 @@ describe('Product creation', () => {
     }
   }, 15000);
 
-  it('keeps all selected values on a single generated variant in single mode', async () => {
+  it('replaces the attribute value in single mode', async () => {
+    const user = userEvent.setup();
+    setup();
+    await addAttribute(user, 'Color');
+    const values = screen.getByRole('combobox', { name: 'Color values' });
+    await user.click(values);
+    await user.click(await screen.findByRole('option', { name: 'Blue' }));
+    expect(values).toHaveValue('Blue');
+    await user.click(values);
+    await user.click(screen.getByRole('option', { name: 'Red' }));
+
+    expect(screen.getByRole('combobox', { name: 'Color values' })).toHaveValue(
+      'Red'
+    );
+    expect(
+      screen.queryByRole('button', { name: 'Remove Blue' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('keeps focus out of the attribute values when the mode changes', async () => {
+    const user = userEvent.setup();
+    setup();
+    await addAttribute(user, 'Color');
+    expect(
+      screen.getByRole('combobox', { name: 'Color values' })
+    ).toHaveFocus();
+
+    for (const name of ['Multiple variants', 'Single variant']) {
+      await user.click(screen.getByRole('radio', { name }));
+      expect(screen.getByRole('radio', { name })).toBeChecked();
+      expect(
+        screen.getByRole('combobox', { name: 'Color values' })
+      ).not.toHaveFocus();
+    }
+  });
+
+  it('blocks extra values kept from multiple mode and generates one variant after they are removed', async () => {
     const user = userEvent.setup();
     setup();
     await user.type(
@@ -1059,38 +1094,57 @@ describe('Product creation', () => {
       'Shirt'
     );
     await user.click(screen.getByRole('button', { name: 'Select category' }));
+    await user.click(screen.getByRole('radio', { name: 'Multiple variants' }));
     await addAttribute(user, 'Color');
     await selectValues(user, { attribute: 'Color', values: ['Blue', 'Red'] });
-    expect(
-      screen.getByText('Your selected values will stay together in one variant')
-    ).toBeVisible();
-    await user.click(screen.getByRole('radio', { name: 'Multiple variants' }));
-    expect(
-      screen.queryByText(
-        'Your selected values will stay together in one variant'
-      )
-    ).not.toBeInTheDocument();
+    await addAttribute(user, 'Material');
+    await selectValues(user, { attribute: 'Material', values: ['Cotton'] });
     expect(screen.getByText('2 variants')).toBeVisible();
+
     await user.click(screen.getByRole('radio', { name: 'Single variant' }));
+    expect(screen.getByRole('button', { name: 'Remove Blue' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Remove Red' })).toBeVisible();
+    const error =
+      'A single variant can have only one value per attribute. Remove the extra values or choose Multiple variants.';
+    expect(screen.getByText(error)).toBeVisible();
+    await user.click(screen.getByRole('radio', { name: 'Multiple variants' }));
+    expect(screen.queryByText(error)).not.toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: 'Single variant' }));
+    await user.click(screen.getByRole('button', { name: 'Review variants' }));
+    expect(screen.getByText(error)).toBeVisible();
+    const color = screen.getByRole('combobox', { name: 'Color values' });
+    const material = screen.getByRole('combobox', { name: 'Material values' });
+    expect(color).toHaveAccessibleDescription(error);
+    expect(color).toHaveAttribute('aria-invalid', 'true');
+    expect(material).not.toHaveAccessibleDescription(error);
+    expect(material).not.toHaveAttribute('aria-invalid', 'true');
     expect(
-      screen.getByText('Your selected values will stay together in one variant')
-    ).toBeVisible();
+      screen.queryByRole('form', { name: 'Product configuration' })
+    ).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Remove Red' }));
+    expect(screen.getByRole('combobox', { name: 'Color values' })).toHaveValue(
+      'Blue'
+    );
+    await waitFor(() =>
+      expect(screen.queryByText(error)).not.toBeInTheDocument()
+    );
     await user.click(screen.getByRole('button', { name: 'Review variants' }));
 
     const configuration = await screen.findByRole('form', {
       name: 'Product configuration',
     });
     const detailsToggle = within(configuration).getByRole('button', {
-      name: /^(Show|Hide) details: Shirt Blue Red$/,
+      name: /^(Show|Hide) details: Shirt Blue Cotton$/,
     });
     await user.click(detailsToggle);
     await user.click(screen.getByRole('button', { name: 'Remove Blue' }));
     await user.click(detailsToggle);
     expect(
-      screen.queryByRole('button', { name: 'Remove Red', hidden: true })
+      screen.queryByRole('button', { name: 'Remove Cotton', hidden: true })
     ).not.toBeInTheDocument();
     await user.click(detailsToggle);
-    expect(screen.getByRole('button', { name: 'Remove Red' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Remove Cotton' })).toBeVisible();
     expect(
       screen.queryByRole('button', { name: 'Remove Blue' })
     ).not.toBeInTheDocument();
@@ -1127,16 +1181,11 @@ describe('Product creation', () => {
     expect(singleVariant).toBeChecked();
     expect(valueCombinations).not.toBeChecked();
     expect(singleVariant).toHaveAccessibleDescription(
-      'Create one variant containing all selected values'
+      'Create one variant with one value per attribute'
     );
     expect(valueCombinations).toHaveAccessibleDescription(
       'Create a separate variant for each combination of selected values'
     );
-    expect(
-      screen.queryByText(
-        'Your selected values will stay together in one variant'
-      )
-    ).not.toBeInTheDocument();
     expect(screen.getByText('1 variant')).toBeVisible();
 
     await user.click(valueCombinations);

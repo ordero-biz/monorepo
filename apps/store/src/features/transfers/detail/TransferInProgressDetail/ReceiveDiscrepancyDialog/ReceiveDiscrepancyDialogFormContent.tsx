@@ -18,8 +18,12 @@ export const ReceiveDiscrepancyDialogFormContent = ({
   isSurplusPreviewLoading,
 }: ReceiveDiscrepancyDialogFormContentProps) => {
   const { formatNumber } = useLocalization();
-  const { data: lossPreviews, isPending: isLossPreviewPending } =
-    useTransferLossPreviewQuery(transferId, getPreviewEntries(losses));
+  const {
+    data: lossPreviews,
+    isPending,
+    isFetching,
+  } = useTransferLossPreviewQuery(transferId, getPreviewEntries(losses));
+  const isLossPreviewLoading = isPending || (isFetching && !lossPreviews);
   const surplusColumns = useMemo(
     () =>
       getSurplusColumns({
@@ -37,9 +41,9 @@ export const ReceiveDiscrepancyDialogFormContent = ({
       getLossColumns({
         formatNumber,
         lossPreviews,
-        loading: isLossPreviewPending,
+        loading: isLossPreviewLoading,
       }),
-    [formatNumber, lossPreviews, isLossPreviewPending]
+    [formatNumber, lossPreviews, isLossPreviewLoading]
   );
   const getCountLabel = (count: number) =>
     `${formatNumber(count)} ${count === 1 ? 'item' : 'items'}`;
@@ -74,12 +78,12 @@ export const ReceiveDiscrepancyDialogFormContent = ({
           ) : null}
           {losses.length > 0 ? (
             <div
-              aria-busy={isLossPreviewPending}
+              aria-busy={isLossPreviewLoading}
               className="flex flex-col gap-[var(--space-1)]"
             >
-              {isLossPreviewPending && (
-                <output className="sr-only">Loading shortage prices</output>
-              )}
+              <output className="sr-only">
+                {isLossPreviewLoading ? 'Loading shortage prices' : ''}
+              </output>
               <div className="flex flex-wrap items-center gap-[var(--space-1)]">
                 <Chip color="warning" size="s" variant="soft">
                   {`Shortage · ${getCountLabel(losses.length)}`}
