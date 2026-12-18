@@ -65,6 +65,7 @@ const transfer: TransferDetails = {
       productVariant: { id: 11, name: 'Rice', sku: 'GR-1', barcode: '' },
       unitOfMeasurement,
       quantity: 1200,
+      availableQuantity: null,
       receivedQuantity: null,
       comment: null,
     },
@@ -73,6 +74,7 @@ const transfer: TransferDetails = {
       productVariant: { id: 12, name: 'Beans', sku: 'GR-2', barcode: '' },
       unitOfMeasurement,
       quantity: 5,
+      availableQuantity: null,
       receivedQuantity: null,
       comment: null,
     },
@@ -227,7 +229,7 @@ describe('useReceiveTransferForm', () => {
     expect(hookProps.onConfirmRequired).not.toHaveBeenCalled();
   });
 
-  it('shows the backend error and keeps the transfer in transit when accepting fails', async () => {
+  it('shows the backend error, reports conflicts and keeps the transfer in transit when accepting fails', async () => {
     submitReceiveTransferMock.mockResolvedValue({
       ok: false,
       error: { status: 409, message: 'Transfer was already received.' },
@@ -241,6 +243,7 @@ describe('useReceiveTransferForm', () => {
         onConfirmRequired: vi.fn(),
         onDifferencesFound: vi.fn(),
         onReceived: vi.fn(),
+        onConflict: vi.fn(),
       },
     });
 
@@ -249,6 +252,7 @@ describe('useReceiveTransferForm', () => {
     expect(
       await screen.findByText('Transfer was already received.')
     ).toBeVisible();
+    expect(hookProps.onConflict).toHaveBeenCalledTimes(1);
     expect(hookProps.onReceived).not.toHaveBeenCalled();
   });
 

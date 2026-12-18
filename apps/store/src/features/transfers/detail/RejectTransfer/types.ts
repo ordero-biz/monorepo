@@ -7,6 +7,7 @@ export type RejectTransferDialogProps = {
     'id' | 'transferNumber' | 'sourceWarehouse' | 'destinationWarehouse'
   >;
   onRejected: (transfer: TransferDetails) => Promise<void> | void;
+  onConflict?: () => Promise<void> | void;
   onOpenChange: (open: boolean) => void;
   open: boolean;
 };
@@ -19,6 +20,7 @@ export type RejectTransferFormValues = {
 export type UseRejectTransferFormArgs = {
   transferId: number;
   onRejected: (transfer: TransferDetails) => Promise<void> | void;
+  onConflict?: () => Promise<void> | void;
 };
 
 export type RejectTransferForm = ReturnType<

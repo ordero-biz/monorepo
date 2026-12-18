@@ -3,8 +3,10 @@ import { useToastManager } from '@ordero/ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { updateCategory } from '@/lib/client/api/categories';
 import { CATEGORY_STATUS } from '@/lib/domain/categories/constants';
+import type { Category } from '@/lib/domain/categories/types';
 import { categoriesQueryKeys } from '@/lib/query/categories/categoriesQueryKeys';
 import { getApiErrorMessage } from '@/lib/utils/apiError';
+import { assertActivationConfirmed } from '@/lib/utils/assertActivationConfirmed';
 
 type UseActivateCategoryArgs = {
   categoryId: number;
@@ -20,16 +22,18 @@ export const useActivateCategory = ({
   const { add: addToast } = useToastManager();
   const queryClient = useQueryClient();
 
-  const activateCategoryMutation = useMutation<void, ApiError>({
+  const activateCategoryMutation = useMutation<Category, ApiError>({
     mutationFn: async () => {
       const result = await updateCategory({
         categoryId,
         status: CATEGORY_STATUS.ACTIVE,
       });
 
-      if (!result.ok) {
-        throw result.error;
-      }
+      return assertActivationConfirmed({
+        activeStatus: CATEGORY_STATUS.ACTIVE,
+        entityLabel: 'category',
+        result,
+      });
     },
     onError: (error) => {
       addToast({

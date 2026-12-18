@@ -8,6 +8,7 @@ export type TransferInProgressDetailProps = {
   transfer: TransferDetails;
   onReceived: (transfer: TransferDetails) => Promise<void> | void;
   onRejected: (transfer: TransferDetails) => Promise<void> | void;
+  onConflict?: () => Promise<void> | void;
 };
 
 export type ReceiveTransferEntryFormValues = {
@@ -46,6 +47,7 @@ export type UseReceiveTransferFormArgs = {
   onConfirmRequired: () => void;
   onDifferencesFound: (value: ReceiveTransferFormValues) => void;
   onReceived: (transfer: TransferDetails) => Promise<void> | void;
+  onConflict?: () => Promise<void> | void;
 };
 
 export type ReceiveTransferForm = ReturnType<

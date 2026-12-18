@@ -1,7 +1,7 @@
 # Transfer Creation Business Rules and UX Decisions
 
 Status: accepted behavior for the current implementation, with limitations
-listed below. Updated: 2026-12-16.
+listed below. Updated: 2026-12-18.
 
 A transfer moves stock from one warehouse (the **source**) to another warehouse
 (the **destination**). The create-transfer page helps store operators prepare
@@ -11,12 +11,12 @@ quantities to move.
 This specification covers the `/warehouse/transfers/add` page, from choosing
 the warehouses to creating the transfer. A saved Draft opens at
 `/warehouse/transfers/{id}` in the same editor, including the source warehouse change
-confirmation; rows restored from the draft show Available as "—" until the stock
-line is picked again. In transit transfers show the route and sent quantities
-and let the receiver enter counts or reject the transfer. Rejected transfers let
-the source warehouse count the products back in. Completed and Returned
-transfers open read-only with the route, the dispatch and receive log, and each
-entry's sent and received quantities with their difference.
+confirmation; rows restored from the draft show the Available amount the backend
+returned for the saved draft. In transit transfers show the route and sent
+quantities and let the receiver enter counts or reject the transfer. Rejected
+transfers let the source warehouse count the products back in. Completed and
+Returned transfers open read-only with the route, the dispatch and receive log,
+and each entry's sent and received quantities with their difference.
 
 ## Terms
 
@@ -26,7 +26,7 @@ entry's sent and received quantities with their difference.
 | Destination warehouse | The **To warehouse** that will receive the products. It must differ from the source. |
 | Stock line | One product variant in one unit of measurement held in the source warehouse. The same variant in two units is two stock lines. |
 | Transfer entry | One table row: a stock line, the quantity to transfer, and an optional comment. |
-| Available | The stock line's quantity in the source warehouse when the picker loaded it. |
+| Available | The stock line's quantity in the source warehouse when loaded from the picker or restored from a saved draft. |
 
 ## Entry points
 
@@ -83,8 +83,9 @@ Quantity to transfer, and Comment, plus a row actions menu with **Delete**.
 
 - The quantity is a number greater than 0 and at most Available.
 - The input's **Use all available** icon button sets the quantity to Available.
-  It appears only after a stock line is picked and is disabled when the
-  quantity already equals Available.
+  It appears when a row has a known positive Available amount (picked or
+  restored from a draft) and is disabled when the quantity already equals
+  Available.
 - There is no bulk "fill all" action. Row selection is used only for deletion.
 
 ### Rows
@@ -160,16 +161,20 @@ when not empty).
 
 Opening `/warehouse/transfers/{id}` for a Draft loads the same transfer editor
 with `PATCH /api/v1/warehouse-transfers/{id}` and optimistic concurrency
-(`expectedVersion`). **In transit** transfers show the route and an entries
+(`expectedVersion`), showing **Created** (`createdAt` · `createdBy`) and
+**Updated** (`updatedAt` · `updatedBy`) in a divided footer row of
+**Transfer information**. **In transit** transfers show the route and an entries
 table with editable received quantities. Enter a count for each entry or use
 **Match all sent** to fill the counts from the sent quantities. **Receive**
 opens confirmation when the counts match. When they differ, review losses and
 surpluses and confirm a unit price for each surplus. Losses are
 [valued by the backend](#loss-valuation-on-receipt), and surplus prices are
 [suggested](#surplus-price-suggestion-on-receipt). Cancel to return to the
-counts. On failure the entered counts are retained so the receiver can retry.
-Successful receipt adds stock and opens the **Completed** detail. A background
-refresh also opens this detail if someone else received the transfer.
+counts. On failure the entered counts are retained so the receiver can retry;
+if the service returns a conflict (`409`), the transfer detail refreshes
+automatically so the page reflects whether it was already received or rejected
+elsewhere. Successful receipt adds stock and opens the **Completed** detail. A
+background refresh also opens this detail if someone else received the transfer.
 
 **Completed** transfers show the transfer header, the route card with the
 **Received** log entry (`completedAt` · `completedBy`), and a read-only table with
@@ -190,18 +195,19 @@ back to the source warehouse and adds the **Rejected** and **Returned**
 
 | Field | Rule |
 | --- | --- |
-| Reason | Optional, one of a fixed list. Its text is sent as `rejectionReason` (the service accepts up to 255 characters). |
+| Reason | Optional, one of a fixed list (with **No reason** to clear a previous choice). Its text is sent as `rejectionReason` (the service accepts up to 255 characters). |
 | Comment | Optional, trimmed (`rejectionComment`). |
 
 Empty fields are not sent. Entered received quantities are not saved. Rejection
 cannot be undone: the products are not added to the destination stock, and they
-stay out of the source stock until they are received back there.
+stay out of the source stock until they are received back there. While the
+request is in progress, the dialog stays open and cannot be dismissed.
 
 On success, a toast shows **Transfer was rejected.**, the rejected detail opens,
 and the transfers list and both warehouses are refreshed. On failure, the service
-message is shown in a toast and the dialog keeps the entered values. The service
-rejects only transfers that are still In transit, so if it refuses, reload the
-page to check whether the transfer was already received or rejected elsewhere.
+message is shown in a toast and the dialog keeps the entered values. If the
+service returns a conflict (`409`), the transfer detail refreshes automatically
+so the page reflects whether it was already received or rejected elsewhere.
 
 ### Receiving a rejected transfer back
 
@@ -223,8 +229,9 @@ On success, a toast shows **Return received. Products were added back to
 stock.**, the transfer opens as **Returned**, and the transfers list and both
 warehouses are refreshed. Losses and surpluses are posted to the source
 warehouse. On failure, the service message is shown in a toast and the entered
-counts are kept. The service receives back only Rejected transfers, so if it
-refuses, reload the page to check whether the return was already received.
+counts are kept. If the service returns a conflict (`409`), the transfer detail
+refreshes automatically so the page reflects whether the return was already
+received elsewhere.
 
 ### Deleting a draft
 
@@ -295,6 +302,8 @@ When the saved transfer changes in the background (for example, on window focus)
   different source warehouses while products are present and both sides changed
   either the source warehouse or products, the conflict review resolves the
   source warehouse and product list together as one choice.
+- **Stock details of kept rows:** rows that stay on the page take Available of
+  the same stock line from the latest version.
 
 ## Validation
 
@@ -336,13 +345,15 @@ the shared [form conventions](../forms.md).
 ## Limitations and future decisions
 
 - **Transfer detail** allows full editing for Drafts and count entry for
-  In transit transfers. Completed transfers show
+  In transit and Rejected transfers. Completed and Returned transfers show
   quantity differences. The posted surplus and loss records are planned for a
   future update.
   Starting a transfer from the create page returns to the source warehouse.
 - **Transfers list** (`/warehouse/transfers`) has no status filter yet.
-- **Available is a snapshot.** It is not refreshed while the page is open; the
-  backend must make the final stock check when saving.
+- **Available is a snapshot.** It changes only when the saved draft is loaded or
+  refreshed; the backend must make the final stock check when saving.
+- **The create response has no Available amounts for drafts.** The draft page
+  loads them with its own detail request instead of reusing that response.
 - **Stock picker search and sorting** are not available; options use the
   backend's default order.
 - **Loss origin is not shown.** The preview also returns the supply or surplus
@@ -369,9 +380,10 @@ findings from usability testing.
   owns transfer information and the entries table.
 - [Transfer merge rules](../../apps/store/src/features/transfers/detail/UpdateTransfer/utils/mergeTransferChanges.ts)
   and [merge tests](../../apps/store/src/features/transfers/detail/UpdateTransfer/utils/mergeTransferChanges.test.ts)
-  cover 3-way field merging, local row additions, and coupled source-warehouse +
-  product list conflicts.
-- [Loss preview mapping](../../apps/store/src/features/transfers/detail/TransferInProgressDetail/ReceiveDiscrepancyDialog/utils/lossPreview.ts)
+  cover 3-way field merging, local row additions, coupled source-warehouse +
+  product list conflicts, and refreshed stock details of kept rows.
+- [Preview entry mapping](../../apps/store/src/features/transfers/detail/TransferInProgressDetail/ReceiveDiscrepancyDialog/utils/getPreviewEntries.ts),
+  [loss preview mapping](../../apps/store/src/features/transfers/detail/TransferInProgressDetail/ReceiveDiscrepancyDialog/utils/lossPreview.ts),
   and [receiving tests](../../apps/store/src/features/transfers/detail/TransferInProgressDetail/TransferInProgressDetail.test.tsx)
   cover the preview requests, loss prices, suggested surplus prices, and failed
   previews.

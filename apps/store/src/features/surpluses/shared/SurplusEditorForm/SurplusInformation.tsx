@@ -21,7 +21,7 @@ export const SurplusInformation = ({
         <Card.Title>Surplus information</Card.Title>
       </Card.Header>
       <Card.Content>
-        <div className="grid gap-[var(--space-2)] sm:grid-cols-2">
+        <div className="grid gap-[var(--space-2)] md:grid-cols-3">
           <form.Field
             name="warehouse"
             validators={{
@@ -79,7 +79,7 @@ export const SurplusInformation = ({
             }}
           </form.Field>
           <TextField disabled label="Source" size="s" value="Manual" />
-          <div className="sm:col-span-2">
+          <div className="md:col-span-3">
             <form.Field name="comment">
               {(field) => (
                 <Textarea

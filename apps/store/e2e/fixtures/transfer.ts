@@ -105,6 +105,7 @@ export const draftTransfer: TransferDetails = {
       },
       unitOfMeasurement: unit,
       quantity: 2,
+      availableQuantity: mainWarehouseStock[0].quantity,
       receivedQuantity: null,
       comment: null,
     },

@@ -229,7 +229,8 @@ export const getColumns = ({
                         aria-label={`Quantity for row ${row.index + 1}`}
                         disabled={disabled}
                         endAdornment={
-                          available === undefined ? undefined : (
+                          available === undefined ||
+                          available <= 0 ? undefined : (
                             <IconButton
                               aria-label={`Use all available for row ${row.index + 1}`}
                               disabled={

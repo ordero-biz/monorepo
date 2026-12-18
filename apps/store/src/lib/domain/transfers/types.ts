@@ -17,6 +17,7 @@ export type TransferEntry = {
   productVariant: TransferProductVariantSummary;
   unitOfMeasurement: UnitOfMeasurement;
   quantity: number;
+  availableQuantity: number | null;
   receivedQuantity: number | null;
   comment: string | null;
 };
@@ -54,7 +55,7 @@ export type TransferEntryCount = {
 };
 
 export type TransferLossOrigin = {
-  type: 'SUPPLY' | 'SURPLUS';
+  type: string;
   documentId: number;
 };
 

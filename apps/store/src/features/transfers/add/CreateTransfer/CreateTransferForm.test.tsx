@@ -380,6 +380,9 @@ describe('CreateTransferForm', () => {
     expect(invalidateQueries).not.toHaveBeenCalledWith({
       queryKey: warehousesQueryKeys.stock(mainWarehouse.id),
     });
+    expect(
+      queryClient.getQueryData(transfersQueryKeys.detail(5))
+    ).toBeUndefined();
     expect(await screen.findByText('Transfer draft created.')).toBeVisible();
   });
 

@@ -1,4 +1,5 @@
 import { createProductGroup } from '@/lib/client/api/products';
+import { getApiErrorMessage } from '@/lib/utils/apiError';
 import type { ProductVariantsCreationValues } from '../types';
 
 const getOptionalDescription = (value: string) => {
@@ -35,7 +36,7 @@ export const submitCreateProduct = async (
       ok: false,
       error: {
         fieldErrors: result.error.fieldErrors,
-        formError: result.error.message,
+        formError: getApiErrorMessage(result.error),
       },
     } as const;
   }
