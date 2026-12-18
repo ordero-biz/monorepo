@@ -166,11 +166,11 @@ with `PATCH /api/v1/warehouse-transfers/{id}` and optimistic concurrency
 table with editable received quantities. Enter a count for each entry or use
 **Match all sent** to fill the counts from the sent quantities. **Receive**
 opens confirmation when the counts match. When they differ, review losses and
-surpluses and enter a unit price for each surplus before confirming. Cancel
-to return to the counts. On failure the entered counts are retained so the
-receiver can retry. Successful receipt adds stock and opens the **Completed**
-detail. A background refresh also opens this detail if someone else received
-the transfer.
+surpluses and enter a unit price for each surplus before confirming. Losses are
+[valued by the backend](#loss-valuation-on-receipt). Cancel to return to the
+counts. On failure the entered counts are retained so the receiver can retry.
+Successful receipt adds stock and opens the **Completed** detail. A background
+refresh also opens this detail if someone else received the transfer.
 
 **Completed** transfers show the transfer header, the route card with the
 **Received** log entry (`completedAt` · `completedBy`), and a read-only table with
@@ -184,6 +184,28 @@ the transfer header with **Details for this transfer status are not available ye
   `DELETE /api/v1/warehouse-transfers/{id}`, removes the cached transfer detail,
   refreshes the transfers list, shows **Transfer was deleted.**, and navigates to
   `/warehouse/transfers`.
+
+### Loss valuation on receipt
+
+When the counts contain a shortage, the discrepancy dialog requests
+`POST /api/v1/warehouse-transfers/{id}/acceptance-preview/losses` with the
+entries received short. The request only calculates values; it saves nothing.
+
+Received units fill the dispatched lots in dispatch order, so the missing units
+come from the last lots. For example, 5 units at $10 and 5 units at $12 were
+sent and 7 were received: the loss is 3 × $12 = $36.
+
+| Situation | **Unit price** and **Amount** in the Shortage table |
+| --- | --- |
+| Preview is loading | Placeholders. |
+| All missing units have one cost | That cost and the total loss. |
+| Missing units have different costs | One "{quantity} × {cost}" line per cost and the total loss. |
+| Preview fails | "-" in both columns. Receiving stays available. |
+
+If both columns stay "-", check the response of the preview request, then cancel
+and select **Receive** again to repeat it.
+
+### Background refresh
 
 When the saved transfer changes in the background (for example, on window focus):
 
@@ -232,6 +254,8 @@ the shared [form conventions](../forms.md).
 | Keep the Quantity column narrow (160px). | The value is short; the extra width is more useful for the product name. |
 | Show the summary only for complete rows. | Invalid or partial rows would make the totals misleading. |
 | Confirm before **Transfer** but not before **Save draft**. | Products in transit are unavailable for stock operations; a draft does not affect stock. |
+| Keep receiving available when the loss preview fails. | The preview is informational; the receive request does not include loss values. |
+| Show the product in the discrepancy dialog without an image or copy button. | The dialog is narrow, and the space keeps the SKU on one line. |
 | Allow drafts without products. | A draft records the plan before its contents are known. |
 
 ## Limitations and future decisions
@@ -248,6 +272,8 @@ the shared [form conventions](../forms.md).
   loads them with its own detail request instead of reusing that response.
 - **Stock picker search and sorting** are not available; options use the
   backend's default order.
+- **Loss origin is not shown.** The preview also returns the supply or surplus
+  that each missing lot came from; the dialog does not display it.
 - **Mixed units in the summary** are summed as plain numbers. A per-unit
   breakdown would need an explicit product decision.
 - **Mobile layout:** the table scrolls horizontally on narrow screens; a
@@ -270,6 +296,9 @@ findings from usability testing.
   and [merge tests](../../apps/store/src/features/transfers/detail/UpdateTransfer/utils/mergeTransferChanges.test.ts)
   cover 3-way field merging, local row additions, coupled source-warehouse +
   product list conflicts, and refreshed stock details of kept rows.
+- [Loss preview mapping](../../apps/store/src/features/transfers/detail/TransferInProgressDetail/ReceiveDiscrepancyDialog/utils/lossPreview.ts)
+  and [receiving tests](../../apps/store/src/features/transfers/detail/TransferInProgressDetail/TransferInProgressDetail.test.tsx)
+  cover the preview request, loss prices, and a failed preview.
 - [Validation rules](../../apps/store/src/features/transfers/shared/TransferEditorForm/validations.ts)
   and [validation tests](../../apps/store/src/features/transfers/shared/TransferEditorForm/validations.test.ts)
   cover required fields, destination rules, and quantity limits.

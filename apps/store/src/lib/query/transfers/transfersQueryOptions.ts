@@ -1,6 +1,11 @@
 import type { ApiResult } from '@ordero/api-types';
 import { queryOptions } from '@tanstack/react-query';
-import type { Transfer, TransferDetails } from '@/lib/domain/transfers/types';
+import type {
+  Transfer,
+  TransferDetails,
+  TransferEntryCount,
+  TransferLossPreview,
+} from '@/lib/domain/transfers/types';
 import type { PaginatedResponse } from '@/lib/server/types';
 import type { PaginationSearchInput } from '@/lib/utils/url';
 import { transfersQueryKeys } from './transfersQueryKeys';
@@ -12,6 +17,17 @@ type TransfersFetcher = (
 type TransferFetcher = (
   transferId: string | number
 ) => Promise<ApiResult<TransferDetails>>;
+
+type TransferLossPreviewFetcher = (input: {
+  transferId: string | number;
+  entries: TransferEntryCount[];
+}) => Promise<ApiResult<TransferLossPreview[]>>;
+
+type TransferLossPreviewQueryOptionsArgs = {
+  transferId: string | number;
+  entries: TransferEntryCount[];
+  fetchTransferLossPreview: TransferLossPreviewFetcher;
+};
 
 const unwrapApiResult = async <T>(request: Promise<ApiResult<T>>) => {
   const result = await request;
@@ -40,4 +56,15 @@ export const transferQueryOptions = (
     queryKey: transfersQueryKeys.detail(transferId),
     queryFn: () => unwrapApiResult(fetchTransfer(transferId)),
     refetchOnWindowFocus: 'always',
+  });
+
+export const transferLossPreviewQueryOptions = ({
+  transferId,
+  entries,
+  fetchTransferLossPreview,
+}: TransferLossPreviewQueryOptionsArgs) =>
+  queryOptions({
+    queryKey: transfersQueryKeys.lossPreview(transferId, entries),
+    queryFn: () =>
+      unwrapApiResult(fetchTransferLossPreview({ transferId, entries })),
   });

@@ -5,11 +5,14 @@ import {
   type DataTableColumnDef,
   DataTableColumnHeader,
   NumericField,
+  Typography,
 } from '@ordero/ui';
 import { CurrencyValue } from '@/lib/components/CurrencyValue';
-import { ProductExtendedTableCell } from '@/lib/components/TableCell';
+import type { TransferLossPreview } from '@/lib/domain/transfers/types';
 import { getFieldSubmitChangeErrorText } from '@/lib/utils/form/error/field';
 import type { ReceiveDiscrepancy } from '../types';
+import { LossAmountCell } from './LossAmountCell';
+import { LossUnitPriceCell } from './LossUnitPriceCell';
 import type { ReceiveDiscrepancyForm } from './types';
 import { validateSurplusUnitCost } from './validations';
 
@@ -17,25 +20,46 @@ type GetColumnsArgs = {
   formatNumber: Localization['formatNumber'];
 };
 
+type GetQuantityColumnsArgs = GetColumnsArgs & {
+  productWidth: number;
+};
+
 type GetSurplusColumnsArgs = GetColumnsArgs & {
   form: ReceiveDiscrepancyForm;
 };
 
+type GetLossColumnsArgs = GetColumnsArgs & {
+  lossPreviews: TransferLossPreview[] | undefined;
+  loading: boolean;
+};
+
+const findLossPreview = (
+  lossPreviews: TransferLossPreview[] | undefined,
+  { entry }: ReceiveDiscrepancy
+) => lossPreviews?.find(({ transferEntryId }) => transferEntryId === entry.id);
+
 const getQuantityColumns = ({
   formatNumber,
-}: GetColumnsArgs): DataTableColumnDef<ReceiveDiscrepancy>[] => [
+  productWidth,
+}: GetQuantityColumnsArgs): DataTableColumnDef<ReceiveDiscrepancy>[] => [
   {
     id: 'product',
     header: ({ column }) => (
       <DataTableColumnHeader column={column} title="Product" />
     ),
     cell: ({ row }) => (
-      <ProductExtendedTableCell
-        name={row.original.entry.productVariant.name}
-        sku={row.original.entry.productVariant.sku}
-      />
+      <DataTableCell>
+        <div className="flex min-w-0 flex-col">
+          <Typography variant="body2">
+            {row.original.entry.productVariant.name}
+          </Typography>
+          <Typography color="text-secondary" variant="body2">
+            {row.original.entry.productVariant.sku}
+          </Typography>
+        </div>
+      </DataTableCell>
     ),
-    meta: { minWidth: 160, wrap: 'wrap' },
+    meta: { width: productWidth, wrap: 'wrap' },
   },
   {
     id: 'sent',
@@ -75,7 +99,7 @@ const getQuantityColumns = ({
         </Chip>
       </DataTableCell>
     ),
-    meta: { align: 'right', wrap: 'nowrap' },
+    meta: { align: 'right', width: 64, wrap: 'nowrap' },
   },
 ];
 
@@ -83,7 +107,7 @@ export const getSurplusColumns = ({
   form,
   formatNumber,
 }: GetSurplusColumnsArgs): DataTableColumnDef<ReceiveDiscrepancy>[] => [
-  ...getQuantityColumns({ formatNumber }),
+  ...getQuantityColumns({ formatNumber, productWidth: 192 }),
   {
     id: 'unitPrice',
     header: ({ column }) => (
@@ -153,23 +177,34 @@ export const getSurplusColumns = ({
 
 export const getLossColumns = ({
   formatNumber,
-}: GetColumnsArgs): DataTableColumnDef<ReceiveDiscrepancy>[] => [
-  ...getQuantityColumns({ formatNumber }),
-  // Transfer entries do not include a price yet.
+  lossPreviews,
+  loading,
+}: GetLossColumnsArgs): DataTableColumnDef<ReceiveDiscrepancy>[] => [
+  ...getQuantityColumns({ formatNumber, productWidth: 216 }),
   {
     id: 'unitPrice',
     header: ({ column }) => (
       <DataTableColumnHeader column={column} title="Unit price" />
     ),
-    cell: () => <DataTableCell>-</DataTableCell>,
-    meta: { align: 'right', width: 144, wrap: 'nowrap' },
+    cell: ({ row }) => (
+      <LossUnitPriceCell
+        loading={loading}
+        lossPreview={findLossPreview(lossPreviews, row.original)}
+      />
+    ),
+    meta: { align: 'right', width: 112, wrap: 'nowrap' },
   },
   {
     id: 'amount',
     header: ({ column }) => (
       <DataTableColumnHeader column={column} title="Amount" />
     ),
-    cell: () => <DataTableCell>-</DataTableCell>,
+    cell: ({ row }) => (
+      <LossAmountCell
+        loading={loading}
+        lossPreview={findLossPreview(lossPreviews, row.original)}
+      />
+    ),
     meta: { align: 'right', minWidth: 104, wrap: 'nowrap' },
   },
 ];

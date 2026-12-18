@@ -116,6 +116,7 @@ export const TransferInProgressDetail = ({
         onConfirm={(surplusUnitCosts) => submit('receive', surplusUnitCosts)}
         onOpenChange={setDiscrepancyDialogOpen}
         open={discrepancyDialogOpen}
+        transferId={transfer.id}
       />
     </div>
   );

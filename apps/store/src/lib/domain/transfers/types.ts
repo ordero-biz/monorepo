@@ -43,3 +43,27 @@ export type TransferDetails = Transfer & {
   updatedBy: string;
   transferEntries: TransferEntry[];
 };
+
+export type TransferEntryCount = {
+  transferEntryId: number;
+  dispatchedQuantity: number;
+  receivedQuantity: number;
+};
+
+export type TransferLossOrigin = {
+  type: 'SUPPLY' | 'SURPLUS';
+  documentId: number;
+};
+
+export type TransferLossAllocation = {
+  missingQuantity: number;
+  unitCost: number;
+  totalLoss: number;
+  origin: TransferLossOrigin | null;
+};
+
+export type TransferLossPreview = {
+  transferEntryId: number;
+  totalLoss: number;
+  lossAllocations: TransferLossAllocation[];
+};
