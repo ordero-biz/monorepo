@@ -51,7 +51,7 @@ export type TransferEntryCount = {
 };
 
 export type TransferLossOrigin = {
-  type: 'SUPPLY' | 'SURPLUS';
+  type: string;
   documentId: number;
 };
 
