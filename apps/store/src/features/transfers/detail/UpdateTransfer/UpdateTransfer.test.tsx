@@ -8,7 +8,10 @@ import {
 } from '@/lib/client/api/transfers';
 import { clientRoutes } from '@/lib/client/routes';
 import { TRANSFER_STATUS } from '@/lib/domain/transfers/constants';
-import type { TransferDetails } from '@/lib/domain/transfers/types';
+import type {
+  TransferDetails,
+  TransferStatus,
+} from '@/lib/domain/transfers/types';
 import { WAREHOUSE_STATUS } from '@/lib/domain/warehouses/constants';
 import { transfersQueryKeys } from '@/lib/query/transfers/transfersQueryKeys';
 import { warehousesQueryKeys } from '@/lib/query/warehouses/warehousesQueryKeys';
@@ -194,6 +197,25 @@ describe('UpdateTransfer', () => {
 
     expect(
       screen.queryByRole('button', { name: 'Use all available for row 1' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('shows a placeholder for statuses without a detail view yet', () => {
+    setup({
+      // The backend can return statuses that Store does not support yet.
+      transfer: { ...transfer, status: 'CANCELLED' as TransferStatus },
+    });
+
+    expect(
+      screen.getByText(
+        'Details for this transfer status are not available yet.'
+      )
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('table', { name: 'Transfer entries' })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('form', { name: 'Transfer' })
     ).not.toBeInTheDocument();
   });
   it('shows the completed detail instead of the editor for a completed transfer', () => {

@@ -51,7 +51,7 @@ const returnedRoute = {
   ChipIcon: Truck,
   color: 'inherit',
   iconClassName: '-scale-x-100',
-  arrowClassName: '-scale-x-100 text-grey-400',
+  arrowClassName: '-scale-x-100 text-[var(--text-disabled)]',
   sourceState: 'Returned',
   sourceStateColor: 'success',
   destinationState: 'Rejected',
