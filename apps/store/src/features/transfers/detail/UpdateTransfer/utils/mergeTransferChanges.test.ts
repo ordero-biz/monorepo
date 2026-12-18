@@ -50,6 +50,7 @@ const baseline: TransferDetails = {
         comment: null,
       },
       quantity: 2,
+      availableQuantity: null,
       receivedQuantity: null,
       comment: null,
     },
@@ -179,6 +180,75 @@ describe('mergeTransferChanges', () => {
     expect(merged.conflicts).toEqual([]);
     expect(merged.values.transferEntries[0].quantity).toBe(3);
     expect(merged.values.transferNumber).toBe('Monday restock');
+  });
+
+  it('refreshes available stock of kept local rows from the latest version', () => {
+    const current = getTransferFormDefaults({
+      ...baseline,
+      transferEntries: [
+        { ...baseline.transferEntries[0], availableQuantity: 12 },
+      ],
+    });
+    current.transferEntries[0].quantity = 3;
+    const merged = mergeTransferChanges({
+      baseline,
+      current,
+      latest: {
+        ...baseline,
+        transferNumber: 'Monday restock',
+        transferEntries: [
+          { ...baseline.transferEntries[0], availableQuantity: 20 },
+        ],
+        version: 2,
+      },
+    });
+
+    expect(merged.conflicts).toEqual([]);
+    expect(merged.values.transferEntries[0].quantity).toBe(3);
+    expect(merged.values.transferEntries[0].stockItem?.available).toBe(20);
+  });
+
+  it('keeps local available stock when the latest matching entry has null availableQuantity', () => {
+    const current = getTransferFormDefaults({
+      ...baseline,
+      transferEntries: [
+        { ...baseline.transferEntries[0], availableQuantity: 15 },
+      ],
+    });
+    current.transferEntries[0].quantity = 3;
+    const merged = mergeTransferChanges({
+      baseline,
+      current,
+      latest: {
+        ...baseline,
+        transferNumber: 'Monday restock',
+        transferEntries: [
+          { ...baseline.transferEntries[0], availableQuantity: null },
+        ],
+        version: 2,
+      },
+    });
+
+    expect(merged.conflicts).toEqual([]);
+    expect(merged.values.transferEntries[0].stockItem?.available).toBe(15);
+  });
+
+  it('keeps available stock of rows the latest version does not have', () => {
+    const current = getTransferFormDefaults(baseline);
+    if (current.transferEntries[0].stockItem) {
+      current.transferEntries[0].stockItem = {
+        ...current.transferEntries[0].stockItem,
+        productVariant: { id: 99, name: 'Beans', sku: 'GR-9', barcode: '' },
+        available: 7,
+      };
+    }
+    const merged = mergeTransferChanges({
+      baseline,
+      current,
+      latest: { ...baseline, transferNumber: 'Monday restock', version: 2 },
+    });
+
+    expect(merged.values.transferEntries[0].stockItem?.available).toBe(7);
   });
 
   it('brings in saved products when the local product list is unchanged', () => {

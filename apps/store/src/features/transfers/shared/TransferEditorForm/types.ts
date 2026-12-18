@@ -54,6 +54,8 @@ export type TransferEditorFormProps = {
   sourceWarehouseRef?: Ref<HTMLInputElement>;
   /** Saved draft estimate; omitted while the transfer is being created. */
   estimatedValue?: TransferDetails['totalPrice'];
+  created?: string | null;
+  updated?: string | null;
   children?: ReactNode;
 };
 
@@ -65,6 +67,8 @@ export type TransferInformationProps = {
     warehouse: TransferWarehouseSelection | null
   ) => void;
   sourceWarehouseRef?: Ref<HTMLInputElement>;
+  created?: string | null;
+  updated?: string | null;
 };
 
 export type PendingSourceWarehouseChange = {

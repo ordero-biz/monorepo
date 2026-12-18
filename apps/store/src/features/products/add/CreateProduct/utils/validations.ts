@@ -4,6 +4,9 @@ import type { ProductStatus } from '@/lib/domain/products/types';
 import { getValidationMessage } from '@/lib/utils/form/validation/message';
 import type { ValidationArgs } from '@/lib/utils/form/validation/types';
 import {
+  productVariantBarcodeSchema,
+  productVariantNameSchema,
+  productVariantSkuSchema,
   validateProductCategory,
   validateProductName,
 } from '../../../shared/validations';
@@ -14,7 +17,10 @@ import type {
   ProductGenerationValues,
   ProductVariantsCreationValues,
 } from '../types';
-import { getGeneratedProductsCount } from './productGeneration';
+import {
+  getGeneratedProductsCount,
+  getSelectedAttributeValueGroups,
+} from './productGeneration';
 
 export const productAttributesSchema = z
   .array(z.object({ id: z.number() }))
@@ -23,21 +29,6 @@ export const productAttributesSchema = z
 export const productVariantAttributeValueIdsSchema = z
   .array(z.number())
   .min(1, 'Select at least one attribute value');
-
-export const productVariantBarcodeSchema = z
-  .string()
-  .trim()
-  .min(1, 'Barcode is required');
-
-export const productVariantNameSchema = z
-  .string()
-  .trim()
-  .min(1, 'Product variant name is required');
-
-export const productVariantSkuSchema = z
-  .string()
-  .trim()
-  .min(1, 'SKU is required');
 
 export const productStatusSchema = z.enum(
   [PRODUCT_STATUS.DRAFT, PRODUCT_STATUS.ACTIVE],
@@ -220,6 +211,28 @@ export const validateProductAttributes = ({
 }: ValidationArgs<ProductGenerationValues['attributes']>) =>
   getValidationMessage(productAttributesSchema, value);
 
+type ValidateSingleVariantAttributeValuesArgs = ValidationArgs<
+  Pick<ProductGenerationValues, 'attributes' | 'attributeValues'>
+> & {
+  generationMode: ProductGenerationMode;
+};
+
+export const validateSingleVariantAttributeValues = ({
+  generationMode,
+  value,
+}: ValidateSingleVariantAttributeValuesArgs) => {
+  const hasExtraValues =
+    generationMode === PRODUCT_GENERATION_MODE.one &&
+    getSelectedAttributeValueGroups(
+      value.attributes,
+      value.attributeValues
+    ).some((attributeValues) => attributeValues.length > 1);
+
+  return hasExtraValues
+    ? 'A single variant can have only one value per attribute. Remove the extra values or choose Multiple variants.'
+    : undefined;
+};
+
 type ValidateProductTemplateArgs = ValidationArgs<ProductGenerationValues> & {
   generationMode: ProductGenerationMode;
   maxGeneratedProductVariants: number;
@@ -254,6 +267,15 @@ export const validateProductTemplate = ({
     } else if (generatedProductsCount > maxGeneratedProductVariants) {
       errors.attributeValues = `Selected values generate ${generatedProductsCount} products. Select fewer values to generate at most ${maxGeneratedProductVariants}.`;
     }
+  }
+
+  const singleVariantError = validateSingleVariantAttributeValues({
+    generationMode,
+    value,
+  });
+
+  if (singleVariantError) {
+    errors.attributeValues = singleVariantError;
   }
 
   return Object.keys(errors).length > 0

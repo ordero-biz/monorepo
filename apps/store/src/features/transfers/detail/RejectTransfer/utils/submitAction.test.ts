@@ -26,6 +26,7 @@ describe('submitRejectTransfer', () => {
     ).resolves.toEqual({
       ok: false,
       error: {
+        isConflict: false,
         fieldErrors: { rejectionReason: 'Reason is too long.' },
         formError: 'Validation failed.',
       },

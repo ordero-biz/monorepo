@@ -8,11 +8,13 @@ import type { RejectTransferDialogProps } from './types';
 export const RejectTransferDialog = ({
   transfer,
   onRejected,
+  onConflict,
   onOpenChange,
   open,
 }: RejectTransferDialogProps) => {
   const { form } = useRejectTransferForm({
     transferId: transfer.id,
+    onConflict,
     onRejected: async (rejectedTransfer) => {
       onOpenChange(false);
       await onRejected(rejectedTransfer);
@@ -20,6 +22,10 @@ export const RejectTransferDialog = ({
   });
 
   const handleOpenChange = (nextOpen: boolean) => {
+    if (!nextOpen && form.state.isSubmitting) {
+      return;
+    }
+
     onOpenChange(nextOpen);
 
     if (!nextOpen) {

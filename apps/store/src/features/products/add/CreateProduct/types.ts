@@ -37,7 +37,6 @@ export type ProductTemplateFieldsProps = {
 
 export type ProductVariantSummaryProps = {
   hasAttributes: boolean;
-  showSingleVariantExplanation?: boolean;
   variantCount: number;
 };
 
@@ -102,7 +101,6 @@ export type EditGeneratedProductVariantAttributesProps = {
     variantIndex: number,
     attributes: AttributeDropdown[]
   ) => void;
-  allowMultipleValuesPerAttribute: boolean;
   attributes: AttributeDropdown[];
   productVariantsCreationForm: ProductVariantsCreationFormApi;
   onOpenChange: (open: boolean) => void;
@@ -116,16 +114,6 @@ export type ProductVariantsGeneratedArgs = {
   name: string;
   productVariants: CreateProductVariantValues[];
   status: ProductStatus;
-};
-
-export type EditProductVariantAttributesDialogProps = {
-  allowMultipleValuesPerAttribute: boolean;
-  attributeValueIds: number[];
-  attributes: AttributeDropdown[];
-  onOpenChange: (open: boolean) => void;
-  onUpdate: (values: ProductVariantAttributesUpdate) => void;
-  open: boolean;
-  productVariantName: string;
 };
 
 export type ProductImageDropzoneProps = {
@@ -179,8 +167,3 @@ export type ProductStatusSelectorProps = {
 
 export type ProductGenerationMode =
   (typeof PRODUCT_GENERATION_MODE)[keyof typeof PRODUCT_GENERATION_MODE];
-
-export type ProductVariantAttributesUpdate = {
-  attributeValueIds: number[];
-  attributes: AttributeDropdown[];
-};

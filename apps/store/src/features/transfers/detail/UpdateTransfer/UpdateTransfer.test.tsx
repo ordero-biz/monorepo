@@ -8,7 +8,10 @@ import {
 } from '@/lib/client/api/transfers';
 import { clientRoutes } from '@/lib/client/routes';
 import { TRANSFER_STATUS } from '@/lib/domain/transfers/constants';
-import type { TransferDetails } from '@/lib/domain/transfers/types';
+import type {
+  TransferDetails,
+  TransferStatus,
+} from '@/lib/domain/transfers/types';
 import { WAREHOUSE_STATUS } from '@/lib/domain/warehouses/constants';
 import { transfersQueryKeys } from '@/lib/query/transfers/transfersQueryKeys';
 import { warehousesQueryKeys } from '@/lib/query/warehouses/warehousesQueryKeys';
@@ -70,6 +73,7 @@ const transfer: TransferDetails = {
         comment: null,
       },
       quantity: 5,
+      availableQuantity: null,
       receivedQuantity: null,
       comment: null,
     },
@@ -109,10 +113,113 @@ describe('UpdateTransfer', () => {
       'Nothing has left the warehouse yet.'
     );
     expect(screen.getByRole('form', { name: 'Transfer' })).toBeVisible();
+    expect(screen.getAllByRole('term').map((term) => term.textContent)).toEqual(
+      ['Estimated value · at cost', 'Created', 'Updated']
+    );
+    expect(
+      screen.getAllByRole('definition').map((item) => item.textContent)
+    ).toEqual([
+      '-',
+      'Nov 17, 2026, 10:00 AM · owner@example.test',
+      'Nov 17, 2026, 10:00 AM · owner@example.test',
+    ]);
     expect(
       screen.getByRole('heading', { name: 'Products to transfer' })
     ).toBeVisible();
     expect(screen.getByText('1')).toBeVisible();
+  });
+
+  it('restores the available quantity of saved rows', async () => {
+    const user = userEvent.setup();
+    setup({
+      transfer: {
+        ...transfer,
+        transferEntries: [
+          { ...transfer.transferEntries[0], availableQuantity: 12 },
+        ],
+      },
+    });
+
+    const quantity = screen.getByRole('textbox', {
+      name: 'Quantity for row 1',
+    });
+    const row = quantity.closest('tr') as HTMLElement;
+    expect(within(row).getByText('12')).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Use all available for row 1' })
+    ).toBeVisible();
+
+    await user.clear(quantity);
+    await user.type(quantity, '13');
+    await user.tab();
+    expect(quantity).toHaveAccessibleDescription('Only 12 available');
+  });
+
+  it('formats the update log with the Store locale', () => {
+    const { setup: setupUk } = prepareStoreSetup({
+      component: UpdateTransfer,
+      props: { transfer },
+      locale: 'uk-UA',
+    });
+    setupUk();
+
+    expect(screen.getAllByRole('term').map((term) => term.textContent)).toEqual(
+      ['Estimated value · at cost', 'Created', 'Updated']
+    );
+    expect(
+      screen.getAllByRole('definition').map((item) => item.textContent)
+    ).toEqual([
+      '-',
+      '17 лист. 2026 р., 10:00 · owner@example.test',
+      '17 лист. 2026 р., 10:00 · owner@example.test',
+    ]);
+  });
+
+  it('hides the use-all-available action when a restored row has zero available stock', () => {
+    setup({
+      transfer: {
+        ...transfer,
+        transferEntries: [
+          { ...transfer.transferEntries[0], availableQuantity: 0 },
+        ],
+      },
+    });
+
+    const quantity = screen.getByRole('textbox', {
+      name: 'Quantity for row 1',
+    });
+    const row = quantity.closest('tr') as HTMLElement;
+    expect(within(row).getByText('0')).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: 'Use all available for row 1' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('does not limit saved rows without a known available quantity', () => {
+    setup();
+
+    expect(
+      screen.queryByRole('button', { name: 'Use all available for row 1' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('shows a placeholder for statuses without a detail view yet', () => {
+    setup({
+      // The backend can return statuses that Store does not support yet.
+      transfer: { ...transfer, status: 'CANCELLED' as TransferStatus },
+    });
+
+    expect(
+      screen.getByText(
+        'Details for this transfer status are not available yet.'
+      )
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('table', { name: 'Transfer entries' })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('form', { name: 'Transfer' })
+    ).not.toBeInTheDocument();
   });
 
   it('shows the completed detail instead of the editor for a completed transfer', () => {
@@ -253,6 +360,74 @@ describe('UpdateTransfer', () => {
         queryKey: warehousesQueryKeys.stock(warehouseId),
       });
     }
+  });
+
+  it('refreshes the transfer detail when receiving a return fails with a conflict', async () => {
+    const rejectedTransfer = {
+      ...transfer,
+      status: TRANSFER_STATUS.REJECTED,
+      version: 3,
+    };
+    receiveTransferReturnMock.mockResolvedValue({
+      ok: false,
+      error: { status: 409, message: 'Return was already received.' },
+    });
+    const user = userEvent.setup();
+    const { queryClient } = setup({ transfer: rejectedTransfer });
+    const invalidateQueries = vi.spyOn(queryClient, 'invalidateQueries');
+
+    await user.click(screen.getByRole('button', { name: 'Match all sent' }));
+    await user.click(screen.getByRole('button', { name: 'Receive return' }));
+    await user.click(
+      within(
+        await screen.findByRole('dialog', {
+          name: 'Receive return of Weekend restock?',
+        })
+      ).getByRole('button', { name: 'Receive return' })
+    );
+
+    expect(
+      await screen.findByText('Return was already received.')
+    ).toBeVisible();
+    await waitFor(() =>
+      expect(invalidateQueries).toHaveBeenCalledWith({
+        queryKey: transfersQueryKeys.detail(5),
+        exact: true,
+      })
+    );
+  });
+
+  it('refreshes the transfer detail when rejection fails with a conflict', async () => {
+    const inTransitTransfer = {
+      ...transfer,
+      status: TRANSFER_STATUS.IN_TRANSIT,
+      version: 2,
+    };
+    rejectTransferMock.mockResolvedValue({
+      ok: false,
+      error: { status: 409, message: 'Transfer was already received.' },
+    });
+    const user = userEvent.setup();
+    const { queryClient } = setup({ transfer: inTransitTransfer });
+    const invalidateQueries = vi.spyOn(queryClient, 'invalidateQueries');
+
+    await user.click(screen.getByRole('button', { name: 'Reject' }));
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Reject transfer Weekend restock?',
+    });
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Reject transfer' })
+    );
+
+    expect(
+      await screen.findByText('Transfer was already received.')
+    ).toBeVisible();
+    await waitFor(() =>
+      expect(invalidateQueries).toHaveBeenCalledWith({
+        queryKey: transfersQueryKeys.detail(5),
+        exact: true,
+      })
+    );
   });
 
   it('caches the saved draft, refreshes the list and saves against the new version', async () => {
