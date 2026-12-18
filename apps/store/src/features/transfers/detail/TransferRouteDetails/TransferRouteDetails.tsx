@@ -4,6 +4,8 @@ import { useLocalization } from '@ordero/localization/react';
 import { Card, Chip, cn, Typography } from '@ordero/ui';
 import { ChevronRight, CircleCheck, Truck } from 'lucide-react';
 import { TRANSFER_STATUS } from '@/lib/domain/transfers/constants';
+import type { TransferStatus } from '@/lib/domain/transfers/types';
+import { formatAuditEntry } from '../../shared/utils/formatAuditEntry';
 import { TransferRouteWarehouse } from './TransferRouteWarehouse';
 import './styles.css';
 import type { TransferRouteDetailsProps } from './types';
@@ -39,38 +41,25 @@ const rejectedRoute = {
   destinationState: 'Rejected',
 } as const;
 
+const getRouteConfig = (status: TransferStatus) => {
+  switch (status) {
+    case TRANSFER_STATUS.COMPLETED:
+      return completedRoute;
+    case TRANSFER_STATUS.REJECTED:
+      return rejectedRoute;
+    default:
+      return inTransitRoute;
+  }
+};
+
 export const TransferRouteDetails = ({
   transfer,
 }: TransferRouteDetailsProps) => {
   const { formatDateTime, formatNumber } = useLocalization();
-  const formatAuditEntry = (timestamp: string | null, actor: string | null) => {
-    if (!timestamp) {
-      return actor || null;
-    }
-
-    const date = new Date(timestamp);
-    const formattedDate = Number.isNaN(date.getTime())
-      ? timestamp
-      : formatDateTime(date, { dateStyle: 'medium', timeStyle: 'short' });
-
-    return [formattedDate, actor].filter(Boolean).join(' · ');
-  };
 
   const isCompleted = transfer.status === TRANSFER_STATUS.COMPLETED;
   const isRejected = transfer.status === TRANSFER_STATUS.REJECTED;
-  const {
-    ChipIcon,
-    color,
-    iconClassName,
-    arrowClassName,
-    sourceState,
-    sourceStateColor,
-    destinationState,
-  } = isCompleted
-    ? completedRoute
-    : isRejected
-      ? rejectedRoute
-      : inTransitRoute;
+  const route = getRouteConfig(transfer.status);
   const skuCount = new Set(
     transfer.transferEntries.map(({ productVariant }) => productVariant.id)
   ).size;
@@ -81,17 +70,29 @@ export const TransferRouteDetails = ({
     { label: 'Comment', value: transfer.comment },
     {
       label: 'Created',
-      value: formatAuditEntry(transfer.createdAt, transfer.createdBy),
+      value: formatAuditEntry({
+        formatDateTime,
+        timestamp: transfer.createdAt,
+        actor: transfer.createdBy,
+      }),
     },
     {
       label: 'Dispatched',
-      value: formatAuditEntry(transfer.dispatchedAt, transfer.dispatchedBy),
+      value: formatAuditEntry({
+        formatDateTime,
+        timestamp: transfer.dispatchedAt,
+        actor: transfer.dispatchedBy,
+      }),
     },
     ...(isCompleted
       ? [
           {
             label: 'Received',
-            value: formatAuditEntry(transfer.completedAt, transfer.completedBy),
+            value: formatAuditEntry({
+              formatDateTime,
+              timestamp: transfer.completedAt,
+              actor: transfer.completedBy,
+            }),
           },
         ]
       : []),
@@ -99,7 +100,11 @@ export const TransferRouteDetails = ({
       ? [
           {
             label: 'Rejected',
-            value: formatAuditEntry(transfer.rejectedAt, transfer.rejectedBy),
+            value: formatAuditEntry({
+              formatDateTime,
+              timestamp: transfer.rejectedAt,
+              actor: transfer.rejectedBy,
+            }),
           },
           { label: 'Rejection reason', value: transfer.rejectionReason },
           { label: 'Rejection comment', value: transfer.rejectionComment },
@@ -122,20 +127,23 @@ export const TransferRouteDetails = ({
         <div className="grid grid-cols-1 items-center gap-[var(--space-2)] md:grid-cols-[1fr_auto_1fr]">
           <TransferRouteWarehouse
             label="From warehouse"
-            state={sourceState}
-            stateColor={sourceStateColor}
+            state={route.sourceState}
+            stateColor={route.sourceStateColor}
             warehouse={transfer.sourceWarehouse}
           />
 
           <div className="flex items-center justify-center gap-[var(--space-1)] py-[var(--space-0-5)] md:flex-col md:px-[var(--space-1)]">
             <div className={cn(!isCompleted && 'transfer-route-chip')}>
               <Chip
-                color={color}
+                color={route.color}
                 size="s"
                 startIcon={
-                  <ChipIcon
+                  <route.ChipIcon
                     aria-hidden="true"
-                    className={cn('size-[var(--space-1-75)]', iconClassName)}
+                    className={cn(
+                      'size-[var(--space-1-75)]',
+                      route.iconClassName
+                    )}
                   />
                 }
                 variant="soft"
@@ -145,7 +153,10 @@ export const TransferRouteDetails = ({
             </div>
             <div
               aria-hidden="true"
-              className={cn('hidden items-center md:flex', arrowClassName)}
+              className={cn(
+                'hidden items-center md:flex',
+                route.arrowClassName
+              )}
             >
               <span
                 className={cn(
@@ -162,8 +173,8 @@ export const TransferRouteDetails = ({
 
           <TransferRouteWarehouse
             label="To warehouse"
-            state={destinationState}
-            stateColor={color}
+            state={route.destinationState}
+            stateColor={route.color}
             warehouse={transfer.destinationWarehouse}
           />
         </div>

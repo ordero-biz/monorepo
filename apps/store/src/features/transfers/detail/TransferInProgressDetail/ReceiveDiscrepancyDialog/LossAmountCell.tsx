@@ -5,14 +5,22 @@ import type { LossValueCellProps } from './types';
 export const LossAmountCell = ({
   lossPreview,
   loading,
-}: LossValueCellProps) => (
-  <DataTableCell width={loading ? 'full' : undefined}>
-    {loading ? (
-      <Skeleton />
-    ) : lossPreview ? (
+}: LossValueCellProps) => {
+  if (loading) {
+    return (
+      <DataTableCell width="full">
+        <Skeleton />
+      </DataTableCell>
+    );
+  }
+
+  if (!lossPreview) {
+    return <DataTableCell>-</DataTableCell>;
+  }
+
+  return (
+    <DataTableCell>
       <CurrencyValue currency="USD" value={lossPreview.totalLoss} />
-    ) : (
-      '-'
-    )}
-  </DataTableCell>
-);
+    </DataTableCell>
+  );
+};

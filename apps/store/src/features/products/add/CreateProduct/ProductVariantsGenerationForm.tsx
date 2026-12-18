@@ -3,10 +3,7 @@
 import { Button, Card, ContextualActionBar, Typography } from '@ordero/ui';
 import { ArrowRight } from 'lucide-react';
 import { BaseLayoutContextualActionBar } from '@/features/app-shell';
-import {
-  DEFAULT_MAX_GENERATED_PRODUCT_VARIANTS,
-  PRODUCT_GENERATION_MODE,
-} from './constants';
+import { DEFAULT_MAX_GENERATED_PRODUCT_VARIANTS } from './constants';
 import { ProductAttributeValuesField } from './ProductAttributeValuesField';
 import { ProductGenerationModeSelector } from './ProductGenerationModeSelector';
 import { ProductTemplateFields } from './ProductTemplateFields';
@@ -91,13 +88,6 @@ export const ProductVariantsGenerationForm = ({
         {([attributes, attributeValues, generationMode]) => (
           <ProductVariantSummary
             hasAttributes={attributes.length > 0}
-            showSingleVariantExplanation={
-              generationMode === PRODUCT_GENERATION_MODE.one &&
-              attributes.some(
-                (attribute) =>
-                  (attributeValues[String(attribute.id)]?.length ?? 0) > 1
-              )
-            }
             variantCount={getVariantCount({
               attributes,
               attributeValues,

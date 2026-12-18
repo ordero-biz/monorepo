@@ -25,6 +25,7 @@ export const TransferInProgressDetail = ({
   transfer,
   onReceived,
   onRejected,
+  onConflict,
 }: TransferInProgressDetailProps) => {
   const { formatNumber } = useLocalization();
   // A rejected transfer is received back at its source warehouse.
@@ -67,7 +68,7 @@ export const TransferInProgressDetail = ({
   return (
     <div className="flex flex-col gap-[var(--space-2)]">
       {isReturn ? (
-        <Alert role="note" severity="error">
+        <Alert role="note" severity="neutral">
           <strong>Rejected.</strong> The products were not added to{' '}
           <strong>{transfer.destinationWarehouse.name}</strong> and are locked
           until received back at{' '}
@@ -75,11 +76,10 @@ export const TransferInProgressDetail = ({
           quantities can be changed.
         </Alert>
       ) : (
-        <Alert role="note">
+        <Alert role="note" severity="neutral">
           <strong>In transit.</strong> Stock has been deducted from{' '}
           <strong>{transfer.sourceWarehouse.name}</strong> and is locked until
           received at <strong>{transfer.destinationWarehouse.name}</strong>.
-          Only received quantities can be changed while in transit.
         </Alert>
       )}
 
@@ -134,6 +134,7 @@ export const TransferInProgressDetail = ({
       ) : (
         <>
           <RejectTransferDialog
+            onConflict={onConflict}
             onOpenChange={setRejectDialogOpen}
             onRejected={onRejected}
             open={rejectDialogOpen}

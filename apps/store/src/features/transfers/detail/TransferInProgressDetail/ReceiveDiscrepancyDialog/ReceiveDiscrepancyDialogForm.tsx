@@ -16,11 +16,11 @@ export const ReceiveDiscrepancyDialogForm = ({
   disabled,
   onConfirm,
 }: ReceiveDiscrepancyDialogFormProps) => {
-  const { data: surplusPreviews, isLoading: isSurplusPreviewLoading } =
-    useTransferSurplusPreviewQuery(
-      transferId,
-      getPreviewEntries(discrepancies.surpluses)
-    );
+  const { data: surplusPreviews, isFetching } = useTransferSurplusPreviewQuery(
+    transferId,
+    getPreviewEntries(discrepancies.surpluses)
+  );
+  const isSurplusPreviewLoading = isFetching && !surplusPreviews;
   const { form } = useReceiveDiscrepancyForm({
     discrepancies,
     surplusPreviews,

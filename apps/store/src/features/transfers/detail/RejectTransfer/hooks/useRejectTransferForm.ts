@@ -17,6 +17,7 @@ const defaultValues: RejectTransferFormValues = {
 export const useRejectTransferForm = ({
   transferId,
   onRejected,
+  onConflict,
 }: UseRejectTransferFormArgs) => {
   const { add: addToast } = useToastManager();
   const form = useForm({
@@ -39,6 +40,10 @@ export const useRejectTransferForm = ({
             description: result.error.formError,
             type: 'error',
           });
+        }
+
+        if (result.error.isConflict) {
+          await onConflict?.();
         }
 
         return;

@@ -1,6 +1,11 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { getProductGroup, updateProductGroup } from '@/lib/client/api/products';
+import {
+  deleteProductGroup,
+  getProductGroup,
+  updateProductGroup,
+} from '@/lib/client/api/products';
+import { clientRoutes } from '@/lib/client/routes';
 import { PRODUCT_STATUS } from '@/lib/domain/products/constants';
 import type { ProductGroupDetails } from '@/lib/domain/products/types';
 import {
@@ -11,13 +16,19 @@ import { prepareStoreSetup } from '@/test/prepareSetup';
 import { ProductDetail } from './ProductDetail';
 import type { ProductDetailProps } from './types';
 
+const routerMocks = vi.hoisted(() => ({
+  push: vi.fn(),
+  replace: vi.fn(),
+}));
+
 vi.mock('next/navigation', async () => ({
   ...(await vi.importActual<typeof import('next/navigation')>(
     'next/navigation'
   )),
   usePathname: () => '/products/42',
   useRouter: () => ({
-    push: vi.fn(),
+    push: routerMocks.push,
+    replace: routerMocks.replace,
   }),
   useSearchParams: () => new URLSearchParams(),
 }));
@@ -26,6 +37,7 @@ vi.mock('@/lib/client/api/products', async () => ({
   ...(await vi.importActual<typeof import('@/lib/client/api/products')>(
     '@/lib/client/api/products'
   )),
+  deleteProductGroup: vi.fn(),
   getProductGroup: vi.fn(),
   updateProductGroup: vi.fn(),
 }));
@@ -48,6 +60,7 @@ vi.mock('../../shared/ProductCategoryCombobox', () => ({
   ),
 }));
 
+const deleteProductGroupMock = vi.mocked(deleteProductGroup);
 const getProductGroupMock = vi.mocked(getProductGroup);
 const updateProductGroupMock = vi.mocked(updateProductGroup);
 
@@ -88,8 +101,12 @@ const { setup } = prepareStoreSetup<ProductDetailProps>({
 
 describe('ProductDetail', () => {
   beforeEach(() => {
+    deleteProductGroupMock.mockReset();
     getProductGroupMock.mockReset();
     updateProductGroupMock.mockReset();
+    routerMocks.push.mockReset();
+    routerMocks.replace.mockReset();
+    window.history.replaceState(null, '', '/products/42');
   });
 
   it('renders a loading state while fetching the product', () => {
@@ -167,9 +184,13 @@ describe('ProductDetail', () => {
     expect(
       screen.getByText(/This product cannot be supplied or sold/i)
     ).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Activate' })).toBeVisible();
+    expect(
+      within(productDetailsSection).getByRole('button', { name: 'Activate' })
+    ).toBeVisible();
 
-    await user.click(screen.getByRole('button', { name: 'Edit details' }));
+    await user.click(
+      within(productDetailsSection).getByRole('button', { name: 'Edit' })
+    );
 
     const nameInput = screen.getByLabelText(/Product name/i);
     await waitFor(() => {
@@ -226,8 +247,11 @@ describe('ProductDetail', () => {
     const user = userEvent.setup();
     setup();
 
+    const productDetailsSection = await screen.findByRole('region', {
+      name: 'Product details',
+    });
     await user.click(
-      await screen.findByRole('button', { name: 'Edit details' })
+      within(productDetailsSection).getByRole('button', { name: 'Edit' })
     );
 
     const nameInput = screen.getByLabelText(/Product name/i);
@@ -248,18 +272,21 @@ describe('ProductDetail', () => {
     const user = userEvent.setup();
     setup();
 
-    const editButton = await screen.findByRole('button', {
-      name: 'Edit details',
+    const productDetailsSection = await screen.findByRole('region', {
+      name: 'Product details',
     });
-    await user.click(editButton);
+    await user.click(
+      within(productDetailsSection).getByRole('button', { name: 'Edit' })
+    );
 
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
 
     expect(updateProductGroupMock).not.toHaveBeenCalled();
 
-    const restoredEditButton = await screen.findByRole('button', {
-      name: 'Edit details',
-    });
+    const restoredEditButton = await within(productDetailsSection).findByRole(
+      'button',
+      { name: 'Edit' }
+    );
     await waitFor(() => {
       expect(restoredEditButton).toHaveFocus();
     });
@@ -290,16 +317,18 @@ describe('ProductDetail', () => {
     const { queryClient } = setup();
     const invalidateQueriesSpy = vi.spyOn(queryClient, 'invalidateQueries');
 
-    await user.click(await screen.findByRole('button', { name: 'Activate' }));
-
-    expect(
-      screen.getByRole('heading', { name: 'Activate product' })
-    ).toBeVisible();
-
-    const activateButtons = screen.getAllByRole('button', {
-      name: 'Activate',
+    const productDetailsSection = await screen.findByRole('region', {
+      name: 'Product details',
     });
-    await user.click(activateButtons[activateButtons.length - 1]);
+
+    await user.click(
+      within(productDetailsSection).getByRole('button', { name: 'Activate' })
+    );
+
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Activate product',
+    });
+    await user.click(within(dialog).getByRole('button', { name: 'Activate' }));
 
     await waitFor(() => {
       expect(updateProductGroupMock).toHaveBeenCalledWith({
@@ -310,7 +339,9 @@ describe('ProductDetail', () => {
 
     await waitFor(() => {
       expect(
-        screen.queryByRole('button', { name: 'Activate' })
+        within(productDetailsSection).queryByRole('button', {
+          name: 'Activate',
+        })
       ).not.toBeInTheDocument();
     });
     expect(invalidateQueriesSpy).toHaveBeenCalledWith({
@@ -322,6 +353,185 @@ describe('ProductDetail', () => {
     expect(invalidateQueriesSpy).toHaveBeenCalledWith({
       queryKey: productVariantsQueryKeys.list,
     });
+  });
+
+  it('deletes a Draft product after confirmation and redirects to the products list', async () => {
+    getProductGroupMock.mockResolvedValue({
+      ok: true,
+      data: createProductGroupFixture(),
+    });
+    deleteProductGroupMock.mockResolvedValue({
+      ok: true,
+      data: undefined,
+    });
+
+    const user = userEvent.setup();
+    const { queryClient } = setup();
+    const removeQueriesSpy = vi.spyOn(queryClient, 'removeQueries');
+    const invalidateQueriesSpy = vi.spyOn(queryClient, 'invalidateQueries');
+
+    const productDetailsSection = await screen.findByRole('region', {
+      name: 'Product details',
+    });
+    await user.click(
+      within(productDetailsSection).getByRole('button', {
+        name: 'Actions for Classic Cotton Tee',
+      })
+    );
+    await user.click(
+      await screen.findByRole('menuitem', { name: 'Delete product' })
+    );
+
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Delete product',
+    });
+    await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
+
+    await waitFor(() => {
+      expect(deleteProductGroupMock).toHaveBeenCalledWith(42);
+    });
+    await waitFor(() => {
+      expect(routerMocks.replace).toHaveBeenCalledWith(clientRoutes.products);
+    });
+    expect(removeQueriesSpy).toHaveBeenCalledWith({
+      queryKey: productGroupsQueryKeys.detail(42),
+    });
+    expect(invalidateQueriesSpy).toHaveBeenCalledWith({
+      queryKey: productGroupsQueryKeys.list,
+    });
+    expect(invalidateQueriesSpy).toHaveBeenCalledWith({
+      queryKey: productVariantsQueryKeys.list,
+    });
+    expect(getProductGroupMock).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('Loading product...')).not.toBeInTheDocument();
+  });
+
+  it('replaces the route directly when deleting a Draft product after selecting a variant', async () => {
+    const productWithTwoVariants = createProductGroupFixture({
+      productVariants: [
+        {
+          id: 101,
+          name: 'Classic Cotton Tee S',
+          description: '',
+          status: PRODUCT_STATUS.DRAFT,
+          sku: 'TEE-S',
+          barcode: '123456',
+          createdAt: '2026-07-03T07:20:30.291Z',
+          productVariantAttributeValues: [],
+        },
+        {
+          id: 102,
+          name: 'Classic Cotton Tee M',
+          description: '',
+          status: PRODUCT_STATUS.DRAFT,
+          sku: 'TEE-M',
+          barcode: '123457',
+          createdAt: '2026-07-03T07:20:30.291Z',
+          productVariantAttributeValues: [],
+        },
+      ],
+    });
+
+    getProductGroupMock.mockResolvedValue({
+      ok: true,
+      data: productWithTwoVariants,
+    });
+    deleteProductGroupMock.mockResolvedValue({
+      ok: true,
+      data: undefined,
+    });
+
+    const pushStateSpy = vi.spyOn(window.history, 'pushState');
+    const historyGoSpy = vi.spyOn(window.history, 'go');
+
+    try {
+      const user = userEvent.setup();
+      setup();
+
+      const variantsRegion = await screen.findByRole('region', {
+        name: 'Product variants',
+      });
+      await user.click(
+        within(variantsRegion).getByRole('button', {
+          name: /Classic Cotton Tee M/i,
+        })
+      );
+      expect(window.location.search).toBe('?variant=102');
+      expect(pushStateSpy).not.toHaveBeenCalled();
+
+      const productDetailsSection = screen.getByRole('region', {
+        name: 'Product details',
+      });
+      await user.click(
+        within(productDetailsSection).getByRole('button', {
+          name: 'Actions for Classic Cotton Tee',
+        })
+      );
+      await user.click(
+        await screen.findByRole('menuitem', { name: 'Delete product' })
+      );
+
+      const dialog = await screen.findByRole('dialog', {
+        name: 'Delete product',
+      });
+      await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
+
+      await waitFor(() => {
+        expect(routerMocks.replace).toHaveBeenCalledWith(clientRoutes.products);
+      });
+      expect(historyGoSpy).not.toHaveBeenCalled();
+      expect(getProductGroupMock).toHaveBeenCalledTimes(1);
+    } finally {
+      pushStateSpy.mockRestore();
+      historyGoSpy.mockRestore();
+    }
+  });
+
+  it('keeps the user on the detail page and preserves caches when deleting a Draft product fails', async () => {
+    getProductGroupMock.mockResolvedValue({
+      ok: true,
+      data: createProductGroupFixture(),
+    });
+    deleteProductGroupMock.mockResolvedValue({
+      ok: false,
+      error: {
+        status: 400,
+        message: 'Only draft products can be deleted.',
+      },
+    });
+
+    const user = userEvent.setup();
+    const { queryClient } = setup();
+    const removeQueriesSpy = vi.spyOn(queryClient, 'removeQueries');
+    const invalidateQueriesSpy = vi.spyOn(queryClient, 'invalidateQueries');
+
+    const productDetailsSection = await screen.findByRole('region', {
+      name: 'Product details',
+    });
+    await user.click(
+      within(productDetailsSection).getByRole('button', {
+        name: 'Actions for Classic Cotton Tee',
+      })
+    );
+    await user.click(
+      await screen.findByRole('menuitem', { name: 'Delete product' })
+    );
+
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Delete product',
+    });
+    await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
+
+    expect(
+      await screen.findByText('Only draft products can be deleted.')
+    ).toBeVisible();
+    expect(dialog).toBeVisible();
+    expect(
+      within(dialog).getByRole('button', { name: 'Delete' })
+    ).toBeEnabled();
+    expect(routerMocks.replace).not.toHaveBeenCalled();
+    expect(removeQueriesSpy).not.toHaveBeenCalled();
+    expect(invalidateQueriesSpy).not.toHaveBeenCalled();
   });
 
   it('renders an Active product as read-only without a status banner, Locked wording, or Switch to Draft controls', async () => {
@@ -355,10 +565,13 @@ describe('ProductDetail', () => {
     expect(within(productDetailsSection).getByText('Active')).toBeVisible();
     expect(screen.queryByRole('note')).not.toBeInTheDocument();
     expect(
+      screen.queryByRole('button', { name: 'Edit' })
+    ).not.toBeInTheDocument();
+    expect(
       screen.queryByRole('button', { name: 'Activate' })
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: 'Edit details' })
+      screen.queryByRole('button', { name: 'Actions for Classic Cotton Tee' })
     ).not.toBeInTheDocument();
     expect(screen.queryByText(/locked/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/switch to draft/i)).not.toBeInTheDocument();

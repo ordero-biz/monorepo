@@ -70,6 +70,6 @@ export type WarehouseProductSelection = {
     'id' | 'name' | 'sku' | 'barcode'
   >;
   unitOfMeasurement: Pick<UnitOfMeasurement, 'id' | 'name' | 'symbol'>;
-  /** Unknown for lines restored from a saved transfer until re-picked. */
+  /** Unknown when the saved transfer entry has no `availableQuantity`. */
   available?: number;
 };

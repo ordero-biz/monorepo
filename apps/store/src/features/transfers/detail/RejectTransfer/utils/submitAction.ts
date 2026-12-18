@@ -2,7 +2,7 @@ import {
   type RejectTransferData,
   rejectTransfer,
 } from '@/lib/client/api/transfers';
-import { getApiErrorMessage } from '@/lib/utils/apiError';
+import { getApiErrorMessage, isApiConflict } from '@/lib/utils/apiError';
 
 export const submitRejectTransfer = async (submitData: RejectTransferData) => {
   const result = await rejectTransfer(submitData);
@@ -11,6 +11,7 @@ export const submitRejectTransfer = async (submitData: RejectTransferData) => {
     return {
       ok: false,
       error: {
+        isConflict: isApiConflict(result),
         fieldErrors: result.error.fieldErrors,
         formError: getApiErrorMessage(result.error),
       },
