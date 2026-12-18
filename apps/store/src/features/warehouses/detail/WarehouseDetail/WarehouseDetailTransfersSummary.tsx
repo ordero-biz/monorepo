@@ -18,6 +18,7 @@ import {
   WAREHOUSE_TRANSFER_DIRECTION_LABELS,
   WAREHOUSE_TRANSFER_SUMMARY_STATUSES,
 } from '@/lib/domain/warehouses/constants';
+import { getWarehouseTransferMovementDirection } from '@/lib/domain/warehouses/transferDirection';
 import type {
   WarehouseTransferDirection,
   WarehouseTransferSummary,
@@ -76,15 +77,26 @@ const formatTransfersCount = (count: number) =>
   `${count} ${count === 1 ? 'transfer' : 'transfers'}`;
 
 // The endpoint may omit directions and statuses; missing pairs count as zero.
+// Buttons show where the goods move, while counts and the filter keep the
+// transfer's own direction.
 const getSummaryItems = (summary: WarehouseTransferSummary) =>
   WAREHOUSE_TRANSFER_SUMMARY_STATUSES.map((status) => {
     const directions = Object.values(WAREHOUSE_TRANSFER_DIRECTION).map(
-      (direction) => ({
-        direction,
-        count:
-          (summary[direction] ?? []).find((entry) => entry.status === status)
-            ?.count ?? 0,
-      })
+      (direction) => {
+        const filterDirection = getWarehouseTransferMovementDirection(
+          direction,
+          status
+        );
+
+        return {
+          direction,
+          filterDirection,
+          count:
+            (summary[filterDirection] ?? []).find(
+              (entry) => entry.status === status
+            )?.count ?? 0,
+        };
+      }
     );
 
     return {
@@ -162,10 +174,10 @@ export const WarehouseDetailTransfersSummary = ({
                   </Typography>
                 </div>
                 <div className="flex flex-none gap-[var(--space-0-75)]">
-                  {directions.map(({ direction, count }) => {
+                  {directions.map(({ direction, filterDirection, count }) => {
                     const directionItem = directionAppearance[direction];
                     const isSelected =
-                      filter?.direction === direction &&
+                      filter?.direction === filterDirection &&
                       filter.status === status;
 
                     return (
@@ -181,7 +193,9 @@ export const WarehouseDetailTransfersSummary = ({
                         key={direction}
                         onClick={() =>
                           onFilterChange(
-                            isSelected ? undefined : { direction, status }
+                            isSelected
+                              ? undefined
+                              : { direction: filterDirection, status }
                           )
                         }
                         type="button"
