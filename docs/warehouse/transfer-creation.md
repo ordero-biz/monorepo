@@ -170,9 +170,11 @@ opens confirmation when the counts match. When they differ, review losses and
 surpluses and confirm a unit price for each surplus. Losses are
 [valued by the backend](#loss-valuation-on-receipt), and surplus prices are
 [suggested](#surplus-price-suggestion-on-receipt). Cancel to return to the
-counts. On failure the entered counts are retained so the receiver can retry.
-Successful receipt adds stock and opens the **Completed** detail. A background
-refresh also opens this detail if someone else received the transfer.
+counts. On failure the entered counts are retained so the receiver can retry;
+if the service returns a conflict (`409`), the transfer detail refreshes
+automatically so the page reflects whether it was already received or rejected
+elsewhere. Successful receipt adds stock and opens the **Completed** detail. A
+background refresh also opens this detail if someone else received the transfer.
 
 **Completed** transfers show the transfer header, the route card with the
 **Received** log entry (`completedAt` · `completedBy`), and a read-only table with
@@ -340,7 +342,7 @@ the shared [form conventions](../forms.md).
 ## Limitations and future decisions
 
 - **Transfer detail** allows full editing for Drafts and count entry for
-  In transit transfers. Completed transfers show
+  In transit and Rejected transfers. Completed transfers show
   quantity differences. The posted surplus and loss records are planned for a
   future update.
   Starting a transfer from the create page returns to the source warehouse.
