@@ -50,6 +50,7 @@ const transfer: TransferDetails = {
         comment: null,
       },
       quantity: 1200,
+      availableQuantity: null,
       receivedQuantity: null,
       comment: 'Keep dry',
     },

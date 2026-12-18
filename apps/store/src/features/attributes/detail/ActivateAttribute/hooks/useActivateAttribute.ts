@@ -3,8 +3,10 @@ import { useToastManager } from '@ordero/ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { updateAttribute } from '@/lib/client/api/attributes';
 import { ATTRIBUTE_STATUS } from '@/lib/domain/attributes/constants';
+import type { Attribute } from '@/lib/domain/attributes/types';
 import { attributesQueryKeys } from '@/lib/query/attributes/attributesQueryKeys';
 import { getApiErrorMessage } from '@/lib/utils/apiError';
+import { assertActivationConfirmed } from '@/lib/utils/assertActivationConfirmed';
 
 type UseActivateAttributeArgs = {
   attributeId: number;
@@ -19,16 +21,18 @@ export const useActivateAttribute = ({
 }: UseActivateAttributeArgs) => {
   const { add: addToast } = useToastManager();
   const queryClient = useQueryClient();
-  const activateAttributeMutation = useMutation<void, ApiError>({
+  const activateAttributeMutation = useMutation<Attribute, ApiError>({
     mutationFn: async () => {
       const result = await updateAttribute({
         attributeId,
         status: ATTRIBUTE_STATUS.ACTIVE,
       });
 
-      if (!result.ok) {
-        throw result.error;
-      }
+      return assertActivationConfirmed({
+        activeStatus: ATTRIBUTE_STATUS.ACTIVE,
+        entityLabel: 'attribute',
+        result,
+      });
     },
     onError: (error) => {
       addToast({

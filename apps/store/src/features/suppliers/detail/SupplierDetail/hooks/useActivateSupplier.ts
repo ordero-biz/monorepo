@@ -3,8 +3,10 @@ import { useToastManager } from '@ordero/ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { updateSupplier } from '@/lib/client/api/suppliers';
 import { SUPPLIER_STATUS } from '@/lib/domain/suppliers/constants';
+import type { Supplier } from '@/lib/domain/suppliers/types';
 import { suppliersQueryKeys } from '@/lib/query/suppliers/suppliersQueryKeys';
 import { getApiErrorMessage } from '@/lib/utils/apiError';
+import { assertActivationConfirmed } from '@/lib/utils/assertActivationConfirmed';
 
 type UseActivateSupplierArgs = {
   onActivated: () => Promise<void> | void;
@@ -19,16 +21,18 @@ export const useActivateSupplier = ({
 }: UseActivateSupplierArgs) => {
   const { add: addToast } = useToastManager();
   const queryClient = useQueryClient();
-  const activateSupplierMutation = useMutation<void, ApiError>({
+  const activateSupplierMutation = useMutation<Supplier, ApiError>({
     mutationFn: async () => {
       const result = await updateSupplier({
         supplierId,
         status: SUPPLIER_STATUS.ACTIVE,
       });
 
-      if (!result.ok) {
-        throw result.error;
-      }
+      return assertActivationConfirmed({
+        activeStatus: SUPPLIER_STATUS.ACTIVE,
+        entityLabel: 'supplier',
+        result,
+      });
     },
     onError: (error) => {
       addToast({ description: getApiErrorMessage(error), type: 'error' });
