@@ -18,7 +18,7 @@ export const TransferRejectedDetail = ({
 
   return (
     <div className="flex flex-col gap-[var(--space-2)]">
-      <Alert role="note" severity="error">
+      <Alert role="note" severity="neutral">
         <strong>Rejected.</strong> The products were not added to{' '}
         <strong>{transfer.destinationWarehouse.name}</strong> and are locked
         until received back at <strong>{transfer.sourceWarehouse.name}</strong>.

@@ -58,11 +58,47 @@ describe('RejectTransferDialog', () => {
     );
   });
 
-  it('rejects without a reason or comment', async () => {
+  it('rejects without a reason or comment and blocks dismissal while submitting', async () => {
+    rejectTransferMock.mockReturnValue(new Promise(() => undefined));
+    const user = userEvent.setup();
+    const { onOpenChange } = setup({ onOpenChange: vi.fn() });
+
+    await user.type(
+      getDialog().getByRole('textbox', { name: 'Comment' }),
+      'Boxes are wet'
+    );
+    await user.click(
+      getDialog().getByRole('button', { name: 'Reject transfer' })
+    );
+
+    expect(rejectTransferMock).toHaveBeenCalledExactlyOnceWith({
+      transferId: 5,
+      rejectionComment: 'Boxes are wet',
+    });
+    expect(
+      await getDialog().findByRole('button', { name: 'Rejecting...' })
+    ).toBeDisabled();
+    expect(getDialog().getByRole('button', { name: 'Cancel' })).toBeDisabled();
+
+    await user.keyboard('{Escape}');
+
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(getDialog().getByRole('textbox', { name: 'Comment' })).toHaveValue(
+      'Boxes are wet'
+    );
+  });
+
+  it('allows clearing a selected reason before submitting', async () => {
     rejectTransferMock.mockReturnValue(new Promise(() => undefined));
     const user = userEvent.setup();
     setup();
 
+    await user.click(getDialog().getByRole('combobox', { name: 'Reason' }));
+    await user.click(
+      await screen.findByRole('option', { name: 'Damaged products' })
+    );
+    await user.click(getDialog().getByRole('combobox', { name: 'Reason' }));
+    await user.click(await screen.findByRole('option', { name: 'No reason' }));
     await user.click(
       getDialog().getByRole('button', { name: 'Reject transfer' })
     );
@@ -70,20 +106,17 @@ describe('RejectTransferDialog', () => {
     expect(rejectTransferMock).toHaveBeenCalledExactlyOnceWith({
       transferId: 5,
     });
-    expect(
-      await getDialog().findByRole('button', { name: 'Rejecting...' })
-    ).toBeDisabled();
-    expect(getDialog().getByRole('button', { name: 'Cancel' })).toBeDisabled();
   });
 
-  it('keeps the dialog and entered values after a failed request', async () => {
+  it('keeps the dialog and entered values after a failed request and reports conflicts', async () => {
     rejectTransferMock.mockResolvedValue({
       ok: false,
       error: { status: 409, message: 'Transfer was already received.' },
     });
     const user = userEvent.setup();
-    const { onRejected, onOpenChange } = setup({
+    const { onRejected, onConflict, onOpenChange } = setup({
       onRejected: vi.fn(),
+      onConflict: vi.fn(),
       onOpenChange: vi.fn(),
     });
 
@@ -103,6 +136,7 @@ describe('RejectTransferDialog', () => {
         'Boxes are wet'
       )
     );
+    expect(onConflict).toHaveBeenCalledTimes(1);
     expect(onRejected).not.toHaveBeenCalled();
     expect(onOpenChange).not.toHaveBeenCalled();
   });

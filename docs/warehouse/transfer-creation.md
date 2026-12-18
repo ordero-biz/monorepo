@@ -195,18 +195,19 @@ statuses, such as Returned, show the transfer header with **Details for this tra
 
 | Field | Rule |
 | --- | --- |
-| Reason | Optional, one of a fixed list. Its text is sent as `rejectionReason` (the service accepts up to 255 characters). |
+| Reason | Optional, one of a fixed list (with **No reason** to clear a previous choice). Its text is sent as `rejectionReason` (the service accepts up to 255 characters). |
 | Comment | Optional, trimmed (`rejectionComment`). |
 
 Empty fields are not sent. Entered received quantities are not saved. Rejection
 cannot be undone: the products are not added to the destination stock, and they
-stay out of the source stock until they are received back there.
+stay out of the source stock until they are received back there. While the
+request is in progress, the dialog stays open and cannot be dismissed.
 
 On success, a toast shows **Transfer was rejected.**, the rejected detail opens,
 and the transfers list and both warehouses are refreshed. On failure, the service
-message is shown in a toast and the dialog keeps the entered values. The service
-rejects only transfers that are still In transit, so if it refuses, reload the
-page to check whether the transfer was already received or rejected elsewhere.
+message is shown in a toast and the dialog keeps the entered values. If the
+service returns a conflict (`409`), the transfer detail refreshes automatically
+so the page reflects whether it was already received or rejected elsewhere.
 
 ### Deleting a draft
 

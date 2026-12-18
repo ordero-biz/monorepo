@@ -67,6 +67,11 @@ export const UpdateTransfer = ({
       ]),
     ]);
   };
+  const refreshTransferDetail = () =>
+    queryClient.invalidateQueries({
+      queryKey: transfersQueryKeys.detail(transfer.id),
+      exact: true,
+    });
   const handleTransferFinished = async (finishedTransfer: TransferDetails) => {
     await syncSavedTransfer(finishedTransfer);
     setBaseline(finishedTransfer);
@@ -78,11 +83,7 @@ export const UpdateTransfer = ({
       form.reset(getTransferFormDefaults(updatedTransfer));
       setBaseline(updatedTransfer);
     },
-    onVersionConflict: () =>
-      queryClient.invalidateQueries({
-        queryKey: transfersQueryKeys.detail(transfer.id),
-        exact: true,
-      }),
+    onVersionConflict: refreshTransferDetail,
   });
   const isPristine = useStore(form.store, (state) => state.isPristine);
   const sourceChange = useSourceWarehouseChange(form);
@@ -106,6 +107,7 @@ export const UpdateTransfer = ({
           transfer={detailTransfer}
         />
         <TransferInProgressDetail
+          onConflict={refreshTransferDetail}
           onReceived={handleTransferFinished}
           onRejected={handleTransferFinished}
           transfer={detailTransfer}

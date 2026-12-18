@@ -30,7 +30,7 @@ export const RejectTransferFormDialogContent = ({
                     label="Reason"
                     name={field.name}
                     onBlur={field.handleBlur}
-                    onValueChange={(value) => field.handleChange(value)}
+                    onValueChange={(value) => field.handleChange(value || null)}
                     options={REJECTION_REASON_OPTIONS}
                     placeholder="Select a reason"
                     size="s"

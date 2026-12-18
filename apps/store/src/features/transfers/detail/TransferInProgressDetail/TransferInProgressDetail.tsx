@@ -23,6 +23,7 @@ export const TransferInProgressDetail = ({
   transfer,
   onReceived,
   onRejected,
+  onConflict,
 }: TransferInProgressDetailProps) => {
   const { formatNumber } = useLocalization();
   const [receiveDialogOpen, setReceiveDialogOpen] = useState(false);
@@ -108,6 +109,7 @@ export const TransferInProgressDetail = ({
         )}
       </form.Subscribe>
       <RejectTransferDialog
+        onConflict={onConflict}
         onOpenChange={setRejectDialogOpen}
         onRejected={onRejected}
         open={rejectDialogOpen}

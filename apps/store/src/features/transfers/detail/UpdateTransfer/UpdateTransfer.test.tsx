@@ -300,6 +300,39 @@ describe('UpdateTransfer', () => {
     });
   });
 
+  it('refreshes the transfer detail when rejection fails with a conflict', async () => {
+    const inTransitTransfer = {
+      ...transfer,
+      status: TRANSFER_STATUS.IN_TRANSIT,
+      version: 2,
+    };
+    rejectTransferMock.mockResolvedValue({
+      ok: false,
+      error: { status: 409, message: 'Transfer was already received.' },
+    });
+    const user = userEvent.setup();
+    const { queryClient } = setup({ transfer: inTransitTransfer });
+    const invalidateQueries = vi.spyOn(queryClient, 'invalidateQueries');
+
+    await user.click(screen.getByRole('button', { name: 'Reject' }));
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Reject transfer Weekend restock?',
+    });
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Reject transfer' })
+    );
+
+    expect(
+      await screen.findByText('Transfer was already received.')
+    ).toBeVisible();
+    await waitFor(() =>
+      expect(invalidateQueries).toHaveBeenCalledWith({
+        queryKey: transfersQueryKeys.detail(5),
+        exact: true,
+      })
+    );
+  });
+
   it('caches the saved draft, refreshes the list and saves against the new version', async () => {
     const savedTransfer = {
       ...transfer,
