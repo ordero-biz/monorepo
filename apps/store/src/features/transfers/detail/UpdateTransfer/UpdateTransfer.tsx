@@ -98,8 +98,8 @@ export const UpdateTransfer = ({
       ? transfer
       : baseline;
 
-  // The create response and later stock changes keep the version, so take the
-  // estimate from the query until another version is waiting for review.
+  // Later stock changes keep the version, so take the estimate from the query
+  // until another version is waiting for review.
   const { totalPrice: estimatedValue } =
     transfer.version === baseline.version ? transfer : baseline;
 
@@ -193,7 +193,7 @@ export const UpdateTransfer = ({
             timestamp: baseline.createdAt,
             actor: baseline.createdBy,
           })}
-          estimatedValue={estimatedValue}
+          estimatedValue={estimatedValue ?? null}
           form={form}
           onSourceWarehouseChange={sourceChange.requestChange}
           pendingIntent={pendingIntent}

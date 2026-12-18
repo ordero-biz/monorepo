@@ -13,10 +13,10 @@ export const TransferValue = ({ label, value }: TransferValueProps) => (
     <dd className="tabular-nums">
       <Typography variant="subtitle1">
         <span className="font-700">
-          {value === null ? (
-            '-'
-          ) : (
+          {typeof value === 'number' && Number.isFinite(value) ? (
             <CurrencyValue currency="USD" value={value} />
+          ) : (
+            '-'
           )}
         </span>
       </Typography>

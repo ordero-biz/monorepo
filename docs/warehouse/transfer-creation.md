@@ -207,9 +207,9 @@ warehouse lots first (FIFO).
 - A refresh of the same draft version updates the estimate and keeps unsaved
   edits. When a newer version is waiting for review, the estimate stays with the
   version being edited.
-- "-" means that the backend returned no value, for example for a draft without
-  products. The create page does not show the value, because the backend
-  estimates only saved drafts.
+- "-" means that the backend returned no finite value (`null` or omitted), for
+  example for a draft without products. The create page does not show the value,
+  because the backend estimates only saved drafts.
 
 ### Rejecting a transfer
 

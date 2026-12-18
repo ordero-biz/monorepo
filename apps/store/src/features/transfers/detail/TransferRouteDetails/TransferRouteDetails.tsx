@@ -2,7 +2,7 @@
 
 import { useLocalization } from '@ordero/localization/react';
 import { Card, Chip, cn, Typography } from '@ordero/ui';
-import { ChevronRight, CircleCheck, Truck } from 'lucide-react';
+import { ChevronRight, CircleCheck, CircleX, Truck } from 'lucide-react';
 import { TRANSFER_STATUS } from '@/lib/domain/transfers/constants';
 import type { TransferStatus } from '@/lib/domain/transfers/types';
 import { TransferValue } from '../../shared/TransferValue';
@@ -49,10 +49,10 @@ const rejectedRoute = {
 } as const;
 
 const returnedRoute = {
-  ChipIcon: Truck,
-  color: 'inherit',
-  iconClassName: '-scale-x-100',
-  arrowClassName: '-scale-x-100 text-[var(--text-disabled)]',
+  ChipIcon: CircleX,
+  color: 'error',
+  iconClassName: undefined,
+  arrowClassName: '-scale-x-100 text-swap-dark-light-error opacity-48',
   sourceState: 'Returned',
   sourceStateColor: 'success',
   destinationState: 'Rejected',
