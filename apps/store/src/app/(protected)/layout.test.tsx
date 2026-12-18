@@ -12,6 +12,14 @@ vi.mock('@/lib/hooks/auth/useLogOut', () => ({
   }),
 }));
 
+vi.mock('next/navigation', () => ({
+  usePathname: () => '/dashboard',
+}));
+
+vi.mock('next/headers', () => ({
+  cookies: async () => ({ get: () => undefined }),
+}));
+
 vi.mock('@/lib/server/authPageGuard', () => ({
   requireAuthenticatedRoute: requireAuthenticatedRouteMock,
 }));

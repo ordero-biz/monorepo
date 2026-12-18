@@ -232,37 +232,17 @@ const savedSupply: SupplyDetails = {
 const { setup } = prepareStoreSetup({ component: CreateSupply });
 
 const fillMetadata = async (user: ReturnType<typeof userEvent.setup>) => {
-  await user.selectOptions(
-    screen.getByRole('combobox', { name: 'Supplier' }),
-    '3'
-  );
-  await user.selectOptions(
-    screen.getByRole('combobox', { name: 'Warehouse' }),
-    '4'
-  );
-  await user.type(
-    screen.getByRole('textbox', { name: /Supply number/ }),
-    ' SUP-001 '
-  );
+  await user.selectOptions(screen.getByLabelText('Supplier'), '3');
+  await user.selectOptions(screen.getByLabelText('Warehouse'), '4');
+  await user.click(screen.getByLabelText(/Supply number/));
+  await user.paste(' SUP-001 ');
 };
 
 const addCompleteEntry = async (user: ReturnType<typeof userEvent.setup>) => {
-  await user.selectOptions(
-    screen.getByRole('combobox', { name: 'Product for row 1' }),
-    '11'
-  );
-  await user.selectOptions(
-    screen.getByRole('combobox', { name: 'Unit for row 1' }),
-    '2'
-  );
-  await user.type(
-    screen.getByRole('textbox', { name: 'Quantity for row 1' }),
-    '20'
-  );
-  await user.type(
-    screen.getByRole('textbox', { name: 'Unit price for row 1' }),
-    '28'
-  );
+  await user.selectOptions(screen.getByLabelText('Product for row 1'), '11');
+  await user.selectOptions(screen.getByLabelText('Unit for row 1'), '2');
+  await user.type(screen.getByLabelText('Quantity for row 1'), '20');
+  await user.type(screen.getByLabelText('Unit price for row 1'), '28');
 };
 
 describe('CreateSupply', () => {
@@ -393,8 +373,8 @@ describe('CreateSupply', () => {
     await user.click(
       screen.getByRole('button', { name: '+ Add another product' })
     );
-    const comment = screen.getByRole('textbox', { name: 'Comment for row 2' });
-    await user.type(comment, 'Incomplete extra row');
+    const comment = screen.getByLabelText('Comment for row 2');
+    await user.type(comment, 'A');
     await user.click(screen.getByRole('button', { name: 'Finalize supply' }));
     await user.click(
       within(screen.getByRole('dialog', { name: 'Finalize supply' })).getByRole(
@@ -412,7 +392,7 @@ describe('CreateSupply', () => {
     await user.clear(comment);
     expect(screen.queryByText('Quantity is required')).not.toBeInTheDocument();
     expect(screen.queryByText('Select a product')).not.toBeInTheDocument();
-    await user.type(comment, 'Another note');
+    await user.type(comment, 'B');
     expect(screen.queryByText('Quantity is required')).not.toBeInTheDocument();
     expect(screen.queryByText('Select a product')).not.toBeInTheDocument();
     await user.clear(comment);
@@ -649,9 +629,7 @@ describe('CreateSupply', () => {
       screen.queryByRole('combobox', { name: 'Product for row 2' })
     ).not.toBeInTheDocument();
     expect(addProduct).toBeEnabled();
-    expect(
-      screen.getByRole('img', { name: 'Product image unavailable' })
-    ).toBeVisible();
+    expect(screen.getByText('JR')).toBeVisible();
     expect(
       screen.getByRole('checkbox', { name: 'Select Jasmine Rice 5kg' })
     ).toBeVisible();

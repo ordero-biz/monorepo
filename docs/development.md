@@ -88,7 +88,8 @@ browser APIs or background audits.
 
 Before implementing or reviewing Next.js behavior, follow the
 [version-matched documentation procedure](../.agents/skills/nextjs-rendering/references/next-docs.md)
-for bundled docs, cache setup and upgrades.
+for bundled docs and upgrades. Run `pnpm docs:next` to locate the installed
+documentation indexes for both apps.
 
 ## Backend OpenAPI / Swagger for AI Agents
 

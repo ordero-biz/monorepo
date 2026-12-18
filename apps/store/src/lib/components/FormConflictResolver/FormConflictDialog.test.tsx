@@ -138,6 +138,8 @@ describe('FormConflictDialog', () => {
     );
     expect(screen.queryByText(requiredMessage)).not.toBeInTheDocument();
     await user.tab();
+    expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
+    await user.tab();
     expect(apply).toHaveFocus();
     await user.keyboard('{Enter}');
     await waitFor(() =>
