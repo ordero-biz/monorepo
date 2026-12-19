@@ -1,22 +1,30 @@
 import { useCallback, useLayoutEffect, useRef } from 'react';
 import { useScrollAfterAppend } from './useScrollAfterAppend';
 
-type UseEditableTableRowsArgs<TRow extends { clientId: string }> = {
-  rowsCount: number;
-  getRows: () => TRow[];
-  isSubmitting: () => boolean;
-  pushRow: (row: TRow) => void;
-  removeRow: (index: number) => Promise<void> | void;
-  createEmptyRow: (clientId: string) => TRow;
-  hasOnlyBlankRow: (rows: TRow[]) => boolean;
-  clearSelection: () => void;
-};
+type RemovalStrategy =
+  | { removeRow: (index: number) => Promise<void> | void; removeRows?: never }
+  | {
+      removeRows: (ids: Set<string>) => Promise<void> | void;
+      removeRow?: never;
+    };
+
+type UseEditableTableRowsArgs<TRow extends { clientId: string }> =
+  RemovalStrategy & {
+    rowsCount: number;
+    getRows: () => TRow[];
+    isSubmitting: () => boolean;
+    pushRow: (row: TRow) => void;
+    createEmptyRow: (clientId: string) => TRow;
+    hasOnlyBlankRow: (rows: TRow[]) => boolean;
+    clearSelection: () => void;
+  };
 
 export const useEditableTableRows = <TRow extends { clientId: string }>({
   rowsCount,
   getRows,
   isSubmitting,
   pushRow,
+  removeRows,
   removeRow,
   createEmptyRow,
   hasOnlyBlankRow,
@@ -30,6 +38,7 @@ export const useEditableTableRows = <TRow extends { clientId: string }>({
     getRows,
     isSubmitting,
     pushRow,
+    removeRows,
     removeRow,
     createEmptyRow,
     hasOnlyBlankRow,
@@ -40,6 +49,7 @@ export const useEditableTableRows = <TRow extends { clientId: string }>({
       getRows,
       isSubmitting,
       pushRow,
+      removeRows,
       removeRow,
       createEmptyRow,
       hasOnlyBlankRow,
@@ -49,6 +59,7 @@ export const useEditableTableRows = <TRow extends { clientId: string }>({
     getRows,
     isSubmitting,
     pushRow,
+    removeRows,
     removeRow,
     createEmptyRow,
     hasOnlyBlankRow,
@@ -72,6 +83,7 @@ export const useEditableTableRows = <TRow extends { clientId: string }>({
         getRows: readRows,
         hasOnlyBlankRow: isOnlyBlank,
         isSubmitting: checkSubmitting,
+        removeRows: removeMany,
         removeRow: remove,
       } = latestRef.current;
 
@@ -79,14 +91,17 @@ export const useEditableTableRows = <TRow extends { clientId: string }>({
         return;
       }
 
-      const indexes = readRows().flatMap((row, index) =>
-        clientIds.has(row.clientId) ? [index] : []
-      );
+      if (removeMany) {
+        await removeMany(clientIds);
+      } else if (remove) {
+        const indexes = readRows().flatMap((row, index) =>
+          clientIds.has(row.clientId) ? [index] : []
+        );
 
-      for (const index of indexes.reverse()) {
-        await remove(index);
+        for (const index of indexes.reverse()) {
+          await remove(index);
+        }
       }
-
       if (readRows().length === 0) {
         appendRow();
       }

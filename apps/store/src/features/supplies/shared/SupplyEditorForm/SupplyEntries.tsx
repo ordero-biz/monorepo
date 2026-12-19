@@ -7,11 +7,14 @@ import {
   useDataTableSelection,
 } from '@ordero/ui';
 import { useStore } from '@tanstack/react-form';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useEditableTableRows } from '@/lib/hooks/useEditableTableRows';
 import { getColumns } from './columns';
+import { EntryErrorSummary } from './EntryErrorSummary';
+import { removeEntries, validateEntries } from './entryCollection';
 import { SupplyActions } from './SupplyActions';
 import type { SupplyEntriesProps, SupplyTableRow } from './types';
+import { useSupplyRowWindow, virtualRowThreshold } from './useSupplyRowWindow';
 import {
   createEmptySupplyEntry,
   getSupplyTotal,
@@ -34,7 +37,7 @@ const getRowCheckboxAriaLabel = (entry: SupplyTableRow) =>
 
 export const SupplyEntries = ({
   disabled,
-  isolateEntryEdits,
+  collection,
   form,
   onFinalize,
   pendingIntent,
@@ -42,7 +45,13 @@ export const SupplyEntries = ({
   const entries: SupplyTableRow[] = useStore(
     form.store,
     (state) => state.values.supplyEntries,
-    isolateEntryEdits ? sameTableRows : undefined
+    collection ? sameTableRows : undefined
+  );
+  const [showAll, setShowAll] = useState(false);
+  const [blurredFields] = useState(() => new Set<string>());
+  const { rowWindow, pinRow, bodyRef } = useSupplyRowWindow(
+    entries,
+    collection && !showAll
   );
   const lastEntry = entries.at(-1);
   const { clearSelection, selectedRows, selection } = useDataTableSelection({
@@ -61,8 +70,19 @@ export const SupplyEntries = ({
     rowsCount: entries.length,
     getRows: () => form.state.values.supplyEntries,
     isSubmitting: () => form.state.isSubmitting,
-    pushRow: (entry) => form.pushFieldValue('supplyEntries', entry),
-    removeRow: (index) => form.removeFieldValue('supplyEntries', index),
+    pushRow: (entry) =>
+      form.pushFieldValue('supplyEntries', entry, {
+        dontValidate: collection,
+      }),
+    ...(collection
+      ? {
+          removeRows: (ids: Set<string>) =>
+            removeEntries(form, ids, blurredFields),
+        }
+      : {
+          removeRow: (index: number) =>
+            form.removeFieldValue('supplyEntries', index),
+        }),
     createEmptyRow: createEmptySupplyEntry,
     hasOnlyBlankRow: hasOnlyBlankSupplyEntry,
     clearSelection,
@@ -71,19 +91,54 @@ export const SupplyEntries = ({
   const columns = useMemo(
     () =>
       getColumns({
+        blurredFields: collection ? blurredFields : undefined,
         form,
         onDeleteEntry: deleteEntry,
       }),
-    [deleteEntry, form]
+    [deleteEntry, form, collection, blurredFields]
   );
 
   return (
     <>
+      {collection && (
+        // TanStack runs change validators on submit. The collection's own
+        // mutations skip that full pass and validate just the edited cell.
+        <form.Field
+          name="supplyEntries"
+          validators={{ onChange: validateEntries }}
+        >
+          {() => null}
+        </form.Field>
+      )}
       <div className="flex flex-col gap-[var(--space-2)]">
-        <Typography variant="h6">Supply products</Typography>
+        <div className="flex flex-wrap items-center gap-[var(--space-1)]">
+          <Typography variant="h6">Supply products</Typography>
+          {collection && entries.length > virtualRowThreshold && (
+            <Button
+              type="button"
+              size="s"
+              variant="text"
+              disabled={disabled}
+              onClick={() => setShowAll((previous) => !previous)}
+            >
+              {showAll ? 'Show visible products only' : 'Show all products'}
+            </Button>
+          )}
+          {collection && (
+            <EntryErrorSummary
+              bodyRef={bodyRef}
+              form={form}
+              entries={entries}
+              disabled={disabled}
+              pinRow={pinRow}
+            />
+          )}
+        </div>
         <DataTable
+          bodyRef={bodyRef}
           ariaLabel="Supply entries"
           columns={columns}
+          rowWindow={rowWindow}
           data={entries}
           emptyMessage="No products in this supply."
           footer={

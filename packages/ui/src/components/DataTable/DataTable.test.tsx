@@ -84,6 +84,63 @@ describe('DataTable', () => {
     },
   });
 
+  it('exposes the table body without requiring a row window', () => {
+    const bodyRef = { current: null };
+    setup({ bodyRef });
+    expect(bodyRef.current).toBe(
+      screen.getByRole('table').querySelector('tbody')
+    );
+  });
+
+  it('falls back to current rows if the window still refers to removed rows', () => {
+    setup({
+      rowWindow: {
+        bodyRef: null,
+        measureRow: null,
+        items: [
+          { index: 0, gapBefore: 0 },
+          { index: 9, gapBefore: 400 },
+        ],
+      },
+    });
+    expect(screen.getByText('INV-001')).toBeVisible();
+    expect(screen.getByText('INV-002')).toBeVisible();
+    expect(screen.getByRole('table')).not.toHaveAttribute('aria-rowcount');
+  });
+  it('exposes logical positions and selects offscreen rows when windowed', async () => {
+    const user = userEvent.setup();
+    const onRowSelectionChange = vi.fn();
+    setup({
+      data: [...data, { ...data[0], id: 'INV-003' }],
+      getRowId: (row) => row.id,
+      selection: {
+        selectAllCheckboxAriaLabel: 'Select all invoices',
+        onRowSelectionChange,
+      },
+      rowWindow: {
+        bodyRef: null,
+        measureRow: null,
+        items: [
+          { index: 0, gapBefore: 0 },
+          { index: 2, gapBefore: 60 },
+        ],
+      },
+    });
+    expect(screen.getByRole('table')).toHaveAttribute('aria-rowcount', '4');
+    expect(screen.getByRole('row', { name: /INV-003/ })).toHaveAttribute(
+      'aria-rowindex',
+      '4'
+    );
+    expect(screen.queryByText('INV-002')).not.toBeInTheDocument();
+    await user.click(
+      screen.getByRole('checkbox', { name: 'Select all invoices' })
+    );
+    expect(onRowSelectionChange).toHaveBeenCalledWith({
+      'INV-001': true,
+      'INV-002': true,
+      'INV-003': true,
+    });
+  });
   it('expands details with the keyboard and preserves edits when kept mounted', async () => {
     const user = userEvent.setup();
     setup({

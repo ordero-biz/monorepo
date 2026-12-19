@@ -8,7 +8,7 @@ import type {
   SortingState,
   Table,
 } from '@tanstack/react-table';
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import type { TablePaginationProps } from '@/ui/components/TablePagination';
 
 export type DataTableColumnAlignment = 'left' | 'center' | 'right';
@@ -103,6 +103,13 @@ export type DataTableRowDetailsProps<TData> = {
 
 export type DataTableProps<TData> = {
   ariaLabel: string;
+  bodyRef?: Ref<HTMLTableSectionElement>;
+  /** Window into the final flat row model. Include both endpoints and every visible row. */
+  rowWindow?: {
+    bodyRef?: Ref<HTMLTableSectionElement>;
+    measureRow: Ref<HTMLTableRowElement>;
+    items: readonly { index: number; gapBefore: number }[];
+  };
   columns: DataTableColumnDef<TData>[];
   data: TData[];
   emptyMessage?: string;

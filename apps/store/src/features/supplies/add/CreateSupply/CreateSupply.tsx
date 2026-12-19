@@ -15,7 +15,7 @@ import { useCreateSupplyForm } from './hooks/useCreateSupplyForm';
 export const CreateSupply = () => {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { form, submit, pendingIntent } = useCreateSupplyForm({
+  const { form, submit, pendingIntent, collection } = useCreateSupplyForm({
     onCreated: async (supply) => {
       queryClient.setQueryData(suppliesQueryKeys.detail(supply.id), supply);
       await Promise.all([
@@ -56,7 +56,7 @@ export const CreateSupply = () => {
       </PageHeader.Root>
 
       <SupplyEditorForm
-        isolateEntryEdits
+        collection={collection}
         form={form}
         pendingIntent={pendingIntent}
         submit={submit}

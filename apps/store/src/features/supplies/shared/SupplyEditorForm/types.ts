@@ -43,7 +43,7 @@ export type SupplyTableRow = Pick<
 
 export type SupplyEntriesProps = {
   disabled: boolean;
-  isolateEntryEdits: boolean;
+  collection: boolean;
   form: ReturnType<typeof useSubmitSupplyForm>['form'];
   pendingIntent: SupplySubmitIntent | null;
   onFinalize: () => void;
@@ -63,7 +63,7 @@ export type SupplyActionsProps = {
 };
 
 export type SupplyEditorFormProps = {
-  isolateEntryEdits?: boolean;
+  collection?: boolean;
   form: ReturnType<typeof useSubmitSupplyForm>['form'];
   submit: ReturnType<typeof useSubmitSupplyForm>['submit'];
   pendingIntent: SupplySubmitIntent | null;

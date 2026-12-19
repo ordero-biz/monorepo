@@ -60,6 +60,24 @@ For form-backed editable tables in `apps/store` that add/delete rows and clear
 selection, use `useEditableTableRows` (see [Form Architecture](forms.md#editable-table-rows--scroll-on-append))
 so row handlers stay referentially stable for `columns` memoization.
 
+## Windowed rows
+
+Keep all records in `data` so select-all, totals and validation cover unmounted rows.
+Use the optional `rowWindow` only with a flat row model. Its ordered, unique indexes
+must refer to the current final table model, including any sorting or pagination.
+Include both endpoints, the viewport and the active keyboard neighborhood. Supply
+the row measurement callback and height of each omitted gap. Pass `bodyRef`
+directly to DataTable for access to the same body in full and windowed modes.
+It takes precedence over the optional `rowWindow.bodyRef`. The table
+renders logical row numbers and inert spacers. It falls back to normal rendering
+for row details, an empty window or an index outside the current model.
+
+CreateSupply uses document scrolling and measured heights above 30 products.
+**Show all products** mounts all controls for browser Find and assistive technology
+navigation. It can be slower on long lists. Keep a way to return to windowing.
+Verify Tab traversal, focus restoration, error recovery on unmounted rows, resizing,
+selection, append and bulk removal when changing window behavior.
+
 ## Header content
 
 Use `header` for a title, count, or feature-owned controls above the column
