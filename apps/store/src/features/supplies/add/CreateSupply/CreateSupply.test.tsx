@@ -1003,6 +1003,10 @@ describe('CreateSupply', () => {
     await user.type(price, '3');
     await user.click(screen.getByRole('button', { name: 'Save draft' }));
     expect(await screen.findByText('Review products')).toBeVisible();
+    await waitFor(() => expect(quantity).toHaveFocus());
+    expect(
+      screen.getByText('1 product needs attention. First error in row 2.')
+    ).toBeVisible();
     expect(quantity).toHaveAccessibleDescription('Quantity rejected');
     expect(price).toHaveAccessibleDescription('Price rejected');
     await user.type(quantity, '1');

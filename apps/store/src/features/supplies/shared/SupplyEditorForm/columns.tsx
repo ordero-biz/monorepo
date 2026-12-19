@@ -67,24 +67,23 @@ const PriceCell = createEntryCell('unitPrice', ({ index, ...control }) => (
 const CommentCell = createEntryCell('comment', ({ index, ...control }) => (
   <TextField
     {...control}
+    invalid={Boolean(control.errorText)}
     aria-label={`Comment for row ${index + 1}`}
     size="s"
   />
 ));
 
 type GetColumnsArgs = {
-  collection: boolean;
+  blurredFields?: Set<string>;
   form: SupplyEntriesProps['form'];
   onDeleteEntry: (clientId: string) => Promise<void>;
 };
 
 export const getColumns = ({
-  collection,
+  blurredFields,
   form,
   onDeleteEntry,
 }: GetColumnsArgs): DataTableColumnDef<SupplyTableRow>[] => {
-  // Cell components can unmount while their rows remain in the form.
-  const blurredFields = collection ? new Set<string>() : undefined;
   return [
     {
       id: 'product',

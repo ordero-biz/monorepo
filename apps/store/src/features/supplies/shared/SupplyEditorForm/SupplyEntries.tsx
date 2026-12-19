@@ -7,13 +7,14 @@ import {
   useDataTableSelection,
 } from '@ordero/ui';
 import { useStore } from '@tanstack/react-form';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useEditableTableRows } from '@/lib/hooks/useEditableTableRows';
 import { getColumns } from './columns';
+import { EntryErrorSummary } from './EntryErrorSummary';
 import { removeEntries, validateEntries } from './entryCollection';
 import { SupplyActions } from './SupplyActions';
 import type { SupplyEntriesProps, SupplyTableRow } from './types';
-import { useSupplyRowWindow } from './useSupplyRowWindow';
+import { useSupplyRowWindow, virtualRowThreshold } from './useSupplyRowWindow';
 import {
   createEmptySupplyEntry,
   getSupplyTotal,
@@ -46,7 +47,12 @@ export const SupplyEntries = ({
     (state) => state.values.supplyEntries,
     collection ? sameTableRows : undefined
   );
-  const rowWindow = useSupplyRowWindow(entries, collection);
+  const [showAll, setShowAll] = useState(false);
+  const [blurredFields] = useState(() => new Set<string>());
+  const { rowWindow, pinRow } = useSupplyRowWindow(
+    entries,
+    collection && !showAll
+  );
   const lastEntry = entries.at(-1);
   const { clearSelection, selectedRows, selection } = useDataTableSelection({
     data: entries,
@@ -68,8 +74,15 @@ export const SupplyEntries = ({
       form.pushFieldValue('supplyEntries', entry, {
         dontValidate: collection,
       }),
-    removeRows: collection ? (ids) => removeEntries(form, ids) : undefined,
-    removeRow: (index) => form.removeFieldValue('supplyEntries', index),
+    ...(collection
+      ? {
+          removeRows: (ids: Set<string>) =>
+            removeEntries(form, ids, blurredFields),
+        }
+      : {
+          removeRow: (index: number) =>
+            form.removeFieldValue('supplyEntries', index),
+        }),
     createEmptyRow: createEmptySupplyEntry,
     hasOnlyBlankRow: hasOnlyBlankSupplyEntry,
     clearSelection,
@@ -78,25 +91,48 @@ export const SupplyEntries = ({
   const columns = useMemo(
     () =>
       getColumns({
-        collection,
+        blurredFields: collection ? blurredFields : undefined,
         form,
         onDeleteEntry: deleteEntry,
       }),
-    [deleteEntry, form, collection]
+    [deleteEntry, form, collection, blurredFields]
   );
 
   return (
     <>
       {collection && (
+        // TanStack runs change validators on submit. The collection's own
+        // mutations skip that full pass and validate just the edited cell.
         <form.Field
           name="supplyEntries"
-          validators={{ onSubmit: validateEntries }}
+          validators={{ onChange: validateEntries }}
         >
           {() => null}
         </form.Field>
       )}
       <div className="flex flex-col gap-[var(--space-2)]">
-        <Typography variant="h6">Supply products</Typography>
+        <div className="flex flex-wrap items-center gap-[var(--space-1)]">
+          <Typography variant="h6">Supply products</Typography>
+          {collection && entries.length > virtualRowThreshold && (
+            <Button
+              type="button"
+              size="s"
+              variant="text"
+              disabled={disabled}
+              onClick={() => setShowAll((previous) => !previous)}
+            >
+              {showAll ? 'Show visible products only' : 'Show all products'}
+            </Button>
+          )}
+          {collection && (
+            <EntryErrorSummary
+              form={form}
+              entries={entries}
+              disabled={disabled}
+              pinRow={pinRow}
+            />
+          )}
+        </div>
         <DataTable
           ariaLabel="Supply entries"
           columns={columns}

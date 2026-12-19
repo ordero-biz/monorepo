@@ -84,6 +84,21 @@ describe('DataTable', () => {
     },
   });
 
+  it('falls back to current rows if the window still refers to removed rows', () => {
+    setup({
+      rowWindow: {
+        bodyRef: null,
+        measureRow: null,
+        items: [
+          { index: 0, gapBefore: 0 },
+          { index: 9, gapBefore: 400 },
+        ],
+      },
+    });
+    expect(screen.getByText('INV-001')).toBeVisible();
+    expect(screen.getByText('INV-002')).toBeVisible();
+    expect(screen.getByRole('table')).not.toHaveAttribute('aria-rowcount');
+  });
   it('exposes logical positions and selects offscreen rows when windowed', async () => {
     const user = userEvent.setup();
     const onRowSelectionChange = vi.fn();

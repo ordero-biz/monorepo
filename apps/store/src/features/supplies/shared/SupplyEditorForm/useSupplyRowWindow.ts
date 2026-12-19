@@ -6,13 +6,15 @@ import {
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import type { SupplyTableRow } from './types';
 
+export const virtualRowThreshold = 30;
+
 // Keep the complete model for selection, totals and validation. Only the
 // rendered rows change as the document scrolls.
 export function useSupplyRowWindow(
   entries: SupplyTableRow[],
   collection: boolean
 ) {
-  const enabled = collection && entries.length > 30;
+  const enabled = collection && entries.length > virtualRowThreshold;
   const bodyRef = useRef<HTMLTableSectionElement>(null);
   const [margin, setMargin] = useState(0);
   const [focusedId, setFocusedId] = useState<string>();
@@ -53,7 +55,10 @@ export function useSupplyRowWindow(
   });
   useLayoutEffect(() => {
     const body = bodyRef.current;
-    if (!enabled || !body) return;
+    if (!enabled || !body) {
+      setFocusedId(undefined);
+      return;
+    }
     const updateMargin = () =>
       setMargin(body.getBoundingClientRect().top + window.scrollY);
     updateMargin();
@@ -72,10 +77,15 @@ export function useSupplyRowWindow(
       body.removeEventListener('focusin', rememberRow);
     };
   }, [enabled, entries]);
-  if (!enabled) return undefined;
+
   const items = virtualizer.getVirtualItems().map((item, i, list) => ({
     index: item.index,
     gapBefore: i === 0 ? 0 : Math.max(0, item.start - list[i - 1].end),
   }));
-  return { bodyRef, measureRow: virtualizer.measureElement, items };
+  return {
+    pinRow: setFocusedId,
+    rowWindow: enabled
+      ? { bodyRef, measureRow: virtualizer.measureElement, items }
+      : undefined,
+  };
 }

@@ -7,7 +7,7 @@ import {
 
 type Form = SupplyEntriesProps['form'];
 export type EntryKey = SupplyEntryValidatedField | 'comment';
-const validatedFields = [
+export const validatedFields = [
   'productVariant',
   'unitOfMeasurement',
   'quantity',
@@ -48,30 +48,59 @@ export const groupEntryErrors = (
   return errors.size ? { ...fields, supplyEntries: errors } : fields;
 };
 
-const updateErrors = (form: Form, update: (errors: EntryErrors) => void) => {
-  const current = form.getFieldMeta('supplyEntries')?.errorMap.onSubmit;
-  const errors = new EntryErrors(
-    current instanceof EntryErrors ? current : undefined
+type ErrorChannels = { onChange?: unknown; onSubmit?: unknown };
+
+export const entryMessage = (
+  channels: ErrorChannels | undefined,
+  key: string
+) => {
+  const { onChange, onSubmit } = channels ?? {};
+  return (
+    (onSubmit instanceof EntryErrors ? onSubmit.get(key) : undefined) ??
+    (onChange instanceof EntryErrors ? onChange.get(key) : undefined)
   );
-  update(errors);
-  if (!errors.size && !current) return;
-  form.setFieldMeta('supplyEntries', (prev) => ({
-    ...prev,
-    errorMap: { ...prev.errorMap, onSubmit: errors.size ? errors : undefined },
-  }));
 };
 
-export const removeEntries = (form: Form, ids: Set<string>) => {
+// Each edit invalidates only the corresponding server message. Copy a map
+// lazily so a valid edit in a large invalid collection is cheap.
+const updateErrors = (form: Form, keys: string[], message?: string) => {
+  const current = form.getFieldMeta('supplyEntries')?.errorMap;
+  if (!current) return;
+  const next = { ...current };
+  let changed = false;
+  for (const cause of ['onChange', 'onSubmit'] as const) {
+    const previous = current[cause];
+    const errors = previous instanceof EntryErrors ? previous : undefined;
+    const value = cause === 'onChange' ? message : undefined;
+    if (!keys.some((key) => errors?.get(key) !== value)) continue;
+    const copy = new EntryErrors(errors);
+    for (const key of keys) {
+      if (value) copy.set(key, value);
+      else copy.delete(key);
+    }
+    next[cause] = copy.size ? copy : undefined;
+    changed = true;
+  }
+  if (changed)
+    form.setFieldMeta('supplyEntries', (prev) => ({ ...prev, errorMap: next }));
+};
+
+const rowKeys = (id: string) =>
+  [...validatedFields, 'comment'].map((field) => `${id}.${field}`);
+
+export const removeEntries = (
+  form: Form,
+  ids: Set<string>,
+  blurred: Set<string>
+) => {
   form.setFieldValue(
     'supplyEntries',
     (entries) => entries.filter((entry) => !ids.has(entry.clientId)),
     { dontValidate: true }
   );
-  updateErrors(form, (errors) => {
-    for (const key of errors.keys()) {
-      if (ids.has(key.slice(0, key.lastIndexOf('.')))) errors.delete(key);
-    }
-  });
+  const keys = Array.from(ids).flatMap(rowKeys);
+  for (const key of keys) blurred.delete(key);
+  updateErrors(form, keys);
 };
 
 export const editEntry = <K extends EntryKey>(
@@ -89,18 +118,13 @@ export const editEntry = <K extends EntryKey>(
   const next = entries.slice();
   next[index] = entry;
   form.setFieldValue('supplyEntries', next, { dontValidate: true });
-  updateErrors(form, (errors) => {
-    if (isBlankSupplyEntry(entry)) {
-      for (const name of [...validatedFields, 'comment'])
-        errors.delete(`${entry.clientId}.${name}`);
-      return;
-    }
-    const key = `${entry.clientId}.${field}`;
-    const message =
-      field === 'comment'
-        ? undefined
-        : validateSupplyEntryField({ value: entry, field });
-    if (message) errors.set(key, message);
-    else errors.delete(key);
-  });
+  if (isBlankSupplyEntry(entry)) {
+    updateErrors(form, rowKeys(clientId));
+    return;
+  }
+  const message =
+    field === 'comment'
+      ? undefined
+      : validateSupplyEntryField({ value: entry, field });
+  updateErrors(form, [`${clientId}.${field}`], message);
 };

@@ -306,8 +306,13 @@ export const DataTable = <TData,>({
   });
 
   const rows = table.getRowModel().rows;
+  // Ignore a stale window for the render in which the final row model shrinks.
   const windowed =
-    !rowDetails && rowWindow?.items.length ? rowWindow : undefined;
+    !rowDetails &&
+    rowWindow?.items.length &&
+    rowWindow.items.every(({ index }) => rows[index] !== undefined)
+      ? rowWindow
+      : undefined;
   const visibleRows = windowed
     ? windowed.items.map(({ index }) => rows[index])
     : rows;

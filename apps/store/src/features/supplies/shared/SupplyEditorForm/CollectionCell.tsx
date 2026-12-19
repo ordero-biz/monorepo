@@ -1,7 +1,12 @@
 import { useStore } from '@tanstack/react-form';
 import { memo, type ReactNode, useState } from 'react';
 import { getFieldSubmitChangeErrorText } from '@/lib/utils/form/error/field';
-import { EntryErrors, type EntryKey, editEntry } from './entryCollection';
+import {
+  type EntryKey,
+  editEntry,
+  entryMessage,
+  validatedFields,
+} from './entryCollection';
 import type { SupplyEntriesProps, SupplyEntryFormValues } from './types';
 import { isBlankSupplyEntry } from './utils/entries';
 import { validateSupplyEntryField } from './validations';
@@ -41,8 +46,7 @@ export function createEntryCell<K extends EntryKey>(
     const disabled = useStore(form.store, (state) => state.isSubmitting);
     const errorText = useStore(form.store, (state) => {
       if (!blurred && !state.submissionAttempts) return undefined;
-      const errors = state.fieldMeta.supplyEntries?.errorMap.onSubmit;
-      return errors instanceof EntryErrors ? errors.get(key) : undefined;
+      return entryMessage(state.fieldMeta.supplyEntries?.errorMap, key);
     });
     return render({
       index,
@@ -80,14 +84,8 @@ export function createEntryCell<K extends EntryKey>(
         }
 
         // Clearing the row makes it optional, including fields with existing errors.
-        const fields = [
-          'productVariant',
-          'unitOfMeasurement',
-          'quantity',
-          'unitPrice',
-        ] as const;
         await Promise.all(
-          fields.map((field) => {
+          validatedFields.map((field) => {
             const name = `supplyEntries[${index}].${field}` as const;
             if (form.getFieldMeta(name)?.errors.length) {
               return form.validateField(name, 'change');

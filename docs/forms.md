@@ -169,7 +169,7 @@ In `apps/store`, use the shared hooks in `src/lib/hooks/` instead of duplicating
   that support appending blank rows, deleting single or selected rows, keeping at
   least one blank placeholder row when all rows are removed, and scrolling the
   add button into view after append. Pass narrow form callbacks (`getRows`,
-  `isSubmitting`, `pushRow`, `removeRow`), feature-owned `createEmptyRow` /
+  `isSubmitting`, `pushRow`, `removeRow` or `removeRows`), feature-owned `createEmptyRow` /
   `hasOnlyBlankRow` helpers, and `clearSelection` from `useDataTableSelection`.
   Returned handlers (`appendRow`, `appendRowAndScroll`, `deleteRow`,
   `deleteRows`) keep stable references so memoized `columns` stay stable.
@@ -177,6 +177,29 @@ In `apps/store`, use the shared hooks in `src/lib/hooks/` instead of duplicating
   when a non-table dynamic field section (such as `ProductAttributeValuesField`)
   needs to scroll an "Add" button into view (`block: 'center'`,
   `inline: 'nearest'`) once the rendered item count reaches the scheduled count.
+
+#### Large editable collections
+
+Choose the registration model separately from the rendering strategy. Ordinary editors
+such as UpdateSupply use indexed cell fields. CreateSupply registers the ordered array
+once and keeps the full row model for totals, selection and submission. See
+[the production comparison](create-supply-virtual.md) for the workload that motivated this choice.
+
+Pass exactly one removal callback to `useEditableTableRows`. Indexed editors use
+`removeRow(index)`. A collection editor can use `removeRows(ids)` to filter once and
+prune errors and blur history by client ID. The shared hook restores the placeholder
+and clears selection for both paths.
+
+In CreateSupply, the feature owns validation for individual edits. Collection mutations
+skip the full validator. TanStack runs it on submit, including for unmounted rows.
+Keep client messages in `onChange` and submitted server messages in `onSubmit`.
+Prefer the server message until its field changes. Clear sibling errors when a row
+becomes blank. Resolve submitted positions through the filtered client ID snapshot.
+
+After a rejected attempt, focus an invalid header first. Otherwise pin the first
+invalid product by ID, wait for its input to mount, focus it and scroll it into view.
+Keep the product summary and its navigation action available while correcting errors
+without repeatedly moving focus. See [windowed tables](data-tables.md#windowed-rows).
 
 ### Combobox Fields
 

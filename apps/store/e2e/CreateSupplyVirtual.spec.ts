@@ -39,6 +39,47 @@ test('CreateSupply keeps edits, blur errors and selection across virtual rows', 
   );
   await quantity.fill('2');
   await expect(quantity).not.toHaveAttribute('aria-invalid', 'true');
+  await page.getByRole('button', { name: 'Show all products' }).click();
+  await expect(table.getByRole('row')).toHaveCount(35);
+  await expect(comment).toHaveValue('Retain after scrolling');
+  await page
+    .getByRole('button', { name: 'Show visible products only' })
+    .click();
+  await expect(quantity).toHaveCount(0);
+  await page.getByRole('button', { name: 'Save draft' }).click();
+  await expect(
+    page.getByRole('combobox', { name: 'Supplier', exact: true })
+  ).toBeFocused();
+  await expect(
+    page.getByText('33 products need attention. First error in row 1.')
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Go to first product error' }).click();
+  await expect(control('Unit', 1)).toBeFocused();
+  await page.getByRole('combobox', { name: 'Supplier', exact: true }).click();
+  await page.getByRole('option', { name: 'Fresh Farms', exact: true }).click();
+  await page.getByRole('combobox', { name: 'Warehouse', exact: true }).click();
+  await page
+    .getByRole('option', { name: 'Main Warehouse', exact: true })
+    .click();
+  await page
+    .getByRole('textbox', { name: 'Supply number', exact: true })
+    .fill('SUP-NEW');
+  await control('Unit', 1).click();
+  await page.getByRole('option', { name: /Bag/ }).click();
+  await control('Quantity', 1).fill('2');
+  await control('Unit price', 1).fill('3');
+  await expect(
+    page.getByText('32 products need attention. First error in row 2.')
+  ).toBeVisible();
+  await control('Comment', 34).click();
+  await expect(control('Unit', 2)).toHaveCount(0);
+  await page.getByRole('button', { name: 'Finalize supply' }).click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Finalize supply' })
+    .click();
+  await expect(control('Unit', 2)).toBeFocused();
+  await expect(control('Unit', 2)).toBeInViewport();
   await table
     .getByRole('checkbox', { name: 'Select all supply entries' })
     .click();

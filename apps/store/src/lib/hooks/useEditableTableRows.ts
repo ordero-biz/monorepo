@@ -1,17 +1,23 @@
 import { useCallback, useLayoutEffect, useRef } from 'react';
 import { useScrollAfterAppend } from './useScrollAfterAppend';
 
-type UseEditableTableRowsArgs<TRow extends { clientId: string }> = {
-  rowsCount: number;
-  getRows: () => TRow[];
-  isSubmitting: () => boolean;
-  pushRow: (row: TRow) => void;
-  removeRows?: (ids: Set<string>) => void;
-  removeRow: (index: number) => Promise<void> | void;
-  createEmptyRow: (clientId: string) => TRow;
-  hasOnlyBlankRow: (rows: TRow[]) => boolean;
-  clearSelection: () => void;
-};
+type RemovalStrategy =
+  | { removeRow: (index: number) => Promise<void> | void; removeRows?: never }
+  | {
+      removeRows: (ids: Set<string>) => Promise<void> | void;
+      removeRow?: never;
+    };
+
+type UseEditableTableRowsArgs<TRow extends { clientId: string }> =
+  RemovalStrategy & {
+    rowsCount: number;
+    getRows: () => TRow[];
+    isSubmitting: () => boolean;
+    pushRow: (row: TRow) => void;
+    createEmptyRow: (clientId: string) => TRow;
+    hasOnlyBlankRow: (rows: TRow[]) => boolean;
+    clearSelection: () => void;
+  };
 
 export const useEditableTableRows = <TRow extends { clientId: string }>({
   rowsCount,
@@ -86,8 +92,8 @@ export const useEditableTableRows = <TRow extends { clientId: string }>({
       }
 
       if (removeMany) {
-        removeMany(clientIds);
-      } else {
+        await removeMany(clientIds);
+      } else if (remove) {
         const indexes = readRows().flatMap((row, index) =>
           clientIds.has(row.clientId) ? [index] : []
         );
