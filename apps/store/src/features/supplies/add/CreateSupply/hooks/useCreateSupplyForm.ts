@@ -12,7 +12,7 @@ type UseCreateSupplyFormArgs = {
 
 export const useCreateSupplyForm = ({ onCreated }: UseCreateSupplyFormArgs) =>
   useSubmitSupplyForm({
-    collection: true,
+    entryFieldMode: 'collection',
     defaultValues: getSupplyFormDefaults(),
     draftSuccessMessage: 'Supply draft created.',
     submitAction: ({ value, status }) =>

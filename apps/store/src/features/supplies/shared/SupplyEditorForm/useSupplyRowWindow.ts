@@ -4,7 +4,7 @@ import {
   useWindowVirtualizer,
 } from '@tanstack/react-virtual';
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
-import type { SupplyTableRow } from './types';
+import type { EntryFieldMode, SupplyTableRow } from './types';
 
 export const virtualRowThreshold = 30;
 
@@ -12,9 +12,15 @@ export const virtualRowThreshold = 30;
 // rendered rows change as the document scrolls.
 export function useSupplyRowWindow(
   entries: SupplyTableRow[],
-  collection: boolean
+  {
+    entryFieldMode,
+    showAll,
+  }: { entryFieldMode: EntryFieldMode; showAll: boolean }
 ) {
-  const enabled = collection && entries.length > virtualRowThreshold;
+  const enabled =
+    entryFieldMode === 'collection' &&
+    !showAll &&
+    entries.length > virtualRowThreshold;
   const bodyRef = useRef<HTMLTableSectionElement>(null);
   const [margin, setMargin] = useState(0);
   const [focusedId, setFocusedId] = useState<string>();

@@ -19,6 +19,7 @@ export const useUpdateSupplyForm = ({
   onVersionConflict,
 }: UseUpdateSupplyFormArgs) =>
   useSubmitSupplyForm({
+    entryFieldMode: 'indexed',
     defaultValues: getSupplyFormDefaults(supply),
     draftSuccessMessage: 'Supply draft saved.',
     submitAction: async ({ value, status }) => {

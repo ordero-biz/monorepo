@@ -41,9 +41,16 @@ export type SupplyTableRow = Pick<
   'clientId' | 'productVariant'
 >;
 
+/**
+ * How TanStack Form registers supply entries.
+ * indexed registers each cell (supplyEntries[0].quantity).
+ * collection registers the entire supplyEntries array once.
+ */
+export type EntryFieldMode = 'indexed' | 'collection';
+
 export type SupplyEntriesProps = {
   disabled: boolean;
-  collection: boolean;
+  entryFieldMode: EntryFieldMode;
   form: ReturnType<typeof useSubmitSupplyForm>['form'];
   pendingIntent: SupplySubmitIntent | null;
   onFinalize: () => void;
@@ -63,7 +70,7 @@ export type SupplyActionsProps = {
 };
 
 export type SupplyEditorFormProps = {
-  collection?: boolean;
+  entryFieldMode: EntryFieldMode;
   form: ReturnType<typeof useSubmitSupplyForm>['form'];
   submit: ReturnType<typeof useSubmitSupplyForm>['submit'];
   pendingIntent: SupplySubmitIntent | null;

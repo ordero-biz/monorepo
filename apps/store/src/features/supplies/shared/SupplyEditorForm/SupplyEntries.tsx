@@ -37,22 +37,23 @@ const getRowCheckboxAriaLabel = (entry: SupplyTableRow) =>
 
 export const SupplyEntries = ({
   disabled,
-  collection,
+  entryFieldMode,
   form,
   onFinalize,
   pendingIntent,
 }: SupplyEntriesProps) => {
+  const usesCollectionField = entryFieldMode === 'collection';
   const entries: SupplyTableRow[] = useStore(
     form.store,
     (state) => state.values.supplyEntries,
-    collection ? sameTableRows : undefined
+    usesCollectionField ? sameTableRows : undefined
   );
   const [showAll, setShowAll] = useState(false);
   const [blurredFields] = useState(() => new Set<string>());
-  const { rowWindow, pinRow, bodyRef } = useSupplyRowWindow(
-    entries,
-    collection && !showAll
-  );
+  const { rowWindow, pinRow, bodyRef } = useSupplyRowWindow(entries, {
+    entryFieldMode,
+    showAll,
+  });
   const lastEntry = entries.at(-1);
   const { clearSelection, selectedRows, selection } = useDataTableSelection({
     data: entries,
@@ -72,9 +73,9 @@ export const SupplyEntries = ({
     isSubmitting: () => form.state.isSubmitting,
     pushRow: (entry) =>
       form.pushFieldValue('supplyEntries', entry, {
-        dontValidate: collection,
+        dontValidate: usesCollectionField,
       }),
-    ...(collection
+    ...(usesCollectionField
       ? {
           removeRows: (ids: Set<string>) =>
             removeEntries(form, ids, blurredFields),
@@ -91,16 +92,16 @@ export const SupplyEntries = ({
   const columns = useMemo(
     () =>
       getColumns({
-        blurredFields: collection ? blurredFields : undefined,
+        blurredFields: usesCollectionField ? blurredFields : undefined,
         form,
         onDeleteEntry: deleteEntry,
       }),
-    [deleteEntry, form, collection, blurredFields]
+    [deleteEntry, form, usesCollectionField, blurredFields]
   );
 
   return (
     <>
-      {collection && (
+      {usesCollectionField && (
         // TanStack runs change validators on submit. The collection's own
         // mutations skip that full pass and validate just the edited cell.
         <form.Field
@@ -113,7 +114,7 @@ export const SupplyEntries = ({
       <div className="flex flex-col gap-[var(--space-2)]">
         <div className="flex flex-wrap items-center gap-[var(--space-1)]">
           <Typography variant="h6">Supply products</Typography>
-          {collection && entries.length > virtualRowThreshold && (
+          {usesCollectionField && entries.length > virtualRowThreshold && (
             <Button
               type="button"
               size="s"
@@ -124,7 +125,7 @@ export const SupplyEntries = ({
               {showAll ? 'Show visible products only' : 'Show all products'}
             </Button>
           )}
-          {collection && (
+          {usesCollectionField && (
             <EntryErrorSummary
               bodyRef={bodyRef}
               form={form}

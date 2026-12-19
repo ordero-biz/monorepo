@@ -7,12 +7,16 @@ import { useState } from 'react';
 import { SUPPLY_STATUS } from '@/lib/domain/supplies/constants';
 import type { SupplyDetails, SupplyStatus } from '@/lib/domain/supplies/types';
 import { groupEntryErrors } from '../entryCollection';
-import type { SupplyFormValues, SupplySubmitIntent } from '../types';
+import type {
+  EntryFieldMode,
+  SupplyFormValues,
+  SupplySubmitIntent,
+} from '../types';
 import { isBlankSupplyEntry } from '../utils/entries';
 import { mapSupplyFieldErrors } from '../utils/mapSupplyFieldErrors';
 
 type UseSubmitSupplyFormArgs = {
-  collection?: boolean;
+  entryFieldMode: EntryFieldMode;
   defaultValues: SupplyFormValues;
   draftSuccessMessage: string;
   submitAction: (args: {
@@ -25,7 +29,7 @@ type UseSubmitSupplyFormArgs = {
 const defaultSubmitMeta: { intent: SupplySubmitIntent } = { intent: 'draft' };
 
 export const useSubmitSupplyForm = ({
-  collection = false,
+  entryFieldMode,
   defaultValues,
   draftSuccessMessage,
   submitAction,
@@ -75,9 +79,10 @@ export const useSubmitSupplyForm = ({
         });
         formApi.setErrorMap({
           onSubmit: {
-            fields: collection
-              ? groupEntryErrors(fields, currentEntries)
-              : fields,
+            fields:
+              entryFieldMode === 'collection'
+                ? groupEntryErrors(fields, currentEntries)
+                : fields,
           },
         });
         addToast({
@@ -112,5 +117,5 @@ export const useSubmitSupplyForm = ({
     }
   };
 
-  return { form, submit, pendingIntent, collection };
+  return { form, submit, pendingIntent, entryFieldMode };
 };

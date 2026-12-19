@@ -180,10 +180,26 @@ In `apps/store`, use the shared hooks in `src/lib/hooks/` instead of duplicating
 
 #### Large editable collections
 
-Choose the registration model separately from the rendering strategy. Ordinary editors
-such as UpdateSupply use indexed cell fields. CreateSupply registers the ordered array
-once and keeps the full row model for totals, selection and submission. See
-[the production comparison](create-supply-virtual.md) for the workload that motivated this choice.
+The supply editor uses `entryFieldMode` to specify what TanStack Form registers.
+Both modes store the same ordered `supplyEntries` array and submit the same entry shape.
+The workflow hook chooses the mode once and passes it through to the editor so
+rendering, validation and server error mapping agree.
+
+| Mode | Workflow | Registered fields |
+| --- | --- | --- |
+| `indexed` | UpdateSupply | One per editable cell, such as `supplyEntries[0].quantity`. TanStack tracks field errors and blur state. |
+| `collection` | CreateSupply | One field named `supplyEntries`. The editor tracks cell errors and blur state by stable row ID and field name. |
+
+CreateSupply uses one field to [reduce registration and validation costs](create-supply-virtual.md).
+Windowing is a separate rendering choice. Above 30 rows, **Show all products**
+mounts the full table without changing registration, validation or submission.
+
+UpdateSupply retains its existing indexed fields while the optimization is scoped
+to creation. Its refresh and conflict resolution flows can reset the form and
+reapply local edits. Before consolidating on one collection field, verify that
+those flows preserve unsaved rows, clear stale blur and error state, and report
+dirty and pristine state correctly. The update workflow does not inherently
+require indexed registration.
 
 Pass exactly one removal callback to `useEditableTableRows`. Indexed editors use
 `removeRow(index)`. A collection editor can use `removeRows(ids)` to filter once and

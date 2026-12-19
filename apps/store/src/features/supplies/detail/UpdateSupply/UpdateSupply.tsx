@@ -26,7 +26,7 @@ export const UpdateSupply = ({ supply }: UpdateSupplyProps) => {
   // The PATCH baseline and expected version must advance together, only after
   // a successful save or an accepted refresh of the editor.
   const [baseline, setBaseline] = useState(supply);
-  const { form, submit, pendingIntent } = useUpdateSupplyForm({
+  const { form, submit, pendingIntent, entryFieldMode } = useUpdateSupplyForm({
     supply: baseline,
     onUpdated: async (updatedSupply) => {
       queryClient.setQueryData<SupplyDetails>(
@@ -108,6 +108,7 @@ export const UpdateSupply = ({ supply }: UpdateSupplyProps) => {
           </PageHeader.Left>
         </PageHeader.Root>
         <SupplyEditorForm
+          entryFieldMode={entryFieldMode}
           form={form}
           pendingIntent={pendingIntent}
           submit={submit}
