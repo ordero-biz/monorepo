@@ -16,7 +16,25 @@ export const validatedFields = [
 
 // Keep errors on the single registered field. A row's position can change
 // without invalidating errors or moving them to a different product.
-export class EntryErrors extends Map<string, string> {}
+export class EntryErrors extends Map<string, string> {
+  // An absent client ID identifies a message for the whole collection.
+  readonly notices: Map<string | undefined, string[]>;
+
+  constructor(previous?: EntryErrors) {
+    super(previous);
+    this.notices = new Map(previous?.notices);
+  }
+
+  get hasErrors() {
+    return this.size > 0 || this.notices.size > 0;
+  }
+
+  addNotice(id: string | undefined, message: string) {
+    this.notices.set(id, [...(this.notices.get(id) ?? []), message]);
+  }
+}
+
+const editableFields = new Set<string>([...validatedFields, 'comment']);
 
 export const validateEntries = ({
   value,
@@ -40,12 +58,20 @@ export const groupEntryErrors = (
 ) => {
   const errors = new EntryErrors();
   for (const [path, message] of Object.entries(fields)) {
-    const match = /^supplyEntries\[(\d+)\]\.(.+)$/.exec(path);
+    if (path === 'supplyEntries') {
+      errors.addNotice(undefined, message);
+      continue;
+    }
+    const match = /^supplyEntries\[(\d+)\](?:\.(.+))?$/.exec(path);
     if (!match) continue;
     const entry = entries[Number(match[1])];
-    if (entry) errors.set(`${entry.clientId}.${match[2]}`, message);
+    if (!entry) continue;
+    const field = match[2];
+    if (editableFields.has(field))
+      errors.set(`${entry.clientId}.${field}`, message);
+    else errors.addNotice(entry.clientId, message);
   }
-  return errors.size ? { ...fields, supplyEntries: errors } : fields;
+  return errors.hasErrors ? { ...fields, supplyEntries: errors } : fields;
 };
 
 type ErrorChannels = { onChange?: unknown; onSubmit?: unknown };
@@ -61,9 +87,14 @@ export const entryMessage = (
   );
 };
 
-// Each edit invalidates only the corresponding server message. Copy a map
+// An edit invalidates that field and notices about the edited row. Copy a map
 // lazily so a valid edit in a large invalid collection is cheap.
-const updateErrors = (form: Form, keys: string[], message?: string) => {
+const updateErrors = (
+  form: Form,
+  keys: string[],
+  changedIds: string[],
+  message?: string
+) => {
   const current = form.getFieldMeta('supplyEntries')?.errorMap;
   if (!current) return;
   const next = { ...current };
@@ -72,13 +103,18 @@ const updateErrors = (form: Form, keys: string[], message?: string) => {
     const previous = current[cause];
     const errors = previous instanceof EntryErrors ? previous : undefined;
     const value = cause === 'onChange' ? message : undefined;
-    if (!keys.some((key) => errors?.get(key) !== value)) continue;
+    if (
+      !keys.some((key) => errors?.get(key) !== value) &&
+      !changedIds.some((id) => errors?.notices.has(id))
+    )
+      continue;
     const copy = new EntryErrors(errors);
     for (const key of keys) {
       if (value) copy.set(key, value);
       else copy.delete(key);
     }
-    next[cause] = copy.size ? copy : undefined;
+    for (const id of changedIds) copy.notices.delete(id);
+    next[cause] = copy.hasErrors ? copy : undefined;
     changed = true;
   }
   if (changed)
@@ -100,7 +136,7 @@ export const removeEntries = (
   );
   const keys = Array.from(ids).flatMap(rowKeys);
   for (const key of keys) blurred.delete(key);
-  updateErrors(form, keys);
+  updateErrors(form, keys, [...ids]);
 };
 
 export const editEntry = <K extends EntryKey>(
@@ -119,12 +155,12 @@ export const editEntry = <K extends EntryKey>(
   next[index] = entry;
   form.setFieldValue('supplyEntries', next, { dontValidate: true });
   if (isBlankSupplyEntry(entry)) {
-    updateErrors(form, rowKeys(clientId));
+    updateErrors(form, rowKeys(clientId), [clientId]);
     return;
   }
   const message =
     field === 'comment'
       ? undefined
       : validateSupplyEntryField({ value: entry, field });
-  updateErrors(form, [`${clientId}.${field}`], message);
+  updateErrors(form, [`${clientId}.${field}`], [clientId], message);
 };

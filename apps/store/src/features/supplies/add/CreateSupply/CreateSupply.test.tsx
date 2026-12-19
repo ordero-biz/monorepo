@@ -1014,6 +1014,80 @@ describe('CreateSupply', () => {
     expect(price).toHaveAccessibleDescription('Price rejected');
   });
 
+  it('focuses collection and row notices without offering a dead field link', async () => {
+    const user = userEvent.setup();
+    createSupplyMock.mockResolvedValueOnce({
+      ok: false,
+      error: {
+        status: 400,
+        message: 'Review products',
+        fieldErrors: {
+          supplyEntries: 'Review the product list',
+          'supplyEntries.0': 'Duplicate product',
+          'supplyEntries[0].rule.code': 'Selection unavailable',
+        },
+      },
+    });
+    setup();
+    await fillMetadata(user);
+    await addCompleteEntry(user);
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+    const notice = await screen.findByText('Review the product list');
+    await waitFor(() => expect(notice.closest('output')).toHaveFocus());
+    expect(screen.getByText('Row 1: Duplicate product')).toBeVisible();
+    expect(screen.getByText('Row 1: Selection unavailable')).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: 'Go to first product error' })
+    ).toBeNull();
+    await user.type(screen.getByLabelText('Quantity for row 1'), '1');
+    expect(screen.queryByText('Row 1: Duplicate product')).toBeNull();
+    expect(screen.queryByText('Row 1: Selection unavailable')).toBeNull();
+    expect(notice).toBeVisible();
+  });
+
+  it('prioritizes editable errors and keeps other notices with their product after removal', async () => {
+    const user = userEvent.setup();
+    createSupplyMock.mockResolvedValueOnce({
+      ok: false,
+      error: {
+        status: 400,
+        message: 'Review products',
+        fieldErrors: {
+          'supplyEntries[0].rule': 'Check product',
+          'supplyEntries.1': 'Check availability',
+          'supplyEntries[1].unitPrice': 'Price rejected',
+        },
+      },
+    });
+    setup();
+    await fillMetadata(user);
+    await addCompleteEntry(user);
+    await user.click(
+      screen.getByRole('button', { name: '+ Add another product' })
+    );
+    await user.selectOptions(screen.getByLabelText('Product for row 2'), '11');
+    await user.selectOptions(screen.getByLabelText('Unit for row 2'), '2');
+    await user.type(screen.getByLabelText('Quantity for row 2'), '2');
+    const price = screen.getByLabelText('Unit price for row 2');
+    await user.type(price, '3');
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+    await waitFor(() => expect(price).toHaveFocus());
+    expect(screen.getByText('Row 1: Check product')).toBeVisible();
+    expect(screen.getByText('Row 2: Check availability')).toBeVisible();
+    await user.click(
+      screen.getAllByRole('checkbox', { name: 'Select Jasmine Rice 5kg' })[0]
+    );
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    expect(screen.queryByText('Row 1: Check product')).toBeNull();
+    expect(screen.getByText('Row 1: Check availability')).toBeVisible();
+    await user.click(
+      screen.getByRole('button', { name: 'Go to first product error' })
+    );
+    await waitFor(() =>
+      expect(screen.getByLabelText('Unit price for row 1')).toHaveFocus()
+    );
+  });
+
   it('keeps a newly appended row quiet after a rejected draft', async () => {
     const user = userEvent.setup();
     setup();

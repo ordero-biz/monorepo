@@ -200,6 +200,7 @@ const createSelectionColumn = <TData,>(): DataTableColumnDef<TData> => ({
 
 export const DataTable = <TData,>({
   ariaLabel,
+  bodyRef,
   rowWindow,
   columns,
   data,
@@ -395,7 +396,7 @@ export const DataTable = <TData,>({
               </tr>
             ))}
           </thead>
-          <tbody ref={rowWindow?.bodyRef}>
+          <tbody ref={bodyRef ?? rowWindow?.bodyRef}>
             {rows.length > 0 ? (
               visibleRows.map((row, rowIndex) => {
                 const item = windowed?.items[rowIndex];

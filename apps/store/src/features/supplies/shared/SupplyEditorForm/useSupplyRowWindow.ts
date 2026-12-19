@@ -83,9 +83,10 @@ export function useSupplyRowWindow(
     gapBefore: i === 0 ? 0 : Math.max(0, item.start - list[i - 1].end),
   }));
   return {
+    bodyRef,
     pinRow: setFocusedId,
     rowWindow: enabled
-      ? { bodyRef, measureRow: virtualizer.measureElement, items }
+      ? { measureRow: virtualizer.measureElement, items }
       : undefined,
   };
 }

@@ -1,6 +1,7 @@
 import { Button } from '@ordero/ui';
 import { useStore } from '@tanstack/react-form';
 import {
+  type RefObject,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -11,6 +12,7 @@ import { EntryErrors } from './entryCollection';
 import type { SupplyEntriesProps, SupplyTableRow } from './types';
 
 type Props = Pick<SupplyEntriesProps, 'form' | 'disabled'> & {
+  bodyRef: RefObject<HTMLTableSectionElement | null>;
   entries: SupplyTableRow[];
   pinRow: (id: string) => void;
 };
@@ -18,8 +20,14 @@ type Props = Pick<SupplyEntriesProps, 'form' | 'disabled'> & {
 const invalidControl =
   'input[aria-invalid="true"],textarea[aria-invalid="true"],select[aria-invalid="true"]';
 
-export function EntryErrorSummary({ form, entries, disabled, pinRow }: Props) {
-  const root = useRef<HTMLDivElement>(null);
+export function EntryErrorSummary({
+  form,
+  entries,
+  disabled,
+  pinRow,
+  bodyRef,
+}: Props) {
+  const summary = useRef<HTMLOutputElement>(null);
   const attempts = useStore(form.store, (state) => state.submissionAttempts);
   const submitting = useStore(form.store, (state) => state.isSubmitting);
   const client = useStore(
@@ -41,24 +49,35 @@ export function EntryErrorSummary({ form, entries, disabled, pinRow }: Props) {
     return ids.size ? entries.filter((entry) => ids.has(entry.clientId)) : [];
   }, [entries, client, server]);
   const first = invalid[0]?.clientId;
+  const notices = useMemo(() => {
+    if (!(server instanceof EntryErrors) || !server.notices.size) return [];
+    const messages = [...(server.notices.get(undefined) ?? [])];
+    entries.forEach((entry, index) => {
+      for (const text of server.notices.get(entry.clientId) ?? []) {
+        messages.push(`Row ${index + 1}: ${text}`);
+      }
+    });
+    return [...new Set(messages)];
+  }, [entries, server]);
+  const hasNotices = notices.length > 0;
   const frame = useRef<number>(0);
   const handled = useRef(0);
   const recover = useCallback(
     (includeHeader: boolean) => {
-      const editor = root.current?.closest('form');
+      const editor = summary.current?.closest('form');
       if (!editor) return;
       cancelAnimationFrame(frame.current);
       const header = includeHeader
-        ? Array.from(editor.querySelectorAll<HTMLElement>(invalidControl)).find(
-            (el) => !el.closest('table')
-          )
+        ? editor
+            .querySelector('[data-supply-information]')
+            ?.querySelector<HTMLElement>(invalidControl)
         : undefined;
-      if (!header && !first) return;
+      if (!header && !first && !hasNotices) return;
       const findRow = () => {
         const index = form.state.values.supplyEntries.findIndex(
           (entry) => entry.clientId === first
         );
-        const body = editor.querySelector('tbody');
+        const body = bodyRef.current;
         return body?.querySelector('tr[data-index]')
           ? body.querySelector(`tr[data-index="${index}"]`)
           : body?.rows[index];
@@ -67,15 +86,22 @@ export function EntryErrorSummary({ form, entries, disabled, pinRow }: Props) {
       if (!header && first && !findRow()) pinRow(first);
       // Focus once after the row mounts and the dialog releases focus.
       const focus = () => {
+        const control =
+          header ??
+          (first
+            ? findRow()?.querySelector<HTMLElement>(invalidControl)
+            : null);
+        control?.focus({ preventScroll: true });
         const target =
-          header ?? findRow()?.querySelector<HTMLElement>(invalidControl);
-        if (!target) return;
-        target.focus({ preventScroll: true });
-        target.scrollIntoView?.({ block: 'center', inline: 'nearest' });
+          control && document.activeElement === control
+            ? control
+            : summary.current;
+        if (target !== control) target?.focus({ preventScroll: true });
+        target?.scrollIntoView?.({ block: 'center', inline: 'nearest' });
       };
       frame.current = requestAnimationFrame(focus);
     },
-    [first, form, pinRow]
+    [first, form, pinRow, bodyRef, hasNotices]
   );
   useEffect(() => () => cancelAnimationFrame(frame.current), []);
   useLayoutEffect(() => {
@@ -85,12 +111,18 @@ export function EntryErrorSummary({ form, entries, disabled, pinRow }: Props) {
   }, [disabled, submitting, attempts, recover]);
   const show = attempts > 0 && first !== undefined;
   return (
-    <div
-      ref={root}
-      className="flex flex-wrap items-center gap-[var(--space-1)]"
-    >
-      <output aria-atomic="true">
+    <div className="flex flex-wrap items-center gap-[var(--space-1)]">
+      <output ref={summary} tabIndex={-1} aria-atomic="true">
+        {notices.map((message) => (
+          <span className="block" key={message}>
+            {message}
+          </span>
+        ))}
         {show &&
+          hasNotices &&
+          `First editable error in row ${entries.indexOf(invalid[0]) + 1}.`}
+        {show &&
+          !hasNotices &&
           `${invalid.length} ${invalid.length === 1 ? 'product needs' : 'products need'} attention. First error in row ${entries.indexOf(invalid[0]) + 1}.`}
       </output>
       {show && (

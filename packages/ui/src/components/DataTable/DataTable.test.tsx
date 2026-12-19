@@ -84,6 +84,14 @@ describe('DataTable', () => {
     },
   });
 
+  it('exposes the table body without requiring a row window', () => {
+    const bodyRef = { current: null };
+    setup({ bodyRef });
+    expect(bodyRef.current).toBe(
+      screen.getByRole('table').querySelector('tbody')
+    );
+  });
+
   it('falls back to current rows if the window still refers to removed rows', () => {
     setup({
       rowWindow: {

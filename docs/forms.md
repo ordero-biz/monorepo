@@ -201,6 +201,19 @@ invalid product by ID, wait for its input to mount, focus it and scroll it into 
 Keep the product summary and its navigation action available while correcting errors
 without repeatedly moving focus. See [windowed tables](data-tables.md#windowed-rows).
 
+Only product, unit, quantity, price and comment errors have editable row targets.
+Display whole-list errors, row errors and unknown properties of a mapped row in
+the summary. A row notice follows its client ID through renumbering and clears
+on editing or removing that row. A list notice survives individual corrections
+until revalidation on the next submit. Continue ignoring unknown submitted
+indices so an error cannot be assigned to a different product.
+
+Scope header lookup to the supply information section and row lookup to the
+supply table body ref. When there is no editable target, focus the summary
+and omit the field navigation button. In mixed responses, show notices alongside
+the link to the first editable error. If a target cannot take focus, return
+focus to the summary.
+
 ### Combobox Fields
 
 Use `Select` for short, fixed option sets where search is not needed. Use

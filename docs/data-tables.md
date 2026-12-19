@@ -66,7 +66,9 @@ Keep all records in `data` so select-all, totals and validation cover unmounted 
 Use the optional `rowWindow` only with a flat row model. Its ordered, unique indexes
 must refer to the current final table model, including any sorting or pagination.
 Include both endpoints, the viewport and the active keyboard neighborhood. Supply
-the body ref, row measurement callback and height of each omitted gap. The table
+the row measurement callback and height of each omitted gap. Pass `bodyRef`
+directly to DataTable for access to the same body in full and windowed modes.
+It takes precedence over the optional `rowWindow.bodyRef`. The table
 renders logical row numbers and inert spacers. It falls back to normal rendering
 for row details, an empty window or an index outside the current model.
 

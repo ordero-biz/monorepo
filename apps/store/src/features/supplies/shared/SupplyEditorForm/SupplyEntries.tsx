@@ -49,7 +49,7 @@ export const SupplyEntries = ({
   );
   const [showAll, setShowAll] = useState(false);
   const [blurredFields] = useState(() => new Set<string>());
-  const { rowWindow, pinRow } = useSupplyRowWindow(
+  const { rowWindow, pinRow, bodyRef } = useSupplyRowWindow(
     entries,
     collection && !showAll
   );
@@ -126,6 +126,7 @@ export const SupplyEntries = ({
           )}
           {collection && (
             <EntryErrorSummary
+              bodyRef={bodyRef}
               form={form}
               entries={entries}
               disabled={disabled}
@@ -134,6 +135,7 @@ export const SupplyEntries = ({
           )}
         </div>
         <DataTable
+          bodyRef={bodyRef}
           ariaLabel="Supply entries"
           columns={columns}
           rowWindow={rowWindow}
