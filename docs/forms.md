@@ -180,33 +180,29 @@ In `apps/store`, use the shared hooks in `src/lib/hooks/` instead of duplicating
 
 #### Large editable collections
 
-The supply editor uses `entryFieldMode` to specify what TanStack Form registers.
-Both modes store the same ordered `supplyEntries` array and submit the same entry shape.
-The workflow hook chooses the mode once and passes it through to the editor so
-rendering, validation and server error mapping agree.
+CreateSupply and UpdateSupply register one TanStack Form field named
+`supplyEntries`. Each cell subscribes to its own value and messages. Input names
+such as `supplyEntries[0].quantity` describe a position, while stable client IDs
+identify the product for selection, blur history and server errors.
 
-| Mode | Workflow | Registered fields |
-| --- | --- | --- |
-| `indexed` | UpdateSupply | One per editable cell, such as `supplyEntries[0].quantity`. TanStack tracks field errors and blur state. |
-| `collection` | CreateSupply | One field named `supplyEntries`. The editor tracks cell errors and blur state by stable row ID and field name. |
+Both editors [window the table](data-tables.md#windowed-rows) above 30 rows.
+**Show all products** mounts the full table without changing registration,
+validation, selection or submission. See the [creation](create-supply-virtual.md)
+and [saved draft](update-supply-performance.md) measurements.
 
-CreateSupply uses one field to [reduce registration and validation costs](create-supply-virtual.md).
-Windowing is a separate rendering choice. Above 30 rows, **Show all products**
-mounts the full table without changing registration, validation or submission.
-
-UpdateSupply retains its existing indexed fields while the optimization is scoped
-to creation. Its refresh and conflict resolution flows can reset the form and
-reapply local edits. Before consolidating on one collection field, verify that
-those flows preserve unsaved rows, clear stale blur and error state, and report
-dirty and pristine state correctly. The update workflow does not inherently
-require indexed registration.
+When UpdateSupply accepts a newer revision or saves successfully, use the
+`reset` returned by the supply form hook. It clears blur history even when the
+new revision reuses product IDs, then resets TanStack values and field metadata.
+The conflict resolver replays merged differences without listeners or validation,
+so local edits remain dirty against the accepted revision. Keep the existing
+baseline and interaction history on a failed save or dismissed review.
 
 Pass exactly one removal callback to `useEditableTableRows`. Indexed editors use
 `removeRow(index)`. A collection editor can use `removeRows(ids)` to filter once and
 prune errors and blur history by client ID. The shared hook restores the placeholder
 and clears selection for both paths.
 
-In CreateSupply, the feature owns validation for individual edits. Collection mutations
+In both supply editors, the feature owns validation for individual edits. Collection mutations
 skip the full validator. TanStack runs it on submit, including for unmounted rows.
 Keep client messages in `onChange` and submitted server messages in `onSubmit`.
 Prefer the server message until its field changes. Clear sibling errors when a row

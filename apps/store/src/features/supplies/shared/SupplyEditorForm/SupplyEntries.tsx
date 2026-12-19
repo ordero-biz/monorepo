@@ -37,21 +37,18 @@ const getRowCheckboxAriaLabel = (entry: SupplyTableRow) =>
 
 export const SupplyEntries = ({
   disabled,
-  entryFieldMode,
+  blurredFields,
   form,
   onFinalize,
   pendingIntent,
 }: SupplyEntriesProps) => {
-  const usesCollectionField = entryFieldMode === 'collection';
   const entries: SupplyTableRow[] = useStore(
     form.store,
     (state) => state.values.supplyEntries,
-    usesCollectionField ? sameTableRows : undefined
+    sameTableRows
   );
   const [showAll, setShowAll] = useState(false);
-  const [blurredFields] = useState(() => new Set<string>());
   const { rowWindow, pinRow, bodyRef } = useSupplyRowWindow(entries, {
-    entryFieldMode,
     showAll,
   });
   const lastEntry = entries.at(-1);
@@ -73,17 +70,9 @@ export const SupplyEntries = ({
     isSubmitting: () => form.state.isSubmitting,
     pushRow: (entry) =>
       form.pushFieldValue('supplyEntries', entry, {
-        dontValidate: usesCollectionField,
+        dontValidate: true,
       }),
-    ...(usesCollectionField
-      ? {
-          removeRows: (ids: Set<string>) =>
-            removeEntries(form, ids, blurredFields),
-        }
-      : {
-          removeRow: (index: number) =>
-            form.removeFieldValue('supplyEntries', index),
-        }),
+    removeRows: (ids) => removeEntries(form, ids, blurredFields),
     createEmptyRow: createEmptySupplyEntry,
     hasOnlyBlankRow: hasOnlyBlankSupplyEntry,
     clearSelection,
@@ -92,29 +81,26 @@ export const SupplyEntries = ({
   const columns = useMemo(
     () =>
       getColumns({
-        blurredFields: usesCollectionField ? blurredFields : undefined,
+        blurredFields,
         form,
         onDeleteEntry: deleteEntry,
       }),
-    [deleteEntry, form, usesCollectionField, blurredFields]
+    [deleteEntry, form, blurredFields]
   );
 
   return (
     <>
-      {usesCollectionField && (
-        // TanStack runs change validators on submit. The collection's own
-        // mutations skip that full pass and validate just the edited cell.
-        <form.Field
-          name="supplyEntries"
-          validators={{ onChange: validateEntries }}
-        >
-          {() => null}
-        </form.Field>
-      )}
+      {/* Validate every row on submit. Individual edits validate just one cell. */}
+      <form.Field
+        name="supplyEntries"
+        validators={{ onChange: validateEntries }}
+      >
+        {() => null}
+      </form.Field>
       <div className="flex flex-col gap-[var(--space-2)]">
         <div className="flex flex-wrap items-center gap-[var(--space-1)]">
           <Typography variant="h6">Supply products</Typography>
-          {usesCollectionField && entries.length > virtualRowThreshold && (
+          {entries.length > virtualRowThreshold && (
             <Button
               type="button"
               size="s"
@@ -125,15 +111,14 @@ export const SupplyEntries = ({
               {showAll ? 'Show visible products only' : 'Show all products'}
             </Button>
           )}
-          {usesCollectionField && (
-            <EntryErrorSummary
-              bodyRef={bodyRef}
-              form={form}
-              entries={entries}
-              disabled={disabled}
-              pinRow={pinRow}
-            />
-          )}
+
+          <EntryErrorSummary
+            bodyRef={bodyRef}
+            form={form}
+            entries={entries}
+            disabled={disabled}
+            pinRow={pinRow}
+          />
         </div>
         <DataTable
           bodyRef={bodyRef}

@@ -72,7 +72,7 @@ It takes precedence over the optional `rowWindow.bodyRef`. The table
 renders logical row numbers and inert spacers. It falls back to normal rendering
 for row details, an empty window or an index outside the current model.
 
-CreateSupply uses document scrolling and measured heights above 30 products.
+CreateSupply and UpdateSupply use document scrolling and measured heights above 30 products.
 **Show all products** mounts all controls for browser Find and assistive technology
 navigation. It can be slower on long lists. Keep a way to return to windowing.
 Verify Tab traversal, focus restoration, error recovery on unmounted rows, resizing,

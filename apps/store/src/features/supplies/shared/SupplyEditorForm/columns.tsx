@@ -74,7 +74,7 @@ const CommentCell = createEntryCell('comment', ({ index, ...control }) => (
 ));
 
 type GetColumnsArgs = {
-  blurredFields?: Set<string>;
+  blurredFields: Set<string>;
   form: SupplyEntriesProps['form'];
   onDeleteEntry: (clientId: string) => Promise<void>;
 };

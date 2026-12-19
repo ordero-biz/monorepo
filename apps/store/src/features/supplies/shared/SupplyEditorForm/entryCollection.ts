@@ -7,7 +7,7 @@ import {
 
 type Form = SupplyEntriesProps['form'];
 export type EntryKey = SupplyEntryValidatedField | 'comment';
-export const validatedFields = [
+const validatedFields = [
   'productVariant',
   'unitOfMeasurement',
   'quantity',

@@ -10,9 +10,9 @@ Start in `apps/store/src/features/supplies/shared/SupplyEditorForm`. Compare `Su
 
 ## Large collection exception
 
-For a measured large-table bottleneck, see [CreateSupply collection ownership](../../../../docs/forms.md#large-editable-collections).
+For a measured large-table bottleneck, see [supply editor collection ownership](../../../../docs/forms.md#large-editable-collections).
 Use one registered array field, targeted changes, full submit validation and `removeRows(ids)` instead of `removeRow(index)`.
-Preserve blur and error state across unmounts, prune deleted IDs, and keep server messages separate from client errors.
+Preserve blur and error state across unmounts, prune deleted IDs, and keep server messages separate from client errors. Clear blur history when resetting to an accepted revision, including when IDs are reused. Replay merged edits after the reset so they remain dirty.
 For windowed editors, [keep the complete table model](../../../../docs/data-tables.md#windowed-rows), provide a full rendering option and reveal invalid offscreen controls on failed submission. Keep ordinary indexed editors on the existing path.
 
 ## Keep validation, serialization and errors aligned
