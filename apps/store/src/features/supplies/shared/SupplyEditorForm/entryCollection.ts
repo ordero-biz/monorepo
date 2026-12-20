@@ -127,7 +127,7 @@ const rowKeys = (id: string) =>
 export const removeEntries = (
   form: Form,
   ids: Set<string>,
-  blurred: Set<string>
+  blurred: SupplyEntriesProps['blurredFields']
 ) => {
   form.setFieldValue(
     'supplyEntries',
@@ -135,7 +135,7 @@ export const removeEntries = (
     { dontValidate: true }
   );
   const keys = Array.from(ids).flatMap(rowKeys);
-  for (const key of keys) blurred.delete(key);
+  blurred.forget(keys);
   updateErrors(form, keys, [...ids]);
 };
 

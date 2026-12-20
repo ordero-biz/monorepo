@@ -190,6 +190,12 @@ Both editors [window the table](data-tables.md#windowed-rows) above 30 rows.
 validation, selection or submission. See the [creation](create-supply-virtual.md)
 and [saved draft](update-supply-performance.md) measurements.
 
+The server and initial client render start with the same rows. The virtualizer
+adopts the restored window offset on attachment. Each mounted cell subscribes
+to blur changes for its own client ID and field. Scrolling it out of view drops
+the subscription and retains its blur history. See the [restoration checks and
+production comparison](supply-hydration-performance.md).
+
 When UpdateSupply accepts a newer revision or saves successfully, use the
 `reset` returned by the supply form hook. It clears blur history even when the
 new revision reuses product IDs, then resets TanStack values and field metadata.

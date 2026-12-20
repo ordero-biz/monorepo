@@ -48,8 +48,13 @@ export function useSupplyRowWindow(
     count: entries.length,
     getItemKey,
     rangeExtractor,
+    // Skip the window adapter's render-time scrollY. Core starts at the
+    // server range and adopts the restored position when it attaches.
+    initialOffset: undefined,
     initialRect: { width: 0, height: 900 },
-    estimateSize: () => 65,
+    // Populated rows include a product thumbnail. Match their usual height
+    // so measuring overscan above a restored viewport doesn't shift it.
+    estimateSize: (index) => (entries[index].productVariant ? 73 : 65),
     overscan: 4,
     scrollMargin: margin,
   });

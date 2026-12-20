@@ -6,6 +6,7 @@ import { useForm } from '@tanstack/react-form';
 import { useState } from 'react';
 import { SUPPLY_STATUS } from '@/lib/domain/supplies/constants';
 import type { SupplyDetails, SupplyStatus } from '@/lib/domain/supplies/types';
+import { createEntryBlurStore } from '../entryBlur';
 import { groupEntryErrors } from '../entryCollection';
 import type { SupplyFormValues, SupplySubmitIntent } from '../types';
 import { isBlankSupplyEntry } from '../utils/entries';
@@ -29,7 +30,7 @@ export const useSubmitSupplyForm = ({
   submitAction,
   onSaved,
 }: UseSubmitSupplyFormArgs) => {
-  const [blurredFields] = useState(() => new Set<string>());
+  const [blurredFields] = useState(createEntryBlurStore);
   const { add: addToast } = useToastManager();
   const [pendingIntent, setPendingIntent] = useState<SupplySubmitIntent | null>(
     null
@@ -112,7 +113,7 @@ export const useSubmitSupplyForm = ({
   // A saved revision can reuse the same row IDs. Reset cell interaction
   // history before the resolver replays any unsaved changes.
   const reset = (defaults: SupplyFormValues) => {
-    blurredFields.clear();
+    blurredFields.reset();
     form.reset(defaults);
   };
 
