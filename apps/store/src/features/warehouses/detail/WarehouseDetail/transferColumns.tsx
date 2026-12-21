@@ -2,6 +2,8 @@ import { Chip, DataTableCell, DataTableColumnHeader } from '@ordero/ui';
 import { ArrowDownLeft, ArrowUpRight } from 'lucide-react';
 import { createTransferColumns } from '@/features/transfers/shared/TransferTable';
 import type { Transfer } from '@/lib/domain/transfers/types';
+import { WAREHOUSE_TRANSFER_DIRECTION } from '@/lib/domain/warehouses/constants';
+import { getWarehouseTransferMovementDirection } from '@/lib/domain/warehouses/transferDirection';
 
 export const createWarehouseTransferColumns = (warehouseId: string | number) =>
   createTransferColumns<Transfer>({
@@ -13,12 +15,19 @@ export const createWarehouseTransferColumns = (warehouseId: string | number) =>
           <DataTableColumnHeader column={column} title="Warehouse" />
         ),
         cell: ({ row }) => {
-          const isIncoming =
+          const isDestination =
             String(row.original.destinationWarehouse.id) ===
             String(warehouseId);
-          const counterpart = isIncoming
+          const counterpart = isDestination
             ? row.original.sourceWarehouse
             : row.original.destinationWarehouse;
+          const isIncoming =
+            getWarehouseTransferMovementDirection(
+              isDestination
+                ? WAREHOUSE_TRANSFER_DIRECTION.incoming
+                : WAREHOUSE_TRANSFER_DIRECTION.outgoing,
+              row.original.status
+            ) === WAREHOUSE_TRANSFER_DIRECTION.incoming;
 
           return (
             <DataTableCell>

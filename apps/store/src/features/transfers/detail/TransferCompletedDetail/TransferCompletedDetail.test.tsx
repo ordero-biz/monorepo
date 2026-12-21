@@ -116,10 +116,10 @@ describe('TransferCompletedDetail', () => {
         'Transfer value · at cost',
         'From warehouse',
         'To warehouse',
-        'Comment',
         'Created',
         'Dispatched',
         'Received',
+        'Comment',
       ]
     );
     expect(
@@ -128,10 +128,10 @@ describe('TransferCompletedDetail', () => {
       '$1,423.60',
       'Main Warehouse',
       'East Warehouse',
-      '-',
       'Oct 29, 2026, 10:00 AM · owner@example.test',
       'Oct 30, 2026, 9:00 AM · sender@example.test',
       'Nov 4, 2026, 2:30 PM · receiver@example.test',
+      '-',
     ]);
     expect(
       screen.getByRole('link', { name: 'East Warehouse' })
@@ -159,11 +159,11 @@ describe('TransferCompletedDetail', () => {
         'Transfer value · at cost',
         'From warehouse',
         'To warehouse',
-        'Comment',
         'Created',
         'Dispatched',
         'Rejected',
         'Returned',
+        'Comment',
         'Rejection reason',
         'Rejection comment',
       ]
@@ -171,11 +171,12 @@ describe('TransferCompletedDetail', () => {
     expect(
       screen
         .getAllByRole('definition')
-        .slice(-4)
+        .slice(-5)
         .map((item) => item.textContent)
     ).toEqual([
       'Nov 1, 2026, 10:05 AM · receiver@example.test',
       'Nov 4, 2026, 2:30 PM · sender@example.test',
+      '-',
       'Damaged products',
       'Boxes are wet',
     ]);
