@@ -1,7 +1,7 @@
 'use client';
 
 import { useLocalization } from '@ordero/localization/react';
-import { Card, DataTable, PageHeader, Typography } from '@ordero/ui';
+import { Card, cn, DataTable, PageHeader, Typography } from '@ordero/ui';
 import Link from 'next/link';
 import { useMemo } from 'react';
 import { getTransferDetailRoute } from '@/lib/client/routes';
@@ -88,7 +88,10 @@ export const SurplusReadOnly = ({ surplus }: SurplusReadOnlyProps) => {
               <dl className="grid gap-[var(--space-3)] md:grid-cols-4">
                 {information.map(({ label, value }) => (
                   <div
-                    className="flex min-w-0 flex-col gap-[var(--space-1)]"
+                    className={cn(
+                      'flex min-w-0 flex-col gap-[var(--space-1)]',
+                      label === 'Comment' && 'md:col-span-4'
+                    )}
                     key={label}
                   >
                     <dt>
