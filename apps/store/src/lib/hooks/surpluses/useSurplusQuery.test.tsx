@@ -28,7 +28,8 @@ const surplus = {
 
   id: 7,
   warehouse: { id: 3, name: 'Main warehouse', status: 'ACTIVE' },
-  warehouseTransferId: null,
+  warehouseTransfer: null,
+  type: 'MANUAL',
   status: SURPLUS_STATUS.DRAFT,
   surplusNumber: 'SUR-007',
 
