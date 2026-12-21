@@ -44,9 +44,13 @@ a surplus number in `/warehouse/surpluses` navigates to the same detail route.
 - **Source link:** When `warehouseTransfer` is `null` or omitted, `Source`
   renders `Manual`. For a surplus posted by a transfer acceptance
   (`type: FROM_TRANSFER`), it links to
-  `/warehouse/transfers/{warehouseTransfer.id}` and shows `Transfer {transferNumber}` as
-  the link text. The backend also returns a duplicate `warehouseTransferId`;
-  Store reads only the `warehouseTransfer` reference, as losses do.
+  `/warehouse/transfers/{warehouseTransfer.id}` in a new tab
+  (`target="_blank"`, `rel="noopener noreferrer"`), shows
+  `Transfer {transferNumber}` (or `Transfer` when `transferNumber` is empty) as
+  the link text, and reveals an external-link icon on hover/focus (with
+  screen-reader text `(opens in a new tab)`). The backend also returns a
+  duplicate `warehouseTransferId`; Store reads only the `warehouseTransfer`
+  reference, as losses do.
 
 ## Delete a draft
 

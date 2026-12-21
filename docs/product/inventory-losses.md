@@ -128,8 +128,11 @@ keeps the confirmation open so you can retry or close it and continue editing.
   detail log.
 - **Source** shows **Manual** when `warehouseTransfer` is `null` or omitted.
   For a loss posted by a transfer acceptance (`type: FROM_TRANSFER`), it links
-  to `/warehouse/transfers/{warehouseTransfer.id}` and shows `Transfer {transferNumber}`
-  as the link text.
+  to `/warehouse/transfers/{warehouseTransfer.id}` in a new tab
+  (`target="_blank"`, `rel="noopener noreferrer"`), shows
+  `Transfer {transferNumber}` (or `Transfer` when `transferNumber` is empty)
+  as the link text, and reveals an external-link icon on hover/focus (with
+  screen-reader text `(opens in a new tab)`).
 - **Loss entries** lists each entry's **Product** (name and SKU), **Barcode**
   (with a copy action), **Unit**, localized **Quantity**, **Total**, and
   **Comment** (`-` when empty), along with a **Total** footer row. If a loss
