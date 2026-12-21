@@ -1,29 +1,66 @@
 'use client';
 
+import { ListSearchField } from '@/lib/components/ListSearchField';
 import { PRODUCTS_LIST_MODE } from '@/lib/domain/products/constants';
 import { useProductGroupsQuery } from '@/lib/hooks/products/useProductGroupsQuery';
 import { useProductVariantsQuery } from '@/lib/hooks/products/useProductVariantsQuery';
 import { getTablePagination } from '@/lib/hooks/useTablePagination';
-import { Button, Card, DataTable, Typography } from '@/ui/index';
+import {
+  Button,
+  Card,
+  DataTable,
+  ToggleButton,
+  Typography,
+} from '@/ui/index';
 import { productGroupColumns, productVariantColumns } from './columns';
-import type { ProductsListProps } from './types';
+import { ProductsListResultsCount } from './ProductsListResultsCount';
+import type { ProductsListMode, ProductsListProps } from './types';
+
+const emptyMessages = {
+  [PRODUCTS_LIST_MODE.products]: {
+    default: 'No products found.',
+    search:
+      'No products match your search. Searching by SKU or barcode? Switch to Variants.',
+  },
+  [PRODUCTS_LIST_MODE.variants]: {
+    default: 'No variants found.',
+    search: 'No variants match your search.',
+  },
+} as const;
+
+const listModeTitles = {
+  [PRODUCTS_LIST_MODE.products]: 'Products',
+  [PRODUCTS_LIST_MODE.variants]: 'Variants',
+} as const;
+
+const searchPlaceholders = {
+  [PRODUCTS_LIST_MODE.products]: 'Search by product name',
+  [PRODUCTS_LIST_MODE.variants]: 'Search by name, SKU or barcode',
+} as const;
 
 export const ProductsList = ({
+  filter,
   listMode,
+  onListModeChange,
   pagination,
   paginationInput,
+  search,
 }: ProductsListProps) => {
-  const isProductVariantsMode = listMode === PRODUCTS_LIST_MODE.productVariants;
+  const isVariantsMode = listMode === PRODUCTS_LIST_MODE.variants;
 
-  const productVariantsQuery = useProductVariantsQuery(paginationInput, {
-    enabled: isProductVariantsMode,
+  const productVariantsQuery = useProductVariantsQuery(
+    paginationInput,
+    filter,
+    {
+      enabled: isVariantsMode,
+    }
+  );
+
+  const productGroupsQuery = useProductGroupsQuery(paginationInput, filter, {
+    enabled: !isVariantsMode,
   });
 
-  const productGroupsQuery = useProductGroupsQuery(paginationInput, {
-    enabled: !isProductVariantsMode,
-  });
-
-  const selectedProductListQuery = isProductVariantsMode
+  const selectedProductListQuery = isVariantsMode
     ? productVariantsQuery
     : productGroupsQuery;
 
@@ -32,9 +69,60 @@ export const ProductsList = ({
     pagination,
   });
 
+  const handleListModeChange = (value: string[]) => {
+    const nextListMode = value[0] as ProductsListMode | undefined;
+    if (!nextListMode) {
+      return;
+    }
+
+    onListModeChange(nextListMode);
+  };
+
+  const listModeToggle = (
+    <ToggleButton.Group
+      aria-label="Product list mode"
+      onValueChange={handleListModeChange}
+      orientation="horizontal"
+      size="s"
+      value={[listMode]}
+    >
+      <ToggleButton.Item value={PRODUCTS_LIST_MODE.variants}>
+        Variants
+      </ToggleButton.Item>
+      <ToggleButton.Item value={PRODUCTS_LIST_MODE.products}>
+        Products
+      </ToggleButton.Item>
+    </ToggleButton.Group>
+  );
+
+  const searchField = (
+    <ListSearchField
+      aria-label="Search products"
+      disabled={selectedProductListQuery.isPending}
+      onClear={search.onClear}
+      onSubmit={search.onSubmit}
+      onValueChange={search.onValueChange}
+      placeholder={searchPlaceholders[listMode]}
+      value={search.value}
+    />
+  );
+
   if (selectedProductListQuery.isPending) {
     return (
       <Card.Root variant="filled">
+        <Card.Content>
+          <div className="flex w-full flex-col gap-[var(--space-2)]">
+            <div className="flex w-full flex-wrap items-center justify-between gap-[var(--space-2)]">
+              <div className="flex items-center gap-[var(--space-1)]">
+                <h2 className="text-[length:var(--subtitle1-size-desktop)] leading-[var(--subtitle1-line-height-desktop)] font-[var(--subtitle1-weight)] [font-family:var(--subtitle1-family)]">
+                  {listModeTitles[listMode]}
+                </h2>
+              </div>
+              {listModeToggle}
+            </div>
+            {searchField}
+          </div>
+        </Card.Content>
         <Card.Content>
           <Typography color="text-secondary" variant="body2">
             Loading products...
@@ -47,6 +135,16 @@ export const ProductsList = ({
   if (selectedProductListQuery.isError) {
     return (
       <Card.Root variant="filled">
+        <Card.Content>
+          <div className="flex w-full flex-wrap items-center justify-between gap-[var(--space-2)]">
+            <div className="flex items-center gap-[var(--space-1)]">
+              <h2 className="text-[length:var(--subtitle1-size-desktop)] leading-[var(--subtitle1-line-height-desktop)] font-[var(--subtitle1-weight)] [font-family:var(--subtitle1-family)]">
+                {listModeTitles[listMode]}
+              </h2>
+            </div>
+            {listModeToggle}
+          </div>
+        </Card.Content>
         <Card.Content>
           <div className="flex flex-col gap-[var(--space-2)]">
             <Typography variant="body2">
@@ -68,29 +166,58 @@ export const ProductsList = ({
     );
   }
 
-  if (isProductVariantsMode) {
-    return (
-      <DataTable
-        ariaLabel="Products list"
-        columns={productVariantColumns}
-        data={productVariantsQuery.data?.content ?? []}
-        emptyMessage="No products found."
-        getRowId={(row) => String(row.id)}
-        manualPagination
-        pagination={tablePagination}
-      />
-    );
-  }
+  const emptyMessage = filter
+    ? emptyMessages[listMode].search
+    : emptyMessages[listMode].default;
+
+  const isFiltered = Boolean(filter);
+  const resultsCount = selectedProductListQuery.isPlaceholderData
+    ? undefined
+    : selectedProductListQuery.data?.page.totalElements ?? 0;
+
+  const tableHeader = (
+    <div className="flex w-full flex-col gap-[var(--space-2)]">
+      <div className="flex w-full flex-wrap items-center justify-between gap-[var(--space-2)]">
+        <div className="flex items-center gap-[var(--space-1)]">
+          <h2 className="text-[length:var(--subtitle1-size-desktop)] leading-[var(--subtitle1-line-height-desktop)] font-[var(--subtitle1-weight)] [font-family:var(--subtitle1-family)]">
+            {listModeTitles[listMode]}
+          </h2>
+          <ProductsListResultsCount
+            isFiltered={isFiltered}
+            resultsCount={resultsCount}
+          />
+        </div>
+        {listModeToggle}
+      </div>
+      {searchField}
+    </div>
+  );
 
   return (
-    <DataTable
-      ariaLabel="Products list"
-      columns={productGroupColumns}
-      data={productGroupsQuery.data?.content ?? []}
-      emptyMessage="No products found."
-      getRowId={(row) => String(row.id)}
-      manualPagination
-      pagination={tablePagination}
-    />
+    <>
+      {isVariantsMode ? (
+        <DataTable
+          ariaLabel="Products list"
+          columns={productVariantColumns}
+          data={productVariantsQuery.data?.content ?? []}
+          emptyMessage={emptyMessage}
+          getRowId={(row) => String(row.id)}
+          header={tableHeader}
+          manualPagination
+          pagination={tablePagination}
+        />
+      ) : (
+        <DataTable
+          ariaLabel="Products list"
+          columns={productGroupColumns}
+          data={productGroupsQuery.data?.content ?? []}
+          emptyMessage={emptyMessage}
+          getRowId={(row) => String(row.id)}
+          header={tableHeader}
+          manualPagination
+          pagination={tablePagination}
+        />
+      )}
+    </>
   );
 };
