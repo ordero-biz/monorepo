@@ -88,8 +88,7 @@ export const TransferRouteDetails = ({
   const skuCountLabel = `${formatNumber(skuCount)} ${
     skuCount === 1 ? 'SKU' : 'SKUs'
   }`;
-  const details = [
-    { label: 'Comment', value: transfer.comment },
+  const auditEntries = [
     {
       label: 'Created',
       value: formatAuditEntry({
@@ -140,11 +139,15 @@ export const TransferRouteDetails = ({
                 },
               ]
             : []),
-          { label: 'Rejection reason', value: transfer.rejectionReason },
-          { label: 'Rejection comment', value: transfer.rejectionComment },
         ]
       : []),
   ];
+  const auditGridColsClass =
+    auditEntries.length === 4
+      ? 'md:grid-cols-4'
+      : auditEntries.length === 3
+        ? 'md:grid-cols-3'
+        : 'md:grid-cols-2';
 
   return (
     <Card.Root variant="filled">
@@ -218,28 +221,75 @@ export const TransferRouteDetails = ({
       <Card.Divider />
 
       <Card.Content>
-        <dl
-          className={cn(
-            'grid gap-[var(--space-3)]',
-            isCompleted || isReturned ? 'md:grid-cols-4' : 'md:grid-cols-3'
-          )}
-        >
-          {details.map(({ label, value }) => (
-            <div
-              className="flex min-w-0 flex-col gap-[var(--space-0-5)]"
-              key={label}
+        <div className="flex flex-col gap-[var(--space-2-5)]">
+          <dl className={cn('grid gap-[var(--space-3)]', auditGridColsClass)}>
+            {auditEntries.map(({ label, value }) => (
+              <div
+                className="flex min-w-0 flex-col gap-[var(--space-0-5)]"
+                key={label}
+              >
+                <dt>
+                  <Typography color="text-secondary" variant="body2">
+                    {label}
+                  </Typography>
+                </dt>
+                <dd className="min-w-0 whitespace-pre-wrap break-words">
+                  <Typography variant="body2">{value || '-'}</Typography>
+                </dd>
+              </div>
+            ))}
+          </dl>
+
+          <dl className="flex min-w-0 flex-col gap-[var(--space-0-5)]">
+            <dt>
+              <Typography color="text-secondary" variant="body2">
+                Comment
+              </Typography>
+            </dt>
+            <dd className="max-w-prose min-w-0 whitespace-pre-wrap break-words">
+              <Typography variant="body2">{transfer.comment || '-'}</Typography>
+            </dd>
+          </dl>
+
+          {isRejected && (
+            <dl
+              className={cn(
+                'grid gap-[var(--space-3)] border-t border-[var(--border)] pt-[var(--space-2)]',
+                auditGridColsClass
+              )}
             >
-              <dt>
-                <Typography color="text-secondary" variant="body2">
-                  {label}
-                </Typography>
-              </dt>
-              <dd className="min-w-0 whitespace-pre-wrap break-words">
-                <Typography variant="body2">{value || '-'}</Typography>
-              </dd>
-            </div>
-          ))}
-        </dl>
+              <div className="flex min-w-0 flex-col gap-[var(--space-0-5)]">
+                <dt>
+                  <Typography color="text-secondary" variant="body2">
+                    Rejection reason
+                  </Typography>
+                </dt>
+                <dd className="min-w-0 break-words">
+                  <Typography variant="body2">
+                    {transfer.rejectionReason || '-'}
+                  </Typography>
+                </dd>
+              </div>
+              <div
+                className={cn(
+                  'flex min-w-0 flex-col gap-[var(--space-0-5)]',
+                  auditEntries.length === 4 ? 'md:col-span-3' : 'md:col-span-2'
+                )}
+              >
+                <dt>
+                  <Typography color="text-secondary" variant="body2">
+                    Rejection comment
+                  </Typography>
+                </dt>
+                <dd className="max-w-prose min-w-0 whitespace-pre-wrap break-words">
+                  <Typography variant="body2">
+                    {transfer.rejectionComment || '-'}
+                  </Typography>
+                </dd>
+              </div>
+            </dl>
+          )}
+        </div>
       </Card.Content>
     </Card.Root>
   );
