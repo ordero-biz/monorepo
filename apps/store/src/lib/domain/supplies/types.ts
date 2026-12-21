@@ -5,6 +5,10 @@ import type { SUPPLY_STATUS } from './constants';
 
 export type SupplyStatus = (typeof SUPPLY_STATUS)[keyof typeof SUPPLY_STATUS];
 
+export type SuppliesListFilter = {
+  search: string;
+};
+
 type SupplyWarehouseData = {
   id: number;
   name: string;

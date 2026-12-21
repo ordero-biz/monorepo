@@ -6,21 +6,7 @@ import { SUPPLY_STATUS } from '@/lib/domain/supplies/constants';
 import type { Supply } from '@/lib/domain/supplies/types';
 import { prepareStoreSetup } from '@/test/prepareSetup';
 import { SuppliesList } from './SuppliesList';
-
-const mocks = vi.hoisted(() => ({
-  pathname: '/warehouse/supplies',
-  push: vi.fn(),
-  searchParams: new URLSearchParams(),
-}));
-
-vi.mock('next/navigation', async () => ({
-  ...(await vi.importActual<typeof import('next/navigation')>(
-    'next/navigation'
-  )),
-  usePathname: () => mocks.pathname,
-  useRouter: () => ({ push: mocks.push }),
-  useSearchParams: () => mocks.searchParams,
-}));
+import type { SuppliesListProps } from './types';
 
 vi.mock('@/lib/client/api/supplies', async () => ({
   ...(await vi.importActual<typeof import('@/lib/client/api/supplies')>(
@@ -30,6 +16,7 @@ vi.mock('@/lib/client/api/supplies', async () => ({
 }));
 
 const getSuppliesMock = vi.mocked(getSupplies);
+const setPaginationMock = vi.fn();
 
 const supply = {
   comment: null,
@@ -47,15 +34,29 @@ const supply = {
   createdAt: '2026-08-01T10:30:00.000Z',
 } satisfies Supply;
 
-const { setup } = prepareStoreSetup({
+const createPagination = ({ page = 1, size = 10 } = {}) => ({
+  page,
+  setPagination: setPaginationMock,
+  size,
+});
+
+const { setup } = prepareStoreSetup<SuppliesListProps>({
   component: SuppliesList,
+  props: {
+    pagination: createPagination(),
+    search: {
+      onClear: vi.fn(),
+      onSubmit: vi.fn(),
+      onValueChange: vi.fn(),
+      value: '',
+    },
+  },
 });
 
 describe('SuppliesList', () => {
   beforeEach(() => {
     getSuppliesMock.mockReset();
-    mocks.push.mockReset();
-    mocks.searchParams = new URLSearchParams();
+    setPaginationMock.mockReset();
   });
 
   it('renders a loading state while supplies are loading', () => {
@@ -64,6 +65,9 @@ describe('SuppliesList', () => {
     setup();
 
     expect(screen.getByText('Loading supplies...')).toBeVisible();
+    expect(
+      screen.getByRole('searchbox', { name: 'Search supplies' })
+    ).toBeDisabled();
   });
 
   it('renders an error state and retries loading supplies', async () => {
@@ -86,6 +90,7 @@ describe('SuppliesList', () => {
     expect(
       await screen.findByText("We couldn't load your supplies right now.")
     ).toBeVisible();
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Retry' }));
 
@@ -130,7 +135,7 @@ describe('SuppliesList', () => {
     expect(screen.getByText('01 Aug 2026')).toBeVisible();
   });
 
-  it('requests supplies with pagination input', async () => {
+  it('requests supplies with pagination input and search', async () => {
     getSuppliesMock.mockResolvedValue({
       ok: true,
       data: {
@@ -140,12 +145,18 @@ describe('SuppliesList', () => {
     });
 
     const { paginationInput } = setup({
+      filter: { search: 'SUP-001' },
       paginationInput: { page: 2, size: 10, sort: ['createdAt,desc'] },
     });
 
     await waitFor(() => {
-      expect(getSuppliesMock).toHaveBeenCalledWith(paginationInput);
+      expect(getSuppliesMock).toHaveBeenCalledWith(paginationInput, {
+        search: 'SUP-001',
+      });
     });
+    expect(
+      await screen.findByText('No supplies match your search.')
+    ).toBeVisible();
   });
 
   it('preserves server row order without offering page-local sorting', async () => {
@@ -184,30 +195,91 @@ describe('SuppliesList', () => {
     expect(await screen.findByText('No supplies found.')).toBeVisible();
   });
 
-  it('pushes pagination changes to the URL', async () => {
-    mocks.searchParams = new URLSearchParams(
-      'page=1&size=25&sort=createdAt%2Cdesc'
-    );
+  it('announces the result count only after the new search results arrive', async () => {
+    let resolveSearch: (
+      value: Awaited<ReturnType<typeof getSupplies>>
+    ) => void = () => {};
+
+    getSuppliesMock
+      .mockResolvedValueOnce({
+        ok: true,
+        data: {
+          content: [supply],
+          page: { size: 10, number: 0, totalElements: 3, totalPages: 1 },
+        },
+      })
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolveSearch = resolve;
+        })
+      );
+
+    const { renderResult } = setup();
+
+    await screen.findByText('SUP-001');
+    expect(screen.getByText('3')).toBeVisible();
+
+    renderResult.rerender({ filter: { search: 'SUP-001' } });
+
+    await waitFor(() => {
+      expect(getSuppliesMock).toHaveBeenCalledTimes(2);
+    });
+    expect(screen.getByText('SUP-001')).toBeVisible();
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    expect(screen.getByText('...')).toBeVisible();
+
+    resolveSearch({
+      ok: true,
+      data: {
+        content: [supply],
+        page: { size: 10, number: 0, totalElements: 1, totalPages: 1 },
+      },
+    });
+
+    await waitFor(() => {
+      expect(screen.getByRole('status')).toHaveTextContent('1 supply found');
+    });
+  });
+
+  it('delegates pagination changes to the supplied controller', async () => {
     getSuppliesMock.mockResolvedValue({
       ok: true,
       data: {
         content: [],
-        page: { size: 10, number: 0, totalElements: 51, totalPages: 3 },
+        page: { size: 25, number: 0, totalElements: 51, totalPages: 3 },
       },
     });
     const user = userEvent.setup();
 
-    setup({
-      paginationInput: { page: 1, size: 10, sort: ['createdAt,desc'] },
-    });
+    setup({ pagination: createPagination({ size: 25 }) });
 
     await user.click(
       await screen.findByRole('button', { name: 'Go to next page' })
     );
 
-    expect(mocks.push).toHaveBeenCalledWith(
-      '/warehouse/supplies?page=2&size=25&sort=createdAt%2Cdesc',
-      { scroll: false }
-    );
+    expect(setPaginationMock).toHaveBeenCalledWith({ page: 2, size: 25 });
+  });
+
+  it('returns to the last page when the requested page is out of range', async () => {
+    getSuppliesMock.mockResolvedValue({
+      ok: true,
+      data: {
+        content: [],
+        page: { size: 10, number: 8, totalElements: 15, totalPages: 2 },
+      },
+    });
+
+    setup({
+      pagination: createPagination({ page: 9 }),
+      paginationInput: { page: 9, size: 10 },
+    });
+
+    await waitFor(() => {
+      expect(setPaginationMock).toHaveBeenCalledWith({
+        page: 2,
+        replace: true,
+        size: 10,
+      });
+    });
   });
 });
