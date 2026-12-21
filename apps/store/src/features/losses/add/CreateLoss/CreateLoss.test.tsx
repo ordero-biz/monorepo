@@ -76,6 +76,8 @@ const createdLoss = (status: LossDetails['status']): LossDetails => ({
   id: 5,
   warehouse: { id: 1, name: 'Main Warehouse', status: 'ACTIVE' },
   lossNumber: 'LOS-001',
+  warehouseTransfer: null,
+  type: 'MANUAL',
   status,
   comment: null,
   totalPrice: status === LOSS_STATUS.COMPLETED ? 336 : 0,

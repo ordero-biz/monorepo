@@ -35,6 +35,8 @@ const loss = {
   id: 1,
   warehouse: { id: 3, name: 'Main warehouse', status: 'ACTIVE' },
   lossNumber: 'LOS-001',
+  warehouseTransfer: null,
+  type: 'MANUAL',
   status: LOSS_STATUS.COMPLETED,
   comment: 'Damaged in storage',
   totalPrice: 36.4,
