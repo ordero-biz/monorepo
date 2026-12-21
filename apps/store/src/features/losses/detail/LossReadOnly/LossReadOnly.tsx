@@ -2,6 +2,7 @@
 
 import { useLocalization } from '@ordero/localization/react';
 import { Card, cn, DataTable, PageHeader, Typography } from '@ordero/ui';
+import { ExternalLink } from 'lucide-react';
 import Link from 'next/link';
 import { useMemo } from 'react';
 import { getTransferDetailRoute } from '@/lib/client/routes';
@@ -32,10 +33,19 @@ export const LossReadOnly = ({ loss }: LossReadOnlyProps) => {
           'Manual'
         ) : (
           <Link
-            className="rounded-[var(--radius-sm)] outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="group inline-flex items-center gap-[var(--space-0-5)] rounded-[var(--radius-sm)] outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
             href={getTransferDetailRoute(loss.warehouseTransfer.id)}
+            rel="noopener noreferrer"
+            target="_blank"
           >
-            Transfer {loss.warehouseTransfer.transferNumber}
+            {loss.warehouseTransfer.transferNumber
+              ? `Transfer ${loss.warehouseTransfer.transferNumber}`
+              : 'Transfer'}
+            <ExternalLink
+              aria-hidden="true"
+              className="size-3.5 shrink-0 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+            />
+            <span className="sr-only"> (opens in a new tab)</span>
           </Link>
         ),
     },

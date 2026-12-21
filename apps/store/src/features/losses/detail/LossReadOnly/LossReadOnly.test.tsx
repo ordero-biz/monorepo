@@ -132,9 +132,12 @@ describe('LossReadOnly', () => {
       },
     });
 
-    expect(
-      screen.getByRole('link', { name: 'Transfer TR-031' })
-    ).toHaveAttribute('href', '/warehouse/transfers/31');
+    const link = screen.getByRole('link', {
+      name: 'Transfer TR-031 (opens in a new tab)',
+    });
+    expect(link).toHaveAttribute('href', '/warehouse/transfers/31');
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
     expect(screen.queryByText('Manual')).not.toBeInTheDocument();
   });
 
