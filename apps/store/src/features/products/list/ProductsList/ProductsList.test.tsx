@@ -150,6 +150,9 @@ describe('ProductsList', () => {
       await screen.findByText("We couldn't load your products right now.")
     ).toBeVisible();
     expect(
+      screen.getByRole('group', { name: 'Product list mode' })
+    ).toBeVisible();
+    expect(
       screen.queryByRole('searchbox', { name: 'Search products' })
     ).not.toBeInTheDocument();
 
@@ -448,5 +451,32 @@ describe('ProductsList', () => {
     expect(onListModeChange).toHaveBeenCalledWith(
       PRODUCTS_LIST_MODE.productGroups
     );
+  });
+
+  it('keeps the active mode when clicking the already selected toggle button', async () => {
+    getProductGroupsMock.mockResolvedValue({
+      ok: true,
+      data: {
+        content: [productGroup],
+        page: {
+          size: 10,
+          number: 0,
+          totalElements: 1,
+          totalPages: 1,
+        },
+      },
+    });
+    const user = userEvent.setup();
+    const onListModeChange = vi.fn();
+    setup({
+      listMode: PRODUCTS_LIST_MODE.productGroups,
+      onListModeChange,
+    });
+
+    await screen.findByText('Running Shoes');
+
+    await user.click(screen.getByRole('button', { name: 'Product Groups' }));
+
+    expect(onListModeChange).not.toHaveBeenCalled();
   });
 });

@@ -63,9 +63,11 @@ export const ProductsList = ({
   });
 
   const handleListModeChange = (value: string[]) => {
-    const nextListMode =
-      (value[0] as ProductsListMode | undefined) ??
-      PRODUCTS_LIST_MODE.productVariants;
+    const nextListMode = value[0] as ProductsListMode | undefined;
+    if (!nextListMode) {
+      return;
+    }
+
     onListModeChange(nextListMode);
   };
 
@@ -126,6 +128,16 @@ export const ProductsList = ({
   if (selectedProductListQuery.isError) {
     return (
       <Card.Root variant="filled">
+        <Card.Content>
+          <div className="flex w-full flex-wrap items-center justify-between gap-[var(--space-2)]">
+            <div className="flex items-center gap-[var(--space-1)]">
+              <h2 className="text-[length:var(--subtitle1-size-desktop)] leading-[var(--subtitle1-line-height-desktop)] font-[var(--subtitle1-weight)] [font-family:var(--subtitle1-family)]">
+                {listModeTitles[listMode]}
+              </h2>
+            </div>
+            {listModeToggle}
+          </div>
+        </Card.Content>
         <Card.Content>
           <div className="flex flex-col gap-[var(--space-2)]">
             <Typography variant="body2">
