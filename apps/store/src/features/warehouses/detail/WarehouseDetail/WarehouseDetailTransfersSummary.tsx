@@ -77,8 +77,8 @@ const formatTransfersCount = (count: number) =>
   `${count} ${count === 1 ? 'transfer' : 'transfers'}`;
 
 // The endpoint may omit directions and statuses; missing pairs count as zero.
-// Buttons show where the goods move, while counts and the filter keep the
-// transfer's own direction.
+// Buttons and their counts show where the goods move; the summary lookup key
+// and filter keep the transfer's own direction.
 const getSummaryItems = (summary: WarehouseTransferSummary) =>
   WAREHOUSE_TRANSFER_SUMMARY_STATUSES.map((status) => {
     const directions = Object.values(WAREHOUSE_TRANSFER_DIRECTION).map(

@@ -1,6 +1,6 @@
 # Warehouse Detail Business Rules and UX Decisions
 
-Status: accepted for the current implementation. Updated: 2026-12-07.
+Status: accepted for the current implementation. Updated: 2026-12-21.
 
 The warehouse detail page helps store operators see the value of stock held in
 one warehouse and inspect the products contributing to that value. It shows
