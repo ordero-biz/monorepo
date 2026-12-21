@@ -18,6 +18,7 @@ contracts remain in their existing guides.
 - [Surplus detail workflow and read-only rules](warehouse/surplus-detail.md)
 - [Inventory loss workflows and valuation rules](product/inventory-losses.md)
 - [Product generation business rules and UX decisions](product/product-generation.md)
+- [Products list rules](product/products-list.md)
 - [Product detail and variant management rules](product/product-detail.md)
 - [Catalog entity lifecycle rules](product/catalog-lifecycle.md)
 

@@ -54,7 +54,10 @@ describe('useProductVariantsQuery', () => {
     rerender();
 
     expect(getProductVariantsMock).toHaveBeenCalledTimes(1);
-    expect(getProductVariantsMock).toHaveBeenCalledWith(paginationInput);
+    expect(getProductVariantsMock).toHaveBeenCalledWith(
+      paginationInput,
+      undefined
+    );
   });
 
   it('exposes a normalized request error without retrying', async () => {
@@ -78,7 +81,7 @@ describe('useProductVariantsQuery', () => {
     const queryClient = createTestQueryClient();
     const TestQueryProvider = createTestQueryProvider(queryClient);
     const { result } = renderHook(
-      () => useProductVariantsQuery(undefined, { enabled: false }),
+      () => useProductVariantsQuery(undefined, undefined, { enabled: false }),
       { wrapper: TestQueryProvider }
     );
 

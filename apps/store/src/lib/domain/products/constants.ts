@@ -1,6 +1,6 @@
 export const PRODUCTS_LIST_MODE = {
-  productVariants: 'product-variants',
-  productGroups: 'product-groups',
+  products: 'products',
+  variants: 'variants',
 } as const;
 
 export const PRODUCT_STATUS = {
