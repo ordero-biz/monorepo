@@ -1,6 +1,5 @@
-import { useStore } from '@tanstack/react-form';
+import { useSelector } from '@tanstack/react-store';
 import { memo, type ReactNode } from 'react';
-import { useEntryBlur } from './entryBlur';
 import { type EntryKey, editEntry, entryMessage } from './entryCollection';
 import type { SupplyEntriesProps, SupplyEntryFormValues } from './types';
 
@@ -32,13 +31,13 @@ export function createEntryCell<K extends EntryKey>(
     blurredFields,
   }: CellProps) {
     const key = `${clientId}.${field}`;
-    const blurred = useEntryBlur(blurredFields, key);
-    const value = useStore(
+    const blurred = useSelector(blurredFields, (keys) => keys.has(key));
+    const value = useSelector(
       form.store,
       (state) => state.values.supplyEntries[index]?.[field]
     );
-    const disabled = useStore(form.store, (state) => state.isSubmitting);
-    const errorText = useStore(form.store, (state) => {
+    const disabled = useSelector(form.store, (state) => state.isSubmitting);
+    const errorText = useSelector(form.store, (state) => {
       if (!blurred && !state.submissionAttempts) return undefined;
       return entryMessage(state.fieldMeta.supplyEntries?.errorMap, key);
     });
@@ -48,7 +47,7 @@ export function createEntryCell<K extends EntryKey>(
       value,
       disabled,
       errorText,
-      onBlur: () => blurredFields.mark(key),
+      onBlur: () => blurredFields.actions.mark(key),
       onValueChange: (next) => editEntry(form, clientId, index, field, next),
     });
   });

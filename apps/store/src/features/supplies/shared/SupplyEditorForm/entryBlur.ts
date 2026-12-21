@@ -1,47 +1,22 @@
-import { useCallback, useSyncExternalStore } from 'react';
+import { createStore } from '@tanstack/react-store';
 
-// Blur follows a cell across virtual unmounts and row moves. Only mounted
-// consumers of that cell need to hear about its changes.
-export function createEntryBlurStore() {
-  const blurred = new Set<string>();
-  const listeners = new Map<string, Set<() => void>>();
-
-  const notify = (key: string) => {
-    for (const listener of listeners.get(key) ?? []) listener();
-  };
-  const forget = (keys: Iterable<string>) => {
-    for (const key of keys) {
-      if (blurred.delete(key)) notify(key);
-    }
-  };
-
-  return {
-    has: (key: string) => blurred.has(key),
-    subscribe(key: string, listener: () => void) {
-      const group = listeners.get(key) ?? new Set<() => void>();
-      listeners.set(key, group);
-      group.add(listener);
-      return () => {
-        group.delete(listener);
-        if (!group.size) listeners.delete(key);
-      };
-    },
+// Each editor keeps blur history across virtual unmounts and row moves.
+export const createEntryBlurStore = () =>
+  createStore(new Set<string>(), ({ setState }) => ({
     mark(key: string) {
-      if (blurred.has(key)) return;
-      blurred.add(key);
-      notify(key);
+      setState((keys) => (keys.has(key) ? keys : new Set(keys).add(key)));
     },
-    forget,
-    reset: () => forget(blurred),
-  };
-}
+    forget(removed: string[]) {
+      setState((keys) => {
+        if (!removed.some((key) => keys.has(key))) return keys;
+        const next = new Set(keys);
+        for (const key of removed) next.delete(key);
+        return next;
+      });
+    },
+    reset() {
+      setState(() => new Set<string>());
+    },
+  }));
 
 export type EntryBlurStore = ReturnType<typeof createEntryBlurStore>;
-
-export function useEntryBlur(store: EntryBlurStore, key: string) {
-  return useSyncExternalStore(
-    useCallback((listener) => store.subscribe(key, listener), [store, key]),
-    () => store.has(key),
-    () => false
-  );
-}

@@ -116,6 +116,9 @@ To ensure a calmer, less intrusive user experience, implement this validation vi
 - **Once a field is marked invalid, validate live** as the user edits, providing immediate positive reinforcement when corrected.
 - **Always show backend/submit errors immediately**, even if the field was never blurred.
 
+See [Blur tracking](form-concepts.md#blur-tracking-blurredfields) for how an
+input decides when to show an error and when to keep or clear that history.
+
 Ensure these field-level interaction rules are covered by unit/component tests, and use Playwright for integrated page-level testing (see `docs/testing.md`).
 
 ---
@@ -191,10 +194,10 @@ validation, selection or submission. See the [creation](create-supply-virtual.md
 and [saved draft](update-supply-performance.md) measurements.
 
 The server and initial client render start with the same rows. The virtualizer
-adopts the restored window offset on attachment. Each mounted cell subscribes
-to blur changes for its own client ID and field. Scrolling it out of view drops
-the subscription and retains its blur history. See the [restoration checks and
-production comparison](supply-hydration-performance.md).
+adopts the restored window offset on attachment. Each mounted cell selects
+its own blur flag from a shared TanStack store. Unmounting drops the
+subscription and retains the flag. See the [restoration checks](supply-hydration-performance.md)
+and [blur benchmarks](form-blur-performance.md).
 
 When UpdateSupply accepts a newer revision or saves successfully, use the
 `reset` returned by the supply form hook. It clears blur history even when the

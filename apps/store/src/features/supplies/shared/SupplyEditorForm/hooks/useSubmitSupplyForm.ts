@@ -113,7 +113,7 @@ export const useSubmitSupplyForm = ({
   // A saved revision can reuse the same row IDs. Reset cell interaction
   // history before the resolver replays any unsaved changes.
   const reset = (defaults: SupplyFormValues) => {
-    blurredFields.reset();
+    blurredFields.actions.reset();
     form.reset(defaults);
   };
 

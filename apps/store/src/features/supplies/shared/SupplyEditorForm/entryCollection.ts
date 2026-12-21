@@ -135,7 +135,7 @@ export const removeEntries = (
     { dontValidate: true }
   );
   const keys = Array.from(ids).flatMap(rowKeys);
-  blurred.forget(keys);
+  blurred.actions.forget(keys);
   updateErrors(form, keys, [...ids]);
 };
 
