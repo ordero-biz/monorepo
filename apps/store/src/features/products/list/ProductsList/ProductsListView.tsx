@@ -42,10 +42,11 @@ export const ProductsListView = ({
 
   return (
     <div className="flex flex-col gap-[var(--space-2)]">
-      <ProductsListHeader listMode={listMode} onListModeChange={setListMode} />
+      <ProductsListHeader />
       <ProductsList
         filter={submittedSearch ? { search: submittedSearch } : undefined}
         listMode={listMode}
+        onListModeChange={setListMode}
         pagination={pagination}
         paginationInput={currentPaginationInput}
         search={search}

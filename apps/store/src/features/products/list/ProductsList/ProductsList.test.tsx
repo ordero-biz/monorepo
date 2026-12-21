@@ -88,6 +88,7 @@ const { setup } = prepareStoreSetup<ProductsListProps>({
   component: ProductsList,
   props: {
     listMode: PRODUCTS_LIST_MODE.productVariants,
+    onListModeChange: vi.fn(),
     pagination: createPagination(),
     search: {
       onClear: vi.fn(),
@@ -289,7 +290,7 @@ describe('ProductsList', () => {
     const { renderResult } = setup();
 
     await screen.findByText('Running Shoes / Blue / 42');
-    expect(screen.getByText('3 products')).toBeVisible();
+    expect(screen.getByText('3')).toBeVisible();
 
     renderResult.rerender({ filter: { search: 'trail' } });
 
@@ -297,7 +298,7 @@ describe('ProductsList', () => {
       expect(getProductVariantsMock).toHaveBeenCalledTimes(2);
     });
     expect(screen.getByRole('status')).toBeEmptyDOMElement();
-    expect(screen.getByText('Updating results...')).toBeVisible();
+    expect(screen.getByText('...')).toBeVisible();
 
     resolveSearch({
       ok: true,
@@ -315,7 +316,7 @@ describe('ProductsList', () => {
     await waitFor(() => {
       expect(screen.getByRole('status')).toHaveTextContent('0 products found');
     });
-    expect(screen.getByRole('status')).toBeVisible();
+    expect(screen.getByText('0')).toBeVisible();
   });
 
   it('renders current server page rows without client-side pagination', async () => {
@@ -412,5 +413,40 @@ describe('ProductsList', () => {
       page: 2,
       size: 25,
     });
+  });
+
+  it('shows Product Variants as the active list mode and switches modes', async () => {
+    getProductVariantsMock.mockResolvedValue({
+      ok: true,
+      data: {
+        content: [productVariant],
+        page: {
+          size: 10,
+          number: 0,
+          totalElements: 1,
+          totalPages: 1,
+        },
+      },
+    });
+    const user = userEvent.setup();
+    const onListModeChange = vi.fn();
+    setup({ onListModeChange });
+
+    await screen.findByText('Running Shoes / Blue / 42');
+    expect(
+      screen.getByRole('group', { name: 'Product list mode' })
+    ).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Product Variants' })
+    ).toHaveAttribute('aria-pressed', 'true');
+    expect(
+      screen.getByRole('button', { name: 'Product Groups' })
+    ).toHaveAttribute('aria-pressed', 'false');
+
+    await user.click(screen.getByRole('button', { name: 'Product Groups' }));
+
+    expect(onListModeChange).toHaveBeenCalledWith(
+      PRODUCTS_LIST_MODE.productGroups
+    );
   });
 });

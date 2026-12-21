@@ -65,8 +65,13 @@ so row handlers stay referentially stable for `columns` memoization.
 Use `header` for a title, count, or feature-owned controls above the column
 headers. The component provides padding and a wrapping flex
 layout with space between its children. Group related content in an inner
-element. The header stays outside horizontal scrolling and remains visible
-when the table is empty. Omit it on tables that do not need a header.
+element; when stacking a title row and a full-width search bar inside `header`,
+give the wrapper `w-full` so it fills the flex row instead of shrinking to its
+content. For resource lists with switchable datasets, pair the `<h2>` heading
+and a soft count `Chip` on the left with the mode toggle on the right (see
+`ProductsList` and `WarehouseDetailListHeader`). The header stays outside
+horizontal scrolling and remains visible when the table is empty. Omit it on
+tables that do not need a header.
 
 ```tsx
 <DataTable

@@ -1,4 +1,5 @@
-import { Typography } from '@/ui/index';
+import { Chip } from '@ordero/ui';
+import { ListSearchStatus } from '@/lib/components/ListSearchField';
 import type { ProductsListResultsCountProps } from './types';
 
 const getProductCountLabel = (count: number) =>
@@ -10,23 +11,22 @@ const getResultsMessage = (resultsCount: number) =>
 export const ProductsListResultsCount = ({
   isFiltered,
   resultsCount,
-}: ProductsListResultsCountProps) => {
-  let settledMessage: string | undefined;
-
-  if (resultsCount !== undefined) {
-    settledMessage = isFiltered
-      ? getResultsMessage(resultsCount)
-      : getProductCountLabel(resultsCount);
-  }
-
-  return (
-    <Typography color="text-secondary" variant="body2">
-      <output aria-live="polite" className="tabular-nums">
-        {settledMessage}
-      </output>
-      {resultsCount === undefined && (
-        <span aria-hidden="true">Updating results...</span>
-      )}
-    </Typography>
-  );
-};
+}: ProductsListResultsCountProps) => (
+  <>
+    <Chip size="s" variant="soft">
+      <span
+        aria-hidden={resultsCount === undefined}
+        className="tabular-nums"
+      >
+        {resultsCount === undefined ? '...' : resultsCount}
+      </span>
+    </Chip>
+    <ListSearchStatus
+      message={
+        isFiltered && resultsCount !== undefined
+          ? getResultsMessage(resultsCount)
+          : undefined
+      }
+    />
+  </>
+);

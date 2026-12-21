@@ -21,6 +21,7 @@ export type ProductsListSearchProps = {
 export type ProductsListProps = {
   filter?: ProductsListFilter;
   listMode: ProductsListMode;
+  onListModeChange: (listMode: ProductsListMode) => void;
   pagination: TablePaginationController;
   paginationInput?: PaginationSearchInput;
   search: ProductsListSearchProps;

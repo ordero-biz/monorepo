@@ -1,24 +1,41 @@
 # Products List Rules
 
-Status: accepted for the current implementation. Updated: 2026-12-17.
+Status: accepted for the current implementation. Updated: 2026-12-21.
 
 The Products list (`/products`) shows either product variants or product groups.
-One search field above the table works for both modes.
+The top-level page header displays **Products** and **Add product** without a
+single-item breadcrumb. The table card header shows the active mode heading
+(`Product Variants` / `Product Groups`) with a compact count chip on the left and
+the mode toggle on the right, above one full-width search field that works for
+both modes.
 
 ## Search
 
 - Searching queries the whole catalog on the server, not the loaded page.
-- The request starts 300 ms after typing stops, on Enter, or as soon as the
-  field loses focus. Surrounding spaces are ignored.
+- In default `auto` mode, the request starts 300 ms after typing stops, on
+  Enter, or as soon as the field loses focus. Surrounding spaces are ignored.
+  `useListSearch` also supports `mode: 'manual'` (waiting for `submitSearch()`,
+  paired with `submitOnBlur={false}` on `ListSearchField` and `hasPendingSearch`
+  for uncommitted edits).
 - Escape or the clear button empties the search at once and keeps focus in the
-  field. Screen readers hear how many products were found.
+  field.
+- A compact results count chip sits next to the mode heading in the table card
+  header in every loaded state (matching the Warehouse detail list header,
+  e.g. `Product Variants [78]`, `[0]` when empty, `...` while previous rows are
+  still shown). Screen readers hear the settled filtered count via
+  `ListSearchStatus` (`<output aria-live="polite" className="sr-only">`:
+  `78 products found`, `0 products found`), which stays empty during
+  `isPlaceholderData`.
 - A new search returns the list to the first page. The search stays when the
   mode or page size changes.
 - The search is stored in the URL as `search`, so reload and shared links keep
   it. Searches replace the current history entry, so Back does not step through
   each typed word.
 - The previous rows stay visible while results load, which keeps focus in the
-  field.
+  field. On initial load (`isPending`), the search field is rendered disabled.
+  On error (`isError`), the table card header (heading, count chip, mode toggle,
+  and search field) is omitted and only the error message and **Retry** button
+  are shown.
 
 | Mode | Fields matched by the service |
 | --- | --- |
@@ -30,8 +47,13 @@ products match your search.** for a known SKU, switch to **Product Variants**.
 
 ## Implementation
 
-`ProductsListView` owns pagination, mode and search. The shared
-`useListSearch` hook holds the typed value and submits it through
-`usePaginationSearchParams`, which keeps updates made before an earlier
-navigation settles. The shared `ListSearchField` renders the field. Behavior is covered by
-`apps/store/e2e/ProductsSearch.spec.ts`.
+`ProductsListView` owns pagination, mode and search via `useListSearch`
+(`searchValue`, `submittedSearch`, `hasPendingSearch`). `useListSearch` submits
+through `usePaginationSearchParams` via a ref so unrelated rerenders do not
+reset the debounce timer. `ProductsList` renders the mode toggle, the shared
+`ListSearchField`, and `ProductsListResultsCount` (which reuses
+`ListSearchStatus` for polite screen-reader announcements) inside `DataTable`'s
+`header` slot. Unit tests cover `auto`/`manual` modes, `submitOnBlur`,
+`hasPendingSearch`, `isPending` disabled state, `isError` layout, and the
+count chip / live region. `apps/store/e2e/ProductsSearch.spec.ts` covers URL
+sync, reload, empty search, mode switching, and clear.
