@@ -5,14 +5,13 @@ import type {
   ProductGroup,
   ProductGroupDetails,
   ProductStatus,
+  ProductsListFilter,
   ProductVariant,
 } from '@/lib/domain/products/types';
+import { getProductsSearch } from '@/lib/domain/products/url';
 import type { PaginatedResponse } from '@/lib/server/types';
 import { tokenizePath } from '@/lib/utils/tokenizePath';
-import {
-  getPaginationSearch,
-  type PaginationSearchInput,
-} from '@/lib/utils/url';
+import type { PaginationSearchInput } from '@/lib/utils/url';
 import { CLIENT_BACKEND_PATHS } from '../path';
 
 type ProductGroupsListResponse = PaginatedResponse<ProductGroup>;
@@ -78,19 +77,31 @@ type CreateProductGroupInput = {
   }[];
 };
 
-export const getProductGroupsPath = (input?: PaginationSearchInput) =>
-  `${CLIENT_BACKEND_PATHS.productGroups}?${getPaginationSearch(input)}`;
+export const getProductGroupsPath = (
+  input?: PaginationSearchInput,
+  filter?: ProductsListFilter
+) =>
+  `${CLIENT_BACKEND_PATHS.productGroups}?${getProductsSearch(input, filter)}`;
 
-export const getProductVariantsPath = (input?: PaginationSearchInput) =>
-  `${CLIENT_BACKEND_PATHS.productVariants}?${getPaginationSearch(input)}`;
+export const getProductVariantsPath = (
+  input?: PaginationSearchInput,
+  filter?: ProductsListFilter
+) =>
+  `${CLIENT_BACKEND_PATHS.productVariants}?${getProductsSearch(input, filter)}`;
 
-export const getProductGroups = (input?: PaginationSearchInput) =>
-  apiFetch<ProductGroupsListResponse>(getProductGroupsPath(input), {
+export const getProductGroups = (
+  input?: PaginationSearchInput,
+  filter?: ProductsListFilter
+) =>
+  apiFetch<ProductGroupsListResponse>(getProductGroupsPath(input, filter), {
     method: 'GET',
   });
 
-export const getProductVariants = (input?: PaginationSearchInput) =>
-  apiFetch<ProductVariantsListResponse>(getProductVariantsPath(input), {
+export const getProductVariants = (
+  input?: PaginationSearchInput,
+  filter?: ProductsListFilter
+) =>
+  apiFetch<ProductVariantsListResponse>(getProductVariantsPath(input, filter), {
     method: 'GET',
   });
 

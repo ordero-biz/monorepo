@@ -58,6 +58,24 @@ describe('Input', () => {
     expect(onValueChange).toHaveBeenLastCalledWith('Ada', expect.any(Object));
   });
 
+  it('passes text entry hints for search fields', () => {
+    setup({
+      'aria-label': 'Search products',
+      autoCapitalize: 'none',
+      autoCorrect: 'off',
+      enterKeyHint: 'search',
+      spellCheck: false,
+      type: 'search',
+    });
+
+    const input = screen.getByRole('searchbox', { name: 'Search products' });
+
+    expect(input).toHaveAttribute('autocapitalize', 'none');
+    expect(input).toHaveAttribute('autocorrect', 'off');
+    expect(input).toHaveAttribute('enterkeyhint', 'search');
+    expect(input).toHaveAttribute('spellcheck', 'false');
+  });
+
   it('renders start and end adornments and icons', () => {
     const { startAdornment, endAdornment } = setup({
       'aria-label': 'Amount',

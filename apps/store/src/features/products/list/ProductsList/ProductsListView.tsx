@@ -1,5 +1,6 @@
 'use client';
 
+import { useListSearch } from '@/lib/hooks/useListSearch';
 import { usePaginationSearchParams } from '@/lib/hooks/usePaginationSearchParams';
 import { useProductsListMode } from './hooks/useProductsListMode';
 import { ProductsList } from './ProductsList';
@@ -18,6 +19,13 @@ export const ProductsListView = ({
   } = usePaginationSearchParams({ paginationInput });
 
   const { listMode, setListMode } = useProductsListMode({ resetPagination });
+  const {
+    clearSearch,
+    searchValue,
+    setSearchValue,
+    submitSearch,
+    submittedSearch,
+  } = useListSearch({ resetPagination });
 
   const pagination = {
     page,
@@ -25,13 +33,23 @@ export const ProductsListView = ({
     size,
   };
 
+  const search = {
+    onClear: clearSearch,
+    onSubmit: submitSearch,
+    onValueChange: setSearchValue,
+    value: searchValue,
+  };
+
   return (
     <div className="flex flex-col gap-[var(--space-2)]">
-      <ProductsListHeader listMode={listMode} onListModeChange={setListMode} />
+      <ProductsListHeader />
       <ProductsList
+        filter={submittedSearch ? { search: submittedSearch } : undefined}
         listMode={listMode}
+        onListModeChange={setListMode}
         pagination={pagination}
         paginationInput={currentPaginationInput}
+        search={search}
       />
     </div>
   );
