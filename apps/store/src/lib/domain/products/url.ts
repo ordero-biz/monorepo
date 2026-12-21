@@ -10,9 +10,9 @@ import type { ProductsListFilter } from './types';
 export const getProductsListMode = (value?: string | string[] | null) => {
   const listMode = Array.isArray(value) ? value[0] : value;
 
-  return listMode === PRODUCTS_LIST_MODE.productGroups
-    ? PRODUCTS_LIST_MODE.productGroups
-    : PRODUCTS_LIST_MODE.productVariants;
+  return listMode === PRODUCTS_LIST_MODE.products
+    ? PRODUCTS_LIST_MODE.products
+    : PRODUCTS_LIST_MODE.variants;
 };
 
 export const getProductsListFilter = (

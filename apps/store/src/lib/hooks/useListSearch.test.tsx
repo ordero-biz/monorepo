@@ -63,8 +63,8 @@ describe('useListSearch', () => {
       replace: true,
       updateSearchParams: expect.any(Function),
     });
-    expect(getUpdatedSearch('listMode=product-groups')).toBe(
-      'listMode=product-groups&search=rice'
+    expect(getUpdatedSearch('listMode=products')).toBe(
+      'listMode=products&search=rice'
     );
   });
 

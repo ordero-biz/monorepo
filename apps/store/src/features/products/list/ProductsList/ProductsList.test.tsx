@@ -87,7 +87,7 @@ const productGroup = {
 const { setup } = prepareStoreSetup<ProductsListProps>({
   component: ProductsList,
   props: {
-    listMode: PRODUCTS_LIST_MODE.productVariants,
+    listMode: PRODUCTS_LIST_MODE.variants,
     onListModeChange: vi.fn(),
     pagination: createPagination(),
     search: {
@@ -202,7 +202,7 @@ describe('ProductsList', () => {
     expect(getProductGroupsMock).not.toHaveBeenCalled();
   });
 
-  it('renders product group rows when product groups mode is active', async () => {
+  it('renders product rows when products mode is active', async () => {
     getProductGroupsMock.mockResolvedValue({
       ok: true,
       data: {
@@ -217,7 +217,7 @@ describe('ProductsList', () => {
     });
 
     setup({
-      listMode: PRODUCTS_LIST_MODE.productGroups,
+      listMode: PRODUCTS_LIST_MODE.products,
     });
 
     expect(await screen.findByText('Running Shoes')).toBeVisible();
@@ -262,7 +262,7 @@ describe('ProductsList', () => {
       });
     });
     expect(
-      await screen.findByText('No products match your search.')
+      await screen.findByText('No variants match your search.')
     ).toBeVisible();
   });
 
@@ -373,7 +373,7 @@ describe('ProductsList', () => {
 
     setup();
 
-    expect(await screen.findByText('No products found.')).toBeVisible();
+    expect(await screen.findByText('No variants found.')).toBeVisible();
   });
 
   it('delegates pagination changes to the supplied controller', async () => {
@@ -418,11 +418,11 @@ describe('ProductsList', () => {
     });
   });
 
-  it('shows Product Variants as the active list mode and switches modes', async () => {
-    getProductVariantsMock.mockResolvedValue({
+  it('shows Products as the active list mode and switches to Variants', async () => {
+    getProductGroupsMock.mockResolvedValue({
       ok: true,
       data: {
-        content: [productVariant],
+        content: [productGroup],
         page: {
           size: 10,
           number: 0,
@@ -433,24 +433,51 @@ describe('ProductsList', () => {
     });
     const user = userEvent.setup();
     const onListModeChange = vi.fn();
-    setup({ onListModeChange });
+    setup({
+      listMode: PRODUCTS_LIST_MODE.products,
+      onListModeChange,
+    });
 
-    await screen.findByText('Running Shoes / Blue / 42');
+    await screen.findByText('Running Shoes');
     expect(
       screen.getByRole('group', { name: 'Product list mode' })
     ).toBeVisible();
     expect(
-      screen.getByRole('button', { name: 'Product Variants' })
+      screen.getByRole('button', { name: 'Products' })
     ).toHaveAttribute('aria-pressed', 'true');
     expect(
-      screen.getByRole('button', { name: 'Product Groups' })
+      screen.getByRole('button', { name: 'Variants' })
     ).toHaveAttribute('aria-pressed', 'false');
 
-    await user.click(screen.getByRole('button', { name: 'Product Groups' }));
+    await user.click(screen.getByRole('button', { name: 'Variants' }));
 
-    expect(onListModeChange).toHaveBeenCalledWith(
-      PRODUCTS_LIST_MODE.productGroups
-    );
+    expect(onListModeChange).toHaveBeenCalledWith(PRODUCTS_LIST_MODE.variants);
+  });
+
+  it('suggests switching to Variants when a Products search has no matches', async () => {
+    getProductGroupsMock.mockResolvedValue({
+      ok: true,
+      data: {
+        content: [],
+        page: {
+          size: 10,
+          number: 0,
+          totalElements: 0,
+          totalPages: 0,
+        },
+      },
+    });
+
+    setup({
+      filter: { search: 'SKU-123' },
+      listMode: PRODUCTS_LIST_MODE.products,
+    });
+
+    expect(
+      await screen.findByText(
+        'No products match your search. Searching by SKU or barcode? Switch to Variants.'
+      )
+    ).toBeVisible();
   });
 
   it('keeps the active mode when clicking the already selected toggle button', async () => {
@@ -469,13 +496,13 @@ describe('ProductsList', () => {
     const user = userEvent.setup();
     const onListModeChange = vi.fn();
     setup({
-      listMode: PRODUCTS_LIST_MODE.productGroups,
+      listMode: PRODUCTS_LIST_MODE.products,
       onListModeChange,
     });
 
     await screen.findByText('Running Shoes');
 
-    await user.click(screen.getByRole('button', { name: 'Product Groups' }));
+    await user.click(screen.getByRole('button', { name: 'Products' }));
 
     expect(onListModeChange).not.toHaveBeenCalled();
   });

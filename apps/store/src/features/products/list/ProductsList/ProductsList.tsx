@@ -17,18 +17,25 @@ import { ProductsListResultsCount } from './ProductsListResultsCount';
 import type { ProductsListMode, ProductsListProps } from './types';
 
 const emptyMessages = {
-  default: 'No products found.',
-  search: 'No products match your search.',
+  [PRODUCTS_LIST_MODE.products]: {
+    default: 'No products found.',
+    search:
+      'No products match your search. Searching by SKU or barcode? Switch to Variants.',
+  },
+  [PRODUCTS_LIST_MODE.variants]: {
+    default: 'No variants found.',
+    search: 'No variants match your search.',
+  },
 } as const;
 
 const listModeTitles = {
-  [PRODUCTS_LIST_MODE.productVariants]: 'Product Variants',
-  [PRODUCTS_LIST_MODE.productGroups]: 'Product Groups',
+  [PRODUCTS_LIST_MODE.products]: 'Products',
+  [PRODUCTS_LIST_MODE.variants]: 'Variants',
 } as const;
 
 const searchPlaceholders = {
-  [PRODUCTS_LIST_MODE.productVariants]: 'Search by name, SKU or barcode',
-  [PRODUCTS_LIST_MODE.productGroups]: 'Search by product name',
+  [PRODUCTS_LIST_MODE.products]: 'Search by product name',
+  [PRODUCTS_LIST_MODE.variants]: 'Search by name, SKU or barcode',
 } as const;
 
 export const ProductsList = ({
@@ -39,21 +46,21 @@ export const ProductsList = ({
   paginationInput,
   search,
 }: ProductsListProps) => {
-  const isProductVariantsMode = listMode === PRODUCTS_LIST_MODE.productVariants;
+  const isVariantsMode = listMode === PRODUCTS_LIST_MODE.variants;
 
   const productVariantsQuery = useProductVariantsQuery(
     paginationInput,
     filter,
     {
-      enabled: isProductVariantsMode,
+      enabled: isVariantsMode,
     }
   );
 
   const productGroupsQuery = useProductGroupsQuery(paginationInput, filter, {
-    enabled: !isProductVariantsMode,
+    enabled: !isVariantsMode,
   });
 
-  const selectedProductListQuery = isProductVariantsMode
+  const selectedProductListQuery = isVariantsMode
     ? productVariantsQuery
     : productGroupsQuery;
 
@@ -79,11 +86,11 @@ export const ProductsList = ({
       size="s"
       value={[listMode]}
     >
-      <ToggleButton.Item value={PRODUCTS_LIST_MODE.productVariants}>
-        Product Variants
+      <ToggleButton.Item value={PRODUCTS_LIST_MODE.variants}>
+        Variants
       </ToggleButton.Item>
-      <ToggleButton.Item value={PRODUCTS_LIST_MODE.productGroups}>
-        Product Groups
+      <ToggleButton.Item value={PRODUCTS_LIST_MODE.products}>
+        Products
       </ToggleButton.Item>
     </ToggleButton.Group>
   );
@@ -159,7 +166,9 @@ export const ProductsList = ({
     );
   }
 
-  const emptyMessage = filter ? emptyMessages.search : emptyMessages.default;
+  const emptyMessage = filter
+    ? emptyMessages[listMode].search
+    : emptyMessages[listMode].default;
 
   const isFiltered = Boolean(filter);
   const resultsCount = selectedProductListQuery.isPlaceholderData
@@ -186,7 +195,7 @@ export const ProductsList = ({
 
   return (
     <>
-      {isProductVariantsMode ? (
+      {isVariantsMode ? (
         <DataTable
           ariaLabel="Products list"
           columns={productVariantColumns}

@@ -50,7 +50,7 @@ describe('ProductsListView', () => {
     mocks.searchParams = new URLSearchParams();
   });
 
-  it('switches from product variants to product groups', async () => {
+  it('switches from variants to products', async () => {
     mocks.searchParams = new URLSearchParams('page=2&size=25&sort=name%2Casc');
     getProductVariantsMock.mockResolvedValue({
       ok: true,
@@ -113,10 +113,10 @@ describe('ProductsListView', () => {
     expect(await screen.findByText('Running Shoes / Blue / 42')).toBeVisible();
     expect(getProductGroupsMock).not.toHaveBeenCalled();
 
-    await user.click(screen.getByRole('button', { name: 'Product Groups' }));
+    await user.click(screen.getByRole('button', { name: 'Products' }));
 
     expect(mocks.push).toHaveBeenCalledWith(
-      '/products?page=1&size=25&sort=name%2Casc&listMode=product-groups',
+      '/products?page=1&size=25&sort=name%2Casc&listMode=products',
       { scroll: false }
     );
 
@@ -148,14 +148,14 @@ describe('ProductsListView', () => {
 
     setup();
 
-    await screen.findByText('No products found.');
+    await screen.findByText('No variants found.');
     const searchField = screen.getByRole('searchbox', {
       name: 'Search products',
     });
     await user.type(searchField, 'shoes');
 
     expect(
-      await screen.findByText('No products match your search.')
+      await screen.findByText('No variants match your search.')
     ).toBeVisible();
     expect(searchField).toHaveFocus();
     expect(mocks.replace).toHaveBeenCalledExactlyOnceWith(
@@ -167,10 +167,10 @@ describe('ProductsListView', () => {
       { search: 'shoes' }
     );
 
-    await user.click(screen.getByRole('button', { name: 'Product Groups' }));
+    await user.click(screen.getByRole('button', { name: 'Products' }));
 
     expect(mocks.push).toHaveBeenCalledWith(
-      '/products?page=1&size=25&search=shoes&listMode=product-groups',
+      '/products?page=1&size=25&search=shoes&listMode=products',
       { scroll: false }
     );
     expect(getProductGroupsMock).toHaveBeenLastCalledWith(
@@ -215,13 +215,12 @@ describe('ProductsListView', () => {
       },
     });
 
-    await user.click(
-      await screen.findByRole('button', { name: 'Product Groups' })
-    );
-    await user.click(screen.getByRole('button', { name: 'Product Variants' }));
+    await screen.findByText('No variants found.');
+    await user.click(screen.getByRole('button', { name: 'Products' }));
+    await user.click(screen.getByRole('button', { name: 'Variants' }));
 
     expect(mocks.push).toHaveBeenLastCalledWith(
-      '/products?page=1&size=25&sort=name%2Casc&listMode=product-variants',
+      '/products?page=1&size=25&sort=name%2Casc&listMode=variants',
       { scroll: false }
     );
     expect(getProductVariantsMock).toHaveBeenLastCalledWith(

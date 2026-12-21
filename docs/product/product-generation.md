@@ -14,7 +14,7 @@ Select **Add product** on the Products list to open the creation workflow at
 
 | Term | Meaning in this workflow |
 | --- | --- |
-| Product | The shared record with a name, category, description, status, and collection of variants. The API calls this a product group. |
+| Product | The shared record with a name, category, description, status, and collection of variants. Internal Store types/query keys still call this a product group (`ProductGroup`, `productGroupsQueryKeys`), while the API exposes it as `ProductResponse` on `/api/v1/products`. |
 | Product variant | An individual entry with its own name, SKU, barcode, status, description, and selected attribute value IDs. |
 | Attribute | A dimension such as Origin or Grind. |
 | Attribute value | A choice such as Brazil or Whole bean. Its catalog status is separate from the generated variant's status. |

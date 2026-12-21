@@ -79,18 +79,18 @@ test('searches products through the URL, reload, and list modes', async ({
 
     await searchField.fill('basmati');
     await expect(
-      page.getByText('No products match your search.')
+      page.getByText('No variants match your search.')
     ).toBeVisible();
 
     await searchField.fill('jasmine');
-    await page.getByRole('button', { name: 'Product Groups' }).click();
-    await expect(page).toHaveURL(/search=jasmine&listMode=product-groups$/);
+    await page.getByRole('button', { name: 'Products' }).click();
+    await expect(page).toHaveURL(/search=jasmine&listMode=products$/);
     await expect(
       page.getByRole('link', { name: 'Jasmine Rice', exact: true })
     ).toBeVisible();
 
     await page.getByRole('button', { name: 'Clear search' }).click();
-    await expect(page).toHaveURL(/size=10&listMode=product-groups$/);
+    await expect(page).toHaveURL(/size=10&listMode=products$/);
     await expect(searchField).toHaveValue('');
   } finally {
     await request.delete(endpoint);

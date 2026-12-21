@@ -28,24 +28,22 @@ describe('useProductsListMode', () => {
     navigationMocks.searchParams = new URLSearchParams();
   });
 
-  it('defaults to product variants', () => {
+  it('defaults to variants', () => {
     const { result } = renderHook(() =>
       useProductsListMode({ resetPagination: resetPaginationMock })
     );
 
-    expect(result.current.listMode).toBe(PRODUCTS_LIST_MODE.productVariants);
+    expect(result.current.listMode).toBe(PRODUCTS_LIST_MODE.variants);
   });
 
   it('uses the list mode from the URL', () => {
-    navigationMocks.searchParams = new URLSearchParams(
-      'listMode=product-groups'
-    );
+    navigationMocks.searchParams = new URLSearchParams('listMode=products');
 
     const { result } = renderHook(() =>
       useProductsListMode({ resetPagination: resetPaginationMock })
     );
 
-    expect(result.current.listMode).toBe(PRODUCTS_LIST_MODE.productGroups);
+    expect(result.current.listMode).toBe(PRODUCTS_LIST_MODE.products);
   });
 
   it('updates the list mode while resetting pagination', () => {
@@ -53,9 +51,9 @@ describe('useProductsListMode', () => {
       useProductsListMode({ resetPagination: resetPaginationMock })
     );
 
-    act(() => result.current.setListMode(PRODUCTS_LIST_MODE.productGroups));
+    act(() => result.current.setListMode(PRODUCTS_LIST_MODE.products));
 
-    expect(result.current.listMode).toBe(PRODUCTS_LIST_MODE.productGroups);
+    expect(result.current.listMode).toBe(PRODUCTS_LIST_MODE.products);
     expect(resetPaginationMock).toHaveBeenCalledWith({
       updateSearchParams: expect.any(Function),
     });

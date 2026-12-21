@@ -2,12 +2,13 @@
 
 Status: accepted for the current implementation. Updated: 2026-12-21.
 
-The Products list (`/products`) shows either product variants or product groups.
+The Products list (`/products`) shows either **Variants** (default,
+`listMode=variants`) or **Products** (`listMode=products`).
 The top-level page header displays **Products** and **Add product** without a
 single-item breadcrumb. The table card header shows the active mode heading
-(`Product Variants` / `Product Groups`) with a compact count chip on the left and
-the mode toggle on the right, above one full-width search field that works for
-both modes.
+(`Variants` / `Products`) with a compact count chip on the left and the mode
+toggle on the right, above one full-width search field that works for both
+modes.
 
 ## Search
 
@@ -21,8 +22,8 @@ both modes.
   field.
 - A compact results count chip sits next to the mode heading in the table card
   header in every loaded state (matching the Warehouse detail list header,
-  e.g. `Product Variants [78]`, `[0]` when empty, `...` while previous rows are
-  still shown). Screen readers hear the settled filtered count via
+  e.g. `Products [78]`, `[0]` when empty, `...` while previous rows are still
+  shown). Screen readers hear the settled filtered count via
   `ListSearchStatus` (`<output aria-live="polite" className="sr-only">`:
   `78 products found`, `0 products found`), which stays empty during
   `isPlaceholderData`.
@@ -39,11 +40,11 @@ both modes.
 
 | Mode | Fields matched by the service |
 | --- | --- |
-| Product Variants | Words in the name or description by prefix; SKU or barcode from the start |
-| Product Groups | Words in the name or description by prefix |
+| Products (`listMode=products`) | Words in the name or description by prefix |
+| Variants (`listMode=variants`) | Words in the name or description by prefix; SKU or barcode from the start |
 
-Product groups cannot be found by SKU or barcode. If an operator sees **No
-products match your search.** for a known SKU, switch to **Product Variants**.
+Products mode cannot be searched by SKU or barcode. When a search in **Products**
+mode has no matches, the empty state suggests switching to **Variants**.
 
 ## Implementation
 

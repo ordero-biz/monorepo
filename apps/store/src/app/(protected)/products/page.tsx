@@ -32,18 +32,18 @@ export default async function ProductsPage({
   const filter = getProductsListFilter(resolvedSearchParams);
   const queryClient = makeQueryClient();
 
-  if (listMode === PRODUCTS_LIST_MODE.productGroups) {
+  if (listMode === PRODUCTS_LIST_MODE.variants) {
     await queryClient.prefetchQuery(
-      productGroupsListQueryOptions(
-        getServerProductGroups,
+      productVariantsListQueryOptions(
+        getServerProductVariants,
         paginationInput,
         filter
       )
     );
   } else {
     await queryClient.prefetchQuery(
-      productVariantsListQueryOptions(
-        getServerProductVariants,
+      productGroupsListQueryOptions(
+        getServerProductGroups,
         paginationInput,
         filter
       )

@@ -119,7 +119,7 @@ describe('usePaginationSearchParams', () => {
     act(() =>
       result.current.resetPagination({
         updateSearchParams: (searchParams) => {
-          searchParams.set('listMode', 'product-groups');
+          searchParams.set('listMode', 'products');
         },
       })
     );
@@ -131,7 +131,7 @@ describe('usePaginationSearchParams', () => {
     ).toEqual({
       page: '1',
       size: '10',
-      listMode: 'product-groups',
+      listMode: 'products',
     });
     expect(options).toEqual({ scroll: false });
   });
