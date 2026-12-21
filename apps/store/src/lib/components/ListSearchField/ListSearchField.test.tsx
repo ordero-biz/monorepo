@@ -10,9 +10,11 @@ const onClearMock = vi.fn();
 const ControlledSearchField = ({
   disabled = false,
   initialValue = '',
+  submitOnBlur = true,
 }: {
   disabled?: boolean;
   initialValue?: string;
+  submitOnBlur?: boolean;
 }) => {
   const [value, setValue] = useState(initialValue);
 
@@ -27,6 +29,7 @@ const ControlledSearchField = ({
       onSubmit={onSubmitMock}
       onValueChange={setValue}
       placeholder="Search by name"
+      submitOnBlur={submitOnBlur}
       value={value}
     />
   );
@@ -96,6 +99,22 @@ describe('ListSearchField', () => {
 
     expect(screen.getByRole('searchbox', { name: 'Search products' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Clear search' })).toBeDisabled();
+  });
+
+  it('does not submit on blur when submitOnBlur is false', async () => {
+    const user = userEvent.setup();
+
+    render(<ControlledSearchField submitOnBlur={false} />);
+
+    await user.type(screen.getByRole('searchbox'), 'rice');
+    await user.tab();
+
+    expect(onSubmitMock).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('searchbox'));
+    await user.keyboard('{Enter}');
+
+    expect(onSubmitMock).toHaveBeenCalledOnce();
   });
 });
 

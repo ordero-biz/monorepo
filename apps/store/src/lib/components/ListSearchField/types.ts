@@ -5,6 +5,7 @@ export type ListSearchFieldProps = {
   onSubmit: () => void;
   onValueChange: (value: string) => void;
   placeholder: string;
+  submitOnBlur?: boolean;
   value: string;
 };
 

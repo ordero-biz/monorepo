@@ -12,6 +12,7 @@ export const ListSearchField = ({
   onSubmit,
   onValueChange,
   placeholder,
+  submitOnBlur = true,
   value,
 }: ListSearchFieldProps) => {
   const inputRef = useRef<HTMLElement>(null);
@@ -38,7 +39,7 @@ export const ListSearchField = ({
         autoCorrect="off"
         disabled={disabled}
         endAdornment={
-          value ? (
+          value && (
             <IconButton
               aria-label="Clear search"
               color="inherit"
@@ -53,10 +54,10 @@ export const ListSearchField = ({
             >
               <X aria-hidden="true" />
             </IconButton>
-          ) : undefined
+          )
         }
         enterKeyHint="search"
-        onBlur={onSubmit}
+        onBlur={submitOnBlur ? onSubmit : undefined}
         onKeyDown={handleKeyDown}
         onValueChange={onValueChange}
         placeholder={placeholder}
