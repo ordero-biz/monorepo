@@ -7,6 +7,7 @@ import type { ListSearchFieldProps } from './types';
 
 export const ListSearchField = ({
   'aria-label': ariaLabel,
+  disabled = false,
   onClear,
   onSubmit,
   onValueChange,
@@ -35,11 +36,13 @@ export const ListSearchField = ({
         autoCapitalize="none"
         autoComplete="off"
         autoCorrect="off"
+        disabled={disabled}
         endAdornment={
           value ? (
             <IconButton
               aria-label="Clear search"
               color="inherit"
+              disabled={disabled}
               onClick={() => {
                 onClear();
                 inputRef.current?.focus();

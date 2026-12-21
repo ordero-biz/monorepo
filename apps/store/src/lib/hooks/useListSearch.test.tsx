@@ -41,7 +41,7 @@ describe('useListSearch', () => {
     act(() => vi.runAllTimers());
 
     expect(result.current.searchValue).toBe('rice');
-    expect(result.current.search).toBe('rice');
+    expect(result.current.submittedSearch).toBe('rice');
     expect(resetPaginationMock).not.toHaveBeenCalled();
   });
 
@@ -53,11 +53,11 @@ describe('useListSearch', () => {
     act(() => result.current.setSearchValue('rice '));
     act(() => vi.advanceTimersByTime(200));
 
-    expect(result.current.search).toBe('');
+    expect(result.current.submittedSearch).toBe('');
 
     act(() => vi.advanceTimersByTime(100));
 
-    expect(result.current.search).toBe('rice');
+    expect(result.current.submittedSearch).toBe('rice');
     expect(result.current.searchValue).toBe('rice ');
     expect(resetPaginationMock).toHaveBeenCalledExactlyOnceWith({
       replace: true,
@@ -85,7 +85,7 @@ describe('useListSearch', () => {
     act(() => result.current.clearSearch());
 
     expect(result.current.searchValue).toBe('');
-    expect(result.current.search).toBe('');
+    expect(result.current.submittedSearch).toBe('');
     expect(resetPaginationMock).toHaveBeenCalledOnce();
   });
 
@@ -96,7 +96,7 @@ describe('useListSearch', () => {
     act(() => result.current.setSearchValue(''));
     act(() => vi.runAllTimers());
 
-    expect(result.current.search).toBe('');
+    expect(result.current.submittedSearch).toBe('');
     expect(getUpdatedSearch('size=10&search=rice')).toBe('size=10');
   });
 
@@ -120,6 +120,6 @@ describe('useListSearch', () => {
     rerender();
 
     expect(result.current.searchValue).toBe('');
-    expect(result.current.search).toBe('');
+    expect(result.current.submittedSearch).toBe('');
   });
 });

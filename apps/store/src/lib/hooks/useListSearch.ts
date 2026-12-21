@@ -14,7 +14,7 @@ type UseListSearchArgs = {
 export const useListSearch = ({ resetPagination }: UseListSearchArgs) => {
   const searchParams = useSearchParams();
   const searchParamsSearch = getListSearch(searchParams);
-  const [search, setSearch] = useState(searchParamsSearch);
+  const [submittedSearch, setSubmittedSearch] = useState(searchParamsSearch);
   const [searchValue, setSearchValue] = useState(searchParamsSearch);
   const submittedSearchRef = useRef(searchParamsSearch);
 
@@ -25,7 +25,7 @@ export const useListSearch = ({ resetPagination }: UseListSearchArgs) => {
     }
 
     submittedSearchRef.current = searchParamsSearch;
-    setSearch(searchParamsSearch);
+    setSubmittedSearch(searchParamsSearch);
     setSearchValue(searchParamsSearch);
   }, [searchParamsSearch]);
 
@@ -38,7 +38,7 @@ export const useListSearch = ({ resetPagination }: UseListSearchArgs) => {
       }
 
       submittedSearchRef.current = nextSearch;
-      setSearch(nextSearch);
+      setSubmittedSearch(nextSearch);
       resetPagination({
         replace: true,
         updateSearchParams: (nextSearchParams) => {
@@ -67,9 +67,9 @@ export const useListSearch = ({ resetPagination }: UseListSearchArgs) => {
 
   return {
     clearSearch,
-    search,
     searchValue,
     setSearchValue,
     submitSearch: () => submit(searchValue),
+    submittedSearch,
   };
 };

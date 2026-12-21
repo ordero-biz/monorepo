@@ -1,5 +1,6 @@
 export type ListSearchFieldProps = {
   'aria-label': string;
+  disabled?: boolean;
   onClear: () => void;
   onSubmit: () => void;
   onValueChange: (value: string) => void;

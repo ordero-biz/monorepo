@@ -7,12 +7,19 @@ import { ListSearchStatus } from './ListSearchStatus';
 const onSubmitMock = vi.fn();
 const onClearMock = vi.fn();
 
-const ControlledSearchField = ({ initialValue = '' }) => {
+const ControlledSearchField = ({
+  disabled = false,
+  initialValue = '',
+}: {
+  disabled?: boolean;
+  initialValue?: string;
+}) => {
   const [value, setValue] = useState(initialValue);
 
   return (
     <ListSearchField
       aria-label="Search products"
+      disabled={disabled}
       onClear={() => {
         onClearMock();
         setValue('');
@@ -82,6 +89,13 @@ describe('ListSearchField', () => {
     expect(
       screen.queryByRole('button', { name: 'Clear search' })
     ).not.toBeInTheDocument();
+  });
+
+  it('disables both the searchbox and clear button when disabled', () => {
+    render(<ControlledSearchField disabled initialValue="rice" />);
+
+    expect(screen.getByRole('searchbox', { name: 'Search products' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Clear search' })).toBeDisabled();
   });
 });
 

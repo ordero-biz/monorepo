@@ -87,9 +87,14 @@ const productGroup = {
 const { setup } = prepareStoreSetup<ProductsListProps>({
   component: ProductsList,
   props: {
-    header: <div>Products search</div>,
     listMode: PRODUCTS_LIST_MODE.productVariants,
     pagination: createPagination(),
+    search: {
+      onClear: vi.fn(),
+      onSubmit: vi.fn(),
+      onValueChange: vi.fn(),
+      value: '',
+    },
   },
 });
 
@@ -108,6 +113,9 @@ describe('ProductsList', () => {
     setup();
 
     expect(screen.getByText('Loading products...')).toBeVisible();
+    expect(
+      screen.getByRole('searchbox', { name: 'Search products' })
+    ).toBeDisabled();
     expect(getProductGroupsMock).not.toHaveBeenCalled();
   });
 
@@ -140,7 +148,9 @@ describe('ProductsList', () => {
     expect(
       await screen.findByText("We couldn't load your products right now.")
     ).toBeVisible();
-    expect(screen.getByText('Products search')).toBeVisible();
+    expect(
+      screen.queryByRole('searchbox', { name: 'Search products' })
+    ).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Retry' }));
 

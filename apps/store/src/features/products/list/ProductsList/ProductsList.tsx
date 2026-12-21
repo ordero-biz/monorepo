@@ -1,5 +1,6 @@
 'use client';
 
+import { ListSearchField } from '@/lib/components/ListSearchField';
 import { PRODUCTS_LIST_MODE } from '@/lib/domain/products/constants';
 import { useProductGroupsQuery } from '@/lib/hooks/products/useProductGroupsQuery';
 import { useProductVariantsQuery } from '@/lib/hooks/products/useProductVariantsQuery';
@@ -14,12 +15,17 @@ const emptyMessages = {
   search: 'No products match your search.',
 } as const;
 
+const searchPlaceholders = {
+  [PRODUCTS_LIST_MODE.productVariants]: 'Search by name, SKU or barcode',
+  [PRODUCTS_LIST_MODE.productGroups]: 'Search by product name',
+} as const;
+
 export const ProductsList = ({
   filter,
-  header,
   listMode,
   pagination,
   paginationInput,
+  search,
 }: ProductsListProps) => {
   const isProductVariantsMode = listMode === PRODUCTS_LIST_MODE.productVariants;
 
@@ -44,10 +50,22 @@ export const ProductsList = ({
     pagination,
   });
 
+  const searchField = (
+    <ListSearchField
+      aria-label="Search products"
+      disabled={selectedProductListQuery.isPending}
+      onClear={search.onClear}
+      onSubmit={search.onSubmit}
+      onValueChange={search.onValueChange}
+      placeholder={searchPlaceholders[listMode]}
+      value={search.value}
+    />
+  );
+
   if (selectedProductListQuery.isPending) {
     return (
       <Card.Root variant="filled">
-        <Card.Content>{header}</Card.Content>
+        <Card.Content>{searchField}</Card.Content>
         <Card.Content>
           <Typography color="text-secondary" variant="body2">
             Loading products...
@@ -60,7 +78,6 @@ export const ProductsList = ({
   if (selectedProductListQuery.isError) {
     return (
       <Card.Root variant="filled">
-        <Card.Content>{header}</Card.Content>
         <Card.Content>
           <div className="flex flex-col gap-[var(--space-2)]">
             <Typography variant="body2">
@@ -87,11 +104,11 @@ export const ProductsList = ({
   const isFiltered = Boolean(filter);
   const resultsCount = selectedProductListQuery.isPlaceholderData
     ? undefined
-    : (selectedProductListQuery.data?.page.totalElements ?? 0);
+    : selectedProductListQuery.data?.page.totalElements ?? 0;
 
   const tableHeader = (
     <div className="flex w-full flex-col gap-[var(--space-1)]">
-      {header}
+      {searchField}
       <ProductsListResultsCount
         isFiltered={isFiltered}
         resultsCount={resultsCount}
