@@ -20,7 +20,7 @@ export type ProductsListProps = {
   paginationInput?: PaginationSearchInput;
 };
 
-export type ProductsListSearchStatusProps = {
+export type ProductsListResultsCountProps = {
   isFiltered: boolean;
   /** Undefined while previous results are still shown. */
   resultsCount?: number;

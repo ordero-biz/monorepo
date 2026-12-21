@@ -279,6 +279,7 @@ describe('ProductsList', () => {
     const { renderResult } = setup();
 
     await screen.findByText('Running Shoes / Blue / 42');
+    expect(screen.getByText('3 products')).toBeVisible();
 
     renderResult.rerender({ filter: { search: 'trail' } });
 
@@ -286,6 +287,7 @@ describe('ProductsList', () => {
       expect(getProductVariantsMock).toHaveBeenCalledTimes(2);
     });
     expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    expect(screen.getByText('Updating results...')).toBeVisible();
 
     resolveSearch({
       ok: true,
@@ -303,6 +305,7 @@ describe('ProductsList', () => {
     await waitFor(() => {
       expect(screen.getByRole('status')).toHaveTextContent('0 products found');
     });
+    expect(screen.getByRole('status')).toBeVisible();
   });
 
   it('renders current server page rows without client-side pagination', async () => {

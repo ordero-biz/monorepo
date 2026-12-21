@@ -6,7 +6,7 @@ import { useProductVariantsQuery } from '@/lib/hooks/products/useProductVariants
 import { getTablePagination } from '@/lib/hooks/useTablePagination';
 import { Button, Card, DataTable, Typography } from '@/ui/index';
 import { productGroupColumns, productVariantColumns } from './columns';
-import { ProductsListSearchStatus } from './ProductsListSearchStatus';
+import { ProductsListResultsCount } from './ProductsListResultsCount';
 import type { ProductsListProps } from './types';
 
 const emptyMessages = {
@@ -84,16 +84,23 @@ export const ProductsList = ({
 
   const emptyMessage = filter ? emptyMessages.search : emptyMessages.default;
 
+  const isFiltered = Boolean(filter);
+  const resultsCount = selectedProductListQuery.isPlaceholderData
+    ? undefined
+    : (selectedProductListQuery.data?.page.totalElements ?? 0);
+
+  const tableHeader = (
+    <div className="flex w-full flex-col gap-[var(--space-1)]">
+      {header}
+      <ProductsListResultsCount
+        isFiltered={isFiltered}
+        resultsCount={resultsCount}
+      />
+    </div>
+  );
+
   return (
     <>
-      <ProductsListSearchStatus
-        isFiltered={Boolean(filter)}
-        resultsCount={
-          selectedProductListQuery.isPlaceholderData
-            ? undefined
-            : (selectedProductListQuery.data?.page.totalElements ?? 0)
-        }
-      />
       {isProductVariantsMode ? (
         <DataTable
           ariaLabel="Products list"
@@ -101,7 +108,7 @@ export const ProductsList = ({
           data={productVariantsQuery.data?.content ?? []}
           emptyMessage={emptyMessage}
           getRowId={(row) => String(row.id)}
-          header={header}
+          header={tableHeader}
           manualPagination
           pagination={tablePagination}
         />
@@ -112,7 +119,7 @@ export const ProductsList = ({
           data={productGroupsQuery.data?.content ?? []}
           emptyMessage={emptyMessage}
           getRowId={(row) => String(row.id)}
-          header={header}
+          header={tableHeader}
           manualPagination
           pagination={tablePagination}
         />
