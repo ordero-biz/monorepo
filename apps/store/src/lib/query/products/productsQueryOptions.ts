@@ -4,7 +4,7 @@ import type {
   ProductGroup,
   ProductGroupDetails,
   ProductsListFilter,
-  ProductVariant,
+  ProductVariantListItem,
 } from '@/lib/domain/products/types';
 import type { PaginatedResponse } from '@/lib/server/types';
 import type { PaginationSearchInput } from '@/lib/utils/url';
@@ -25,7 +25,7 @@ type ProductGroupFetcher = (
 type ProductVariantsFetcher = (
   input?: PaginationSearchInput,
   filter?: ProductsListFilter
-) => Promise<ApiResult<PaginatedResponse<ProductVariant>>>;
+) => Promise<ApiResult<PaginatedResponse<ProductVariantListItem>>>;
 
 const unwrapApiResult = async <T>(request: Promise<ApiResult<T>>) => {
   const result = await request;

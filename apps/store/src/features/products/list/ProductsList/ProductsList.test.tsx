@@ -52,23 +52,7 @@ const productVariant = {
   barcode: '1234567890',
   createdAt: '2026-07-20T18:23:01.675Z',
   status: 'ACTIVE' as const,
-  productVariantAttributeValues: [
-    {
-      id: 1,
-      attribute: {
-        id: 2,
-        name: 'Color',
-        sortOrder: 1,
-        createdAt: '2026-07-20T18:23:01.675Z',
-      },
-      attributeValue: {
-        id: 3,
-        name: 'Blue',
-        sortOrder: 1,
-        createdAt: '2026-07-20T18:23:01.675Z',
-      },
-    },
-  ],
+  product: { id: 2, name: 'Running Shoes' },
 };
 
 const productGroup = {
@@ -191,7 +175,14 @@ describe('ProductsList', () => {
     expect(screen.getByText('Active')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Copy SKU' })).toBeVisible();
     expect(screen.getByRole('button', { name: 'Copy barcode' })).toBeVisible();
-    expect(screen.getByText('Color: Blue')).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Running Shoes' })).toHaveAttribute(
+      'href',
+      '/products/2'
+    );
+    expect(screen.getByRole('columnheader', { name: 'Product' })).toBeVisible();
+    expect(
+      screen.queryByRole('columnheader', { name: 'Attributes' })
+    ).not.toBeInTheDocument();
     expect(screen.getByText('20 Jul 2026')).toBeVisible();
     expect(
       screen.queryByRole('columnheader', { name: /SKU/ })
@@ -442,12 +433,14 @@ describe('ProductsList', () => {
     expect(
       screen.getByRole('group', { name: 'Product list mode' })
     ).toBeVisible();
-    expect(
-      screen.getByRole('button', { name: 'Products' })
-    ).toHaveAttribute('aria-pressed', 'true');
-    expect(
-      screen.getByRole('button', { name: 'Variants' })
-    ).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('button', { name: 'Products' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+    expect(screen.getByRole('button', { name: 'Variants' })).toHaveAttribute(
+      'aria-pressed',
+      'false'
+    );
 
     await user.click(screen.getByRole('button', { name: 'Variants' }));
 
