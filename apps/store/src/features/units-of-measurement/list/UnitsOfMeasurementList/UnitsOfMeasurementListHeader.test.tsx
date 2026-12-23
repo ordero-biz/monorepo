@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { prepareStoreSetup } from '@/test/prepareSetup';
 import { UnitsOfMeasurementListHeader } from './UnitsOfMeasurementListHeader';
 
@@ -17,13 +17,11 @@ describe('UnitsOfMeasurementListHeader', () => {
     setup();
 
     expect(
-      screen.getByRole('heading', { name: 'Units of measurement list' })
+      screen.getByRole('heading', { name: 'Units of measurement' })
     ).toBeVisible();
     expect(
-      within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getByText(
-        'Units of measurement'
-      )
-    ).toHaveAttribute('aria-current', 'page');
+      screen.queryByRole('navigation', { name: 'Breadcrumb' })
+    ).not.toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: 'Add unit of measurement' })
     ).toBeVisible();
