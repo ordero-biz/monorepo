@@ -7,6 +7,7 @@ import type {
   ProductStatus,
   ProductsListFilter,
   ProductVariant,
+  ProductVariantListItem,
 } from '@/lib/domain/products/types';
 import { getProductsSearch } from '@/lib/domain/products/url';
 import type { PaginatedResponse } from '@/lib/server/types';
@@ -15,7 +16,7 @@ import type { PaginationSearchInput } from '@/lib/utils/url';
 import { CLIENT_BACKEND_PATHS } from '../path';
 
 type ProductGroupsListResponse = PaginatedResponse<ProductGroup>;
-type ProductVariantsListResponse = PaginatedResponse<ProductVariant>;
+type ProductVariantsListResponse = PaginatedResponse<ProductVariantListItem>;
 
 export type UpdateProductGroupFieldData = {
   categoryId?: number;

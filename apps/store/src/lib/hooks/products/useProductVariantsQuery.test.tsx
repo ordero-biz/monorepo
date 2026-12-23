@@ -32,7 +32,7 @@ describe('useProductVariantsQuery', () => {
           barcode: '1234567890',
           createdAt: '2026-07-20T18:23:01.675Z',
           status: 'ACTIVE' as const,
-          productVariantAttributeValues: [],
+          product: { id: 1, name: 'Jasmine Rice' },
         },
       ],
       page: { size: 1, number: 1, totalElements: 2, totalPages: 2 },
