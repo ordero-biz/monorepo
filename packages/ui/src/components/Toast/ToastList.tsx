@@ -46,7 +46,8 @@ const iconColorClassNames: Record<Exclude<ToastVariant, 'default'>, string> = {
 };
 
 const closeButtonColorClassNames: Record<ToastVariant, string> = {
-  default: 'hover:bg-[var(--color-white-8)] hover:text-[var(--white-main)]',
+  default:
+    'hover:bg-global-inherit-color/8 hover:text-[var(--global-inherit-color)]',
   error: 'hover:text-[var(--text-primary)]',
   info: 'hover:text-[var(--text-primary)]',
   success: 'hover:text-[var(--text-primary)]',
@@ -337,10 +338,7 @@ export const ToastList = ({
                 className={cn(
                   hasTitle ? descriptionClassName : descriptionOnlyClassName,
                   variant === 'default' && hasTitle
-                    ? 'text-[var(--color-white-72)]'
-                    : null,
-                  variant === 'default' && !hasTitle
-                    ? 'text-[var(--white-main)]'
+                    ? 'text-global-inherit-color/72'
                     : null
                 )}
               />
