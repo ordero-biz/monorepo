@@ -11,13 +11,13 @@ import type { TransferDetails } from '@/lib/domain/transfers/types';
 import { useRestoreFocus } from '@/lib/hooks/accessibility/useRestoreFocus';
 import { transfersQueryKeys } from '@/lib/query/transfers/transfersQueryKeys';
 import { warehousesQueryKeys } from '@/lib/query/warehouses/warehousesQueryKeys';
+import { formatAuditEntry } from '@/lib/utils/formatAuditEntry';
 import {
   getTransferFormDefaults,
   SourceWarehouseChangeDialog,
   TransferEditorForm,
   useSourceWarehouseChange,
 } from '../../shared/TransferEditorForm';
-import { formatAuditEntry } from '../../shared/utils/formatAuditEntry';
 import { TransferCompletedDetail } from '../TransferCompletedDetail';
 import { TransferInProgressDetail } from '../TransferInProgressDetail';
 import { transferConflictPolicy } from './conflictPolicy';

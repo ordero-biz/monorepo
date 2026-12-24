@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { clientRoutes } from '@/lib/client/routes';
 import { prepareStoreSetup } from '@/test/prepareSetup';
@@ -26,17 +26,13 @@ describe('SuppliesListHeader', () => {
     routerPushMock.mockClear();
   });
 
-  it('renders the supplies title and breadcrumb', () => {
+  it('renders the supplies title without a breadcrumb', () => {
     setup();
 
+    expect(screen.getByRole('heading', { name: 'Supplies' })).toBeVisible();
     expect(
-      screen.getByRole('heading', { name: 'Supplies list' })
-    ).toBeVisible();
-    expect(
-      within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getByText(
-        'Supplies'
-      )
-    ).toHaveAttribute('aria-current', 'page');
+      screen.queryByRole('navigation', { name: 'Breadcrumb' })
+    ).not.toBeInTheDocument();
   });
 
   it('opens the create supply page', async () => {

@@ -6,29 +6,44 @@ import {
   Typography,
   useDataTableSelection,
 } from '@ordero/ui';
+import { useStore } from '@tanstack/react-form';
 import { useMemo } from 'react';
 import { useEditableTableRows } from '@/lib/hooks/useEditableTableRows';
 import { getColumns } from './columns';
 import { SupplyActions } from './SupplyActions';
-import type { SupplyEntriesProps, SupplyEntryFormValues } from './types';
+import type { SupplyEntriesProps, SupplyTableRow } from './types';
 import {
   createEmptySupplyEntry,
   getSupplyTotal,
   hasOnlyBlankSupplyEntry,
 } from './utils/entries';
 
-const getRowId = (entry: SupplyEntryFormValues) => entry.clientId;
+const sameTableRows = (previous: SupplyTableRow[], next: SupplyTableRow[]) =>
+  previous === next ||
+  (previous.length === next.length &&
+    previous.every(
+      (row, index) =>
+        row.clientId === next[index].clientId &&
+        row.productVariant === next[index].productVariant
+    ));
 
-const getRowCheckboxAriaLabel = (entry: SupplyEntryFormValues) =>
+const getRowId = (entry: SupplyTableRow) => entry.clientId;
+
+const getRowCheckboxAriaLabel = (entry: SupplyTableRow) =>
   `Select ${entry.productVariant?.name || 'supply entry'}`;
 
 export const SupplyEntries = ({
   disabled,
-  entries,
+  isolateEntryEdits,
   form,
   onFinalize,
   pendingIntent,
 }: SupplyEntriesProps) => {
+  const entries: SupplyTableRow[] = useStore(
+    form.store,
+    (state) => state.values.supplyEntries,
+    isolateEntryEdits ? sameTableRows : undefined
+  );
   const lastEntry = entries.at(-1);
   const { clearSelection, selectedRows, selection } = useDataTableSelection({
     data: entries,
@@ -97,15 +112,21 @@ export const SupplyEntries = ({
         />
       </div>
 
-      <SupplyActions
-        {...getSupplyTotal(form.state.values)}
-        deleteDisabled={disabled || hasOnlyBlankSupplyEntry(entries)}
-        onClearSelection={clearSelection}
-        onDeleteSelected={() => deleteRows(new Set(selectedRows.map(getRowId)))}
-        onFinalize={onFinalize}
-        pendingIntent={pendingIntent}
-        selectedCount={selectedRows.length}
-      />
+      <form.Subscribe selector={(state) => state.values.supplyEntries}>
+        {(currentEntries) => (
+          <SupplyActions
+            {...getSupplyTotal({ supplyEntries: currentEntries })}
+            deleteDisabled={disabled || hasOnlyBlankSupplyEntry(currentEntries)}
+            onClearSelection={clearSelection}
+            onDeleteSelected={() =>
+              deleteRows(new Set(selectedRows.map(getRowId)))
+            }
+            onFinalize={onFinalize}
+            pendingIntent={pendingIntent}
+            selectedCount={selectedRows.length}
+          />
+        )}
+      </form.Subscribe>
     </>
   );
 };

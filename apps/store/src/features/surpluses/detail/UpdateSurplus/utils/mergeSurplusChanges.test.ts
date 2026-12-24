@@ -12,7 +12,8 @@ const baseline: SurplusDetails = {
   updatedBy: 'owner@example.test',
 
   id: 9,
-  warehouseTransferId: null,
+  warehouseTransfer: null,
+  type: 'MANUAL',
   warehouse: { id: 2, name: 'Warehouse', status: 'ACTIVE' },
   status: 'DRAFT',
   surplusNumber: 'SUR-9',

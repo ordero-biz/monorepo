@@ -8,13 +8,15 @@ import {
   TextField,
   Typography,
 } from '@ordero/ui';
+import { useStore } from '@tanstack/react-form';
 import { EllipsisVertical, Trash2 } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { ProductVariantsAsyncCombobox } from '@/features/products/shared/ProductVariantsAsyncCombobox';
 import { UnitsOfMeasurementAsyncCombobox } from '@/features/units-of-measurement/shared/UnitsOfMeasurementAsyncCombobox';
 import { CurrencyValue } from '@/lib/components/CurrencyValue';
 import { ProductImagePlaceholder } from '@/lib/components/TableCell';
 import { getFieldSubmitChangeErrorText } from '@/lib/utils/form/error/field';
-import type { SupplyEntriesProps, SupplyEntryFormValues } from './types';
+import type { SupplyEntriesProps, SupplyTableRow } from './types';
 import { hasOnlyBlankSupplyEntry, isBlankSupplyEntry } from './utils/entries';
 import {
   type SupplyEntryValidatedField,
@@ -26,10 +28,24 @@ type GetColumnsArgs = {
   onDeleteEntry: (clientId: string) => Promise<void>;
 };
 
+// Use scalar subscriptions so unrelated field changes do not create a fresh
+// [isSubmitting, submissionAttempts] tuple for every cell.
+const FieldStatus = ({
+  form,
+  children,
+}: {
+  form: SupplyEntriesProps['form'];
+  children: (disabled: boolean, submissionAttempts: number) => ReactNode;
+}) => {
+  const disabled = useStore(form.store, (state) => state.isSubmitting);
+  const attempts = useStore(form.store, (state) => state.submissionAttempts);
+  return children(disabled, attempts);
+};
+
 export const getColumns = ({
   form,
   onDeleteEntry,
-}: GetColumnsArgs): DataTableColumnDef<SupplyEntryFormValues>[] => {
+}: GetColumnsArgs): DataTableColumnDef<SupplyTableRow>[] => {
   // TanStack runs these onChange validators on submit as well.
   const getEntryValidator =
     (index: number, field: SupplyEntryValidatedField) => () => {
@@ -89,12 +105,8 @@ export const getColumns = ({
                   }}
                 >
                   {(field) => (
-                    <form.Subscribe
-                      selector={(state) =>
-                        [state.isSubmitting, state.submissionAttempts] as const
-                      }
-                    >
-                      {([disabled, submissionAttempts]) => {
+                    <FieldStatus form={form}>
+                      {(disabled, submissionAttempts) => {
                         const errorText = getFieldSubmitChangeErrorText(
                           field.state.meta,
                           submissionAttempts
@@ -114,7 +126,7 @@ export const getColumns = ({
                           />
                         );
                       }}
-                    </form.Subscribe>
+                    </FieldStatus>
                   )}
                 </form.Field>
               </div>
@@ -142,12 +154,8 @@ export const getColumns = ({
               }}
             >
               {(field) => (
-                <form.Subscribe
-                  selector={(state) =>
-                    [state.isSubmitting, state.submissionAttempts] as const
-                  }
-                >
-                  {([disabled, submissionAttempts]) => {
+                <FieldStatus form={form}>
+                  {(disabled, submissionAttempts) => {
                     const errorText = getFieldSubmitChangeErrorText(
                       field.state.meta,
                       submissionAttempts
@@ -167,7 +175,7 @@ export const getColumns = ({
                       />
                     );
                   }}
-                </form.Subscribe>
+                </FieldStatus>
               )}
             </form.Field>
           </DataTableCell>
@@ -188,12 +196,8 @@ export const getColumns = ({
             validators={{ onChange: getEntryValidator(row.index, 'quantity') }}
           >
             {(field) => (
-              <form.Subscribe
-                selector={(state) =>
-                  [state.isSubmitting, state.submissionAttempts] as const
-                }
-              >
-                {([disabled, submissionAttempts]) => {
+              <FieldStatus form={form}>
+                {(disabled, submissionAttempts) => {
                   const errorText = getFieldSubmitChangeErrorText(
                     field.state.meta,
                     submissionAttempts
@@ -214,7 +218,7 @@ export const getColumns = ({
                     />
                   );
                 }}
-              </form.Subscribe>
+              </FieldStatus>
             )}
           </form.Field>
         </DataTableCell>
@@ -234,12 +238,8 @@ export const getColumns = ({
             validators={{ onChange: getEntryValidator(row.index, 'unitPrice') }}
           >
             {(field) => (
-              <form.Subscribe
-                selector={(state) =>
-                  [state.isSubmitting, state.submissionAttempts] as const
-                }
-              >
-                {([disabled, submissionAttempts]) => {
+              <FieldStatus form={form}>
+                {(disabled, submissionAttempts) => {
                   const errorText = getFieldSubmitChangeErrorText(
                     field.state.meta,
                     submissionAttempts
@@ -259,7 +259,7 @@ export const getColumns = ({
                     />
                   );
                 }}
-              </form.Subscribe>
+              </FieldStatus>
             )}
           </form.Field>
         </DataTableCell>
@@ -271,25 +271,22 @@ export const getColumns = ({
     },
     {
       id: 'total',
-      cell: ({ row }) => {
-        const { quantity, unitPrice } = row.original;
-        const valid =
-          quantity !== undefined &&
-          unitPrice !== undefined &&
-          Number.isFinite(Number(quantity)) &&
-          Number.isFinite(Number(unitPrice));
-
-        return (
-          <DataTableCell>
-            <Typography variant="body2">
-              <CurrencyValue
-                currency="USD"
-                value={valid ? Number(quantity) * Number(unitPrice) : 0}
-              />
-            </Typography>
-          </DataTableCell>
-        );
-      },
+      cell: ({ row }) => (
+        <DataTableCell>
+          <Typography variant="body2">
+            <form.Subscribe
+              selector={(state) => {
+                const entry = state.values.supplyEntries[row.index];
+                const total =
+                  Number(entry?.quantity) * Number(entry?.unitPrice);
+                return Number.isFinite(total) ? total : 0;
+              }}
+            >
+              {(total) => <CurrencyValue currency="USD" value={total} />}
+            </form.Subscribe>
+          </Typography>
+        </DataTableCell>
+      ),
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title="Total" />
       ),
@@ -328,7 +325,7 @@ export const getColumns = ({
     },
     {
       id: 'actions',
-      cell: ({ row, table }) => (
+      cell: ({ row }) => (
         <DataTableCell variant="actions">
           <form.Subscribe selector={(state) => state.isSubmitting}>
             {(disabled) => (
@@ -344,20 +341,25 @@ export const getColumns = ({
                 <Menu.Portal>
                   <Menu.Positioner align="end">
                     <Menu.Popup>
-                      <Menu.Item
-                        color="error"
-                        disabled={
-                          disabled ||
-                          hasOnlyBlankSupplyEntry(table.options.data)
+                      <form.Subscribe
+                        selector={(state) =>
+                          hasOnlyBlankSupplyEntry(state.values.supplyEntries)
                         }
-                        onClick={() => onDeleteEntry(row.original.clientId)}
                       >
-                        <Trash2
-                          aria-hidden="true"
-                          className="size-[var(--icon-button-xs-icon)]"
-                        />
-                        Delete
-                      </Menu.Item>
+                        {(onlyBlank) => (
+                          <Menu.Item
+                            color="error"
+                            disabled={disabled || onlyBlank}
+                            onClick={() => onDeleteEntry(row.original.clientId)}
+                          >
+                            <Trash2
+                              aria-hidden="true"
+                              className="size-[var(--icon-button-xs-icon)]"
+                            />
+                            Delete
+                          </Menu.Item>
+                        )}
+                      </form.Subscribe>
                     </Menu.Popup>
                   </Menu.Positioner>
                 </Menu.Portal>

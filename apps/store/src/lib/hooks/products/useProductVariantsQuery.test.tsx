@@ -32,7 +32,7 @@ describe('useProductVariantsQuery', () => {
           barcode: '1234567890',
           createdAt: '2026-07-20T18:23:01.675Z',
           status: 'ACTIVE' as const,
-          productVariantAttributeValues: [],
+          product: { id: 1, name: 'Jasmine Rice' },
         },
       ],
       page: { size: 1, number: 1, totalElements: 2, totalPages: 2 },
@@ -54,7 +54,10 @@ describe('useProductVariantsQuery', () => {
     rerender();
 
     expect(getProductVariantsMock).toHaveBeenCalledTimes(1);
-    expect(getProductVariantsMock).toHaveBeenCalledWith(paginationInput);
+    expect(getProductVariantsMock).toHaveBeenCalledWith(
+      paginationInput,
+      undefined
+    );
   });
 
   it('exposes a normalized request error without retrying', async () => {
@@ -78,7 +81,7 @@ describe('useProductVariantsQuery', () => {
     const queryClient = createTestQueryClient();
     const TestQueryProvider = createTestQueryProvider(queryClient);
     const { result } = renderHook(
-      () => useProductVariantsQuery(undefined, { enabled: false }),
+      () => useProductVariantsQuery(undefined, undefined, { enabled: false }),
       { wrapper: TestQueryProvider }
     );
 

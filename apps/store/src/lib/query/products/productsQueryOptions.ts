@@ -3,7 +3,8 @@ import { queryOptions } from '@tanstack/react-query';
 import type {
   ProductGroup,
   ProductGroupDetails,
-  ProductVariant,
+  ProductsListFilter,
+  ProductVariantListItem,
 } from '@/lib/domain/products/types';
 import type { PaginatedResponse } from '@/lib/server/types';
 import type { PaginationSearchInput } from '@/lib/utils/url';
@@ -13,7 +14,8 @@ import {
 } from './productsQueryKeys';
 
 type ProductGroupsFetcher = (
-  input?: PaginationSearchInput
+  input?: PaginationSearchInput,
+  filter?: ProductsListFilter
 ) => Promise<ApiResult<PaginatedResponse<ProductGroup>>>;
 
 type ProductGroupFetcher = (
@@ -21,8 +23,9 @@ type ProductGroupFetcher = (
 ) => Promise<ApiResult<ProductGroupDetails>>;
 
 type ProductVariantsFetcher = (
-  input?: PaginationSearchInput
-) => Promise<ApiResult<PaginatedResponse<ProductVariant>>>;
+  input?: PaginationSearchInput,
+  filter?: ProductsListFilter
+) => Promise<ApiResult<PaginatedResponse<ProductVariantListItem>>>;
 
 const unwrapApiResult = async <T>(request: Promise<ApiResult<T>>) => {
   const result = await request;
@@ -36,11 +39,12 @@ const unwrapApiResult = async <T>(request: Promise<ApiResult<T>>) => {
 
 export const productGroupsListQueryOptions = (
   fetchProductGroups: ProductGroupsFetcher,
-  input?: PaginationSearchInput
+  input?: PaginationSearchInput,
+  filter?: ProductsListFilter
 ) =>
   queryOptions({
-    queryKey: productGroupsQueryKeys.listPage(input),
-    queryFn: () => unwrapApiResult(fetchProductGroups(input)),
+    queryKey: productGroupsQueryKeys.listPage(input, filter),
+    queryFn: () => unwrapApiResult(fetchProductGroups(input, filter)),
   });
 
 export const productGroupQueryOptions = (
@@ -54,9 +58,10 @@ export const productGroupQueryOptions = (
 
 export const productVariantsListQueryOptions = (
   fetchProductVariants: ProductVariantsFetcher,
-  input?: PaginationSearchInput
+  input?: PaginationSearchInput,
+  filter?: ProductsListFilter
 ) =>
   queryOptions({
-    queryKey: productVariantsQueryKeys.listPage(input),
-    queryFn: () => unwrapApiResult(fetchProductVariants(input)),
+    queryKey: productVariantsQueryKeys.listPage(input, filter),
+    queryFn: () => unwrapApiResult(fetchProductVariants(input, filter)),
   });

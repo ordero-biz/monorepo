@@ -19,7 +19,8 @@ const surplusDetails = {
 
   id: 7,
   warehouse: { id: 3, name: 'Main warehouse', status: 'ACTIVE' },
-  warehouseTransferId: null,
+  warehouseTransfer: null,
+  type: 'MANUAL',
   status: SURPLUS_STATUS.DRAFT,
   surplusNumber: 'SUR-007',
 
@@ -55,7 +56,8 @@ describe('surplus client helpers', () => {
         {
           id: 1,
           warehouse: { id: 3, name: 'Main warehouse', status: 'ACTIVE' },
-          warehouseTransferId: null,
+          warehouseTransfer: null,
+          type: 'MANUAL',
           surplusNumber: 'SUR-001',
           status: SURPLUS_STATUS.DRAFT,
           comment: 'Found on shelf B-4',

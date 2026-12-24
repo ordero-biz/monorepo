@@ -43,7 +43,7 @@ describe('ProductsPage', () => {
     productsListViewMock.mockReset();
   });
 
-  it('prefetches product variants and hydrates the query cache', async () => {
+  it('prefetches variants by default and hydrates the query cache', async () => {
     const productVariants = {
       content: [
         {
@@ -54,23 +54,7 @@ describe('ProductsPage', () => {
           barcode: '1234567890',
           createdAt: '2026-07-20T18:23:01.675Z',
           status: 'ACTIVE' as const,
-          productVariantAttributeValues: [
-            {
-              id: 1,
-              attribute: {
-                id: 2,
-                name: 'Color',
-                sortOrder: 1,
-                createdAt: '2026-07-20T18:23:01.675Z',
-              },
-              attributeValue: {
-                id: 3,
-                name: 'Blue',
-                sortOrder: 1,
-                createdAt: '2026-07-20T18:23:01.675Z',
-              },
-            },
-          ],
+          product: { id: 2, name: 'Running Shoes' },
         },
       ],
       page: {
@@ -93,10 +77,14 @@ describe('ProductsPage', () => {
     });
 
     expect(screen.getByText('Products list view')).toBeVisible();
-    expect(getServerProductVariantsMock).toHaveBeenCalledWith({
-      page: 1,
-      size: 10,
-    });
+    expect(getServerProductVariantsMock).toHaveBeenCalledWith(
+      {
+        page: 1,
+        size: 10,
+      },
+      undefined
+    );
+    expect(getServerProductGroupsMock).not.toHaveBeenCalled();
     expect(productsListViewMock).toHaveBeenCalledWith({
       paginationInput: {
         page: 1,
@@ -113,7 +101,7 @@ describe('ProductsPage', () => {
     ).toEqual(productVariants);
   });
 
-  it('prefetches product variants with pagination from the URL search params', async () => {
+  it('prefetches variants with pagination and search from the URL search params', async () => {
     const productVariants = {
       content: [],
       page: {
@@ -142,6 +130,7 @@ describe('ProductsPage', () => {
           page: '2',
           size: '10',
           sort: ['name,asc', 'createdAt,desc'],
+          search: 'shoes',
         }),
       }),
       {
@@ -149,18 +138,20 @@ describe('ProductsPage', () => {
       }
     );
 
-    expect(getServerProductVariantsMock).toHaveBeenCalledWith(paginationInput);
+    expect(getServerProductVariantsMock).toHaveBeenCalledWith(paginationInput, {
+      search: 'shoes',
+    });
     expect(productsListViewMock).toHaveBeenCalledWith({
       paginationInput,
     });
     expect(
       queryClient.getQueryData(
-        productVariantsQueryKeys.listPage(paginationInput)
+        productVariantsQueryKeys.listPage(paginationInput, { search: 'shoes' })
       )
     ).toEqual(productVariants);
   });
 
-  it('prefetches product groups when requested by the URL search params', async () => {
+  it('prefetches products when requested by the URL search params', async () => {
     const productGroups = {
       content: [],
       page: {
@@ -185,7 +176,7 @@ describe('ProductsPage', () => {
     render(
       await ProductsPage({
         searchParams: Promise.resolve({
-          listMode: PRODUCTS_LIST_MODE.productGroups,
+          listMode: PRODUCTS_LIST_MODE.products,
         }),
       }),
       {
@@ -193,7 +184,10 @@ describe('ProductsPage', () => {
       }
     );
 
-    expect(getServerProductGroupsMock).toHaveBeenCalledWith(paginationInput);
+    expect(getServerProductGroupsMock).toHaveBeenCalledWith(
+      paginationInput,
+      undefined
+    );
     expect(getServerProductVariantsMock).not.toHaveBeenCalled();
     expect(
       queryClient.getQueryData(productGroupsQueryKeys.listPage(paginationInput))
