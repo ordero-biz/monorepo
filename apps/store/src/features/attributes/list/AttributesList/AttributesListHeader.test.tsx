@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { prepareStoreSetup } from '@/test/prepareSetup';
 import { AttributesListHeader } from './AttributesListHeader';
 
@@ -16,14 +16,10 @@ describe('AttributesListHeader', () => {
   it('renders the attributes title and create action', () => {
     setup();
 
+    expect(screen.getByRole('heading', { name: 'Attributes' })).toBeVisible();
     expect(
-      screen.getByRole('heading', { name: 'Attributes list' })
-    ).toBeVisible();
-    expect(
-      within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getByText(
-        'Attributes'
-      )
-    ).toHaveAttribute('aria-current', 'page');
+      screen.queryByRole('navigation', { name: 'Breadcrumb' })
+    ).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Add attribute' })).toBeVisible();
   });
 });

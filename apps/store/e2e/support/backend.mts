@@ -78,6 +78,18 @@ const filterSuppliesByNumber = (
     )
   );
 
+// GET /products/variants returns each variant with its product summary and without attribute values.
+const toVariantListItem = (
+  { productVariantAttributeValues: _attributes, ...variant }: ProductVariant,
+  productGroup: ProductGroupDetails | undefined
+) => ({
+  ...variant,
+  product: {
+    id: productGroup?.id ?? variant.id,
+    name: productGroup?.name ?? variant.name,
+  },
+});
+
 const server = createServer(async (request, response) => {
   try {
     const url = new URL(request.url ?? '/', 'http://127.0.0.1');
@@ -587,7 +599,7 @@ const server = createServer(async (request, response) => {
       '/api/v1/products/variants': filterByName(
         session.products,
         url.searchParams.get('search')
-      ),
+      ).map((variant) => toVariantListItem(variant, session.productGroup)),
       '/api/v1/units-of-measurement': [session.unit],
     };
     if (request.method === 'GET' && lists[path]) {

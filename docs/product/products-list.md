@@ -1,6 +1,6 @@
 # Products List Rules
 
-Status: accepted for the current implementation. Updated: 2026-12-21.
+Status: accepted for the current implementation. Updated: 2026-12-23.
 
 The Products list (`/products`) shows either **Variants** (default,
 `listMode=variants`) or **Products** (`listMode=products`).
@@ -9,6 +9,16 @@ single-item breadcrumb. The table card header shows the active mode heading
 (`Variants` / `Products`) with a compact count chip on the left and the mode
 toggle on the right, above one full-width search field that works for both
 modes.
+
+## Variants columns
+
+Variants mode shows **Name** (with SKU), **Status**, **Barcode**, **Product**
+and **Created at**. **Product** is the parent product name from the
+`product` summary of `GET /api/v1/products/variants`, linked to its detail
+page. That list response carries no attribute values, so the list has no
+attributes column; attributes stay on the product detail page, which reads
+`GET /api/v1/products/{id}/variants`. The list item type is
+`ProductVariantListItem`.
 
 ## Search
 

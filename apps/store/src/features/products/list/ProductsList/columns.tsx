@@ -1,7 +1,10 @@
 import Link from 'next/link';
 import { getProductDetailRoute } from '@/lib/client/routes';
 import { ProductExtendedTableCell } from '@/lib/components/TableCell';
-import type { ProductGroup, ProductVariant } from '@/lib/domain/products/types';
+import type {
+  ProductGroup,
+  ProductVariantListItem,
+} from '@/lib/domain/products/types';
 import { formatDate } from '@/lib/utils/formatDate';
 import {
   Copy,
@@ -11,15 +14,6 @@ import {
   ImagePlaceholder,
 } from '@/ui/index';
 import { ProductStatusChip } from '../../shared/ProductStatusChip';
-
-const getProductVariantAttributesText = (productVariant: ProductVariant) => {
-  const attributes = productVariant.productVariantAttributeValues.map(
-    ({ attribute, attributeValue }) =>
-      `${attribute.name}: ${attributeValue.name}`
-  );
-
-  return attributes.length > 0 ? attributes.join(', ') : '-';
-};
 
 export const productGroupColumns: DataTableColumnDef<ProductGroup>[] = [
   {
@@ -84,84 +78,91 @@ export const productGroupColumns: DataTableColumnDef<ProductGroup>[] = [
   },
 ];
 
-export const productVariantColumns: DataTableColumnDef<ProductVariant>[] = [
-  {
-    accessorKey: 'name',
-    cell: ({ row }) => (
-      <ProductExtendedTableCell
-        name={row.original.name}
-        sku={row.original.sku}
-      />
-    ),
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Name" />
-    ),
-    meta: {
-      width: '30%',
+export const productVariantColumns: DataTableColumnDef<ProductVariantListItem>[] =
+  [
+    {
+      accessorKey: 'name',
+      cell: ({ row }) => (
+        <ProductExtendedTableCell
+          name={row.original.name}
+          sku={row.original.sku}
+        />
+      ),
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Name" />
+      ),
+      meta: {
+        width: '30%',
+      },
     },
-  },
-  {
-    accessorKey: 'status',
-    cell: ({ row }) => (
-      <DataTableCell>
-        <ProductStatusChip status={row.original.status} />
-      </DataTableCell>
-    ),
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Status" />
-    ),
-    meta: {
-      width: '12%',
+    {
+      accessorKey: 'status',
+      cell: ({ row }) => (
+        <DataTableCell>
+          <ProductStatusChip status={row.original.status} />
+        </DataTableCell>
+      ),
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Status" />
+      ),
+      meta: {
+        width: '12%',
+      },
     },
-  },
-  {
-    accessorKey: 'barcode',
-    cell: ({ row }) => (
-      <DataTableCell>
-        <Copy.Root>
-          <span>{row.original.barcode}</span>
-          <Copy.Button
-            copyLabel="Copy barcode"
-            onClick={(event) => event.stopPropagation()}
-            size="xs"
-            value={row.original.barcode}
-          />
-        </Copy.Root>
-      </DataTableCell>
-    ),
-    enableSorting: false,
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Barcode" />
-    ),
-    meta: {
-      width: '16%',
+    {
+      accessorKey: 'barcode',
+      cell: ({ row }) => (
+        <DataTableCell>
+          <Copy.Root>
+            <span>{row.original.barcode}</span>
+            <Copy.Button
+              copyLabel="Copy barcode"
+              onClick={(event) => event.stopPropagation()}
+              size="xs"
+              value={row.original.barcode}
+            />
+          </Copy.Root>
+        </DataTableCell>
+      ),
+      enableSorting: false,
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Barcode" />
+      ),
+      meta: {
+        width: '16%',
+      },
     },
-  },
-  {
-    id: 'attributes',
-    cell: ({ row }) => (
-      <DataTableCell>
-        {getProductVariantAttributesText(row.original)}
-      </DataTableCell>
-    ),
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Attributes" />
-    ),
-    meta: {
-      width: '28%',
-      wrap: 'wrap',
+    {
+      accessorKey: 'product.name',
+      cell: ({ row }) => (
+        <DataTableCell>
+          <Link
+            className="rounded-[var(--radius-sm)] outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+            href={getProductDetailRoute(row.original.product.id)}
+          >
+            {row.original.product.name}
+          </Link>
+        </DataTableCell>
+      ),
+      enableSorting: false,
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Product" />
+      ),
+      meta: {
+        width: '28%',
+        wrap: 'wrap',
+      },
     },
-  },
-  {
-    accessorKey: 'createdAt',
-    cell: ({ row }) => (
-      <DataTableCell>{formatDate(row.original.createdAt)}</DataTableCell>
-    ),
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Created at" />
-    ),
-    meta: {
-      width: '14%',
+    {
+      accessorKey: 'createdAt',
+      cell: ({ row }) => (
+        <DataTableCell>{formatDate(row.original.createdAt)}</DataTableCell>
+      ),
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Created at" />
+      ),
+      meta: {
+        width: '14%',
+      },
     },
-  },
-];
+  ];

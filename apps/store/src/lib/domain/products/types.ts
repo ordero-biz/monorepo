@@ -56,6 +56,19 @@ export type ProductVariant = {
   productVariantAttributeValues: ProductVariantAttributeValueLink[];
 };
 
+export type ProductVariantProductSummary = {
+  id: number;
+  name: string;
+};
+
+/** Variant row of the paged `GET /products/variants` list, which carries its product and no attributes. */
+export type ProductVariantListItem = Omit<
+  ProductVariant,
+  'productVariantAttributeValues'
+> & {
+  product: ProductVariantProductSummary;
+};
+
 export type ProductVariantSelection = Pick<
   ProductVariant,
   'id' | 'name' | 'sku'

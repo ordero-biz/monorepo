@@ -8,7 +8,7 @@ import type {
   ProductGroup,
   ProductGroupDetails,
   ProductsListFilter,
-  ProductVariant,
+  ProductVariantListItem,
 } from '@/lib/domain/products/types';
 import { getProductsSearch } from '@/lib/domain/products/url';
 import { BACKEND_PRODUCT_PATHS } from '@/lib/server/api/path';
@@ -59,7 +59,7 @@ export const getServerProductVariants = (
   input?: PaginationSearchInput,
   filter?: ProductsListFilter
 ) =>
-  fetchProductResource<PaginatedResponse<ProductVariant>>(
+  fetchProductResource<PaginatedResponse<ProductVariantListItem>>(
     BACKEND_PRODUCT_PATHS.productVariants,
     getProductsSearch(input, filter)
   );

@@ -54,23 +54,7 @@ describe('ProductsPage', () => {
           barcode: '1234567890',
           createdAt: '2026-07-20T18:23:01.675Z',
           status: 'ACTIVE' as const,
-          productVariantAttributeValues: [
-            {
-              id: 1,
-              attribute: {
-                id: 2,
-                name: 'Color',
-                sortOrder: 1,
-                createdAt: '2026-07-20T18:23:01.675Z',
-              },
-              attributeValue: {
-                id: 3,
-                name: 'Blue',
-                sortOrder: 1,
-                createdAt: '2026-07-20T18:23:01.675Z',
-              },
-            },
-          ],
+          product: { id: 2, name: 'Running Shoes' },
         },
       ],
       page: {
