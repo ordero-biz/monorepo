@@ -1,0 +1,160 @@
+'use client';
+
+import { Button as ButtonPrimitive } from '@base-ui/react/button';
+import { Drawer as DrawerPrimitive } from '@base-ui/react/drawer';
+import { ScrollArea } from '@base-ui/react/scroll-area';
+import { X } from 'lucide-react';
+import { buttonVariants } from '@/ui/components/Button/classNames';
+import { IconButton } from '@/ui/components/IconButton';
+import { cn } from '@/ui/lib/utils';
+import {
+  backdropClassName,
+  contentBodyClassName,
+  contentRootClassName,
+  contentViewportClassName,
+  footerClassName,
+  headerClassName,
+  popupClassName,
+  titleClassName,
+  viewportClassName,
+} from './classNames';
+import type {
+  DrawerCloseProps,
+  DrawerContentProps,
+  DrawerFooterProps,
+  DrawerHeaderProps,
+  DrawerPopupProps,
+  DrawerRootProps,
+  DrawerTitleProps,
+  DrawerTriggerProps,
+} from './types';
+
+export const DrawerRoot = ({
+  children,
+  defaultOpen,
+  onOpenChange,
+  open,
+}: DrawerRootProps) => (
+  <DrawerPrimitive.Root
+    defaultOpen={defaultOpen}
+    onOpenChange={onOpenChange}
+    open={open}
+    swipeDirection="right"
+  >
+    {children}
+  </DrawerPrimitive.Root>
+);
+
+export const DrawerTrigger = ({
+  'aria-label': ariaLabel,
+  children,
+  disabled,
+  id,
+  title,
+}: DrawerTriggerProps) => (
+  <DrawerPrimitive.Trigger
+    disabled={disabled}
+    id={id}
+    render={(props) => (
+      <ButtonPrimitive
+        {...props}
+        aria-label={ariaLabel}
+        className={cn(buttonVariants({ variant: 'outlined' }), props.className)}
+        disabled={disabled}
+        id={id}
+        title={title}
+      >
+        {children}
+      </ButtonPrimitive>
+    )}
+    title={title}
+  >
+    {null}
+  </DrawerPrimitive.Trigger>
+);
+
+export const DrawerPopup = ({
+  'aria-describedby': ariaDescribedBy,
+  children,
+  id,
+}: DrawerPopupProps) => (
+  <DrawerPrimitive.Portal>
+    <DrawerPrimitive.Backdrop className={backdropClassName} />
+    <DrawerPrimitive.Viewport className={viewportClassName}>
+      <DrawerPrimitive.Popup
+        {...(ariaDescribedBy === undefined
+          ? {}
+          : { 'aria-describedby': ariaDescribedBy })}
+        className={popupClassName}
+        id={id}
+      >
+        {children}
+      </DrawerPrimitive.Popup>
+    </DrawerPrimitive.Viewport>
+  </DrawerPrimitive.Portal>
+);
+
+export const DrawerHeader = ({
+  children,
+  closeLabel = 'Close',
+}: DrawerHeaderProps) => (
+  <header className={headerClassName}>
+    {children}
+    <DrawerPrimitive.Close aria-label={closeLabel} render={<IconButton />}>
+      <X aria-hidden="true" />
+    </DrawerPrimitive.Close>
+  </header>
+);
+
+export const DrawerTitle = ({ children, id }: DrawerTitleProps) => (
+  <DrawerPrimitive.Title className={titleClassName} id={id}>
+    {children}
+  </DrawerPrimitive.Title>
+);
+
+export const DrawerContent = ({ children, id }: DrawerContentProps) => (
+  <ScrollArea.Root className={contentRootClassName} id={id}>
+    <ScrollArea.Viewport className={contentViewportClassName}>
+      <ScrollArea.Content className={contentBodyClassName}>
+        {children}
+      </ScrollArea.Content>
+    </ScrollArea.Viewport>
+  </ScrollArea.Root>
+);
+
+export const DrawerFooter = ({ children }: DrawerFooterProps) => (
+  <footer className={footerClassName}>{children}</footer>
+);
+
+export const DrawerClose = ({
+  children,
+  color,
+  disabled,
+  fullWidth,
+  id,
+  size,
+  title,
+  variant = 'outlined',
+}: DrawerCloseProps) => (
+  <DrawerPrimitive.Close
+    disabled={disabled}
+    id={id}
+    render={(props) => (
+      <ButtonPrimitive
+        {...props}
+        className={cn(
+          buttonVariants({ color, fullWidth, size, variant }),
+          props.className
+        )}
+        disabled={disabled}
+        id={id}
+        title={title}
+      >
+        {children}
+      </ButtonPrimitive>
+    )}
+    title={title}
+  >
+    {null}
+  </DrawerPrimitive.Close>
+);
