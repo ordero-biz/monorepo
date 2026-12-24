@@ -68,6 +68,16 @@ const filterByName = <T extends { name: string }>(
     name.toLowerCase().includes(search?.toLowerCase() ?? '')
   );
 
+const filterSuppliesByNumber = (
+  supplies: SupplyDetails[],
+  search: string | null
+) =>
+  supplies.filter(({ supplierInvoiceNumber, supplyNumber }) =>
+    [supplyNumber, supplierInvoiceNumber].some((number) =>
+      number?.toLowerCase().startsWith(search?.toLowerCase() ?? '')
+    )
+  );
+
 // GET /products/variants returns each variant with its product summary and without attribute values.
 const toVariantListItem = (
   { productVariantAttributeValues: _attributes, ...variant }: ProductVariant,
@@ -575,7 +585,10 @@ const server = createServer(async (request, response) => {
       }
     }
     const lists: Record<string, unknown[]> = {
-      '/api/v1/supplies': [saved],
+      '/api/v1/supplies': filterSuppliesByNumber(
+        [saved],
+        url.searchParams.get('search')
+      ),
       '/api/v1/warehouse-transfers': savedTransfer ? [savedTransfer] : [],
       '/api/v1/suppliers': [saved.supplier],
       '/api/v1/warehouses': session.warehouses ?? [warehouse],

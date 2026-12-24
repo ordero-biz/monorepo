@@ -61,6 +61,12 @@ describe('supply client helpers', () => {
     ).toBe('/api/backend/api/v1/supplies?page=1&size=10&sort=createdAt%2Cdesc');
   });
 
+  it('adds the search to the supplies path', () => {
+    expect(getSuppliesPath({ page: 1, size: 10 }, { search: 'SUP 1' })).toBe(
+      '/api/backend/api/v1/supplies?page=0&size=10&search=SUP+1'
+    );
+  });
+
   it('gets supplies from the backend proxy', async () => {
     const response = {
       content: [

@@ -22,6 +22,7 @@ describe('useSuppliesQuery', () => {
 
   it('returns paginated supplies and reuses fresh cached data', async () => {
     const paginationInput = { page: 1, size: 10 };
+    const filter = { search: 'SUP-001' };
     const supplies = {
       content: [],
       page: { size: 10, number: 0, totalElements: 0, totalPages: 0 },
@@ -30,7 +31,7 @@ describe('useSuppliesQuery', () => {
     const queryClient = createTestQueryClient();
     const TestQueryProvider = createTestQueryProvider(queryClient);
     const { result, rerender } = renderHook(
-      () => useSuppliesQuery(paginationInput),
+      () => useSuppliesQuery(paginationInput, filter),
       { wrapper: TestQueryProvider }
     );
 
@@ -40,6 +41,6 @@ describe('useSuppliesQuery', () => {
     rerender();
 
     expect(getSuppliesMock).toHaveBeenCalledTimes(1);
-    expect(getSuppliesMock).toHaveBeenCalledWith(paginationInput);
+    expect(getSuppliesMock).toHaveBeenCalledWith(paginationInput, filter);
   });
 });

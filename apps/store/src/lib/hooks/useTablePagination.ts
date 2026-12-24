@@ -13,6 +13,7 @@ type UseTablePaginationArgs = {
 
 type SetTablePaginationArgs = {
   page: number;
+  replace?: boolean;
   size: number;
 };
 
@@ -53,14 +54,10 @@ export const getTablePagination = ({
   rowsPerPage: pagination.size,
 });
 
-export const useTablePagination = ({
+export const useTablePageCorrection = ({
   pageMetadata,
-  paginationInput,
-}: UseTablePaginationArgs): UseTablePaginationResult => {
-  const { page, setPagination, size } = usePaginationSearchParams({
-    paginationInput,
-  });
-
+  pagination: { page, setPagination, size },
+}: GetTablePaginationArgs) => {
   useEffect(() => {
     // A navigation can update the URL before the matching response arrives.
     if (
@@ -77,13 +74,18 @@ export const useTablePagination = ({
       setPagination({ page: lastPage, replace: true, size });
     }
   }, [page, pageMetadata, setPagination, size]);
+};
 
-  return getTablePagination({
-    pageMetadata,
-    pagination: {
-      page,
-      setPagination,
-      size,
-    },
+export const useTablePagination = ({
+  pageMetadata,
+  paginationInput,
+}: UseTablePaginationArgs): UseTablePaginationResult => {
+  const { page, setPagination, size } = usePaginationSearchParams({
+    paginationInput,
   });
+  const pagination = { page, setPagination, size };
+
+  useTablePageCorrection({ pageMetadata, pagination });
+
+  return getTablePagination({ pageMetadata, pagination });
 };
