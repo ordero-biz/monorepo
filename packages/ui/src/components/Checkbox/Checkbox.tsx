@@ -50,8 +50,7 @@ const checkboxBoxVariants = cva(
 );
 
 const checkedBoxClassNames: Record<CheckboxColor, string> = {
-  default:
-    'border-[var(--grey-800)] bg-[var(--grey-800)] text-[var(--white-main)]',
+  default: 'border-foreground bg-foreground text-background',
   primary:
     'border-[var(--primary-main)] bg-[var(--primary-main)] text-[var(--white-main)]',
   secondary:

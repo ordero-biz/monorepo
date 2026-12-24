@@ -34,7 +34,7 @@ const iconButtonVariants = cva(
       {
         color: 'default',
         variant: 'text',
-        class: 'text-[var(--grey-600)] hover:bg-grey-8',
+        class: 'text-[var(--action-active)] hover:bg-grey-8',
       },
       {
         color: 'inherit',
@@ -49,33 +49,32 @@ const iconButtonVariants = cva(
       {
         color: 'secondary',
         variant: 'text',
-        class: 'text-[var(--secondary-main)] hover:bg-secondary-8',
+        class: 'text-swap-main-light-secondary hover:bg-secondary-8',
       },
       {
         color: 'info',
         variant: 'text',
-        class: 'text-info-main hover:bg-info-8',
+        class: 'text-swap-main-light-info hover:bg-info-8',
       },
       {
         color: 'success',
         variant: 'text',
-        class: 'text-success-main hover:bg-success-8',
+        class: 'text-swap-main-light-success hover:bg-success-8',
       },
       {
         color: 'warning',
         variant: 'text',
-        class: 'text-warning-main hover:bg-warning-8',
+        class: 'text-swap-main-light-warning hover:bg-warning-8',
       },
       {
         color: 'error',
         variant: 'text',
-        class: 'text-error-main hover:bg-error-8',
+        class: 'text-swap-main-light-error hover:bg-error-8',
       },
       {
         color: 'default',
         variant: 'soft',
-        class:
-          'bg-grey-8 text-[var(--grey-800)] hover:bg-grey-16 disabled:bg-grey-20',
+        class: 'bg-grey-8 text-foreground hover:bg-grey-16 disabled:bg-grey-20',
       },
       {
         color: 'inherit',
@@ -86,37 +85,37 @@ const iconButtonVariants = cva(
         color: 'primary',
         variant: 'soft',
         class:
-          'bg-primary-8 text-[var(--primary-dark)] hover:bg-primary-16 disabled:bg-grey-20',
+          'bg-primary-8 text-swap-dark-light-primary hover:bg-primary-16 disabled:bg-grey-20',
       },
       {
         color: 'secondary',
         variant: 'soft',
         class:
-          'bg-secondary-8 text-[var(--secondary-dark)] hover:bg-secondary-16 disabled:bg-grey-20',
+          'bg-secondary-8 text-swap-dark-light-secondary hover:bg-secondary-16 disabled:bg-grey-20',
       },
       {
         color: 'info',
         variant: 'soft',
         class:
-          'bg-info-8 text-[var(--info-dark)] hover:bg-info-16 disabled:bg-grey-20',
+          'bg-info-8 text-swap-dark-light-info hover:bg-info-16 disabled:bg-grey-20',
       },
       {
         color: 'success',
         variant: 'soft',
         class:
-          'bg-success-8 text-[var(--success-darker)] hover:bg-success-16 disabled:bg-grey-20',
+          'bg-success-8 text-swap-darker-lighter-success hover:bg-success-16 disabled:bg-grey-20',
       },
       {
         color: 'warning',
         variant: 'soft',
         class:
-          'bg-warning-8 text-[var(--warning-darker)] hover:bg-warning-16 disabled:bg-grey-20',
+          'bg-warning-8 text-swap-darker-lighter-warning hover:bg-warning-16 disabled:bg-grey-20',
       },
       {
         color: 'error',
         variant: 'soft',
         class:
-          'bg-error-8 text-[var(--error-dark)] hover:bg-error-16 disabled:bg-grey-20',
+          'bg-error-8 text-swap-dark-light-error hover:bg-error-16 disabled:bg-grey-20',
       },
     ],
     defaultVariants: {

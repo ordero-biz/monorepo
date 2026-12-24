@@ -1,3 +1,4 @@
+import { ThemeModeScript } from '@ordero/ui';
 import type { Metadata } from 'next';
 import { Barlow, Public_Sans } from 'next/font/google';
 import type { ReactNode } from 'react';
@@ -29,7 +30,10 @@ export default function RootLayout({
   children: ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <ThemeModeScript />
+      </head>
       <body className={`${publicSans.variable} ${barlow.variable} antialiased`}>
         <AppProviders>{children}</AppProviders>
       </body>

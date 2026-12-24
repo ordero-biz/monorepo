@@ -1,3 +1,4 @@
+import { ThemeModeScript } from '@ordero/ui';
 import type { Metadata } from 'next';
 import { Barlow, Public_Sans } from 'next/font/google';
 import type { ReactNode } from 'react';
@@ -32,7 +33,10 @@ export default async function RootLayout({
   const locale = await getStoreLocale();
 
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <ThemeModeScript />
+      </head>
       <body className={`${publicSans.variable} ${barlow.variable} antialiased`}>
         <AppProviders locale={locale}>{children}</AppProviders>
       </body>
