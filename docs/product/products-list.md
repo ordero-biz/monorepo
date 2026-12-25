@@ -1,14 +1,14 @@
 # Products List Rules
 
-Status: accepted for the current implementation. Updated: 2026-12-23.
+Status: accepted for the current implementation. Updated: 2026-12-24.
 
 The Products list (`/products`) shows either **Variants** (default,
 `listMode=variants`) or **Products** (`listMode=products`).
 The top-level page header displays **Products** and **Add product** without a
 single-item breadcrumb. The table card header shows the active mode heading
 (`Variants` / `Products`) with a compact count chip on the left and the mode
-toggle on the right, above one full-width search field that works for both
-modes.
+toggle on the right, above the search field and the **Filters** button. Both
+work for either mode.
 
 ## Variants columns
 
@@ -56,6 +56,27 @@ attributes column; attributes stay on the product detail page, which reads
 Products mode cannot be searched by SKU or barcode. When a search in **Products**
 mode has no matches, the empty state suggests switching to **Variants**.
 
+## Filters
+
+- **Filters** opens the right filters panel (`ListFiltersDrawer`). Its only
+  section is **Category**, a single category picked with
+  `CategoriesAsyncCombobox` (**All categories** when empty). The service also
+  returns products of every subcategory, so the field says **Subcategories are
+  included**. Status tabs, if added, stay outside the panel.
+- A choice applies at once, returns the list to the first page and is stored in
+  the URL as `categoryId`, pushing a history entry so Back undoes it. Reload and
+  shared links keep it. The category stays when the mode, search or page size
+  changes.
+- While a category is set, the **Filters** button shows `1`, the reset button
+  in the panel shows a dot, and `ListAppliedFilters` shows **Category: name**
+  under the search field with a remove button and **Clear**.
+- The page prefetches the category from the URL, so the applied filter shows
+  its name on the first render. A category that cannot be loaded is shown as
+  **Unknown category**; the service then ignores the filter and returns every
+  product.
+- With a category set, the empty state reads **No products match these
+  filters.** / **No variants match these filters.**
+
 ## Implementation
 
 `ProductsListView` owns pagination, mode and search via `useListSearch`
@@ -68,3 +89,6 @@ reset the debounce timer. `ProductsList` renders the mode toggle, the shared
 `hasPendingSearch`, `isPending` disabled state, `isError` layout, and the
 count chip / live region. `apps/store/e2e/ProductsSearch.spec.ts` covers URL
 sync, reload, empty search, mode switching, and clear.
+`useProductsListCategory` keeps `categoryId` in the URL and resolves its name
+through `useCategoryQuery`; `apps/store/e2e/ProductsFilters.spec.ts` covers the
+panel, first page, Back and Forward, reload and **Clear**.

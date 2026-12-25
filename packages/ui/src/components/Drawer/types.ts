@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import type { ButtonColor, ButtonSize, ButtonVariant } from '../Button';
 
 export type DrawerRootProps = {
@@ -13,6 +13,7 @@ export type DrawerTriggerProps = {
   children?: ReactNode;
   disabled?: boolean;
   id?: string;
+  ref?: Ref<HTMLButtonElement>;
   title?: string;
 };
 

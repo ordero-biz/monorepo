@@ -4,7 +4,8 @@ export type ProductStatus =
   (typeof PRODUCT_STATUS)[keyof typeof PRODUCT_STATUS];
 
 export type ProductsListFilter = {
-  search: string;
+  categoryId?: number;
+  search?: string;
 };
 
 export type ProductCategory = {

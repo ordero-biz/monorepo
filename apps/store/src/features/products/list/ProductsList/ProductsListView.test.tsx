@@ -1,5 +1,6 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { getCategories, getCategory } from '@/lib/client/api/categories';
 import {
   getProductGroups,
   getProductVariants,
@@ -34,6 +35,16 @@ vi.mock('@/lib/client/api/products', async () => ({
   getProductVariants: vi.fn(),
 }));
 
+vi.mock('@/lib/client/api/categories', async () => ({
+  ...(await vi.importActual<typeof import('@/lib/client/api/categories')>(
+    '@/lib/client/api/categories'
+  )),
+  getCategories: vi.fn(),
+  getCategory: vi.fn(),
+}));
+
+const getCategoriesMock = vi.mocked(getCategories);
+const getCategoryMock = vi.mocked(getCategory);
 const getProductVariantsMock = vi.mocked(getProductVariants);
 const getProductGroupsMock = vi.mocked(getProductGroups);
 
@@ -45,6 +56,8 @@ describe('ProductsListView', () => {
   beforeEach(() => {
     getProductVariantsMock.mockReset();
     getProductGroupsMock.mockReset();
+    getCategoriesMock.mockReset();
+    getCategoryMock.mockReset();
     mocks.push.mockReset();
     mocks.replace.mockReset();
     mocks.searchParams = new URLSearchParams();
@@ -176,6 +189,64 @@ describe('ProductsListView', () => {
     expect(getProductGroupsMock).toHaveBeenLastCalledWith(
       { page: 1, size: 25 },
       { search: 'shoes' }
+    );
+  });
+
+  it('filters by category from the first page and keeps it across list modes', async () => {
+    mocks.searchParams = new URLSearchParams('page=2&size=25');
+    const emptyPage = {
+      ok: true as const,
+      data: {
+        content: [],
+        page: { size: 25, number: 0, totalElements: 0, totalPages: 0 },
+      },
+    };
+    const grains = {
+      createdAt: '2026-07-01T10:54:34.839Z',
+      id: 4,
+      name: 'Grains',
+      sortOrder: 10,
+    };
+    getProductVariantsMock.mockResolvedValue(emptyPage);
+    getProductGroupsMock.mockResolvedValue(emptyPage);
+    getCategoriesMock.mockResolvedValue({
+      ok: true,
+      data: {
+        content: [grains],
+        page: { number: 0, size: 100, totalElements: 1, totalPages: 1 },
+      },
+    });
+    getCategoryMock.mockResolvedValue({ ok: true, data: grains });
+    const user = userEvent.setup();
+
+    setup();
+
+    await screen.findByText('No variants found.');
+    await user.click(screen.getByRole('button', { name: 'Filters' }));
+    await user.click(screen.getByRole('combobox', { name: 'Category' }));
+    await user.click(await screen.findByRole('option', { name: 'Grains' }));
+
+    expect(mocks.push).toHaveBeenCalledExactlyOnceWith(
+      '/products?page=1&size=25&categoryId=4',
+      { scroll: false }
+    );
+    expect(getProductVariantsMock).toHaveBeenLastCalledWith(
+      { page: 1, size: 25 },
+      { categoryId: 4 }
+    );
+    expect(
+      await screen.findByText('No variants match these filters.')
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Close filters' }));
+    expect(
+      screen.getByRole('list', { name: 'Applied filters' })
+    ).toHaveTextContent('Category:Grains');
+
+    await user.click(screen.getByRole('button', { name: 'Products' }));
+    expect(getProductGroupsMock).toHaveBeenLastCalledWith(
+      { page: 1, size: 25 },
+      { categoryId: 4 }
     );
   });
 

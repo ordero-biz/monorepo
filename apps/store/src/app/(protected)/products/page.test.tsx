@@ -1,9 +1,11 @@
 import { render, screen } from '@testing-library/react';
 import { PRODUCTS_LIST_MODE } from '@/lib/domain/products/constants';
+import { categoriesQueryKeys } from '@/lib/query/categories/categoriesQueryKeys';
 import {
   productGroupsQueryKeys,
   productVariantsQueryKeys,
 } from '@/lib/query/products/productsQueryKeys';
+import { getServerCategory } from '@/lib/server/api/categories';
 import {
   getServerProductGroups,
   getServerProductVariants,
@@ -33,11 +35,17 @@ vi.mock('@/lib/server/api/products', () => ({
   getServerProductVariants: vi.fn(),
 }));
 
+vi.mock('@/lib/server/api/categories', () => ({
+  getServerCategory: vi.fn(),
+}));
+
+const getServerCategoryMock = vi.mocked(getServerCategory);
 const getServerProductGroupsMock = vi.mocked(getServerProductGroups);
 const getServerProductVariantsMock = vi.mocked(getServerProductVariants);
 
 describe('ProductsPage', () => {
   beforeEach(() => {
+    getServerCategoryMock.mockReset();
     getServerProductGroupsMock.mockReset();
     getServerProductVariantsMock.mockReset();
     productsListViewMock.mockReset();
@@ -149,6 +157,43 @@ describe('ProductsPage', () => {
         productVariantsQueryKeys.listPage(paginationInput, { search: 'shoes' })
       )
     ).toEqual(productVariants);
+  });
+
+  it('prefetches the filtered list and the category named in the URL', async () => {
+    const productVariants = {
+      content: [],
+      page: { size: 10, number: 0, totalElements: 0, totalPages: 0 },
+    };
+    const category = {
+      createdAt: '2026-07-01T10:54:34.839Z',
+      id: 4,
+      name: 'Grains',
+      sortOrder: 10,
+    };
+    const queryClient = createTestQueryClient();
+    const TestQueryProvider = createTestQueryProvider(queryClient);
+
+    getServerProductVariantsMock.mockResolvedValue({
+      ok: true,
+      data: productVariants,
+    });
+    getServerCategoryMock.mockResolvedValue({ ok: true, data: category });
+
+    render(
+      await ProductsPage({
+        searchParams: Promise.resolve({ categoryId: '4' }),
+      }),
+      { wrapper: TestQueryProvider }
+    );
+
+    expect(getServerProductVariantsMock).toHaveBeenCalledWith(
+      { page: 1, size: 10 },
+      { categoryId: 4 }
+    );
+    expect(getServerCategoryMock).toHaveBeenCalledWith(4);
+    expect(queryClient.getQueryData(categoriesQueryKeys.detail(4))).toEqual(
+      category
+    );
   });
 
   it('prefetches products when requested by the URL search params', async () => {

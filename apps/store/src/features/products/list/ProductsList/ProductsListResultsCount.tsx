@@ -14,10 +14,7 @@ export const ProductsListResultsCount = ({
 }: ProductsListResultsCountProps) => (
   <>
     <Chip size="s" variant="soft">
-      <span
-        aria-hidden={resultsCount === undefined}
-        className="tabular-nums"
-      >
+      <span aria-hidden={resultsCount === undefined} className="tabular-nums">
         {resultsCount === undefined ? '...' : resultsCount}
       </span>
     </Chip>

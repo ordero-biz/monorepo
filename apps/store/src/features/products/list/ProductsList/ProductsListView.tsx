@@ -2,6 +2,7 @@
 
 import { useListSearch } from '@/lib/hooks/useListSearch';
 import { usePaginationSearchParams } from '@/lib/hooks/usePaginationSearchParams';
+import { useProductsListCategory } from './hooks/useProductsListCategory';
 import { useProductsListMode } from './hooks/useProductsListMode';
 import { ProductsList } from './ProductsList';
 import { ProductsListHeader } from './ProductsListHeader';
@@ -19,6 +20,9 @@ export const ProductsListView = ({
   } = usePaginationSearchParams({ paginationInput });
 
   const { listMode, setListMode } = useProductsListMode({ resetPagination });
+  const { category, setCategory } = useProductsListCategory({
+    resetPagination,
+  });
   const {
     clearSearch,
     searchValue,
@@ -40,11 +44,25 @@ export const ProductsListView = ({
     value: searchValue,
   };
 
+  const categoryFilter = {
+    onValueChange: setCategory,
+    value: category,
+  };
+
+  const filter =
+    category || submittedSearch
+      ? {
+          ...(category ? { categoryId: category.id } : {}),
+          ...(submittedSearch ? { search: submittedSearch } : {}),
+        }
+      : undefined;
+
   return (
     <div className="flex flex-col gap-[var(--space-2)]">
       <ProductsListHeader />
       <ProductsList
-        filter={submittedSearch ? { search: submittedSearch } : undefined}
+        categoryFilter={categoryFilter}
+        filter={filter}
         listMode={listMode}
         onListModeChange={setListMode}
         pagination={pagination}
