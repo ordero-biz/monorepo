@@ -116,6 +116,9 @@ To ensure a calmer, less intrusive user experience, implement this validation vi
 - **Once a field is marked invalid, validate live** as the user edits, providing immediate positive reinforcement when corrected.
 - **Always show backend/submit errors immediately**, even if the field was never blurred.
 
+See [Blur tracking](form-concepts.md#blur-tracking-blurredfields) for how an
+input decides when to show an error and when to keep or clear that history.
+
 Ensure these field-level interaction rules are covered by unit/component tests, and use Playwright for integrated page-level testing (see `docs/testing.md`).
 
 ---
@@ -169,7 +172,7 @@ In `apps/store`, use the shared hooks in `src/lib/hooks/` instead of duplicating
   that support appending blank rows, deleting single or selected rows, keeping at
   least one blank placeholder row when all rows are removed, and scrolling the
   add button into view after append. Pass narrow form callbacks (`getRows`,
-  `isSubmitting`, `pushRow`, `removeRow`), feature-owned `createEmptyRow` /
+  `isSubmitting`, `pushRow`, `removeRow` or `removeRows`), feature-owned `createEmptyRow` /
   `hasOnlyBlankRow` helpers, and `clearSelection` from `useDataTableSelection`.
   Returned handlers (`appendRow`, `appendRowAndScroll`, `deleteRow`,
   `deleteRows`) keep stable references so memoized `columns` stay stable.
@@ -177,6 +180,60 @@ In `apps/store`, use the shared hooks in `src/lib/hooks/` instead of duplicating
   when a non-table dynamic field section (such as `ProductAttributeValuesField`)
   needs to scroll an "Add" button into view (`block: 'center'`,
   `inline: 'nearest'`) once the rendered item count reaches the scheduled count.
+
+#### Large editable collections
+
+CreateSupply and UpdateSupply register one TanStack Form field named
+`supplyEntries`. Each cell subscribes to its own value and messages. Input names
+such as `supplyEntries[0].quantity` describe a position, while stable client IDs
+identify the product for selection, blur history and server errors.
+
+Both editors [window the table](data-tables.md#windowed-rows) above 30 rows.
+**Show all products** mounts the full table without changing registration,
+validation, selection or submission. See the [creation](create-supply-virtual.md)
+and [saved draft](update-supply-performance.md) measurements.
+
+The server and initial client render start with the same rows. The virtualizer
+adopts the restored window offset on attachment. Each mounted cell selects
+its own blur flag from a shared TanStack store. Unmounting drops the
+subscription and retains the flag. See the [restoration checks](supply-hydration-performance.md)
+and [blur benchmarks](form-blur-performance.md).
+
+When UpdateSupply accepts a newer revision or saves successfully, use the
+`reset` returned by the supply form hook. It clears blur history even when the
+new revision reuses product IDs, then resets TanStack values and field metadata.
+The conflict resolver replays merged differences without listeners or validation,
+so local edits remain dirty against the accepted revision. Keep the existing
+baseline and interaction history on a failed save or dismissed review.
+
+Pass exactly one removal callback to `useEditableTableRows`. Indexed editors use
+`removeRow(index)`. A collection editor can use `removeRows(ids)` to filter once and
+prune errors and blur history by client ID. The shared hook restores the placeholder
+and clears selection for both paths.
+
+In both supply editors, the feature owns validation for individual edits. Collection mutations
+skip the full validator. TanStack runs it on submit, including for unmounted rows.
+Keep client messages in `onChange` and submitted server messages in `onSubmit`.
+Prefer the server message until its field changes. Clear sibling errors when a row
+becomes blank. Resolve submitted positions through the filtered client ID snapshot.
+
+After a rejected attempt, focus an invalid header first. Otherwise pin the first
+invalid product by ID, wait for its input to mount, focus it and scroll it into view.
+Keep the product summary and its navigation action available while correcting errors
+without repeatedly moving focus. See [windowed tables](data-tables.md#windowed-rows).
+
+Only product, unit, quantity, price and comment errors have editable row targets.
+Display whole-list errors, row errors and unknown properties of a mapped row in
+the summary. A row notice follows its client ID through renumbering and clears
+on editing or removing that row. A list notice survives individual corrections
+until revalidation on the next submit. Continue ignoring unknown submitted
+indices so an error cannot be assigned to a different product.
+
+Scope header lookup to the supply information section and row lookup to the
+supply table body ref. When there is no editable target, focus the summary
+and omit the field navigation button. In mixed responses, show notices alongside
+the link to the first editable error. If a target cannot take focus, return
+focus to the summary.
 
 ### Combobox Fields
 

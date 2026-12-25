@@ -26,7 +26,10 @@ export const SupplyInformation = ({
         <Card.Title>Supply information</Card.Title>
       </Card.Header>
       <Card.Content>
-        <div className="grid gap-[var(--space-2)] sm:grid-cols-2">
+        <div
+          data-supply-information=""
+          className="grid gap-[var(--space-2)] sm:grid-cols-2"
+        >
           <form.Field
             name="supplier"
             validators={{

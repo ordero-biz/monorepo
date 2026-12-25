@@ -2,6 +2,7 @@ import type { ProductVariantSelection } from '@/lib/domain/products/types';
 import type { Supplier } from '@/lib/domain/suppliers/types';
 import type { UnitOfMeasurementSelection } from '@/lib/domain/units-of-measurement/types';
 import type { WarehouseSelection } from '@/lib/domain/warehouses/types';
+import type { EntryBlurStore } from './entryBlur';
 import type { useSubmitSupplyForm } from './hooks/useSubmitSupplyForm';
 
 export type SupplySupplierSelection = Pick<Supplier, 'id' | 'name' | 'status'>;
@@ -43,7 +44,7 @@ export type SupplyTableRow = Pick<
 
 export type SupplyEntriesProps = {
   disabled: boolean;
-  isolateEntryEdits: boolean;
+  blurredFields: EntryBlurStore;
   form: ReturnType<typeof useSubmitSupplyForm>['form'];
   pendingIntent: SupplySubmitIntent | null;
   onFinalize: () => void;
@@ -63,7 +64,7 @@ export type SupplyActionsProps = {
 };
 
 export type SupplyEditorFormProps = {
-  isolateEntryEdits?: boolean;
+  blurredFields: EntryBlurStore;
   form: ReturnType<typeof useSubmitSupplyForm>['form'];
   submit: ReturnType<typeof useSubmitSupplyForm>['submit'];
   pendingIntent: SupplySubmitIntent | null;

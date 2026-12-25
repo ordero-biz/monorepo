@@ -6,6 +6,8 @@ import { useForm } from '@tanstack/react-form';
 import { useState } from 'react';
 import { SUPPLY_STATUS } from '@/lib/domain/supplies/constants';
 import type { SupplyDetails, SupplyStatus } from '@/lib/domain/supplies/types';
+import { createEntryBlurStore } from '../entryBlur';
+import { groupEntryErrors } from '../entryCollection';
 import type { SupplyFormValues, SupplySubmitIntent } from '../types';
 import { isBlankSupplyEntry } from '../utils/entries';
 import { mapSupplyFieldErrors } from '../utils/mapSupplyFieldErrors';
@@ -28,6 +30,7 @@ export const useSubmitSupplyForm = ({
   submitAction,
   onSaved,
 }: UseSubmitSupplyFormArgs) => {
+  const [blurredFields] = useState(createEntryBlurStore);
   const { add: addToast } = useToastManager();
   const [pendingIntent, setPendingIntent] = useState<SupplySubmitIntent | null>(
     null
@@ -64,13 +67,15 @@ export const useSubmitSupplyForm = ({
       }
 
       if (!result.ok) {
+        const currentEntries = formApi.state.values.supplyEntries;
+        const fields = mapSupplyFieldErrors({
+          fieldErrors: result.error.fieldErrors,
+          submittedEntryIds,
+          currentEntries,
+        });
         formApi.setErrorMap({
           onSubmit: {
-            fields: mapSupplyFieldErrors({
-              fieldErrors: result.error.fieldErrors,
-              submittedEntryIds,
-              currentEntries: formApi.state.values.supplyEntries,
-            }),
+            fields: groupEntryErrors(fields, currentEntries),
           },
         });
         addToast({
@@ -105,5 +110,12 @@ export const useSubmitSupplyForm = ({
     }
   };
 
-  return { form, submit, pendingIntent };
+  // A saved revision can reuse the same row IDs. Reset cell interaction
+  // history before the resolver replays any unsaved changes.
+  const reset = (defaults: SupplyFormValues) => {
+    blurredFields.actions.reset();
+    form.reset(defaults);
+  };
+
+  return { form, submit, pendingIntent, blurredFields, reset };
 };

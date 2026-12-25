@@ -26,40 +26,43 @@ export const UpdateSupply = ({ supply }: UpdateSupplyProps) => {
   // The PATCH baseline and expected version must advance together, only after
   // a successful save or an accepted refresh of the editor.
   const [baseline, setBaseline] = useState(supply);
-  const { form, submit, pendingIntent } = useUpdateSupplyForm({
-    supply: baseline,
-    onUpdated: async (updatedSupply) => {
-      queryClient.setQueryData<SupplyDetails>(
-        suppliesQueryKeys.detail(updatedSupply.id),
-        (cachedSupply) =>
-          cachedSupply && cachedSupply.version > updatedSupply.version
-            ? cachedSupply
-            : updatedSupply
-      );
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: suppliesQueryKeys.list }),
-        updatedSupply.status === SUPPLY_STATUS.COMPLETED
-          ? Promise.all([
-              queryClient.invalidateQueries({
-                queryKey: warehousesQueryKeys.stock(updatedSupply.warehouse.id),
-              }),
-              queryClient.invalidateQueries({
-                queryKey: warehousesQueryKeys.detail(
-                  updatedSupply.warehouse.id
-                ),
-              }),
-            ])
-          : undefined,
-      ]);
-      form.reset(getSupplyFormDefaults(updatedSupply));
-      setBaseline(updatedSupply);
-    },
-    onVersionConflict: () =>
-      queryClient.invalidateQueries({
-        queryKey: suppliesQueryKeys.detail(supply.id),
-        exact: true,
-      }),
-  });
+  const { form, submit, pendingIntent, blurredFields, reset } =
+    useUpdateSupplyForm({
+      supply: baseline,
+      onUpdated: async (updatedSupply) => {
+        queryClient.setQueryData<SupplyDetails>(
+          suppliesQueryKeys.detail(updatedSupply.id),
+          (cachedSupply) =>
+            cachedSupply && cachedSupply.version > updatedSupply.version
+              ? cachedSupply
+              : updatedSupply
+        );
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: suppliesQueryKeys.list }),
+          updatedSupply.status === SUPPLY_STATUS.COMPLETED
+            ? Promise.all([
+                queryClient.invalidateQueries({
+                  queryKey: warehousesQueryKeys.stock(
+                    updatedSupply.warehouse.id
+                  ),
+                }),
+                queryClient.invalidateQueries({
+                  queryKey: warehousesQueryKeys.detail(
+                    updatedSupply.warehouse.id
+                  ),
+                }),
+              ])
+            : undefined,
+        ]);
+        reset(getSupplyFormDefaults(updatedSupply));
+        setBaseline(updatedSupply);
+      },
+      onVersionConflict: () =>
+        queryClient.invalidateQueries({
+          queryKey: suppliesQueryKeys.detail(supply.id),
+          exact: true,
+        }),
+    });
   const isPristine = useStore(form.store, (state) => state.isPristine);
 
   if (baseline.status === SUPPLY_STATUS.COMPLETED) {
@@ -73,7 +76,7 @@ export const UpdateSupply = ({ supply }: UpdateSupplyProps) => {
         isPristine,
         isSubmitting: pendingIntent !== null,
         getValues: () => form.state.values,
-        reset: (defaults) => form.reset(defaults),
+        reset,
         setFieldValue: (field, value) => {
           form.setFieldValue(field, value, {
             dontRunListeners: true,
@@ -108,6 +111,7 @@ export const UpdateSupply = ({ supply }: UpdateSupplyProps) => {
           </PageHeader.Left>
         </PageHeader.Root>
         <SupplyEditorForm
+          blurredFields={blurredFields}
           form={form}
           pendingIntent={pendingIntent}
           submit={submit}

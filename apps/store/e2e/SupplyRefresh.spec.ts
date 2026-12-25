@@ -15,6 +15,14 @@ test.use({
   launchOptions: { slowMo: Number(process.env.PLAYWRIGHT_SLOW_MO ?? 0) },
 });
 
+const largeDraft = {
+  supplyEntries: Array.from({ length: 60 }, (_, index) => ({
+    ...draftSupply.supplyEntries[0],
+    id: index + 1,
+  })),
+  totalPrice: 600,
+};
+
 const openEditor = async (page: Page) => {
   await page.goto(supplyPath);
   await expect(page.getByRole('form', { name: 'Supply' })).toBeVisible();
@@ -308,6 +316,112 @@ test.describe('Supply refresh and conflict resolution', () => {
     await expect(page.getByRole('form', { name: 'Supply' })).toHaveCount(0);
     await expect(page.getByText('Completed', { exact: true })).toBeVisible();
     await capture('Your finalized supply — full read-only page');
+  });
+
+  test('a rejected draft reveals an offscreen server error and retries against the same version', async ({
+    page,
+    savedSupply,
+  }) => {
+    const draft = await savedSupply.replace(largeDraft);
+    await openEditor(page);
+    const first = page.getByLabel('Quantity for row 1', { exact: true });
+    const middle = page.getByLabel('Quantity for row 30', { exact: true });
+    await first.fill('6');
+    await expect(middle).toHaveCount(0);
+    await page.route(`**${supplyApiPath}`, async (route) => {
+      if (route.request().method() !== 'PATCH') return route.fallback();
+      await route.fulfill({
+        status: 400,
+        json: {
+          message: 'Review quantities',
+          fieldErrors: { 'supplyEntries[29].quantity': 'Quantity rejected' },
+        },
+      });
+    });
+    const save = page.getByRole('button', { name: 'Save draft' });
+    await save.click();
+    await expect(middle).toBeFocused();
+    await expect(middle).toBeInViewport();
+    await expect(middle).toHaveAccessibleDescription('Quantity rejected');
+    await expect(first).toHaveValue('6');
+    await page.unroute(`**${supplyApiPath}`);
+    await middle.fill('8');
+    await expect(middle).not.toHaveAttribute('aria-invalid', 'true');
+    const request = waitForPatch(page);
+    await save.press('Enter');
+    const patch = (await request).postDataJSON();
+    expect(patch.expectedVersion).toBe(draft.version);
+    expect(patch.supplyEntries[0].quantity).toBe(6);
+    expect(patch.supplyEntries[29].quantity).toBe(8);
+    await expect(
+      page.getByText('Supply draft saved.', { exact: true })
+    ).toBeVisible();
+  });
+
+  test('a virtual draft recovers an offscreen error and replays edits across revisions', async ({
+    page,
+    savedSupply,
+  }) => {
+    await savedSupply.replace(largeDraft);
+    await openEditor(page);
+    const quantity = page.getByLabel('Quantity for row 30', { exact: true });
+    const save = page.getByRole('button', { name: 'Save draft' });
+    await expect(quantity).toHaveCount(0);
+    await page.getByRole('button', { name: 'Show all products' }).click();
+    await quantity.clear();
+    await page
+      .getByRole('button', { name: 'Show visible products only' })
+      .click();
+    await expect(quantity).toHaveCount(0);
+    await save.click();
+    await expect(quantity).toBeFocused();
+    await expect(quantity).toBeInViewport();
+    await expect(quantity).toHaveAccessibleDescription('Quantity is required');
+    await quantity.fill('7');
+    await page.getByLabel('Comment for row 1', { exact: true }).click();
+    await expect(quantity).toHaveCount(0);
+
+    for (const comment of ['Second revision', 'Third revision']) {
+      await savedSupply.replace({ comment });
+      await returnToEditor(page);
+      await reviewUpdates(page);
+      await page.getByRole('button', { name: 'Apply changes' }).click();
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await expect(page.getByLabel('Comment', { exact: true })).toHaveValue(
+        comment
+      );
+    }
+
+    await page.getByRole('button', { name: 'Show all products' }).click();
+    await expect(quantity).toHaveValue('7');
+    await quantity.clear();
+    await expect(quantity).not.toHaveAttribute('aria-invalid', 'true');
+    await quantity.blur();
+    await expect(quantity).toHaveAccessibleDescription('Quantity is required');
+    await quantity.fill('7');
+    await page
+      .getByRole('button', { name: 'Show visible products only' })
+      .click();
+    await expect(quantity).toHaveCount(0);
+    const request = waitForPatch(page);
+    await save.click();
+    const patch = (await request).postDataJSON();
+    expect(patch.expectedVersion).toBe(4);
+    expect(patch.supplyEntries).toHaveLength(60);
+    expect(patch.supplyEntries[29].quantity).toBe(7);
+    expect(patch).not.toHaveProperty('comment');
+    await expect(
+      page.getByText('Supply draft saved.', { exact: true })
+    ).toBeVisible();
+
+    await savedSupply.replace({ supplyNumber: 'SUP-AFTER-SAVE' });
+    await returnToEditor(page);
+    await expect(
+      page.getByRole('textbox', { name: 'Supply number', exact: true })
+    ).toHaveValue('SUP-AFTER-SAVE');
+    await expect(
+      page.getByRole('dialog', { name: 'Supply changed', exact: true })
+    ).toHaveCount(0);
   });
 
   test('a pristine editor adopts new saved values and saves against their version', async ({
