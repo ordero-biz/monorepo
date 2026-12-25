@@ -97,7 +97,9 @@ describe('ListSearchField', () => {
   it('disables both the searchbox and clear button when disabled', () => {
     render(<ControlledSearchField disabled initialValue="rice" />);
 
-    expect(screen.getByRole('searchbox', { name: 'Search products' })).toBeDisabled();
+    expect(
+      screen.getByRole('searchbox', { name: 'Search products' })
+    ).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Clear search' })).toBeDisabled();
   });
 

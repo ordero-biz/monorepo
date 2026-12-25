@@ -1,17 +1,18 @@
 'use client';
 
+import { useRef } from 'react';
+import { CategoriesAsyncCombobox } from '@/features/categories';
+import { ListAppliedFilters } from '@/lib/components/ListAppliedFilters';
+import {
+  ListFiltersDrawer,
+  ListFiltersSection,
+} from '@/lib/components/ListFiltersDrawer';
 import { ListSearchField } from '@/lib/components/ListSearchField';
 import { PRODUCTS_LIST_MODE } from '@/lib/domain/products/constants';
 import { useProductGroupsQuery } from '@/lib/hooks/products/useProductGroupsQuery';
 import { useProductVariantsQuery } from '@/lib/hooks/products/useProductVariantsQuery';
 import { getTablePagination } from '@/lib/hooks/useTablePagination';
-import {
-  Button,
-  Card,
-  DataTable,
-  ToggleButton,
-  Typography,
-} from '@/ui/index';
+import { Button, Card, DataTable, ToggleButton, Typography } from '@/ui/index';
 import { productGroupColumns, productVariantColumns } from './columns';
 import { ProductsListResultsCount } from './ProductsListResultsCount';
 import type { ProductsListMode, ProductsListProps } from './types';
@@ -19,11 +20,13 @@ import type { ProductsListMode, ProductsListProps } from './types';
 const emptyMessages = {
   [PRODUCTS_LIST_MODE.products]: {
     default: 'No products found.',
+    filters: 'No products match these filters.',
     search:
       'No products match your search. Searching by SKU or barcode? Switch to Variants.',
   },
   [PRODUCTS_LIST_MODE.variants]: {
     default: 'No variants found.',
+    filters: 'No variants match these filters.',
     search: 'No variants match your search.',
   },
 } as const;
@@ -39,6 +42,7 @@ const searchPlaceholders = {
 } as const;
 
 export const ProductsList = ({
+  categoryFilter,
   filter,
   listMode,
   onListModeChange,
@@ -46,6 +50,7 @@ export const ProductsList = ({
   paginationInput,
   search,
 }: ProductsListProps) => {
+  const filtersButtonRef = useRef<HTMLButtonElement>(null);
   const isVariantsMode = listMode === PRODUCTS_LIST_MODE.variants;
 
   const productVariantsQuery = useProductVariantsQuery(
@@ -107,6 +112,31 @@ export const ProductsList = ({
     />
   );
 
+  const filtersDrawer = (
+    <ListFiltersDrawer
+      activeCount={categoryFilter.value ? 1 : 0}
+      onReset={() => categoryFilter.onValueChange(null)}
+      triggerRef={filtersButtonRef}
+    >
+      <ListFiltersSection title="Category">
+        <CategoriesAsyncCombobox
+          aria-label="Category"
+          helperText="Subcategories are included"
+          onValueChange={categoryFilter.onValueChange}
+          placeholder="All categories"
+          value={categoryFilter.value}
+        />
+      </ListFiltersSection>
+    </ListFiltersDrawer>
+  );
+
+  const toolbar = (
+    <div className="flex w-full items-center gap-[var(--space-1)]">
+      <div className="min-w-0 flex-1">{searchField}</div>
+      {filtersDrawer}
+    </div>
+  );
+
   if (selectedProductListQuery.isPending) {
     return (
       <Card.Root variant="filled">
@@ -120,7 +150,7 @@ export const ProductsList = ({
               </div>
               {listModeToggle}
             </div>
-            {searchField}
+            {toolbar}
           </div>
         </Card.Content>
         <Card.Content>
@@ -166,14 +196,22 @@ export const ProductsList = ({
     );
   }
 
-  const emptyMessage = filter
-    ? emptyMessages[listMode].search
-    : emptyMessages[listMode].default;
+  const getEmptyMessage = () => {
+    if (filter?.categoryId) {
+      return emptyMessages[listMode].filters;
+    }
+
+    return filter?.search
+      ? emptyMessages[listMode].search
+      : emptyMessages[listMode].default;
+  };
+
+  const emptyMessage = getEmptyMessage();
 
   const isFiltered = Boolean(filter);
   const resultsCount = selectedProductListQuery.isPlaceholderData
     ? undefined
-    : selectedProductListQuery.data?.page.totalElements ?? 0;
+    : (selectedProductListQuery.data?.page.totalElements ?? 0);
 
   const tableHeader = (
     <div className="flex w-full flex-col gap-[var(--space-2)]">
@@ -189,7 +227,26 @@ export const ProductsList = ({
         </div>
         {listModeToggle}
       </div>
-      {searchField}
+      {toolbar}
+      <ListAppliedFilters
+        filters={[
+          {
+            id: 'category',
+            label: 'Category',
+            values: categoryFilter.value
+              ? [
+                  {
+                    id: String(categoryFilter.value.id),
+                    label: categoryFilter.value.name,
+                    onRemove: () => categoryFilter.onValueChange(null),
+                  },
+                ]
+              : [],
+          },
+        ]}
+        focusTargetRef={filtersButtonRef}
+        onClear={() => categoryFilter.onValueChange(null)}
+      />
     </div>
   );
 

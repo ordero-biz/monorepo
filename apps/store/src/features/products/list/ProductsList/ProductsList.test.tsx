@@ -37,6 +37,7 @@ vi.mock('@/lib/client/api/products', async () => ({
 const getProductVariantsMock = vi.mocked(getProductVariants);
 const getProductGroupsMock = vi.mocked(getProductGroups);
 const setPaginationMock = vi.fn();
+const onCategoryChangeMock = vi.fn();
 
 const createPagination = ({ page = 1, size = 10 } = {}) => ({
   page,
@@ -71,6 +72,10 @@ const productGroup = {
 const { setup } = prepareStoreSetup<ProductsListProps>({
   component: ProductsList,
   props: {
+    categoryFilter: {
+      onValueChange: onCategoryChangeMock,
+      value: null,
+    },
     listMode: PRODUCTS_LIST_MODE.variants,
     onListModeChange: vi.fn(),
     pagination: createPagination(),
@@ -88,6 +93,7 @@ describe('ProductsList', () => {
     getProductVariantsMock.mockReset();
     getProductGroupsMock.mockReset();
     setPaginationMock.mockReset();
+    onCategoryChangeMock.mockReset();
     mocks.push.mockReset();
     mocks.searchParams = new URLSearchParams();
   });
@@ -365,6 +371,47 @@ describe('ProductsList', () => {
     setup();
 
     expect(await screen.findByText('No variants found.')).toBeVisible();
+  });
+
+  it('shows the applied category and clears it', async () => {
+    getProductVariantsMock.mockResolvedValue({
+      ok: true,
+      data: {
+        content: [],
+        page: { size: 10, number: 0, totalElements: 0, totalPages: 0 },
+      },
+    });
+    const user = userEvent.setup();
+
+    setup({
+      categoryFilter: {
+        onValueChange: onCategoryChangeMock,
+        value: { id: 4, name: 'Grains' },
+      },
+      filter: { categoryId: 4 },
+    });
+
+    expect(
+      await screen.findByText('No variants match these filters.')
+    ).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Filters, 1 applied' })
+    ).toBeVisible();
+    const appliedFilters = screen.getByRole('list', {
+      name: 'Applied filters',
+    });
+    expect(appliedFilters).toHaveTextContent('Category:Grains');
+
+    await user.click(
+      screen.getByRole('button', { name: 'Remove Category Grains' })
+    );
+    expect(onCategoryChangeMock).toHaveBeenLastCalledWith(null);
+    expect(
+      screen.getByRole('button', { name: 'Filters, 1 applied' })
+    ).toHaveFocus();
+
+    await user.click(screen.getByRole('button', { name: 'Clear' }));
+    expect(onCategoryChangeMock).toHaveBeenCalledTimes(2);
   });
 
   it('delegates pagination changes to the supplied controller', async () => {

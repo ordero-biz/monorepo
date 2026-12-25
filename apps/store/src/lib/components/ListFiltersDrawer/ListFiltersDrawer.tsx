@@ -12,6 +12,7 @@ export const ListFiltersDrawer = ({
   onOpenChange,
   onReset,
   open,
+  triggerRef,
 }: ListFiltersDrawerProps) => {
   const hasActiveFilters = activeCount > 0;
 
@@ -21,6 +22,7 @@ export const ListFiltersDrawer = ({
         aria-label={
           hasActiveFilters ? `Filters, ${activeCount} applied` : undefined
         }
+        ref={triggerRef}
       >
         <ListFilter aria-hidden="true" />
         Filters

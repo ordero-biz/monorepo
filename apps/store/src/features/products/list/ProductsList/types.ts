@@ -1,3 +1,4 @@
+import type { CategorySelection } from '@/lib/domain/categories/types';
 import type { PRODUCTS_LIST_MODE } from '@/lib/domain/products/constants';
 import type { ProductsListFilter } from '@/lib/domain/products/types';
 import type { TablePaginationController } from '@/lib/hooks/useTablePagination';
@@ -18,7 +19,13 @@ export type ProductsListSearchProps = {
   value: string;
 };
 
+export type ProductsListCategoryFilterProps = {
+  onValueChange: (category: CategorySelection | null) => void;
+  value: CategorySelection | null;
+};
+
 export type ProductsListProps = {
+  categoryFilter: ProductsListCategoryFilterProps;
   filter?: ProductsListFilter;
   listMode: ProductsListMode;
   onListModeChange: (listMode: ProductsListMode) => void;

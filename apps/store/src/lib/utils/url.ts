@@ -50,7 +50,7 @@ export const getSearchParamValue = (
   key: string
 ) => getSearchParamValues(searchParams, key)[0];
 
-const getIntegerSearchParam = (
+export const getIntegerSearchParam = (
   searchParams: SearchParamsLike,
   key: string,
   min: number

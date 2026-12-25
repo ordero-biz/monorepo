@@ -50,11 +50,13 @@ export const DrawerTrigger = ({
   children,
   disabled,
   id,
+  ref,
   title,
 }: DrawerTriggerProps) => (
   <DrawerPrimitive.Trigger
     disabled={disabled}
     id={id}
+    ref={ref}
     render={(props) => (
       <ButtonPrimitive
         {...props}
