@@ -1,12 +1,17 @@
 import type { ApiResult } from '@ordero/api-types';
 import { queryOptions } from '@tanstack/react-query';
-import type { Supply, SupplyDetails } from '@/lib/domain/supplies/types';
+import type {
+  SuppliesListFilter,
+  Supply,
+  SupplyDetails,
+} from '@/lib/domain/supplies/types';
 import type { PaginatedResponse } from '@/lib/server/types';
 import type { PaginationSearchInput } from '@/lib/utils/url';
 import { suppliesQueryKeys } from './suppliesQueryKeys';
 
 type SuppliesFetcher = (
-  input?: PaginationSearchInput
+  input?: PaginationSearchInput,
+  filter?: SuppliesListFilter
 ) => Promise<ApiResult<PaginatedResponse<Supply>>>;
 
 type SupplyFetcher = (
@@ -25,11 +30,12 @@ const unwrapApiResult = async <T>(request: Promise<ApiResult<T>>) => {
 
 export const suppliesListQueryOptions = (
   fetchSupplies: SuppliesFetcher,
-  input?: PaginationSearchInput
+  input?: PaginationSearchInput,
+  filter?: SuppliesListFilter
 ) =>
   queryOptions({
-    queryKey: suppliesQueryKeys.listPage(input),
-    queryFn: () => unwrapApiResult(fetchSupplies(input)),
+    queryKey: suppliesQueryKeys.listPage(input, filter),
+    queryFn: () => unwrapApiResult(fetchSupplies(input, filter)),
   });
 
 export const supplyQueryOptions = (

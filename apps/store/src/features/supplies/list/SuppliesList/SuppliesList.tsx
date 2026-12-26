@@ -1,21 +1,60 @@
 'use client';
 
+import { ListSearchField } from '@/lib/components/ListSearchField';
 import { useSuppliesQuery } from '@/lib/hooks/supplies/useSuppliesQuery';
-import { useTablePagination } from '@/lib/hooks/useTablePagination';
+import { useControlledTablePagination } from '@/lib/hooks/useTablePagination';
 import { Button, Card, DataTable, Typography } from '@/ui/index';
 import { columns } from './columns';
+import { SuppliesListResultsCount } from './SuppliesListResultsCount';
 import type { SuppliesListProps } from './types';
 
-export const SuppliesList = ({ paginationInput }: SuppliesListProps) => {
-  const suppliesQuery = useSuppliesQuery(paginationInput);
-  const tablePagination = useTablePagination({
+const emptyMessages = {
+  default: 'No supplies found.',
+  search: 'No supplies match your search.',
+} as const;
+
+export const SuppliesList = ({
+  filter,
+  pagination,
+  paginationInput,
+  search,
+}: SuppliesListProps) => {
+  const suppliesQuery = useSuppliesQuery(paginationInput, filter);
+
+  const tablePagination = useControlledTablePagination({
+    isPlaceholderData: suppliesQuery.isPlaceholderData,
     pageMetadata: suppliesQuery.data?.page,
-    paginationInput,
+    pagination,
   });
+
+  const title = (
+    <h2 className="text-[length:var(--subtitle1-size-desktop)] leading-[var(--subtitle1-line-height-desktop)] font-[var(--subtitle1-weight)] [font-family:var(--subtitle1-family)]">
+      Supplies
+    </h2>
+  );
+
+  const searchField = (
+    <ListSearchField
+      aria-label="Search supplies"
+      disabled={suppliesQuery.isPending}
+      isLoading={suppliesQuery.isPlaceholderData}
+      onClear={search.onClear}
+      onSubmit={search.onSubmit}
+      onValueChange={search.onValueChange}
+      placeholder="Search by supply or invoice number"
+      value={search.value}
+    />
+  );
 
   if (suppliesQuery.isPending) {
     return (
       <Card.Root variant="filled">
+        <Card.Content>
+          <div className="flex w-full flex-col gap-[var(--space-2)]">
+            {title}
+            {searchField}
+          </div>
+        </Card.Content>
         <Card.Content>
           <Typography color="text-secondary" variant="body2">
             Loading supplies...
@@ -28,6 +67,7 @@ export const SuppliesList = ({ paginationInput }: SuppliesListProps) => {
   if (suppliesQuery.isError) {
     return (
       <Card.Root variant="filled">
+        <Card.Content>{title}</Card.Content>
         <Card.Content>
           <div className="flex flex-col gap-[var(--space-2)]">
             <Typography variant="body2">
@@ -49,13 +89,28 @@ export const SuppliesList = ({ paginationInput }: SuppliesListProps) => {
     );
   }
 
+  const emptyMessage = filter ? emptyMessages.search : emptyMessages.default;
+
   return (
     <DataTable
       ariaLabel="Supplies list"
       columns={columns}
       data={suppliesQuery.data.content}
-      emptyMessage="No supplies found."
+      emptyMessage={emptyMessage}
       getRowId={(row) => String(row.id)}
+      header={
+        <div className="flex w-full flex-col gap-[var(--space-2)]">
+          <div className="flex items-center gap-[var(--space-1)]">
+            {title}
+            <SuppliesListResultsCount
+              isFiltered={Boolean(filter)}
+              isLoading={suppliesQuery.isPlaceholderData}
+              resultsCount={suppliesQuery.data.page.totalElements}
+            />
+          </div>
+          {searchField}
+        </div>
+      }
       manualPagination
       pagination={tablePagination}
     />

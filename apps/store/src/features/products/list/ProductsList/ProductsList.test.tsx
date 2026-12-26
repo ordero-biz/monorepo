@@ -292,7 +292,7 @@ describe('ProductsList', () => {
       expect(getProductVariantsMock).toHaveBeenCalledTimes(2);
     });
     expect(screen.getByRole('status')).toBeEmptyDOMElement();
-    expect(screen.getByText('...')).toBeVisible();
+    expect(screen.getByText('3')).toHaveClass('opacity-50');
 
     resolveSearch({
       ok: true,
@@ -498,5 +498,37 @@ describe('ProductsList', () => {
     await user.click(screen.getByRole('button', { name: 'Products' }));
 
     expect(onListModeChange).not.toHaveBeenCalled();
+  });
+
+  it('replaces an out-of-range page with the last available page', async () => {
+    getProductVariantsMock.mockResolvedValue({
+      ok: true,
+      data: {
+        content: [],
+        page: {
+          size: 10,
+          number: 4,
+          totalElements: 15,
+          totalPages: 2,
+        },
+      },
+    });
+
+    const { pagination } = setup({
+      paginationInput: { page: 5, size: 10 },
+      pagination: createPagination({ page: 5, size: 10 }),
+    });
+
+    if (!pagination) {
+      throw new Error('Expected a pagination controller.');
+    }
+
+    await waitFor(() => {
+      expect(pagination.setPagination).toHaveBeenCalledWith({
+        page: 2,
+        replace: true,
+        size: 10,
+      });
+    });
   });
 });

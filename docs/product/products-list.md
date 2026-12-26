@@ -32,11 +32,12 @@ attributes column; attributes stay on the product detail page, which reads
   field.
 - A compact results count chip sits next to the mode heading in the table card
   header in every loaded state (matching the Warehouse detail list header,
-  e.g. `Products [78]`, `[0]` when empty, `...` while previous rows are still
-  shown). Screen readers hear the settled filtered count via
-  `ListSearchStatus` (`<output aria-live="polite" className="sr-only">`:
-  `78 products found`, `0 products found`), which stays empty during
-  `isPlaceholderData`.
+  e.g. `Products [78]`, `[0]` when empty, dimmed at reduced opacity while
+  previous rows are still shown). The search field's magnifying glass icon
+  pulses gently after 250 ms if the request is still in flight. Screen readers
+  hear the settled filtered count via `ListSearchStatus`
+  (`<output aria-live="polite" className="sr-only">`: `78 products found`,
+  `0 products found`), which stays empty during `isPlaceholderData`.
 - A new search returns the list to the first page. The search stays when the
   mode or page size changes.
 - The search is stored in the URL as `search`, so reload and shared links keep
@@ -44,9 +45,9 @@ attributes column; attributes stay on the product detail page, which reads
   each typed word.
 - The previous rows stay visible while results load, which keeps focus in the
   field. On initial load (`isPending`), the search field is rendered disabled.
-  On error (`isError`), the table card header (heading, count chip, mode toggle,
-  and search field) is omitted and only the error message and **Retry** button
-  are shown.
+  On error (`isError`), the heading and mode toggle remain, while the count
+  chip and search field are omitted and only the error message and **Retry**
+  button are shown.
 
 | Mode | Fields matched by the service |
 | --- | --- |
@@ -61,10 +62,12 @@ mode has no matches, the empty state suggests switching to **Variants**.
 `ProductsListView` owns pagination, mode and search via `useListSearch`
 (`searchValue`, `submittedSearch`, `hasPendingSearch`). `useListSearch` submits
 through `usePaginationSearchParams` via a ref so unrelated rerenders do not
-reset the debounce timer. `ProductsList` renders the mode toggle, the shared
-`ListSearchField`, and `ProductsListResultsCount` (which reuses
-`ListSearchStatus` for polite screen-reader announcements) inside `DataTable`'s
-`header` slot. Unit tests cover `auto`/`manual` modes, `submitOnBlur`,
+reset the debounce timer. `ProductsList` adapts the view's pagination controller with
+`useControlledTablePagination` (passing `isPlaceholderData`), so out-of-range
+URL pages are replaced with the last available page once settled metadata
+arrives. It renders the mode toggle, the shared `ListSearchField`, and
+`ProductsListResultsCount` (which reuses `ListSearchStatus` for polite
+screen-reader announcements) inside `DataTable`'s `header` slot. Unit tests cover `auto`/`manual` modes, `submitOnBlur`,
 `hasPendingSearch`, `isPending` disabled state, `isError` layout, and the
 count chip / live region. `apps/store/e2e/ProductsSearch.spec.ts` covers URL
 sync, reload, empty search, mode switching, and clear.
