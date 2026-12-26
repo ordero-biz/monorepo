@@ -15,6 +15,7 @@ const createQueryClient = () =>
 describe('supply query options', () => {
   it('uses a stable paginated key and unwraps fetched supplies', async () => {
     const input = { page: 2, size: 10, sort: ['createdAt,desc'] };
+    const filter = { search: 'SUP-001' };
     const supplies = {
       content: [],
       page: { size: 10, number: 1, totalElements: 0, totalPages: 0 },
@@ -23,18 +24,19 @@ describe('supply query options', () => {
       ok: true as const,
       data: supplies,
     }));
-    const options = suppliesListQueryOptions(fetchSupplies, input);
+    const options = suppliesListQueryOptions(fetchSupplies, input, filter);
 
     expect(suppliesListQueryOptions(fetchSupplies).queryKey).toEqual([
       'supplies',
       'list',
       {},
+      {},
     ]);
-    expect(options.queryKey).toEqual(['supplies', 'list', input]);
+    expect(options.queryKey).toEqual(['supplies', 'list', input, filter]);
     await expect(createQueryClient().fetchQuery(options)).resolves.toEqual(
       supplies
     );
-    expect(fetchSupplies).toHaveBeenCalledWith(input);
+    expect(fetchSupplies).toHaveBeenCalledWith(input, filter);
   });
 
   it('throws the normalized API error', async () => {

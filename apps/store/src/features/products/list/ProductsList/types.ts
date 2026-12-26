@@ -29,8 +29,8 @@ export type ProductsListProps = {
 
 export type ProductsListResultsCountProps = {
   isFiltered: boolean;
-  /** Undefined while previous results are still shown. */
-  resultsCount: number | undefined;
+  isLoading: boolean;
+  resultsCount: number;
 };
 
 export type ProductsListViewProps = {
