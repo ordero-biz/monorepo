@@ -1,7 +1,7 @@
 'use client';
 
 import { useSearchParams } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { CategorySelection } from '@/lib/domain/categories/types';
 import { PRODUCTS_CATEGORY_SEARCH_PARAM } from '@/lib/domain/products/constants';
 import { getProductsListFilter } from '@/lib/domain/products/url';
@@ -19,11 +19,28 @@ export const useProductsListCategory = ({
   const searchParamsCategoryId =
     getProductsListFilter(searchParams)?.categoryId;
   const [categoryId, setCategoryIdState] = useState(searchParamsCategoryId);
+  const categoryIdRef = useRef(searchParamsCategoryId);
+  // Tracks the latest local change so an earlier navigation settling cannot overwrite it.
+  // Uses null to represent a pending clear and undefined when no update is in flight.
+  const pendingCategoryIdRef = useRef<number | null | undefined>(undefined);
   // Keeps the picked name visible until the category request answers.
   const [selectedCategory, setSelectedCategory] =
     useState<CategorySelection | null>(null);
 
   useEffect(() => {
+    if (pendingCategoryIdRef.current !== undefined) {
+      if ((searchParamsCategoryId ?? null) === pendingCategoryIdRef.current) {
+        pendingCategoryIdRef.current = undefined;
+      }
+
+      return;
+    }
+
+    if (searchParamsCategoryId === categoryIdRef.current) {
+      return;
+    }
+
+    categoryIdRef.current = searchParamsCategoryId;
     setCategoryIdState(searchParamsCategoryId);
   }, [searchParamsCategoryId]);
 
@@ -34,10 +51,12 @@ export const useProductsListCategory = ({
   const setCategory = (category: CategorySelection | null) => {
     const nextCategoryId = category?.id;
 
-    if (nextCategoryId === categoryId) {
+    if (nextCategoryId === categoryIdRef.current) {
       return;
     }
 
+    categoryIdRef.current = nextCategoryId;
+    pendingCategoryIdRef.current = nextCategoryId ?? null;
     setSelectedCategory(category);
     setCategoryIdState(nextCategoryId);
     resetPagination({
@@ -64,14 +83,14 @@ export const useProductsListCategory = ({
       return selectedCategory?.name;
     }
 
-    return categoryQuery.isError ? 'Unknown category' : undefined;
+    return categoryQuery.isError ? 'Unknown category' : 'Loading...';
   };
 
   return {
     category:
       categoryId === undefined
         ? null
-        : { id: categoryId, name: getCategoryName() ?? '' },
+        : { id: categoryId, name: getCategoryName() ?? 'Loading...' },
     setCategory,
   };
 };
