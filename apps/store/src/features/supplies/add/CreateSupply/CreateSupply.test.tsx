@@ -1033,8 +1033,12 @@ describe('CreateSupply', () => {
     await addCompleteEntry(user);
     await user.click(screen.getByRole('button', { name: 'Save draft' }));
     const notice = await screen.findByText('Review the product list');
-    await waitFor(() => expect(notice.closest('output')).toHaveFocus());
-    expect(notice.closest('output')).toHaveAttribute('tabindex', '0');
+    const details = screen.getByRole('region', { name: 'Product notices' });
+    await waitFor(() => expect(details).toHaveFocus());
+    expect(details).toHaveAttribute('tabindex', '0');
+    expect(details).toContainElement(notice);
+    const announcement = within(details).getByRole('status');
+    expect(announcement).toHaveTextContent(/^3 product notices\.$/);
     expect(
       screen.getByRole('complementary', { name: 'Supply creation actions' })
     ).toContainElement(notice);
@@ -1047,6 +1051,7 @@ describe('CreateSupply', () => {
     expect(screen.queryByText('Row 1: Duplicate product')).toBeNull();
     expect(screen.queryByText('Row 1: Selection unavailable')).toBeNull();
     expect(notice).toBeVisible();
+    expect(announcement).toHaveTextContent(/^1 product notice\.$/);
   });
 
   it('prioritizes editable errors and keeps other notices with their product after removal', async () => {
@@ -1078,12 +1083,19 @@ describe('CreateSupply', () => {
     await waitFor(() => expect(price).toHaveFocus());
     expect(screen.getByText('Row 1: Check product')).toBeVisible();
     expect(screen.getByText('Row 2: Check availability')).toBeVisible();
+    const details = screen.getByRole('region', { name: 'Product notices' });
+    expect(within(details).getByRole('status')).toHaveTextContent(
+      /^2 product notices\. First editable error in row 2\.$/
+    );
     await user.click(
       screen.getAllByRole('checkbox', { name: 'Select Jasmine Rice 5kg' })[0]
     );
     await user.click(screen.getByRole('button', { name: 'Delete' }));
     expect(screen.queryByText('Row 1: Check product')).toBeNull();
     expect(screen.getByText('Row 1: Check availability')).toBeVisible();
+    expect(within(details).getByRole('status')).toHaveTextContent(
+      /^1 product notice\. First editable error in row 1\.$/
+    );
     await user.click(
       screen.getByRole('button', { name: 'Go to first product error' })
     );

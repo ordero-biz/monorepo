@@ -3,7 +3,7 @@ import {
   type Range,
   useWindowVirtualizer,
 } from '@tanstack/react-virtual';
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { SupplyTableRow } from './types';
 
 const rowVirtualizationThreshold = 30;
@@ -26,26 +26,30 @@ export function useSupplyRowVirtualization(entries: SupplyTableRow[]) {
     (index: number) => entries[index].clientId,
     [entries]
   );
-  const focused = focusedId
-    ? entries.findIndex((entry) => entry.clientId === focusedId)
-    : -1;
+  const focusedRowIndex = useMemo(
+    () =>
+      focusedId
+        ? entries.findIndex((entry) => entry.clientId === focusedId)
+        : -1,
+    [entries, focusedId]
+  );
   const rangeExtractor = useCallback(
     (range: Range) => {
       // Keep native Tab entry from either end and retain focus on long scrolls.
       const indices = new Set(defaultRangeExtractor(range));
       indices.add(0);
       indices.add(range.count - 1);
-      if (focused >= 0) {
+      if (focusedRowIndex >= 0) {
         for (
-          let i = Math.max(0, focused - 1);
-          i <= Math.min(range.count - 1, focused + 1);
+          let i = Math.max(0, focusedRowIndex - 1);
+          i <= Math.min(range.count - 1, focusedRowIndex + 1);
           i++
         )
           indices.add(i);
       }
       return Array.from(indices).sort((a, b) => a - b);
     },
-    [focused]
+    [focusedRowIndex]
   );
   const virtualizer = useWindowVirtualizer<HTMLTableRowElement>({
     enabled,

@@ -27,7 +27,7 @@ export function EntryErrorSummary({
   pinRow,
   bodyRef,
 }: Props) {
-  const summary = useRef<HTMLOutputElement>(null);
+  const summary = useRef<HTMLElement>(null);
   const attempts = useStore(form.store, (state) => state.submissionAttempts);
   const submitting = useStore(form.store, (state) => state.isSubmitting);
   const client = useStore(
@@ -115,10 +115,10 @@ export function EntryErrorSummary({
       hidden={!show && !hasNotices}
       className="flex min-w-0 flex-wrap items-center gap-[var(--space-1)] text-sm"
     >
-      <output
+      <section
         ref={summary}
+        aria-label={hasNotices ? 'Product notices' : undefined}
         tabIndex={hasNotices ? 0 : -1}
-        aria-atomic="true"
         className="max-h-[20vh] min-w-0 overflow-y-auto wrap-anywhere text-swap-main-light-error"
       >
         {notices.map((message) => (
@@ -126,13 +126,22 @@ export function EntryErrorSummary({
             {message}
           </span>
         ))}
-        {show &&
-          hasNotices &&
-          `First editable error in row ${entries.indexOf(invalid[0]) + 1}.`}
-        {show &&
-          !hasNotices &&
-          `${invalid.length} ${invalid.length === 1 ? 'product needs' : 'products need'} attention. First error in row ${entries.indexOf(invalid[0]) + 1}.`}
-      </output>
+        {/* Keep the full notice list out of repeated live announcements. */}
+        <output aria-atomic="true">
+          {hasNotices && (
+            <span className="sr-only">
+              {notices.length}{' '}
+              {notices.length === 1 ? 'product notice' : 'product notices'}.{' '}
+            </span>
+          )}
+          {show &&
+            hasNotices &&
+            `First editable error in row ${entries.indexOf(invalid[0]) + 1}.`}
+          {show &&
+            !hasNotices &&
+            `${invalid.length} ${invalid.length === 1 ? 'product needs' : 'products need'} attention. First error in row ${entries.indexOf(invalid[0]) + 1}.`}
+        </output>
+      </section>
       {show && (
         <Button
           type="button"
