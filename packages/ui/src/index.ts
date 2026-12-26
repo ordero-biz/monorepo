@@ -136,6 +136,17 @@ export type {
 } from './components/Dialog';
 export { Dialog } from './components/Dialog';
 export type {
+  DrawerCloseProps,
+  DrawerContentProps,
+  DrawerFooterProps,
+  DrawerHeaderProps,
+  DrawerPopupProps,
+  DrawerRootProps,
+  DrawerTitleProps,
+  DrawerTriggerProps,
+} from './components/Drawer';
+export { Drawer } from './components/Drawer';
+export type {
   FieldHelperTextAlign,
   FieldHelperTextElement,
   FieldHelperTextProps,
