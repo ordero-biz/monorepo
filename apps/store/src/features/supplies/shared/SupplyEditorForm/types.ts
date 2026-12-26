@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { ProductVariantSelection } from '@/lib/domain/products/types';
 import type { Supplier } from '@/lib/domain/suppliers/types';
 import type { UnitOfMeasurementSelection } from '@/lib/domain/units-of-measurement/types';
@@ -53,6 +54,7 @@ export type SupplyEntriesProps = {
 export type SupplySubmitIntent = 'draft' | 'finalize';
 
 export type SupplyActionsProps = {
+  errorSummary?: ReactNode;
   count: number;
   deleteDisabled?: boolean;
   selectedCount: number;

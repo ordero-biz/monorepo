@@ -93,12 +93,11 @@ export function EntryErrorSummary({
             ? findRow()?.querySelector<HTMLElement>(invalidControl)
             : null);
         control?.focus({ preventScroll: true });
-        const target =
-          control && document.activeElement === control
-            ? control
-            : summary.current;
-        if (target !== control) target?.focus({ preventScroll: true });
-        target?.scrollIntoView?.({ block: 'center', inline: 'nearest' });
+        if (control && document.activeElement === control) {
+          control.scrollIntoView?.({ block: 'center', inline: 'nearest' });
+        } else {
+          summary.current?.focus({ preventScroll: true });
+        }
       };
       frame.current = requestAnimationFrame(focus);
     },
@@ -112,8 +111,16 @@ export function EntryErrorSummary({
   }, [disabled, submitting, attempts, recover]);
   const show = attempts > 0 && first !== undefined;
   return (
-    <div className="flex flex-wrap items-center gap-[var(--space-1)]">
-      <output ref={summary} tabIndex={-1} aria-atomic="true">
+    <div
+      hidden={!show && !hasNotices}
+      className="flex min-w-0 flex-wrap items-center gap-[var(--space-1)] text-sm"
+    >
+      <output
+        ref={summary}
+        tabIndex={hasNotices ? 0 : -1}
+        aria-atomic="true"
+        className="max-h-[20vh] min-w-0 overflow-y-auto wrap-anywhere text-swap-main-light-error"
+      >
         {notices.map((message) => (
           <span className="block" key={message}>
             {message}

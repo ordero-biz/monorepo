@@ -227,6 +227,98 @@ remove its old server message, update its client result and clear notices
 for that row. Preserve errors on other inputs. A whole-list notice stays
 until the next submission revalidates the list.
 
+## Error summaries and focus recovery
+
+An inline error tells the user what to correct in one input. An error
+summary helps them find that input after submission, even when it is far
+away or temporarily absent from the page. It also displays messages that
+have no single editable target. The summary reads existing validation
+results without running the validators again.
+
+### Where should the summary appear?
+
+In a long editor, the user may submit from the last row with the table
+heading far above the viewport. Keep the summary and its navigation
+button inline with the totals and commands in the fixed action bar.
+Allow them to wrap when space runs out so they stay visible while scrolling.
+When row selection replaces the save buttons with bulk actions, keep
+the same summary mounted. Remounting it can replay focus recovery for
+an earlier submission and pull the user away from their selection.
+
+Reserve space below the table for the actual height of the bar. Messages
+and wrapped buttons can make it taller on small screens. Limit the height
+of a long list of notices and let it scroll inside the bar so users can
+still reach the last row and the actions.
+
+### How does the summary decide which row comes first?
+
+Imagine a list of 500 items. Row 120 has two invalid inputs and row 350
+has one. The summary reports **two affected rows** and points to row 120.
+
+1. Read cell errors from both client validation and the server response.
+2. Collect the stable item IDs from the cell keys in a `Set`. Two invalid
+   inputs in the same row contribute one ID.
+3. Filter the current list by those IDs. The list determines the order,
+   even if the server reported row 350 first. Deleted items drop out.
+
+Show collection notices first, then row notices with their current row
+numbers. When notices and cell errors coexist, also identify the first
+editable error. A row notice alone gives no input to focus, so it should
+never produce a button that promises to take the user to an input.
+
+### How can the browser focus an input that isn't mounted?
+
+A virtualized table renders only a subset of its rows. Searching the page
+for the first invalid input could skip row 120 entirely. Use form state to
+choose the row, then use the page to find the control inside it.
+
+1. After the submit attempt finishes and controls are enabled, check for
+   an invalid input in the current form's header. It takes priority.
+2. Otherwise, resolve the first invalid item's ID to its current index.
+   If the row is missing, ask the virtualizer to **pin** it. Pinning adds
+   that row to the rendered set even outside the visible range.
+3. On the next animation frame, look inside that row for the first input
+   marked `aria-invalid="true"`. This gives React a chance to mount the row
+   and a closing confirmation dialog a chance to release focus.
+4. Focus the control with `preventScroll: true`, then scroll it into view
+   once. If the control is missing, cannot receive focus, or only notices
+   remain, focus the summary instead.
+
+The summary uses `<output aria-atomic="true">` so assistive technology
+can announce the whole updated message. A short error count uses
+`tabIndex={-1}` for programmatic focus. When there are notices, use
+`tabIndex={0}` so keyboard users can reach and scroll through them.
+
+### Why keep a navigation button after moving focus?
+
+Handle automatic focus once per submit attempt. Fixing the first error in
+row 120 should leave the user in that input. Once both errors in row 120
+are fixed, the summary points to row 350 without moving focus. The user
+can then choose the navigation button to go directly to the remaining
+table error. That action skips the header check. When no editable errors
+remain, hide the button and keep any outstanding notices visible.
+
+### How can I reproduce this manually?
+
+1. Start with valid header fields and one populated row. Clear a required
+   input while leaving the rest of the row filled. A completely blank
+   placeholder may be ignored.
+2. Press Tab. Expect an inline error. Before the first submit attempt,
+   leaving the field alone does not trigger the summary navigation button.
+3. Submit the invalid form. Expect focus to return to the invalid input.
+   Scroll to the bottom. The summary and its navigation button should
+   remain visible in the action bar. Activate the button to return to
+   the first invalid input in the table.
+4. For the offscreen case, use 60 valid rows. Show all rows, clear a
+   required value in row 30, return to the top and switch back to the
+   virtualized view. Submit without correcting the value. Expect row 30
+   to appear with focus on the invalid input.
+
+Scrolling alone can leave the last focused row mounted. Switching views
+helps exercise the path where the virtualizer must mount the row again.
+An invalid header takes priority on submit. Use the summary button to
+target the first table error directly.
+
 ## Blur tracking (`blurredFields`)
 
 ### What does it remember?

@@ -343,6 +343,35 @@ test.describe('Supply refresh and conflict resolution', () => {
     await expect(middle).toBeFocused();
     await expect(middle).toBeInViewport();
     await expect(middle).toHaveAccessibleDescription('Quantity rejected');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    const actions = page.getByRole('complementary', {
+      name: 'Supply creation actions',
+    });
+    await expect(actions.getByText(/First error in row 30/)).toBeInViewport({
+      ratio: 1,
+    });
+    await expect(save).toBeInViewport({ ratio: 1 });
+    const add = page.getByRole('button', { name: '+ Add another product' });
+    await expect
+      .poll(async () => {
+        const bottom = await add.evaluate(
+          (element) => element.getBoundingClientRect().bottom
+        );
+        const top = await actions.evaluate(
+          (element) => element.getBoundingClientRect().top
+        );
+        return bottom <= top;
+      })
+      .toBe(true);
+    const jump = actions.getByRole('button', {
+      name: 'Go to first product error',
+    });
+    await expect(jump).toBeInViewport({ ratio: 1 });
+    await jump.click();
+    await expect(middle).toBeFocused();
+    await expect(middle).toBeInViewport();
+    await page.setViewportSize({ width: 1440, height: 1000 });
     await expect(first).toHaveValue('6');
     await page.unroute(`**${supplyApiPath}`);
     await middle.fill('8');

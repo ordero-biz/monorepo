@@ -220,7 +220,8 @@ becomes blank. Resolve submitted positions through the filtered client ID snapsh
 After a rejected attempt, focus an invalid header first. Otherwise pin the first
 invalid product by ID, wait for its input to mount, focus it and scroll it into view.
 Keep the product summary and its navigation action available while correcting errors
-without repeatedly moving focus. See [windowed tables](data-tables.md#windowed-rows).
+without repeatedly moving focus. See [error summaries and focus recovery](form-concepts.md#error-summaries-and-focus-recovery)
+and [windowed tables](data-tables.md#windowed-rows).
 
 Keep [collection errors](form-concepts.md#how-can-one-field-hold-many-errors)
 in three scopes. Use `cells` for focusable errors, `rows` for notices keyed

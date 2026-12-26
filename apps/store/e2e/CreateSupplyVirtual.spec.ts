@@ -73,6 +73,35 @@ test('CreateSupply keeps edits, blur errors and selection across virtual rows', 
   ).toBeVisible();
   await control('Comment', 34).click();
   await expect(control('Unit', 2)).toHaveCount(0);
+  const actions = page.getByRole('complementary', {
+    name: 'Supply creation actions',
+  });
+  const jump = actions.getByRole('button', {
+    name: 'Go to first product error',
+  });
+  const summary = actions.getByText(
+    '32 products need attention. First error in row 2.'
+  );
+  await expect(summary).toBeInViewport({ ratio: 1 });
+  await expect(jump).toBeInViewport({ ratio: 1 });
+  const centers = await Promise.all(
+    [
+      actions.getByText(/1 product · Total/),
+      summary,
+      jump,
+      actions.getByRole('button', { name: 'Save draft' }),
+    ].map((item) =>
+      item.evaluate((element) => {
+        const { top, height } = element.getBoundingClientRect();
+        return top + height / 2;
+      })
+    )
+  );
+  expect(Math.max(...centers) - Math.min(...centers)).toBeLessThan(2);
+  await jump.click();
+  await expect(control('Unit', 2)).toBeFocused();
+  await control('Comment', 34).click();
+  await expect(control('Unit', 2)).toHaveCount(0);
   await page.getByRole('button', { name: 'Finalize supply' }).click();
   await page
     .getByRole('dialog')
@@ -84,6 +113,11 @@ test('CreateSupply keeps edits, blur errors and selection across virtual rows', 
     .getByRole('checkbox', { name: 'Select all supply entries' })
     .click();
   await expect(page.getByText('34 selected')).toBeVisible();
+  await expect(
+    page
+      .getByRole('complementary', { name: 'Supply entry bulk actions' })
+      .getByRole('button', { name: 'Go to first product error' })
+  ).toBeInViewport();
   await page.getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(control('Product', 1)).toBeVisible();
   await expect(control('Product', 2)).toHaveCount(0);

@@ -2,7 +2,7 @@
 
 import { Button, ContextualActionBar, Dialog, Typography } from '@ordero/ui';
 import { Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { BaseLayoutContextualActionBar } from '@/features/app-shell';
 import { CurrencyValue } from '@/lib/components/CurrencyValue';
 import { FormConflictResolver } from '@/lib/components/FormConflictResolver';
@@ -10,6 +10,7 @@ import type { SupplyActionsProps } from './types';
 
 export const SupplyActions = ({
   count,
+  errorSummary,
   deleteDisabled = false,
   selectedCount,
   onClearSelection,
@@ -22,74 +23,104 @@ export const SupplyActions = ({
   const submitDisabled = resolver?.isReadOnly ?? false;
   const [finalizeDialogOpen, setFinalizeDialogOpen] = useState(false);
   const isSubmitting = pendingIntent !== null;
+  const bar = useRef<HTMLDivElement>(null);
+  const spacer = useRef<HTMLDivElement>(null);
+
+  // Leave room for the fixed bar as messages and wrapped actions change its height.
+  useLayoutEffect(() => {
+    const element = bar.current;
+    const space = spacer.current;
+    if (!element || !space || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(([entry]) => {
+      space.style.height = `${entry.contentRect.height}px`;
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
 
   return (
     <>
-      <div aria-hidden="true" className="h-[var(--space-12)]" />
+      <div
+        ref={spacer}
+        aria-hidden="true"
+        className="min-h-[var(--space-12)]"
+      />
       <BaseLayoutContextualActionBar>
-        {selectedCount > 0 ? (
-          <ContextualActionBar.Root ariaLabel="Supply entry bulk actions">
-            <ContextualActionBar.Left>
-              <Typography variant="body2">{selectedCount} selected</Typography>
-              <Button
-                color="inherit"
-                onClick={onClearSelection}
-                size="s"
-                type="button"
-                variant="text"
-              >
-                Clear selection
-              </Button>
-            </ContextualActionBar.Left>
+        <div ref={bar}>
+          <ContextualActionBar.Root
+            ariaLabel={
+              selectedCount > 0
+                ? 'Supply entry bulk actions'
+                : 'Supply creation actions'
+            }
+          >
+            <div className="min-w-0 grow basis-64">
+              <ContextualActionBar.Left>
+                {selectedCount > 0 ? (
+                  <>
+                    <Typography variant="body2">
+                      {selectedCount} selected
+                    </Typography>
+                    <Button
+                      color="inherit"
+                      onClick={onClearSelection}
+                      size="s"
+                      type="button"
+                      variant="text"
+                    >
+                      Clear selection
+                    </Button>
+                  </>
+                ) : (
+                  <Typography variant="body2">
+                    {count} {count === 1 ? 'product' : 'products'} · Total{' '}
+                    <CurrencyValue currency="USD" value={total} />
+                  </Typography>
+                )}
+                {errorSummary}
+              </ContextualActionBar.Left>
+            </div>
             <ContextualActionBar.Right>
-              <Button
-                color="error"
-                disabled={deleteDisabled}
-                onClick={onDeleteSelected}
-                size="m"
-                startIcon={<Trash2 aria-hidden="true" />}
-                type="button"
-                variant="soft"
-              >
-                Delete
-              </Button>
-            </ContextualActionBar.Right>
-          </ContextualActionBar.Root>
-        ) : (
-          <ContextualActionBar.Root ariaLabel="Supply creation actions">
-            <ContextualActionBar.Left>
-              <Typography variant="body2">
-                {count} {count === 1 ? 'product' : 'products'} · Total{' '}
-                <CurrencyValue currency="USD" value={total} />
-              </Typography>
-            </ContextualActionBar.Left>
-            <ContextualActionBar.Right>
-              <div className="flex items-center gap-[var(--space-1)]">
-                <FormConflictResolver.ReviewButton />
+              {selectedCount > 0 ? (
                 <Button
-                  color="inherit"
-                  disabled={isSubmitting || submitDisabled}
+                  color="error"
+                  disabled={deleteDisabled}
+                  onClick={onDeleteSelected}
                   size="m"
-                  type="submit"
-                  variant="outlined"
-                >
-                  {pendingIntent === 'draft' ? 'Saving...' : 'Save draft'}
-                </Button>
-                <Button
-                  color="primary"
-                  disabled={isSubmitting || submitDisabled}
-                  onClick={() => setFinalizeDialogOpen(true)}
-                  size="m"
+                  startIcon={<Trash2 aria-hidden="true" />}
                   type="button"
+                  variant="soft"
                 >
-                  {pendingIntent === 'finalize'
-                    ? 'Finalizing...'
-                    : 'Finalize supply'}
+                  Delete
                 </Button>
-              </div>
+              ) : (
+                <div className="flex flex-wrap items-center gap-[var(--space-1)]">
+                  <FormConflictResolver.ReviewButton />
+                  <Button
+                    color="inherit"
+                    disabled={isSubmitting || submitDisabled}
+                    size="m"
+                    type="submit"
+                    variant="outlined"
+                  >
+                    {pendingIntent === 'draft' ? 'Saving...' : 'Save draft'}
+                  </Button>
+                  <Button
+                    color="primary"
+                    disabled={isSubmitting || submitDisabled}
+                    onClick={() => setFinalizeDialogOpen(true)}
+                    size="m"
+                    type="button"
+                  >
+                    {pendingIntent === 'finalize'
+                      ? 'Finalizing...'
+                      : 'Finalize supply'}
+                  </Button>
+                </div>
+              )}
             </ContextualActionBar.Right>
           </ContextualActionBar.Root>
-        )}
+        </div>
       </BaseLayoutContextualActionBar>
       <Dialog.Root
         onOpenChange={setFinalizeDialogOpen}

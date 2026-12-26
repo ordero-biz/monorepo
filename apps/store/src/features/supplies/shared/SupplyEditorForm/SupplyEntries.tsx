@@ -88,6 +88,17 @@ export const SupplyEntries = ({
     [deleteEntry, form, blurredFields]
   );
 
+  // Keep the summary outside the totals subscription so typing doesn't rerender it.
+  const errorSummary = (
+    <EntryErrorSummary
+      bodyRef={bodyRef}
+      form={form}
+      entries={entries}
+      disabled={disabled}
+      pinRow={pinRow}
+    />
+  );
+
   return (
     <>
       {/* Validate every row on submit. Individual edits validate just one cell. */}
@@ -111,14 +122,6 @@ export const SupplyEntries = ({
               {showAll ? 'Show visible products only' : 'Show all products'}
             </Button>
           )}
-
-          <EntryErrorSummary
-            bodyRef={bodyRef}
-            form={form}
-            entries={entries}
-            disabled={disabled}
-            pinRow={pinRow}
-          />
         </div>
         <DataTable
           bodyRef={bodyRef}
@@ -156,6 +159,7 @@ export const SupplyEntries = ({
       <form.Subscribe selector={(state) => state.values.supplyEntries}>
         {(currentEntries) => (
           <SupplyActions
+            errorSummary={errorSummary}
             {...getSupplyTotal({ supplyEntries: currentEntries })}
             deleteDisabled={disabled || hasOnlyBlankSupplyEntry(currentEntries)}
             onClearSelection={clearSelection}

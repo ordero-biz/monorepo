@@ -1034,6 +1034,10 @@ describe('CreateSupply', () => {
     await user.click(screen.getByRole('button', { name: 'Save draft' }));
     const notice = await screen.findByText('Review the product list');
     await waitFor(() => expect(notice.closest('output')).toHaveFocus());
+    expect(notice.closest('output')).toHaveAttribute('tabindex', '0');
+    expect(
+      screen.getByRole('complementary', { name: 'Supply creation actions' })
+    ).toContainElement(notice);
     expect(screen.getByText('Row 1: Duplicate product')).toBeVisible();
     expect(screen.getByText('Row 1: Selection unavailable')).toBeVisible();
     expect(
