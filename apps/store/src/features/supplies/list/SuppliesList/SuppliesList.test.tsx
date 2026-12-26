@@ -282,4 +282,58 @@ describe('SuppliesList', () => {
       });
     });
   });
+
+  it('does not redirect using stale placeholder metadata while a new search loads', async () => {
+    let resolveNextSearch: (
+      value: Awaited<ReturnType<typeof getSupplies>>
+    ) => void = () => {};
+
+    getSuppliesMock
+      .mockResolvedValueOnce({
+        ok: true,
+        data: {
+          content: [],
+          page: { size: 10, number: 1, totalElements: 5, totalPages: 1 },
+        },
+      })
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolveNextSearch = resolve;
+        })
+      );
+
+    const { renderResult } = setup({
+      filter: { search: 'A' },
+      pagination: createPagination({ page: 2, size: 10 }),
+      paginationInput: { page: 2, size: 10 },
+    });
+
+    await waitFor(() => {
+      expect(setPaginationMock).toHaveBeenCalledTimes(1);
+    });
+    setPaginationMock.mockClear();
+
+    renderResult.rerender({
+      filter: { search: 'B' },
+      pagination: createPagination({ page: 2, size: 10 }),
+      paginationInput: { page: 2, size: 10 },
+    });
+
+    await waitFor(() => {
+      expect(getSuppliesMock).toHaveBeenCalledTimes(2);
+    });
+    expect(screen.getByText('...')).toBeVisible();
+    expect(setPaginationMock).not.toHaveBeenCalled();
+
+    resolveNextSearch({
+      ok: true,
+      data: {
+        content: [supply],
+        page: { size: 10, number: 1, totalElements: 20, totalPages: 2 },
+      },
+    });
+
+    expect(await screen.findByText('SUP-001')).toBeVisible();
+    expect(setPaginationMock).not.toHaveBeenCalled();
+  });
 });

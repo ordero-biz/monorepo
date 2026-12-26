@@ -25,7 +25,10 @@ export const SuppliesList = ({
   const suppliesQuery = useSuppliesQuery(paginationInput, filter);
   const pageMetadata = suppliesQuery.data?.page;
 
-  useTablePageCorrection({ pageMetadata, pagination });
+  useTablePageCorrection({
+    pageMetadata: suppliesQuery.isPlaceholderData ? undefined : pageMetadata,
+    pagination,
+  });
 
   const title = (
     <h2 className="text-[length:var(--subtitle1-size-desktop)] leading-[var(--subtitle1-line-height-desktop)] font-[var(--subtitle1-weight)] [font-family:var(--subtitle1-family)]">
