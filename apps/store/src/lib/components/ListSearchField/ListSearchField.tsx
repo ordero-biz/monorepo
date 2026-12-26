@@ -5,7 +5,7 @@ import { Search, X } from 'lucide-react';
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import type { ListSearchFieldProps } from './types';
 
-const LOADING_INDICATOR_DELAY_MS = 0;
+const LOADING_INDICATOR_DELAY_MS = 250;
 
 const SearchLoadingIcon = ({ className }: { className?: string }) => (
   <Search
