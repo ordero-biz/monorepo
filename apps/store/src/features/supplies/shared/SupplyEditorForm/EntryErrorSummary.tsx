@@ -8,7 +8,7 @@ import {
   useMemo,
   useRef,
 } from 'react';
-import { EntryErrors } from './entryCollection';
+import { isEntryErrors } from './entryCollection';
 import type { SupplyEntriesProps, SupplyTableRow } from './types';
 
 type Props = Pick<SupplyEntriesProps, 'form' | 'disabled'> & {
@@ -41,8 +41,8 @@ export function EntryErrorSummary({
   const invalid = useMemo(() => {
     const ids = new Set<string>();
     for (const errors of [client, server]) {
-      if (errors instanceof EntryErrors) {
-        for (const key of errors.keys())
+      if (isEntryErrors(errors)) {
+        for (const key of errors.cells.keys())
           ids.add(key.slice(0, key.lastIndexOf('.')));
       }
     }
@@ -50,10 +50,11 @@ export function EntryErrorSummary({
   }, [entries, client, server]);
   const first = invalid[0]?.clientId;
   const notices = useMemo(() => {
-    if (!(server instanceof EntryErrors) || !server.notices.size) return [];
-    const messages = [...(server.notices.get(undefined) ?? [])];
+    if (!isEntryErrors(server)) return [];
+    const messages = [...server.collection];
+    if (!server.rows.size) return messages;
     entries.forEach((entry, index) => {
-      for (const text of server.notices.get(entry.clientId) ?? []) {
+      for (const text of server.rows.get(entry.clientId) ?? []) {
         messages.push(`Row ${index + 1}: ${text}`);
       }
     });

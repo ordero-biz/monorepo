@@ -222,7 +222,11 @@ invalid product by ID, wait for its input to mount, focus it and scroll it into 
 Keep the product summary and its navigation action available while correcting errors
 without repeatedly moving focus. See [windowed tables](data-tables.md#windowed-rows).
 
-Only product, unit, quantity, price and comment errors have editable row targets.
+Keep [collection errors](form-concepts.md#how-can-one-field-hold-many-errors)
+in three scopes. Use `cells` for focusable errors, `rows` for notices keyed
+by client ID and `collection` for list messages. Only product, unit,
+quantity, price and comment errors have editable row targets. See the
+[production comparison](entry-errors-performance.md) for validation and correction timings.
 Display whole-list errors, row errors and unknown properties of a mapped row in
 the summary. A row notice follows its client ID through renumbering and clears
 on editing or removing that row. A list notice survives individual corrections
