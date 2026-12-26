@@ -7,7 +7,7 @@ This document records the indexed-field implementation on
 considered React Hook Form. Both supply editors now use TanStack Form with
 [one collection field](forms.md#large-editable-collections) and
 [row virtualization](data-tables.md#row-virtualization). See the
-[production comparisons](entry-errors-performance.md) for both editors.
+[production comparison against develop](supply-pr195-performance.md) for both editors.
 
 ## Changes covered by the baseline
 
