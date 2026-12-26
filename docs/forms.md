@@ -135,7 +135,7 @@ Treat client validation and backend/submit errors as separate concerns:
   - Use `getFieldSubmitChangeErrorText(meta, submissionAttempts)` when a field needs the standard
     behavior: submit/backend errors win, while change errors are shown only
     after blur or a submit attempt. Subscribe to `submissionAttempts` with
-    `form.Subscribe` or `useStore` so keyboard submission updates error visibility
+    `form.Subscribe` or `useSelector` so keyboard submission updates error visibility
     even when the focused field's value and metadata do not change. Keep this
     subscription in the rendered fields or form content, outside the component
     that initializes the form. A submission attempt includes one blocked by
@@ -196,6 +196,11 @@ Find and screen readers may miss unmounted rows. Validation, selection
 and submission still cover every row.
 See the [creation](create-supply-virtual.md)
 and [saved draft](update-supply-performance.md) measurements.
+
+Use `useSelector(form.store, selectRows, { compare: sameTableRows })` to subscribe
+to row identity and product changes. The deprecated `useStore` took the
+comparison function directly. Keep it in the options object so editing a
+quantity or comment does not rerender the entire table.
 
 The server and initial client render start with the same rows. The virtualizer
 adopts the restored window offset on attachment. Each mounted cell selects

@@ -1,5 +1,5 @@
 import { Button } from '@ordero/ui';
-import { useStore } from '@tanstack/react-form';
+import { useSelector } from '@tanstack/react-store';
 import {
   type RefObject,
   useCallback,
@@ -28,13 +28,13 @@ export function EntryErrorSummary({
   bodyRef,
 }: Props) {
   const summary = useRef<HTMLElement>(null);
-  const attempts = useStore(form.store, (state) => state.submissionAttempts);
-  const submitting = useStore(form.store, (state) => state.isSubmitting);
-  const client = useStore(
+  const attempts = useSelector(form.store, (state) => state.submissionAttempts);
+  const submitting = useSelector(form.store, (state) => state.isSubmitting);
+  const client = useSelector(
     form.store,
     (state) => state.fieldMeta.supplyEntries?.errorMap.onChange
   );
-  const server = useStore(
+  const server = useSelector(
     form.store,
     (state) => state.fieldMeta.supplyEntries?.errorMap.onSubmit
   );

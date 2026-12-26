@@ -6,7 +6,7 @@ import {
   Typography,
   useDataTableSelection,
 } from '@ordero/ui';
-import { useStore } from '@tanstack/react-form';
+import { useSelector } from '@tanstack/react-store';
 import { useMemo } from 'react';
 import { useEditableTableRows } from '@/lib/hooks/useEditableTableRows';
 import { getColumns } from './columns';
@@ -42,10 +42,10 @@ export const SupplyEntries = ({
   onFinalize,
   pendingIntent,
 }: SupplyEntriesProps) => {
-  const entries: SupplyTableRow[] = useStore(
+  const entries: SupplyTableRow[] = useSelector(
     form.store,
     (state) => state.values.supplyEntries,
-    sameTableRows
+    { compare: sameTableRows }
   );
   const { rowVirtualization, pinRow, bodyRef } =
     useSupplyRowVirtualization(entries);

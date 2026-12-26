@@ -1,8 +1,8 @@
 'use client';
 
 import { PageHeader, Typography } from '@ordero/ui';
-import { useStore } from '@tanstack/react-form';
 import { useQueryClient } from '@tanstack/react-query';
+import { useSelector } from '@tanstack/react-store';
 import { useState } from 'react';
 import { AppBreadcrumbs } from '@/lib/components/AppBreadcrumbs';
 import { FormConflictResolver } from '@/lib/components/FormConflictResolver';
@@ -63,7 +63,7 @@ export const UpdateSupply = ({ supply }: UpdateSupplyProps) => {
           exact: true,
         }),
     });
-  const isPristine = useStore(form.store, (state) => state.isPristine);
+  const isPristine = useSelector(form.store, (state) => state.isPristine);
 
   if (baseline.status === SUPPLY_STATUS.COMPLETED) {
     return <SupplyReadOnly supply={baseline} />;
