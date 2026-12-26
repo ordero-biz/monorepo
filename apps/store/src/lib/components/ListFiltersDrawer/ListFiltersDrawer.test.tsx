@@ -41,7 +41,9 @@ describe('ListFiltersDrawer', () => {
     expect(trigger).toHaveTextContent('2');
 
     await user.click(trigger);
-    await user.click(screen.getByRole('button', { name: 'Reset filters' }));
+    const resetButton = screen.getByRole('button', { name: 'Reset filters' });
+    expect(resetButton).toHaveAccessibleDescription('2 applied');
+    await user.click(resetButton);
 
     expect(onResetMock).toHaveBeenCalledOnce();
     expect(screen.getByRole('dialog')).toBeInTheDocument();

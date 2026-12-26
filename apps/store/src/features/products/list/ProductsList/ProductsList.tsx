@@ -11,7 +11,7 @@ import { ListSearchField } from '@/lib/components/ListSearchField';
 import { PRODUCTS_LIST_MODE } from '@/lib/domain/products/constants';
 import { useProductGroupsQuery } from '@/lib/hooks/products/useProductGroupsQuery';
 import { useProductVariantsQuery } from '@/lib/hooks/products/useProductVariantsQuery';
-import { getTablePagination } from '@/lib/hooks/useTablePagination';
+import { useControlledTablePagination } from '@/lib/hooks/useTablePagination';
 import { Button, Card, DataTable, ToggleButton, Typography } from '@/ui/index';
 import { productGroupColumns, productVariantColumns } from './columns';
 import { ProductsListResultsCount } from './ProductsListResultsCount';
@@ -69,7 +69,8 @@ export const ProductsList = ({
     ? productVariantsQuery
     : productGroupsQuery;
 
-  const tablePagination = getTablePagination({
+  const tablePagination = useControlledTablePagination({
+    isPlaceholderData: selectedProductListQuery.isPlaceholderData,
     pageMetadata: selectedProductListQuery.data?.page,
     pagination,
   });
@@ -104,6 +105,7 @@ export const ProductsList = ({
     <ListSearchField
       aria-label="Search products"
       disabled={selectedProductListQuery.isPending}
+      isLoading={selectedProductListQuery.isPlaceholderData}
       onClear={search.onClear}
       onSubmit={search.onSubmit}
       onValueChange={search.onValueChange}
@@ -209,9 +211,8 @@ export const ProductsList = ({
   const emptyMessage = getEmptyMessage();
 
   const isFiltered = Boolean(filter);
-  const resultsCount = selectedProductListQuery.isPlaceholderData
-    ? undefined
-    : (selectedProductListQuery.data?.page.totalElements ?? 0);
+  const isLoading = selectedProductListQuery.isPlaceholderData;
+  const resultsCount = selectedProductListQuery.data?.page.totalElements ?? 0;
 
   const tableHeader = (
     <div className="flex w-full flex-col gap-[var(--space-2)]">
@@ -222,6 +223,7 @@ export const ProductsList = ({
           </h2>
           <ProductsListResultsCount
             isFiltered={isFiltered}
+            isLoading={isLoading}
             resultsCount={resultsCount}
           />
         </div>

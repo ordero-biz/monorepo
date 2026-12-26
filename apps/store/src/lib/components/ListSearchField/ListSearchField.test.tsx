@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { ListSearchField } from './ListSearchField';
@@ -10,10 +10,12 @@ const onClearMock = vi.fn();
 const ControlledSearchField = ({
   disabled = false,
   initialValue = '',
+  isLoading = false,
   submitOnBlur = true,
 }: {
   disabled?: boolean;
   initialValue?: string;
+  isLoading?: boolean;
   submitOnBlur?: boolean;
 }) => {
   const [value, setValue] = useState(initialValue);
@@ -22,6 +24,7 @@ const ControlledSearchField = ({
     <ListSearchField
       aria-label="Search products"
       disabled={disabled}
+      isLoading={isLoading}
       onClear={() => {
         onClearMock();
         setValue('');
@@ -117,6 +120,33 @@ describe('ListSearchField', () => {
     await user.keyboard('{Enter}');
 
     expect(onSubmitMock).toHaveBeenCalledOnce();
+  });
+
+  it('pulses the search icon only after 250ms of loading', () => {
+    vi.useFakeTimers();
+
+    try {
+      const { container, rerender } = render(
+        <ControlledSearchField isLoading />
+      );
+
+      expect(container.querySelector('.animate-pulse')).not.toBeInTheDocument();
+
+      act(() => {
+        vi.advanceTimersByTime(249);
+      });
+      expect(container.querySelector('.animate-pulse')).not.toBeInTheDocument();
+
+      act(() => {
+        vi.advanceTimersByTime(1);
+      });
+      expect(container.querySelector('.animate-pulse')).toBeVisible();
+
+      rerender(<ControlledSearchField isLoading={false} />);
+      expect(container.querySelector('.animate-pulse')).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

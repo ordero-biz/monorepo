@@ -14,6 +14,7 @@ those rules change. This guide covers code organization; shared UI and HTTP
 contracts remain in their existing guides.
 
 - [Warehouse detail business rules and UX decisions](warehouse/warehouse-detail.md)
+- [Supplies list rules](warehouse/supplies-list.md)
 - [Transfer creation business rules and UX decisions](warehouse/transfer-creation.md)
 - [Surplus detail workflow and read-only rules](warehouse/surplus-detail.md)
 - [Inventory loss workflows and valuation rules](product/inventory-losses.md)

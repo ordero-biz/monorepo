@@ -30,7 +30,7 @@ describe('supply server helpers', () => {
     fetchBackendResponseMock.mockReset();
   });
 
-  it('gets supplies with the server auth token and pagination', async () => {
+  it('gets supplies with the server auth token, pagination and search', async () => {
     const response = {
       content: [],
       page: { size: 10, number: 1, totalElements: 0, totalPages: 0 },
@@ -43,11 +43,14 @@ describe('supply server helpers', () => {
     });
 
     await expect(
-      getServerSupplies({ page: 2, size: 10, sort: ['createdAt,desc'] })
+      getServerSupplies(
+        { page: 2, size: 10, sort: ['createdAt,desc'] },
+        { search: 'SUP-001' }
+      )
     ).resolves.toEqual({ ok: true, data: response });
     expect(fetchBackendResponseMock).toHaveBeenCalledWith({
       path: '/api/v1/supplies',
-      search: 'page=1&size=10&sort=createdAt%2Cdesc',
+      search: 'page=1&size=10&sort=createdAt%2Cdesc&search=SUP-001',
       token: 'server-token',
       init: { method: 'GET' },
     });
