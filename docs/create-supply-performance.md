@@ -1,10 +1,13 @@
 # CreateSupply performance handover
 
-## Resume here
+## Historical baseline
 
-The benchmark used the code on `codex/create-supply-rendering` with the committed lockfile. Use a separate checkout for follow-up experiments to keep ongoing development isolated.
-
-The next proposed experiment is an isolated React Hook Form comparison. No library migration, separate product store, virtualization or validation rewrite has been approved or implemented. Explain the reasoning and measurements before changing production behavior. Work in small educational steps. Keep UpdateSupply, CreateSurplus and the deployment plan outside the experiment.
+This document records the indexed-field implementation on
+`codex/create-supply-rendering` before the migration. The original proposal
+considered React Hook Form. Both supply editors now use TanStack Form with
+[one collection field](forms.md#large-editable-collections) and
+[row virtualization](data-tables.md#row-virtualization). See the
+[production comparisons](entry-errors-performance.md) for both editors.
 
 ## Changes covered by the baseline
 

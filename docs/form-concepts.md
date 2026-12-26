@@ -349,6 +349,13 @@ ID and the hook keeps rows 50–52 mounted. One neighbor in each direction
 is enough to keep moving through consecutive rows with focusable controls.
 Error recovery can also call `pinRow(id)` to mount a target before focusing it.
 
+The hook remembers the row by stable ID and uses `useMemo` to look up its
+current index. Scrolling changes the visible rows but usually leaves the
+entries array and focused ID unchanged, so those renders reuse the index.
+Changing focus or replacing the array triggers a new lookup. For example,
+deleting a preceding row shifts the focused row up by one. If the focused
+row disappears, the lookup returns `-1` and no neighbors are pinned.
+
 The extractor uses a `Set` to avoid duplicates and sorts the indexes into
 table order. It adds at most five rows beyond the default range. The table
 uses inert spacers for skipped rows so the mounted rows keep their scroll
@@ -438,10 +445,20 @@ choose the row, then use the page to find the control inside it.
    once. If the control is missing, cannot receive focus, or only notices
    remain, focus the summary instead.
 
-The summary uses `<output aria-atomic="true">` so assistive technology
-can announce the whole updated message. A short error count uses
-`tabIndex={-1}` for programmatic focus. When there are notices, use
-`tabIndex={0}` so keyboard users can reach and scroll through them.
+### How do we announce changes without repeating the whole list?
+
+Keep the detailed messages outside the live `<output aria-atomic="true">`.
+With notices, the output contains only their count and, when available,
+the first editable error location. For example, correcting one of 50
+notices can announce “49 product notices” without repeating the remaining
+messages. Count notices separately from affected rows because one row
+can have several notices. With only cell errors, the output reports the
+affected row count and first error location.
+
+Keep the details visible in a named, scrollable region with `tabIndex={0}`
+so keyboard users can revisit them. Focus that region when there is no
+editable target. Without notices, use `tabIndex={-1}` on the summary so
+it can receive fallback focus without adding a Tab stop.
 
 ### Why keep a navigation button after moving focus?
 
