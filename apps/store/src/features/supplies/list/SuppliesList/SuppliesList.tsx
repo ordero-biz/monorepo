@@ -1,12 +1,8 @@
 'use client';
 
-import { useRef } from 'react';
 import { ListSearchField } from '@/lib/components/ListSearchField';
 import { useSuppliesQuery } from '@/lib/hooks/supplies/useSuppliesQuery';
-import {
-  getTablePagination,
-  useTablePageCorrection,
-} from '@/lib/hooks/useTablePagination';
+import { getTablePagination } from '@/lib/hooks/useTablePagination';
 import { Button, Card, DataTable, Typography } from '@/ui/index';
 import { columns } from './columns';
 import { SuppliesListResultsCount } from './SuppliesListResultsCount';
@@ -24,15 +20,9 @@ export const SuppliesList = ({
   search,
 }: SuppliesListProps) => {
   const suppliesQuery = useSuppliesQuery(paginationInput, filter);
-  const pageMetadata = suppliesQuery.data?.page;
-  const settledIsFilteredRef = useRef(Boolean(filter));
 
-  if (!suppliesQuery.isPlaceholderData) {
-    settledIsFilteredRef.current = Boolean(filter);
-  }
-
-  useTablePageCorrection({
-    pageMetadata: suppliesQuery.isPlaceholderData ? undefined : pageMetadata,
+  const tablePagination = getTablePagination({
+    pageMetadata: suppliesQuery.data?.page,
     pagination,
   });
 
@@ -97,16 +87,14 @@ export const SuppliesList = ({
     );
   }
 
+  const emptyMessage = filter ? emptyMessages.search : emptyMessages.default;
+
   return (
     <DataTable
       ariaLabel="Supplies list"
       columns={columns}
       data={suppliesQuery.data.content}
-      emptyMessage={
-        settledIsFilteredRef.current
-          ? emptyMessages.search
-          : emptyMessages.default
-      }
+      emptyMessage={emptyMessage}
       getRowId={(row) => String(row.id)}
       header={
         <div className="flex w-full flex-col gap-[var(--space-2)]">
@@ -125,7 +113,7 @@ export const SuppliesList = ({
         </div>
       }
       manualPagination
-      pagination={getTablePagination({ pageMetadata, pagination })}
+      pagination={tablePagination}
     />
   );
 };
