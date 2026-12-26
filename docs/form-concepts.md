@@ -227,6 +227,54 @@ remove its old server message, update its client result and clear notices
 for that row. Preserve errors on other inputs. A whole-list notice stays
 until the next submission revalidates the list.
 
+## Rendering a window of rows
+
+Imagine an editable table with 500 rows and five inputs per row. Storing
+the rows in one collection field reduces field registration work. Rendering
+all 2,500 inputs still costs time. **Windowing** (also called virtualization)
+limits how many rows React mounts at once. The form keeps all 500 rows,
+so totals, selection, validation and submission still cover the full list.
+
+### What does a row window hook do?
+
+The hook uses the page scroll position, the table's position on the page
+and measured row heights to decide which rows to mount. It includes a few
+extra rows on both sides so they are ready when the user scrolls. It also
+keeps the first and last rows for keyboard entry and the focused row and
+its neighbors so scrolling preserves focus and Tab can move between rows.
+
+| Return value | Purpose |
+| --- | --- |
+| `rowWindow` | Tells the table which row indexes to render, how much space to leave for skipped rows and how to measure mounted rows. When omitted, the table renders every row. |
+| `bodyRef` | Gives the hook and focus recovery code access to the same table body in either mode. |
+| `pinRow(id)` | Keeps a row mounted by stable ID even outside the viewport. The caller can then focus and scroll to its input. |
+
+### When would a table offer a choice of rendering modes?
+
+Browser Find and assistive technology can miss content in unmounted rows.
+“Show all rows at once” makes every row available, which can slow down
+large tables. “Switch to faster scrolling” restores windowing without
+losing edits. Explain the tradeoff next to the button and connect the
+explanation with `aria-describedby`. Both modes include the same records.
+
+The row window hook owns the threshold and the display preference.
+A component can use three return values to offer an optional button.
+Without a button, the hook automatically windows large tables.
+
+| Return value | Purpose |
+| --- | --- |
+| `canToggle` | Indicates whether the row count exceeds the threshold. |
+| `showAll` | Remember whether the user requested all rows at once. This preference stays out of submitted form values. |
+| `toggleShowAll` | Switch the preference when the user activates the button. |
+
+The hook enables windowing when `canToggle && !showAll`. For example,
+with a threshold of 30, a 30-row table always renders in full. At 31 rows
+the hook applies the user's preference, defaulting to faster scrolling.
+If the count drops back to 30, the hook remembers the choice while the
+editor stays mounted.
+
+See [windowed rows](data-tables.md#windowed-rows) for the table contract.
+
 ## Error summaries and focus recovery
 
 An inline error tells the user what to correct in one input. An error
@@ -309,13 +357,13 @@ remain, hide the button and keep any outstanding notices visible.
    Scroll to the bottom. The summary and its navigation button should
    remain visible in the action bar. Activate the button to return to
    the first invalid input in the table.
-4. For the offscreen case, use 60 valid rows. Show all rows, clear a
-   required value in row 30, return to the top and switch back to the
-   virtualized view. Submit without correcting the value. Expect row 30
-   to appear with focus on the invalid input.
+4. For the offscreen case, use 60 valid rows. Scroll to row 30 and clear
+   a required value. Scroll back to the top and click an input in row 1.
+   Submit without correcting the value. Expect row 30 to appear with
+   focus on the invalid input.
 
-Scrolling alone can leave the last focused row mounted. Switching views
-helps exercise the path where the virtualizer must mount the row again.
+Scrolling alone can leave the last focused row mounted. Moving focus to
+row 1 lets the virtualizer unmount row 30 before submission.
 An invalid header takes priority on submit. Use the summary button to
 target the first table error directly.
 

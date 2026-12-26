@@ -7,14 +7,14 @@ import {
   useDataTableSelection,
 } from '@ordero/ui';
 import { useStore } from '@tanstack/react-form';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { useEditableTableRows } from '@/lib/hooks/useEditableTableRows';
 import { getColumns } from './columns';
 import { EntryErrorSummary } from './EntryErrorSummary';
 import { removeEntries, validateEntries } from './entryCollection';
 import { SupplyActions } from './SupplyActions';
 import type { SupplyEntriesProps, SupplyTableRow } from './types';
-import { useSupplyRowWindow, virtualRowThreshold } from './useSupplyRowWindow';
+import { useSupplyRowWindow } from './useSupplyRowWindow';
 import {
   createEmptySupplyEntry,
   getSupplyTotal,
@@ -47,10 +47,7 @@ export const SupplyEntries = ({
     (state) => state.values.supplyEntries,
     sameTableRows
   );
-  const [showAll, setShowAll] = useState(false);
-  const { rowWindow, pinRow, bodyRef } = useSupplyRowWindow(entries, {
-    showAll,
-  });
+  const { rowWindow, pinRow, bodyRef } = useSupplyRowWindow(entries);
   const lastEntry = entries.at(-1);
   const { clearSelection, selectedRows, selection } = useDataTableSelection({
     data: entries,
@@ -109,20 +106,7 @@ export const SupplyEntries = ({
         {() => null}
       </form.Field>
       <div className="flex flex-col gap-[var(--space-2)]">
-        <div className="flex flex-wrap items-center gap-[var(--space-1)]">
-          <Typography variant="h6">Supply products</Typography>
-          {entries.length > virtualRowThreshold && (
-            <Button
-              type="button"
-              size="s"
-              variant="text"
-              disabled={disabled}
-              onClick={() => setShowAll((previous) => !previous)}
-            >
-              {showAll ? 'Show visible products only' : 'Show all products'}
-            </Button>
-          )}
-        </div>
+        <Typography variant="h6">Supply products</Typography>
         <DataTable
           bodyRef={bodyRef}
           ariaLabel="Supply entries"

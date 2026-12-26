@@ -12,7 +12,7 @@ owns the rules for forgetting deleted keys and resetting blur history.
 
 Values are milliseconds, **custom → TanStack**. Both builds opened an
 UpdateSupply draft with 500 saved rows. The default view mounted 24 rows.
-**Show all products** mounted 500.
+The full table mounted 500.
 
 | Mounted rows | Quantity | Blur | Script median | Frame median | Frame p95 |
 | ---: | --- | --- | ---: | ---: | ---: |

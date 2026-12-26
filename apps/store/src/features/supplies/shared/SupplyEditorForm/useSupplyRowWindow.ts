@@ -6,15 +6,18 @@ import {
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import type { SupplyTableRow } from './types';
 
-export const virtualRowThreshold = 30;
+const virtualRowThreshold = 30;
 
 // Keep the complete model for selection, totals and validation. Only the
 // rendered rows change as the document scrolls.
-export function useSupplyRowWindow(
-  entries: SupplyTableRow[],
-  { showAll }: { showAll: boolean }
-) {
-  const enabled = !showAll && entries.length > virtualRowThreshold;
+export function useSupplyRowWindow(entries: SupplyTableRow[]) {
+  const [showAll, setShowAll] = useState(false);
+  const toggleShowAll = useCallback(
+    () => setShowAll((previous) => !previous),
+    []
+  );
+  const canToggle = entries.length > virtualRowThreshold;
+  const enabled = canToggle && !showAll;
   const bodyRef = useRef<HTMLTableSectionElement>(null);
   const [margin, setMargin] = useState(0);
   const [focusedId, setFocusedId] = useState<string>();
@@ -88,6 +91,9 @@ export function useSupplyRowWindow(
     gapBefore: i === 0 ? 0 : Math.max(0, item.start - list[i - 1].end),
   }));
   return {
+    showAll,
+    toggleShowAll,
+    canToggle,
     bodyRef,
     pinRow: setFocusedId,
     rowWindow: enabled

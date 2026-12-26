@@ -188,9 +188,13 @@ CreateSupply and UpdateSupply register one TanStack Form field named
 such as `supplyEntries[0].quantity` describe a position, while stable client IDs
 identify the product for selection, blur history and server errors.
 
-Both editors [window the table](data-tables.md#windowed-rows) above 30 rows.
-**Show all products** mounts the full table without changing registration,
-validation, selection or submission. See the [creation](create-supply-virtual.md)
+Both editors use `useSupplyRowWindow(entries)` to [window the table](data-tables.md#windowed-rows)
+above 30 rows. The hook owns the [display preference and threshold](form-concepts.md#rendering-a-window-of-rows).
+The hook retains `canToggle`, `showAll` and `toggleShowAll` for an optional
+full-table view. Neither editor currently displays the switch. Browser
+Find and screen readers may miss unmounted rows. Validation, selection
+and submission still cover every row.
+See the [creation](create-supply-virtual.md)
 and [saved draft](update-supply-performance.md) measurements.
 
 The server and initial client render start with the same rows. The virtualizer

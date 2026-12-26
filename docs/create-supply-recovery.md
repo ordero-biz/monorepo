@@ -2,7 +2,7 @@
 
 The [previous virtual implementation](create-supply-virtual.md) rejected invalid submissions even when the user could see no error. CreateSupply now reports how many products have errors, prioritizes invalid header fields, then mounts, scrolls to and focuses the first invalid product control. The summary button navigates directly to the product. Editing a field updates the count without moving focus to the next error.
 
-Above 30 rows, **Show all products** makes every row available to browser Find and assistive technology. Switching back restores virtualization. The complete table can be expensive at large sizes. All timings below use the default mode.
+Above 30 rows, the editor uses virtualization. The hook still supports rendering all rows for browser Find and assistive technology, but the editor currently has no mode switch. All timings below use the default mode.
 
 ## Production measurements
 

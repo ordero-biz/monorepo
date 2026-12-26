@@ -73,8 +73,9 @@ renders logical row numbers and inert spacers. It falls back to normal rendering
 for row details, an empty window or an index outside the current model.
 
 CreateSupply and UpdateSupply use document scrolling and measured heights above 30 products.
-**Show all products** mounts all controls for browser Find and assistive technology
-navigation. It can be slower on long lists. Keep a way to return to windowing.
+The hook supports a full-table view for browser Find and assistive
+technology navigation. Neither editor currently exposes the toggle.
+See [how the hook manages these modes](form-concepts.md#rendering-a-window-of-rows).
 Verify Tab traversal, focus restoration, error recovery on unmounted rows, resizing,
 selection, append and bulk removal when changing window behavior.
 

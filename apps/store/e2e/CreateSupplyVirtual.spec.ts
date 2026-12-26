@@ -39,12 +39,8 @@ test('CreateSupply keeps edits, blur errors and selection across virtual rows', 
   );
   await quantity.fill('2');
   await expect(quantity).not.toHaveAttribute('aria-invalid', 'true');
-  await page.getByRole('button', { name: 'Show all products' }).click();
-  await expect(table.getByRole('row')).toHaveCount(35);
-  await expect(comment).toHaveValue('Retain after scrolling');
-  await page
-    .getByRole('button', { name: 'Show visible products only' })
-    .click();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await control('Comment', 1).click();
   await expect(quantity).toHaveCount(0);
   await page.getByRole('button', { name: 'Save draft' }).click();
   await expect(

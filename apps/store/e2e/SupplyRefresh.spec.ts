@@ -396,11 +396,14 @@ test.describe('Supply refresh and conflict resolution', () => {
     const quantity = page.getByLabel('Quantity for row 30', { exact: true });
     const save = page.getByRole('button', { name: 'Save draft' });
     await expect(quantity).toHaveCount(0);
-    await page.getByRole('button', { name: 'Show all products' }).click();
+    const scrollToMiddle = () =>
+      page.getByRole('table', { name: 'Supply entries' }).evaluate((table) => {
+        const { top, height } = table.getBoundingClientRect();
+        window.scrollBy(0, top + (height - window.innerHeight) / 2);
+      });
+    await scrollToMiddle();
     await quantity.clear();
-    await page
-      .getByRole('button', { name: 'Show visible products only' })
-      .click();
+    await page.getByLabel('Comment for row 1', { exact: true }).click();
     await expect(quantity).toHaveCount(0);
     await save.click();
     await expect(quantity).toBeFocused();
@@ -421,16 +424,14 @@ test.describe('Supply refresh and conflict resolution', () => {
       );
     }
 
-    await page.getByRole('button', { name: 'Show all products' }).click();
+    await scrollToMiddle();
     await expect(quantity).toHaveValue('7');
     await quantity.clear();
     await expect(quantity).not.toHaveAttribute('aria-invalid', 'true');
     await quantity.blur();
     await expect(quantity).toHaveAccessibleDescription('Quantity is required');
     await quantity.fill('7');
-    await page
-      .getByRole('button', { name: 'Show visible products only' })
-      .click();
+    await page.getByLabel('Comment for row 1', { exact: true }).click();
     await expect(quantity).toHaveCount(0);
     const request = waitForPatch(page);
     await save.click();
