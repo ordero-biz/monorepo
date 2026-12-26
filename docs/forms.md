@@ -188,9 +188,9 @@ CreateSupply and UpdateSupply register one TanStack Form field named
 such as `supplyEntries[0].quantity` describe a position, while stable client IDs
 identify the product for selection, blur history and server errors.
 
-Both editors use `useSupplyRowWindow(entries)` to [window the table](data-tables.md#windowed-rows)
-above 30 rows. The hook owns the [display preference and threshold](form-concepts.md#rendering-a-window-of-rows).
-The hook retains `canToggle`, `showAll` and `toggleShowAll` for an optional
+Both editors use `useSupplyRowVirtualization(entries)` to [virtualize rows](data-tables.md#row-virtualization)
+above 30 rows. The hook owns the [display preference and threshold](form-concepts.md#virtualizing-table-rows).
+The hook retains `canToggleRowVirtualization`, `showAllRows` and `toggleShowAllRows` for an optional
 full-table view. Neither editor currently displays the switch. Browser
 Find and screen readers may miss unmounted rows. Validation, selection
 and submission still cover every row.
@@ -210,7 +210,8 @@ The conflict resolver replays merged differences without listeners or validation
 so local edits remain dirty against the accepted revision. Keep the existing
 baseline and interaction history on a failed save or dismissed review.
 
-Pass exactly one removal callback to `useEditableTableRows`. Indexed editors use
+Pass exactly one [removal callback](form-concepts.md#deleting-rows-by-id-or-index)
+to `useEditableTableRows`. Indexed editors use
 `removeRow(index)`. A collection editor can use `removeRows(ids)` to filter once and
 prune errors and blur history by client ID. The shared hook restores the placeholder
 and clears selection for both paths.
@@ -225,7 +226,7 @@ After a rejected attempt, focus an invalid header first. Otherwise pin the first
 invalid product by ID, wait for its input to mount, focus it and scroll it into view.
 Keep the product summary and its navigation action available while correcting errors
 without repeatedly moving focus. See [error summaries and focus recovery](form-concepts.md#error-summaries-and-focus-recovery)
-and [windowed tables](data-tables.md#windowed-rows).
+and [virtualized tables](data-tables.md#row-virtualization).
 
 Keep [collection errors](form-concepts.md#how-can-one-field-hold-many-errors)
 in three scopes. Use `cells` for focusable errors, `rows` for notices keyed

@@ -14,7 +14,7 @@ import { EntryErrorSummary } from './EntryErrorSummary';
 import { removeEntries, validateEntries } from './entryCollection';
 import { SupplyActions } from './SupplyActions';
 import type { SupplyEntriesProps, SupplyTableRow } from './types';
-import { useSupplyRowWindow } from './useSupplyRowWindow';
+import { useSupplyRowVirtualization } from './useSupplyRowVirtualization';
 import {
   createEmptySupplyEntry,
   getSupplyTotal,
@@ -47,7 +47,8 @@ export const SupplyEntries = ({
     (state) => state.values.supplyEntries,
     sameTableRows
   );
-  const { rowWindow, pinRow, bodyRef } = useSupplyRowWindow(entries);
+  const { rowVirtualization, pinRow, bodyRef } =
+    useSupplyRowVirtualization(entries);
   const lastEntry = entries.at(-1);
   const { clearSelection, selectedRows, selection } = useDataTableSelection({
     data: entries,
@@ -111,7 +112,7 @@ export const SupplyEntries = ({
           bodyRef={bodyRef}
           ariaLabel="Supply entries"
           columns={columns}
-          rowWindow={rowWindow}
+          rowVirtualization={rowVirtualization}
           data={entries}
           emptyMessage="No products in this supply."
           footer={

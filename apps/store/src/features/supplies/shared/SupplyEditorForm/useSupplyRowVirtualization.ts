@@ -6,18 +6,19 @@ import {
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import type { SupplyTableRow } from './types';
 
-const virtualRowThreshold = 30;
+const rowVirtualizationThreshold = 30;
 
 // Keep the complete model for selection, totals and validation. Only the
 // rendered rows change as the document scrolls.
-export function useSupplyRowWindow(entries: SupplyTableRow[]) {
-  const [showAll, setShowAll] = useState(false);
-  const toggleShowAll = useCallback(
-    () => setShowAll((previous) => !previous),
+export function useSupplyRowVirtualization(entries: SupplyTableRow[]) {
+  const [showAllRows, setShowAllRows] = useState(false);
+  const toggleShowAllRows = useCallback(
+    () => setShowAllRows((previous) => !previous),
     []
   );
-  const canToggle = entries.length > virtualRowThreshold;
-  const enabled = canToggle && !showAll;
+  const canToggleRowVirtualization =
+    entries.length > rowVirtualizationThreshold;
+  const enabled = canToggleRowVirtualization && !showAllRows;
   const bodyRef = useRef<HTMLTableSectionElement>(null);
   const [margin, setMargin] = useState(0);
   const [focusedId, setFocusedId] = useState<string>();
@@ -86,18 +87,18 @@ export function useSupplyRowWindow(entries: SupplyTableRow[]) {
     };
   }, [enabled, entries]);
 
-  const items = virtualizer.getVirtualItems().map((item, i, list) => ({
+  const virtualRows = virtualizer.getVirtualItems().map((item, i, list) => ({
     index: item.index,
-    gapBefore: i === 0 ? 0 : Math.max(0, item.start - list[i - 1].end),
+    spacerHeightBefore: i === 0 ? 0 : Math.max(0, item.start - list[i - 1].end),
   }));
   return {
-    showAll,
-    toggleShowAll,
-    canToggle,
+    showAllRows,
+    toggleShowAllRows,
+    canToggleRowVirtualization,
     bodyRef,
     pinRow: setFocusedId,
-    rowWindow: enabled
-      ? { measureRow: virtualizer.measureElement, items }
+    rowVirtualization: enabled
+      ? { measureRow: virtualizer.measureElement, rows: virtualRows }
       : undefined,
   };
 }

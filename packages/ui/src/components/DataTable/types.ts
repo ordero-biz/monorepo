@@ -104,11 +104,10 @@ export type DataTableRowDetailsProps<TData> = {
 export type DataTableProps<TData> = {
   ariaLabel: string;
   bodyRef?: Ref<HTMLTableSectionElement>;
-  /** Window into the final flat row model. Include both endpoints and every visible row. */
-  rowWindow?: {
-    bodyRef?: Ref<HTMLTableSectionElement>;
+  /** Rows to mount from the final flat model, including both endpoints and every visible row. */
+  rowVirtualization?: {
     measureRow: Ref<HTMLTableRowElement>;
-    items: readonly { index: number; gapBefore: number }[];
+    rows: readonly { index: number; spacerHeightBefore: number }[];
   };
   columns: DataTableColumnDef<TData>[];
   data: TData[];

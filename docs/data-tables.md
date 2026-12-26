@@ -60,24 +60,53 @@ For form-backed editable tables in `apps/store` that add/delete rows and clear
 selection, use `useEditableTableRows` (see [Form Architecture](forms.md#editable-table-rows--scroll-on-append))
 so row handlers stay referentially stable for `columns` memoization.
 
-## Windowed rows
+<a id="windowed-rows"></a>
 
-Keep all records in `data` so select-all, totals and validation cover unmounted rows.
-Use the optional `rowWindow` only with a flat row model. Its ordered, unique indexes
-must refer to the current final table model, including any sorting or pagination.
-Include both endpoints, the viewport and the active keyboard neighborhood. Supply
-the row measurement callback and height of each omitted gap. Pass `bodyRef`
-directly to DataTable for access to the same body in full and windowed modes.
-It takes precedence over the optional `rowWindow.bodyRef`. The table
-renders logical row numbers and inert spacers. It falls back to normal rendering
-for row details, an empty window or an index outside the current model.
+## Row virtualization
+
+The caller decides which rows to mount. `DataTable` renders them as native
+table rows. Keep all records in `data` so select-all still includes unmounted
+rows. Passing only the visible records would shrink the table model and
+change which records the header checkbox selects.
+
+### What does the caller supply?
+
+| Prop | Purpose |
+| --- | --- |
+| `bodyRef` | Pass this ref directly to `DataTable` to access the `<tbody>` for measurement and focus recovery with or without virtualization. |
+| `rowVirtualization.rows` | List the rows to mount in table order. Each item has a zero-based `index` and the height in pixels of skipped rows before it (`spacerHeightBefore`). |
+| `rowVirtualization.measureRow` | Attach a measurement ref to each mounted data row. Its `data-index` identifies the row in the full model. |
+
+Use `rowVirtualization` only with a flat row model. Supply unique, increasing indexes
+into `table.getRowModel().rows` after sorting and pagination. Include both
+endpoints, the viewport and the rows needed for keyboard navigation.
+
+### How does the table represent skipped rows?
+
+Imagine three records A, B and C. The caller requests indexes 0 and 2
+and sets `spacerHeightBefore` on C to 60. The table renders A, a 60 px inert spacer
+spanning the visible columns, then C. The spacer preserves the scroll
+distance without mounting B's controls. Select-all still includes B.
+
+With one header row and no column footer, the table reports
+`aria-rowcount="4"`. C has `data-index="2"` and `aria-rowindex="4"`.
+The ARIA position starts at one and includes the header. A column footer
+also counts as a row when present. These attributes describe logical
+positions to assistive technology. They cannot expose unmounted controls.
+
+Without `rowVirtualization`, the table renders the full current row model.
+It also falls back to full rendering when row details are configured,
+the list of virtual rows is empty or an index is out of bounds. This can
+happen just after deletion, before the caller recalculates the rows to render.
+
+### Current usage
 
 CreateSupply and UpdateSupply use document scrolling and measured heights above 30 products.
 The hook supports a full-table view for browser Find and assistive
 technology navigation. Neither editor currently exposes the toggle.
-See [how the hook manages these modes](form-concepts.md#rendering-a-window-of-rows).
+See [how the hook manages these modes](form-concepts.md#virtualizing-table-rows).
 Verify Tab traversal, focus restoration, error recovery on unmounted rows, resizing,
-selection, append and bulk removal when changing window behavior.
+selection, append and bulk removal when changing virtualization behavior.
 
 ## Header content
 

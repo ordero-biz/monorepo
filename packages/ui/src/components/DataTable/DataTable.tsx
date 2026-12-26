@@ -201,7 +201,7 @@ const createSelectionColumn = <TData,>(): DataTableColumnDef<TData> => ({
 export const DataTable = <TData,>({
   ariaLabel,
   bodyRef,
-  rowWindow,
+  rowVirtualization,
   columns,
   data,
   emptyMessage = 'No results.',
@@ -307,15 +307,15 @@ export const DataTable = <TData,>({
   });
 
   const rows = table.getRowModel().rows;
-  // Ignore a stale window for the render in which the final row model shrinks.
-  const windowed =
+  // After deletion the virtualizer may still reference rows that no longer exist.
+  const activeVirtualization =
     !rowDetails &&
-    rowWindow?.items.length &&
-    rowWindow.items.every(({ index }) => rows[index] !== undefined)
-      ? rowWindow
+    rowVirtualization?.rows.length &&
+    rowVirtualization.rows.every(({ index }) => rows[index] !== undefined)
+      ? rowVirtualization
       : undefined;
-  const visibleRows = windowed
-    ? windowed.items.map(({ index }) => rows[index])
+  const rowsToRender = activeVirtualization
+    ? activeVirtualization.rows.map(({ index }) => rows[index])
     : rows;
   const headerCount = table.getHeaderGroups().length;
   const footerCells = footerColumns
@@ -345,7 +345,7 @@ export const DataTable = <TData,>({
         <table
           aria-label={ariaLabel}
           aria-rowcount={
-            windowed
+            activeVirtualization
               ? rows.length + headerCount + Number(hasFooterColumns)
               : undefined
           }
@@ -355,7 +355,9 @@ export const DataTable = <TData,>({
             {table.getHeaderGroups().map((headerGroup, groupIndex) => (
               <tr
                 key={headerGroup.id}
-                aria-rowindex={windowed ? groupIndex + 1 : undefined}
+                aria-rowindex={
+                  activeVirtualization ? groupIndex + 1 : undefined
+                }
                 className="bg-[var(--background-neutral)]"
               >
                 {rowDetails && groupIndex === 0 ? (
@@ -396,26 +398,28 @@ export const DataTable = <TData,>({
               </tr>
             ))}
           </thead>
-          <tbody ref={bodyRef ?? rowWindow?.bodyRef}>
+          <tbody ref={bodyRef}>
             {rows.length > 0 ? (
-              visibleRows.map((row, rowIndex) => {
-                const item = windowed?.items[rowIndex];
+              rowsToRender.map((row, rowIndex) => {
+                const virtualRow = activeVirtualization?.rows[rowIndex];
                 return (
                   <Fragment key={row.id}>
-                    {item && item.gapBefore > 0 ? (
+                    {virtualRow && virtualRow.spacerHeightBefore > 0 ? (
                       <tr inert>
                         <td
                           colSpan={row.getVisibleCells().length}
                           className="p-0"
-                          style={{ height: item.gapBefore }}
+                          style={{ height: virtualRow.spacerHeightBefore }}
                         />
                       </tr>
                     ) : null}
                     <tr
-                      ref={windowed?.measureRow}
-                      data-index={item?.index}
+                      ref={activeVirtualization?.measureRow}
+                      data-index={virtualRow?.index}
                       aria-rowindex={
-                        item ? headerCount + item.index + 1 : undefined
+                        virtualRow
+                          ? headerCount + virtualRow.index + 1
+                          : undefined
                       }
                       className={dataTableRowVariants({
                         tone: getRowTone?.(row.original, row.index),
@@ -522,7 +526,9 @@ export const DataTable = <TData,>({
             <tfoot>
               <tr
                 aria-rowindex={
-                  windowed ? headerCount + rows.length + 1 : undefined
+                  activeVirtualization
+                    ? headerCount + rows.length + 1
+                    : undefined
                 }
                 className="bg-card"
               >

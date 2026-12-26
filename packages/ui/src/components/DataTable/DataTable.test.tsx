@@ -84,7 +84,7 @@ describe('DataTable', () => {
     },
   });
 
-  it('exposes the table body without requiring a row window', () => {
+  it('exposes the table body without virtualization', () => {
     const bodyRef = { current: null };
     setup({ bodyRef });
     expect(bodyRef.current).toBe(
@@ -92,14 +92,13 @@ describe('DataTable', () => {
     );
   });
 
-  it('falls back to current rows if the window still refers to removed rows', () => {
+  it('renders all current rows if virtualization still references removed rows', () => {
     setup({
-      rowWindow: {
-        bodyRef: null,
+      rowVirtualization: {
         measureRow: null,
-        items: [
-          { index: 0, gapBefore: 0 },
-          { index: 9, gapBefore: 400 },
+        rows: [
+          { index: 0, spacerHeightBefore: 0 },
+          { index: 9, spacerHeightBefore: 400 },
         ],
       },
     });
@@ -107,26 +106,35 @@ describe('DataTable', () => {
     expect(screen.getByText('INV-002')).toBeVisible();
     expect(screen.getByRole('table')).not.toHaveAttribute('aria-rowcount');
   });
-  it('exposes logical positions and selects offscreen rows when windowed', async () => {
+
+  it('exposes the table body, logical positions and offscreen selection with virtualization', async () => {
     const user = userEvent.setup();
     const onRowSelectionChange = vi.fn();
+    const bodyRef = { current: null };
+    const measureRow = vi.fn();
     setup({
+      bodyRef,
       data: [...data, { ...data[0], id: 'INV-003' }],
       getRowId: (row) => row.id,
       selection: {
         selectAllCheckboxAriaLabel: 'Select all invoices',
         onRowSelectionChange,
       },
-      rowWindow: {
-        bodyRef: null,
-        measureRow: null,
-        items: [
-          { index: 0, gapBefore: 0 },
-          { index: 2, gapBefore: 60 },
+      rowVirtualization: {
+        measureRow,
+        rows: [
+          { index: 0, spacerHeightBefore: 0 },
+          { index: 2, spacerHeightBefore: 60 },
         ],
       },
     });
     expect(screen.getByRole('table')).toHaveAttribute('aria-rowcount', '4');
+    expect(bodyRef.current).toBe(
+      screen.getByRole('table').querySelector('tbody')
+    );
+    expect(measureRow).toHaveBeenCalledWith(
+      screen.getByRole('row', { name: /INV-003/ })
+    );
     expect(screen.getByRole('row', { name: /INV-003/ })).toHaveAttribute(
       'aria-rowindex',
       '4'

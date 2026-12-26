@@ -227,15 +227,40 @@ remove its old server message, update its client result and clear notices
 for that row. Preserve errors on other inputs. A whole-list notice stays
 until the next submission revalidates the list.
 
-## Rendering a window of rows
+## Deleting rows by ID or index
+
+An ID identifies a row across edits. An index tells you where the row
+currently sits in an array. For example, deleting the first row moves
+the second row from index 1 to index 0. Its `clientId` stays the same.
+
+The UI calls `deleteRow(clientId)` or `deleteRows(ids)` on
+`useEditableTableRows`. A single deletion becomes a set containing one
+ID. The editor supplies exactly one callback for changing the form.
+
+| Callback | How the hook uses it |
+| --- | --- |
+| `removeRow(index)` | Resolve the selected IDs against the current array, then call the editor once per matching index, highest first. This fits an array API such as `form.removeFieldValue(name, index)`. |
+| `removeRows(ids)` | Pass the whole set to the editor once. A collection editor can filter the array in one pass and clear errors and blur history for the deleted IDs. |
+
+For example, deleting B and D from `[A, B, C, D, E]` targets indexes 1
+and 3. Removing index 1 first shifts D to index 2, so removing index 3
+next would delete E. Removing index 3 first keeps index 1 valid.
+
+Both paths share the same safeguards. The hook blocks deletion during
+submission or when only a blank placeholder remains. After removal it
+adds a blank row if the list is empty and clears the selection.
+
+<a id="rendering-a-window-of-rows"></a>
+
+## Virtualizing table rows
 
 Imagine an editable table with 500 rows and five inputs per row. Storing
 the rows in one collection field reduces field registration work. Rendering
-all 2,500 inputs still costs time. **Windowing** (also called virtualization)
+all 2,500 inputs still costs time. **Row virtualization** (also called windowing)
 limits how many rows React mounts at once. The form keeps all 500 rows,
 so totals, selection, validation and submission still cover the full list.
 
-### What does a row window hook do?
+### What does a row virtualization hook do?
 
 The hook uses the page scroll position, the table's position on the page
 and measured row heights to decide which rows to mount. It includes a few
@@ -245,35 +270,116 @@ its neighbors so scrolling preserves focus and Tab can move between rows.
 
 | Return value | Purpose |
 | --- | --- |
-| `rowWindow` | Tells the table which row indexes to render, how much space to leave for skipped rows and how to measure mounted rows. When omitted, the table renders every row. |
+| `rowVirtualization` | Tells the table which row indexes to render, how much space to leave for skipped rows and how to measure mounted rows. When omitted, the table renders every row. |
 | `bodyRef` | Gives the hook and focus recovery code access to the same table body in either mode. |
 | `pinRow(id)` | Keeps a row mounted by stable ID even outside the viewport. The caller can then focus and scroll to its input. |
+
+### How does `scrollMargin` locate the first row?
+
+When the whole page scrolls, the browser measures scrolling from the top
+of the document. The table body may start much farther down, after the
+page title, form fields and column headers. TanStack Virtual uses
+`scrollMargin` as the starting position of the rows in that same coordinate
+system. This setting adds no visible space.
+
+Suppose the first row starts 600 px down the document. After the user
+scrolls 900 px, the viewport starts 300 px into the rows. With 60 px rows,
+row 6 starts at the top of the viewport. Assuming a margin of zero would
+put row 16 there instead. The virtualizer could skip rows the user should
+see and leave a blank gap where their controls belong.
+
+Measure the start of the table body (`<tbody>`) after layout, before paint.
+
+```ts
+const scrollMargin = body.getBoundingClientRect().top + window.scrollY;
+```
+
+The first term is the body's position relative to the viewport. The second
+is the page scroll position. In this example, they add up to
+`-300 + 900 = 600` px. Ordinary scrolling changes the two terms by opposite
+amounts, so the hook does not need to remeasure on every scroll. The
+virtualizer tracks scrolling to decide which rows to mount.
+
+### Why watch both the form and the window for resizing?
+
+The hook measures once when virtualization starts. It then uses two signals
+to decide when to measure the table body's position again.
+
+| Signal | Example |
+| --- | --- |
+| `ResizeObserver` on the enclosing form | A validation message above the table makes the form taller and pushes the rows down. The browser window stays the same size. |
+| `resize` on the browser window | A narrower viewport makes a page title outside the form wrap. The whole form can move down while keeping its own dimensions. |
+
+Watching only the table body would miss a change above it that moves
+every row without resizing the body. Watching the form catches more of
+these changes. The window listener covers viewport changes that leave
+the form's size unchanged. Both can fire for the same layout change.
+
+Neither signal directly observes position. A banner appearing above the
+form can move it without resizing the form or window. If a layout adds
+such a banner, remeasure when it opens or closes, or observe the element
+whose size changes. Individual row heights are measured separately by
+`measureRow`.
+
+### Why does `rangeExtractor` keep rows outside the viewport?
+
+TanStack Virtual calls `rangeExtractor` to get the indexes of the rows to
+mount. Its default extractor includes the visible rows plus a buffer on
+either side called **overscan**. That buffer follows the viewport. Keyboard
+focus can stay behind when the user scrolls with a mouse or trackpad.
+
+For example, imagine 500 rows. The user focuses an input in row 50 and
+scrolls to rows 200–215 without clicking anywhere. With four rows of
+overscan on either side, the default extractor returns rows 196–219.
+The custom extractor adds five more rows in this example. These are
+one-based row numbers. The code uses zero-based indexes.
+
+| Extra row | Why keep it mounted? |
+| --- | --- |
+| 1 | Tab entering the table body from above can reach the first row. |
+| 49 | Shift+Tab from the first focusable control in row 50 can move to the previous row. |
+| 50 | Removing the focused input from the DOM would lose keyboard focus. The form still holds its value. |
+| 51 | Tab from the last focusable control in row 50 can move to the next row. |
+| 500 | Shift+Tab entering the table body from below can reach the last row. |
+
+The browser can only tab to controls that exist in the DOM. Keeping row
+50 alone would leave a gap in the tab order. Tab could jump straight to
+row 196. Once focus enters row 51, the `focusin` listener records its stable
+ID and the hook keeps rows 50–52 mounted. One neighbor in each direction
+is enough to keep moving through consecutive rows with focusable controls.
+Error recovery can also call `pinRow(id)` to mount a target before focusing it.
+
+The extractor uses a `Set` to avoid duplicates and sorts the indexes into
+table order. It adds at most five rows beyond the default range. The table
+uses inert spacers for skipped rows so the mounted rows keep their scroll
+positions. Keeping both endpoints also lets the table represent all skipped
+space as gaps **between** rows, using only `spacerHeightBefore`.
 
 ### When would a table offer a choice of rendering modes?
 
 Browser Find and assistive technology can miss content in unmounted rows.
 “Show all rows at once” makes every row available, which can slow down
-large tables. “Switch to faster scrolling” restores windowing without
+large tables. “Switch to faster scrolling” restores virtualization without
 losing edits. Explain the tradeoff next to the button and connect the
 explanation with `aria-describedby`. Both modes include the same records.
 
-The row window hook owns the threshold and the display preference.
+The row virtualization hook owns the threshold and the display preference.
 A component can use three return values to offer an optional button.
-Without a button, the hook automatically windows large tables.
+Without a button, the hook automatically virtualizes large tables.
 
 | Return value | Purpose |
 | --- | --- |
-| `canToggle` | Indicates whether the row count exceeds the threshold. |
-| `showAll` | Remember whether the user requested all rows at once. This preference stays out of submitted form values. |
-| `toggleShowAll` | Switch the preference when the user activates the button. |
+| `canToggleRowVirtualization` | Indicates whether the row count exceeds the threshold. |
+| `showAllRows` | Remember whether the user requested all rows at once. This preference stays out of submitted form values. |
+| `toggleShowAllRows` | Switch the preference when the user activates the button. |
 
-The hook enables windowing when `canToggle && !showAll`. For example,
+The hook enables virtualization when `canToggleRowVirtualization && !showAllRows`. For example,
 with a threshold of 30, a 30-row table always renders in full. At 31 rows
 the hook applies the user's preference, defaulting to faster scrolling.
 If the count drops back to 30, the hook remembers the choice while the
 editor stays mounted.
 
-See [windowed rows](data-tables.md#windowed-rows) for the table contract.
+See [virtualized rows](data-tables.md#row-virtualization) for the table contract.
 
 ## Error summaries and focus recovery
 
