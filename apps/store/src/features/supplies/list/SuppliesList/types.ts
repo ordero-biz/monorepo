@@ -18,8 +18,8 @@ export type SuppliesListProps = {
 
 export type SuppliesListResultsCountProps = {
   isFiltered: boolean;
-  /** Undefined while previous results are still shown. */
-  resultsCount: number | undefined;
+  isLoading: boolean;
+  resultsCount: number;
 };
 
 export type SuppliesListViewProps = {

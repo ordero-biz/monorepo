@@ -99,6 +99,7 @@ export const ProductsList = ({
     <ListSearchField
       aria-label="Search products"
       disabled={selectedProductListQuery.isPending}
+      isLoading={selectedProductListQuery.isPlaceholderData}
       onClear={search.onClear}
       onSubmit={search.onSubmit}
       onValueChange={search.onValueChange}
@@ -171,9 +172,8 @@ export const ProductsList = ({
     : emptyMessages[listMode].default;
 
   const isFiltered = Boolean(filter);
-  const resultsCount = selectedProductListQuery.isPlaceholderData
-    ? undefined
-    : selectedProductListQuery.data?.page.totalElements ?? 0;
+  const isLoading = selectedProductListQuery.isPlaceholderData;
+  const resultsCount = selectedProductListQuery.data?.page.totalElements ?? 0;
 
   const tableHeader = (
     <div className="flex w-full flex-col gap-[var(--space-2)]">
@@ -184,6 +184,7 @@ export const ProductsList = ({
           </h2>
           <ProductsListResultsCount
             isFiltered={isFiltered}
+            isLoading={isLoading}
             resultsCount={resultsCount}
           />
         </div>

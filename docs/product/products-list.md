@@ -32,11 +32,12 @@ attributes column; attributes stay on the product detail page, which reads
   field.
 - A compact results count chip sits next to the mode heading in the table card
   header in every loaded state (matching the Warehouse detail list header,
-  e.g. `Products [78]`, `[0]` when empty, `...` while previous rows are still
-  shown). Screen readers hear the settled filtered count via
-  `ListSearchStatus` (`<output aria-live="polite" className="sr-only">`:
-  `78 products found`, `0 products found`), which stays empty during
-  `isPlaceholderData`.
+  e.g. `Products [78]`, `[0]` when empty, dimmed at reduced opacity while
+  previous rows are still shown). The search field's magnifying glass icon
+  pulses gently after 250 ms if the request is still in flight. Screen readers
+  hear the settled filtered count via `ListSearchStatus`
+  (`<output aria-live="polite" className="sr-only">`: `78 products found`,
+  `0 products found`), which stays empty during `isPlaceholderData`.
 - A new search returns the list to the first page. The search stays when the
   mode or page size changes.
 - The search is stored in the URL as `search`, so reload and shared links keep

@@ -2,12 +2,24 @@
 
 import { IconButton, TextField } from '@ordero/ui';
 import { Search, X } from 'lucide-react';
-import { type KeyboardEvent, useRef } from 'react';
+import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import type { ListSearchFieldProps } from './types';
+
+const LOADING_INDICATOR_DELAY_MS = 0;
+
+const SearchLoadingIcon = ({ className }: { className?: string }) => (
+  <Search
+    aria-hidden="true"
+    className={[className, 'animate-pulse motion-reduce:animate-none']
+      .filter(Boolean)
+      .join(' ')}
+  />
+);
 
 export const ListSearchField = ({
   'aria-label': ariaLabel,
   disabled = false,
+  isLoading = false,
   onClear,
   onSubmit,
   onValueChange,
@@ -16,6 +28,21 @@ export const ListSearchField = ({
   value,
 }: ListSearchFieldProps) => {
   const inputRef = useRef<HTMLElement>(null);
+  const [showLoadingIndicator, setShowLoadingIndicator] = useState(false);
+
+  useEffect(() => {
+    if (!isLoading) {
+      setShowLoadingIndicator(false);
+      return;
+    }
+
+    const timeoutId = setTimeout(
+      () => setShowLoadingIndicator(true),
+      LOADING_INDICATOR_DELAY_MS
+    );
+
+    return () => clearTimeout(timeoutId);
+  }, [isLoading]);
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Enter') {
@@ -64,7 +91,7 @@ export const ListSearchField = ({
         ref={inputRef}
         size="s"
         spellCheck={false}
-        startIcon={Search}
+        startIcon={showLoadingIndicator ? SearchLoadingIcon : Search}
         type="search"
         value={value}
       />

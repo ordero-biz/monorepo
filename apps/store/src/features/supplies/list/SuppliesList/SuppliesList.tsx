@@ -36,6 +36,7 @@ export const SuppliesList = ({
     <ListSearchField
       aria-label="Search supplies"
       disabled={suppliesQuery.isPending}
+      isLoading={suppliesQuery.isPlaceholderData}
       onClear={search.onClear}
       onSubmit={search.onSubmit}
       onValueChange={search.onValueChange}
@@ -102,11 +103,8 @@ export const SuppliesList = ({
             {title}
             <SuppliesListResultsCount
               isFiltered={Boolean(filter)}
-              resultsCount={
-                suppliesQuery.isPlaceholderData
-                  ? undefined
-                  : suppliesQuery.data.page.totalElements
-              }
+              isLoading={suppliesQuery.isPlaceholderData}
+              resultsCount={suppliesQuery.data.page.totalElements}
             />
           </div>
           {searchField}

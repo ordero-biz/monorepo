@@ -7,19 +7,24 @@ const getResultsMessage = (resultsCount: number) =>
 
 export const SuppliesListResultsCount = ({
   isFiltered,
+  isLoading,
   resultsCount,
 }: SuppliesListResultsCountProps) => (
   <>
     <Chip size="s" variant="soft">
-      <span aria-hidden={resultsCount === undefined} className="tabular-nums">
-        {resultsCount === undefined ? '...' : resultsCount}
+      <span
+        className={
+          isLoading
+            ? 'tabular-nums opacity-50 transition-opacity duration-150'
+            : 'tabular-nums transition-opacity duration-150'
+        }
+      >
+        {resultsCount}
       </span>
     </Chip>
     <ListSearchStatus
       message={
-        isFiltered && resultsCount !== undefined
-          ? getResultsMessage(resultsCount)
-          : undefined
+        isFiltered && !isLoading ? getResultsMessage(resultsCount) : undefined
       }
     />
   </>

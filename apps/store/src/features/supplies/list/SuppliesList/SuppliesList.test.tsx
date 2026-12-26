@@ -226,7 +226,7 @@ describe('SuppliesList', () => {
     });
     expect(screen.getByText('SUP-001')).toBeVisible();
     expect(screen.getByRole('status')).toBeEmptyDOMElement();
-    expect(screen.getByText('...')).toBeVisible();
+    expect(screen.getByText('3')).toHaveClass('opacity-50');
 
     resolveSearch({
       ok: true,
