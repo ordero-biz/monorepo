@@ -33,6 +33,11 @@ type GetTablePaginationArgs = {
   pagination: TablePaginationController;
 };
 
+type UseControlledTablePaginationArgs = GetTablePaginationArgs & {
+  /** Skip out-of-range page correction while previous query data is displayed. */
+  isPlaceholderData?: boolean;
+};
+
 export const getTablePagination = ({
   pageMetadata,
   pagination,
@@ -54,7 +59,7 @@ export const getTablePagination = ({
   rowsPerPage: pagination.size,
 });
 
-export const useTablePageCorrection = ({
+const useTablePageCorrection = ({
   pageMetadata,
   pagination: { page, setPagination, size },
 }: GetTablePaginationArgs) => {
@@ -76,6 +81,19 @@ export const useTablePageCorrection = ({
   }, [page, pageMetadata, setPagination, size]);
 };
 
+export const useControlledTablePagination = ({
+  isPlaceholderData = false,
+  pageMetadata,
+  pagination,
+}: UseControlledTablePaginationArgs): UseTablePaginationResult => {
+  useTablePageCorrection({
+    pageMetadata: isPlaceholderData ? undefined : pageMetadata,
+    pagination,
+  });
+
+  return getTablePagination({ pageMetadata, pagination });
+};
+
 export const useTablePagination = ({
   pageMetadata,
   paginationInput,
@@ -83,9 +101,9 @@ export const useTablePagination = ({
   const { page, setPagination, size } = usePaginationSearchParams({
     paginationInput,
   });
-  const pagination = { page, setPagination, size };
 
-  useTablePageCorrection({ pageMetadata, pagination });
-
-  return getTablePagination({ pageMetadata, pagination });
+  return useControlledTablePagination({
+    pageMetadata,
+    pagination: { page, setPagination, size },
+  });
 };

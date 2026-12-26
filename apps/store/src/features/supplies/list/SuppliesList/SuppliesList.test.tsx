@@ -259,4 +259,81 @@ describe('SuppliesList', () => {
 
     expect(setPaginationMock).toHaveBeenCalledWith({ page: 2, size: 25 });
   });
+
+  it('replaces an out-of-range page with the last available page', async () => {
+    getSuppliesMock.mockResolvedValue({
+      ok: true,
+      data: {
+        content: [],
+        page: { size: 10, number: 4, totalElements: 15, totalPages: 2 },
+      },
+    });
+
+    setup({
+      pagination: createPagination({ page: 5, size: 10 }),
+      paginationInput: { page: 5, size: 10 },
+    });
+
+    await waitFor(() => {
+      expect(setPaginationMock).toHaveBeenCalledWith({
+        page: 2,
+        replace: true,
+        size: 10,
+      });
+    });
+  });
+
+  it('ignores placeholder page metadata while loading a new search', async () => {
+    let resolveSearch: (
+      value: Awaited<ReturnType<typeof getSupplies>>
+    ) => void = () => {};
+
+    getSuppliesMock
+      .mockResolvedValueOnce({
+        ok: true,
+        data: {
+          content: [supply],
+          page: { size: 10, number: 1, totalElements: 11, totalPages: 2 },
+        },
+      })
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolveSearch = resolve;
+        })
+      );
+
+    const { renderResult } = setup({
+      pagination: createPagination({ page: 2, size: 10 }),
+      paginationInput: { page: 2, size: 10 },
+    });
+
+    await screen.findByText('SUP-001');
+
+    renderResult.rerender({
+      filter: { search: 'SUP-001' },
+      pagination: createPagination({ page: 2, size: 10 }),
+      paginationInput: { page: 2, size: 10 },
+    });
+
+    await waitFor(() => {
+      expect(getSuppliesMock).toHaveBeenCalledTimes(2);
+    });
+    expect(setPaginationMock).not.toHaveBeenCalled();
+
+    resolveSearch({
+      ok: true,
+      data: {
+        content: [],
+        page: { size: 10, number: 1, totalElements: 1, totalPages: 1 },
+      },
+    });
+
+    await waitFor(() => {
+      expect(setPaginationMock).toHaveBeenCalledWith({
+        page: 1,
+        replace: true,
+        size: 10,
+      });
+    });
+  });
 });

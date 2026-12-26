@@ -19,7 +19,8 @@ header, below the **Supplies** heading and the results count chip.
 
 `SuppliesListView` owns pagination and search through one
 `usePaginationSearchParams` controller, so changing the page right after typing
-keeps the search. `SuppliesList` adapts pagination with `getTablePagination`
-and matches `ProductsList` for pagination and empty states.
+keeps the search. `SuppliesList` adapts that controller with
+`useControlledTablePagination` (passing `isPlaceholderData`), which preserves
+out-of-range URL page correction without redirecting on stale search metadata.
 `apps/store/e2e/SuppliesSearch.spec.ts` covers search by both numbers, empty
 results, reload and clear.

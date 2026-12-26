@@ -62,10 +62,12 @@ mode has no matches, the empty state suggests switching to **Variants**.
 `ProductsListView` owns pagination, mode and search via `useListSearch`
 (`searchValue`, `submittedSearch`, `hasPendingSearch`). `useListSearch` submits
 through `usePaginationSearchParams` via a ref so unrelated rerenders do not
-reset the debounce timer. `ProductsList` renders the mode toggle, the shared
-`ListSearchField`, and `ProductsListResultsCount` (which reuses
-`ListSearchStatus` for polite screen-reader announcements) inside `DataTable`'s
-`header` slot. Unit tests cover `auto`/`manual` modes, `submitOnBlur`,
+reset the debounce timer. `ProductsList` adapts the view's pagination controller with
+`useControlledTablePagination` (passing `isPlaceholderData`), so out-of-range
+URL pages are replaced with the last available page once settled metadata
+arrives. It renders the mode toggle, the shared `ListSearchField`, and
+`ProductsListResultsCount` (which reuses `ListSearchStatus` for polite
+screen-reader announcements) inside `DataTable`'s `header` slot. Unit tests cover `auto`/`manual` modes, `submitOnBlur`,
 `hasPendingSearch`, `isPending` disabled state, `isError` layout, and the
 count chip / live region. `apps/store/e2e/ProductsSearch.spec.ts` covers URL
 sync, reload, empty search, mode switching, and clear.

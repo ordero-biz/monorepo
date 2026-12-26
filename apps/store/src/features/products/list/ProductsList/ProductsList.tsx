@@ -4,7 +4,7 @@ import { ListSearchField } from '@/lib/components/ListSearchField';
 import { PRODUCTS_LIST_MODE } from '@/lib/domain/products/constants';
 import { useProductGroupsQuery } from '@/lib/hooks/products/useProductGroupsQuery';
 import { useProductVariantsQuery } from '@/lib/hooks/products/useProductVariantsQuery';
-import { getTablePagination } from '@/lib/hooks/useTablePagination';
+import { useControlledTablePagination } from '@/lib/hooks/useTablePagination';
 import {
   Button,
   Card,
@@ -64,7 +64,8 @@ export const ProductsList = ({
     ? productVariantsQuery
     : productGroupsQuery;
 
-  const tablePagination = getTablePagination({
+  const tablePagination = useControlledTablePagination({
+    isPlaceholderData: selectedProductListQuery.isPlaceholderData,
     pageMetadata: selectedProductListQuery.data?.page,
     pagination,
   });

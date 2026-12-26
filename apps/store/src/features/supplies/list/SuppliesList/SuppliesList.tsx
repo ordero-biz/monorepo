@@ -2,7 +2,7 @@
 
 import { ListSearchField } from '@/lib/components/ListSearchField';
 import { useSuppliesQuery } from '@/lib/hooks/supplies/useSuppliesQuery';
-import { getTablePagination } from '@/lib/hooks/useTablePagination';
+import { useControlledTablePagination } from '@/lib/hooks/useTablePagination';
 import { Button, Card, DataTable, Typography } from '@/ui/index';
 import { columns } from './columns';
 import { SuppliesListResultsCount } from './SuppliesListResultsCount';
@@ -21,7 +21,8 @@ export const SuppliesList = ({
 }: SuppliesListProps) => {
   const suppliesQuery = useSuppliesQuery(paginationInput, filter);
 
-  const tablePagination = getTablePagination({
+  const tablePagination = useControlledTablePagination({
+    isPlaceholderData: suppliesQuery.isPlaceholderData,
     pageMetadata: suppliesQuery.data?.page,
     pagination,
   });
