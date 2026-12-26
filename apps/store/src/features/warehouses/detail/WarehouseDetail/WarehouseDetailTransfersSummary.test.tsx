@@ -128,7 +128,7 @@ describe('WarehouseDetailTransfersSummary', () => {
     setup();
 
     const rejected = await screen.findByRole('button', {
-      name: 'Incoming · Returning: 1',
+      name: 'Outgoing · Returning: 1',
     });
     expect(rejected).toHaveAttribute('aria-pressed', 'false');
 
@@ -138,6 +138,23 @@ describe('WarehouseDetailTransfersSummary', () => {
       direction: 'incoming',
       status: 'REJECTED',
     });
+  });
+
+  it('shows returning transfers by where the goods move', async () => {
+    getWarehouseTransfersSummaryMock.mockResolvedValue({
+      ok: true,
+      data: { incoming: [], outgoing: [{ status: 'REJECTED', count: 2 }] },
+    });
+
+    setup({ filter: { direction: 'outgoing', status: 'REJECTED' } });
+
+    const returning = await screen.findByRole('button', {
+      name: 'Incoming · Returning: 2',
+    });
+    expect(returning).toHaveAttribute('aria-pressed', 'true');
+    expect(
+      screen.getByRole('button', { name: 'Outgoing · Returning: 0' })
+    ).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('clears the filter when the selected pair is clicked again', async () => {

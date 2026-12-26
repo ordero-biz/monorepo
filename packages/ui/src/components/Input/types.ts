@@ -18,12 +18,15 @@ export type InputProps = {
   'aria-describedby'?: string;
   'aria-label'?: string;
   'aria-labelledby'?: string;
+  autoCapitalize?: HTMLAttributes<HTMLInputElement>['autoCapitalize'];
   autoComplete?: HTMLInputAutoCompleteAttribute;
+  autoCorrect?: 'on' | 'off';
   autoFocus?: boolean;
   defaultValue?: string;
   disabled?: boolean;
   endAdornment?: ReactNode;
   endIcon?: ElementType<{ className?: string }>;
+  enterKeyHint?: HTMLAttributes<HTMLInputElement>['enterKeyHint'];
   focused?: boolean;
   id?: string;
   inputMode?: HTMLAttributes<HTMLInputElement>['inputMode'];
@@ -38,6 +41,7 @@ export type InputProps = {
   readOnly?: boolean;
   ref?: Ref<HTMLElement>;
   required?: boolean;
+  spellCheck?: boolean;
   size?: InputSize;
   startAdornment?: ReactNode;
   startIcon?: ElementType<{ className?: string }>;

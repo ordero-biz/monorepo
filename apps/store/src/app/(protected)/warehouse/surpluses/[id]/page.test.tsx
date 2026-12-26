@@ -38,7 +38,8 @@ describe('SurplusDetailPage', () => {
 
       id: 9,
       warehouse: { id: 2, name: 'Main Warehouse', status: 'ACTIVE' },
-      warehouseTransferId: null,
+      warehouseTransfer: null,
+      type: 'MANUAL',
       status: SURPLUS_STATUS.DRAFT,
       surplusNumber: 'SUR-009',
 

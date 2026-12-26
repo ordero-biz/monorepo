@@ -35,14 +35,22 @@ a surplus number in `/warehouse/surpluses` navigates to the same detail route.
   saves while keeping unsaved edits visible.
 - **Read-only view:** When `status` is `COMPLETED`, `SurplusReadOnly` renders
   the header (`surplusNumber` and `SurplusStatusChip`), summary card
-  (`Warehouse`, `Surplus number`, `Source`, `Comment`), and the
+  (`Warehouse`, `Source`, `Created`, `Completed`, `Comment`; the surplus number is shown only in the header; `Created` and `Completed` show the date and time with the user, formatted like the transfer detail log), and the
   `Surplus entries` table (`Product`, `Barcode`, `Unit`, `Quantity`,
   `Unit price`, `Total`, `Comment`) with the backend-supplied `totalPrice` in
   the table footer. Refreshes update the read-only view when they return a
   completed surplus at the same or a newer version, including changes to
   display data such as the warehouse name.
-- **Source link:** When `warehouseTransferId` is `null` or omitted, `Source`
-  renders `Manual`; otherwise it links to `/warehouse/transfers/{warehouseTransferId}`.
+- **Source link:** When `warehouseTransfer` is `null` or omitted, `Source`
+  renders `Manual`. For a surplus posted by a transfer acceptance
+  (`type: FROM_TRANSFER`), it links to
+  `/warehouse/transfers/{warehouseTransfer.id}` in a new tab
+  (`target="_blank"`, `rel="noopener noreferrer"`), shows
+  `Transfer {transferNumber}` (or `Transfer` when `transferNumber` is empty) as
+  the link text, and reveals an external-link icon on hover/focus (with
+  screen-reader text `(opens in a new tab)`). The backend also returns a
+  duplicate `warehouseTransferId`; Store reads only the `warehouseTransfer`
+  reference, as losses do.
 
 ## Delete a draft
 

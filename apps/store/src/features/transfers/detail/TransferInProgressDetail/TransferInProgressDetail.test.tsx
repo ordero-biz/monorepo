@@ -150,9 +150,9 @@ describe('TransferInProgressDetail', () => {
         'Transfer value · at cost',
         'From warehouse',
         'To warehouse',
-        'Comment',
         'Created',
         'Dispatched',
+        'Comment',
       ]
     );
     expect(
@@ -161,9 +161,9 @@ describe('TransferInProgressDetail', () => {
       '$423.60',
       'Main Warehouse',
       'East Warehouse',
-      'Fragile items on top',
       'Oct 29, 2026, 10:00 AM · owner@example.test',
       'Oct 30, 2026, 9:00 AM · owner@example.test',
+      'Fragile items on top',
     ]);
     expect(
       screen.getByRole('link', { name: 'Main Warehouse' })
@@ -1109,10 +1109,11 @@ describe('TransferInProgressDetail for a rejected transfer', () => {
     expect(
       screen
         .getAllByRole('definition')
-        .slice(-3)
+        .slice(-4)
         .map((item) => item.textContent)
     ).toEqual([
       'Nov 1, 2026, 10:05 AM · receiver@example.test',
+      'Fragile items on top',
       'Damaged products',
       '-',
     ]);

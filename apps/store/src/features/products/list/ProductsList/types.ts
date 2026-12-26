@@ -1,4 +1,5 @@
 import type { PRODUCTS_LIST_MODE } from '@/lib/domain/products/constants';
+import type { ProductsListFilter } from '@/lib/domain/products/types';
 import type { TablePaginationController } from '@/lib/hooks/useTablePagination';
 import type { PaginationSearchInput } from '@/lib/utils/url';
 
@@ -10,10 +11,26 @@ export type ProductsListHeaderProps = {
   onListModeChange: (listMode: ProductsListMode) => void;
 };
 
+export type ProductsListSearchProps = {
+  onClear: () => void;
+  onSubmit: () => void;
+  onValueChange: (value: string) => void;
+  value: string;
+};
+
 export type ProductsListProps = {
+  filter?: ProductsListFilter;
   listMode: ProductsListMode;
+  onListModeChange: (listMode: ProductsListMode) => void;
   pagination: TablePaginationController;
   paginationInput?: PaginationSearchInput;
+  search: ProductsListSearchProps;
+};
+
+export type ProductsListResultsCountProps = {
+  isFiltered: boolean;
+  /** Undefined while previous results are still shown. */
+  resultsCount: number | undefined;
 };
 
 export type ProductsListViewProps = {

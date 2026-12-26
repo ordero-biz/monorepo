@@ -38,6 +38,8 @@ const savedLoss: LossDetails = {
   warehouse: { id: 4, name: 'Main Warehouse', status: 'ACTIVE' },
   status: LOSS_STATUS.DRAFT,
   lossNumber: 'LOS-009',
+  warehouseTransfer: null,
+  type: 'MANUAL',
   comment: null,
 
   totalPrice: 0,
@@ -220,7 +222,7 @@ describe('UpdateLoss', () => {
       expectedVersion: 1,
       status: LOSS_STATUS.COMPLETED,
     });
-    expect(screen.getByText('Completed')).toBeVisible();
+    expect(screen.getByText('Completed', { ignore: 'dt *' })).toBeVisible();
     expect(screen.getByRole('row', { name: 'Total $560.00' })).toBeVisible();
     expect(
       screen.queryByRole('button', { name: 'Save draft' })

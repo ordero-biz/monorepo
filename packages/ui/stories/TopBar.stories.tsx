@@ -57,7 +57,7 @@ export const Vertical: Story = {
           </div>
           <span
             aria-label='Ronald Richards profile'
-            className='inline-flex size-[40px] shrink-0 items-center justify-center rounded-[var(--radius-50-token)] border-2 border-[var(--primary-main)] bg-[var(--primary-lighter)] text-[length:var(--caption-size-desktop)] leading-none font-[var(--font-weight-600)] text-[var(--primary-dark)]'
+            className='inline-flex size-[40px] shrink-0 items-center justify-center rounded-[var(--radius-50-token)] border-2 border-[var(--primary-main)] bg-[var(--primary-lighter)] text-[length:var(--caption-size-desktop)] leading-none font-[var(--font-weight-600)] text-swap-dark-light-primary'
             role='img'
           >
             RR
@@ -105,7 +105,7 @@ export const WithLongTitleAndCompactActions: Story = {
         </div>
         <span
           aria-label='Ronald Richards profile'
-          className='inline-flex size-[40px] shrink-0 items-center justify-center rounded-[var(--radius-50-token)] border-2 border-[var(--primary-main)] bg-[var(--primary-lighter)] text-[length:var(--caption-size-desktop)] leading-none font-[var(--font-weight-600)] text-[var(--primary-dark)]'
+          className='inline-flex size-[40px] shrink-0 items-center justify-center rounded-[var(--radius-50-token)] border-2 border-[var(--primary-main)] bg-[var(--primary-lighter)] text-[length:var(--caption-size-desktop)] leading-none font-[var(--font-weight-600)] text-swap-dark-light-primary'
           role='img'
         >
           RR

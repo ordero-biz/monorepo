@@ -202,8 +202,6 @@ describe('LossProductsComparison', () => {
     prepareStoreSetup({
       component: () => <>{sameWarehouseOption?.content}</>,
     }).setup();
-    expect(
-      screen.queryByText(/Warehouse:/)
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/Warehouse:/)).not.toBeInTheDocument();
   });
 });

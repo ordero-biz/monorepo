@@ -33,5 +33,8 @@ describe('Base layout', () => {
     ).toBeVisible();
     expect(within(main).getByRole('heading', { name: 'Store' })).toBeVisible();
     expect(within(main).getByText('Store content')).toBeVisible();
+    expect(
+      within(main).getByRole('button', { name: 'Switch to dark theme' })
+    ).toBeVisible();
   });
 });

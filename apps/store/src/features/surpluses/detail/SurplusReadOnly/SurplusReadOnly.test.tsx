@@ -1,5 +1,5 @@
 import { screen, within } from '@testing-library/react';
-import { SURPLUS_STATUS } from '@/lib/domain/surpluses/constants';
+import { SURPLUS_STATUS, SURPLUS_TYPE } from '@/lib/domain/surpluses/constants';
 import type { SurplusDetails } from '@/lib/domain/surpluses/types';
 import { prepareStoreSetup } from '@/test/prepareSetup';
 import { SurplusReadOnly } from './SurplusReadOnly';
@@ -14,7 +14,8 @@ const surplus: SurplusDetails = {
 
   id: 9,
   warehouse: { id: 4, name: 'Main Warehouse', status: 'ACTIVE' },
-  warehouseTransferId: null,
+  warehouseTransfer: null,
+  type: SURPLUS_TYPE.MANUAL,
   status: SURPLUS_STATUS.COMPLETED,
   surplusNumber: 'SUR-009',
   comment: 'Found during stocktake',
@@ -65,8 +66,9 @@ describe('SurplusReadOnly', () => {
   it('displays the surplus and every persisted entry without editing controls', () => {
     setup();
 
-    expect(screen.getByText('Completed')).toBeVisible();
+    expect(screen.getByText('Completed', { ignore: 'dt *' })).toBeVisible();
     expect(screen.getByText('Main Warehouse')).toBeVisible();
+    expect(screen.queryByText('Surplus number')).not.toBeInTheDocument();
     expect(screen.getByText('Manual')).toBeVisible();
     expect(screen.getByText('Found during stocktake')).toBeVisible();
     expect(screen.getByRole('link', { name: 'Surpluses' })).toHaveAttribute(
@@ -106,13 +108,42 @@ describe('SurplusReadOnly', () => {
   });
 
   it('links the source transfer when the surplus came from a transfer', () => {
-    setup({ surplus: { ...surplus, warehouseTransferId: 31 } });
+    setup({
+      surplus: {
+        ...surplus,
+        warehouseTransfer: {
+          id: 31,
+          transferNumber: 'TR-031',
+          completedAt: '2026-12-05T09:00:00Z',
+        },
+        type: SURPLUS_TYPE.FROM_TRANSFER,
+      },
+    });
 
-    expect(screen.getByRole('link', { name: 'Transfer' })).toHaveAttribute(
-      'href',
-      '/warehouse/transfers/31'
-    );
+    const link = screen.getByRole('link', {
+      name: 'Transfer TR-031 (opens in a new tab)',
+    });
+    expect(link).toHaveAttribute('href', '/warehouse/transfers/31');
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
     expect(screen.queryByText('Manual')).not.toBeInTheDocument();
+  });
+
+  it('shows the created and completed audit entries like the transfer detail', () => {
+    setup();
+
+    expect(screen.getAllByRole('term').map((term) => term.textContent)).toEqual(
+      ['Warehouse', 'Source', 'Created', 'Completed', 'Comment']
+    );
+    expect(
+      screen.getAllByRole('definition').map((item) => item.textContent)
+    ).toEqual([
+      'Main Warehouse',
+      'Manual',
+      'Dec 5, 2026, 10:00 AM · owner@example.test',
+      'Dec 5, 2026, 12:00 PM · owner@example.test',
+      'Found during stocktake',
+    ]);
   });
 
   it('displays empty entries and nullable values without adding a placeholder row', () => {
@@ -139,18 +170,22 @@ describe('SurplusReadOnly', () => {
       screen.queryByRole('row', { name: 'Total $560.00' })
     ).not.toBeInTheDocument();
   });
-  it('treats an omitted transfer id as a manual source', () => {
+  it('treats an omitted transfer reference as a manual source', () => {
     setup({
       surplus: {
         ...surplus,
-        warehouseTransferId: undefined as unknown as null,
+        warehouseTransfer: undefined as unknown as null,
       },
     });
 
     expect(screen.getByText('Manual')).toBeVisible();
     expect(
-      screen.queryByRole('link', { name: 'Transfer' })
-    ).not.toBeInTheDocument();
+      screen
+        .queryAllByRole('link')
+        .some((link) =>
+          link.getAttribute('href')?.startsWith('/warehouse/transfers/')
+        )
+    ).toBe(false);
   });
 
   it('shows a dash without a copy button when barcode is empty', () => {

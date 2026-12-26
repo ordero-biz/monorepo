@@ -138,11 +138,11 @@
   --figma-grey-64: color-mix(in srgb, var(--figma-grey-500) 64%, transparent);
   --figma-grey-72: color-mix(in srgb, var(--figma-grey-500) 72%, transparent);
   --figma-grey-80: color-mix(in srgb, var(--figma-grey-500) 80%, transparent);
-  --figma-primary-lighter: #c8fad6;
-  --figma-primary-light: #5be49b;
-  --figma-primary-main: #00a76f;
-  --figma-primary-dark: #007867;
-  --figma-primary-darker: #004b50;
+  --figma-primary-lighter: #def4de;
+  --figma-primary-light: #73ae74;
+  --figma-primary-main: #3a7b3e;
+  --figma-primary-dark: #1f5a25;
+  --figma-primary-darker: #0a3810;
   --figma-primary-contrast-text: var(--figma-white-main);
   --figma-primary-8: color-mix(
     in srgb,
@@ -184,11 +184,11 @@
     var(--figma-primary-main) 48%,
     transparent
   );
-  --figma-secondary-lighter: #efd6ff;
-  --figma-secondary-light: #c684ff;
-  --figma-secondary-main: #8e33ff;
-  --figma-secondary-dark: #5119b7;
-  --figma-secondary-darker: #27097a;
+  --figma-secondary-lighter: #e6e9ee;
+  --figma-secondary-light: #8793a5;
+  --figma-secondary-main: #2c3542;
+  --figma-secondary-dark: #1f2630;
+  --figma-secondary-darker: #141920;
   --figma-secondary-contrast-text: var(--figma-white-main);
   --figma-secondary-8: color-mix(
     in srgb,
@@ -230,11 +230,11 @@
     var(--figma-secondary-main) 48%,
     transparent
   );
-  --figma-info-lighter: #cafdf5;
-  --figma-info-light: #61f3f3;
-  --figma-info-main: #00b8d9;
-  --figma-info-dark: #006c9c;
-  --figma-info-darker: #003768;
+  --figma-info-lighter: #d6f2ff;
+  --figma-info-light: #5eb0d8;
+  --figma-info-main: #0a7ca6;
+  --figma-info-dark: #005b7f;
+  --figma-info-darker: #003a55;
   --figma-info-contrast-text: var(--figma-white-main);
   --figma-info-8: color-mix(in srgb, var(--figma-info-main) 8%, transparent);
   --figma-info-12: color-mix(in srgb, var(--figma-info-main) 12%, transparent);
@@ -244,11 +244,11 @@
   --figma-info-32: color-mix(in srgb, var(--figma-info-main) 32%, transparent);
   --figma-info-40: color-mix(in srgb, var(--figma-info-main) 40%, transparent);
   --figma-info-48: color-mix(in srgb, var(--figma-info-main) 48%, transparent);
-  --figma-success-lighter: #d3fcd2;
-  --figma-success-light: #77ed8b;
-  --figma-success-main: #22c55e;
-  --figma-success-dark: #118d57;
-  --figma-success-darker: #065e49;
+  --figma-success-lighter: #d7f6e4;
+  --figma-success-light: #59b588;
+  --figma-success-main: #008353;
+  --figma-success-dark: #006038;
+  --figma-success-darker: #003d20;
   --figma-success-contrast-text: var(--figma-white-main);
   --figma-success-8: color-mix(
     in srgb,
@@ -290,11 +290,11 @@
     var(--figma-success-main) 48%,
     transparent
   );
-  --figma-warning-lighter: #fff5cc;
-  --figma-warning-light: #ffd666;
-  --figma-warning-main: #ffab00;
-  --figma-warning-dark: #b76e00;
-  --figma-warning-darker: #7a4100;
+  --figma-warning-lighter: #ffe7c9;
+  --figma-warning-light: #ffbb5c;
+  --figma-warning-main: #d78100;
+  --figma-warning-dark: #ad6300;
+  --figma-warning-darker: #7f4700;
   --figma-warning-contrast-text: var(--figma-grey-800);
   --figma-warning-8: color-mix(
     in srgb,
@@ -336,11 +336,11 @@
     var(--figma-warning-main) 48%,
     transparent
   );
-  --figma-error-lighter: #ffe9d5;
-  --figma-error-light: #ffac82;
-  --figma-error-main: #ff5630;
-  --figma-error-dark: #b71d18;
-  --figma-error-darker: #7a0916;
+  --figma-error-lighter: #ffded7;
+  --figma-error-light: #ff7d71;
+  --figma-error-main: #d73a35;
+  --figma-error-dark: #a91c1d;
+  --figma-error-darker: #76080c;
   --figma-error-contrast-text: var(--figma-white-main);
   --figma-error-8: color-mix(in srgb, var(--figma-error-main) 8%, transparent);
   --figma-error-12: color-mix(
@@ -378,11 +378,11 @@
     var(--figma-error-main) 48%,
     transparent
   );
-  --figma-background-default: #ffffff;
+  --figma-background-default: #f9faf8;
   --figma-background-paper: #ffffff;
-  --figma-background-neutral: #f4f6f8;
+  --figma-background-neutral: #f6f8f5;
   --figma-text-primary: #1c252e;
-  --figma-text-secondary: #637381;
+  --figma-text-secondary: #5d6d7b;
   --figma-text-disabled: #919eab;
   --figma-text-heading-primary: #111827;
   --figma-text-body: #4b5563;
@@ -584,6 +584,11 @@
 }
 
 .dark {
+  /* Brand fills lifted for dark surfaces: white text stays >= 4.5:1, fill >= 3:1 against paper */
+  --figma-primary-main: #4b824d;
+  --figma-primary-dark: #457948;
+  --figma-secondary-main: #6b7688;
+  --figma-secondary-dark: #646e7f;
   --figma-background-default: var(--figma-grey-900);
   --figma-background-paper: var(--figma-grey-800);
   --figma-background-neutral: #28323d;

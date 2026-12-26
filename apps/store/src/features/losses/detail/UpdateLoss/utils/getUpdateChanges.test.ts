@@ -15,6 +15,8 @@ const loss: LossDetails = {
   warehouse: { id: 4, name: 'Main Warehouse', status: 'ACTIVE' },
   status: LOSS_STATUS.DRAFT,
   lossNumber: 'LOS-009',
+  warehouseTransfer: null,
+  type: 'MANUAL',
   comment: null,
 
   totalPrice: 0,

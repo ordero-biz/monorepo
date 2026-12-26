@@ -34,12 +34,12 @@ const radioIconViewportVariants = cva('relative block shrink-0', {
 });
 
 const checkedRingClassNames: Record<RadioColor, string> = {
-  default: 'border-[var(--grey-800)] text-[var(--grey-800)]',
-  primary: 'border-[var(--primary-main)] text-[var(--primary-main)]',
-  secondary: 'border-[var(--secondary-main)] text-[var(--secondary-main)]',
-  info: 'border-[var(--info-main)] text-[var(--info-main)]',
-  success: 'border-[var(--success-main)] text-[var(--success-main)]',
-  warning: 'border-[var(--warning-main)] text-[var(--warning-main)]',
+  default: 'border-foreground text-foreground',
+  primary: 'border-[var(--primary-main)] text-swap-main-light-primary',
+  secondary: 'border-[var(--secondary-main)] text-swap-main-light-secondary',
+  info: 'border-[var(--info-main)] text-swap-main-light-info',
+  success: 'border-[var(--success-main)] text-swap-main-light-success',
+  warning: 'border-[var(--warning-main)] text-swap-main-light-warning',
   error: 'border-[var(--destructive)] text-[var(--destructive)]',
 };
 

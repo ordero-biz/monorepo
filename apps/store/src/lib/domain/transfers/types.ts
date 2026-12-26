@@ -35,6 +35,12 @@ export type Transfer = {
   version: number;
 };
 
+export type TransferReference = {
+  id: number;
+  transferNumber: string;
+  completedAt: string | null;
+};
+
 export type TransferDetails = Transfer & {
   /** Cost of the sent products; an estimate for drafts, null when unknown. */
   totalPrice: number | null;

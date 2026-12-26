@@ -16,6 +16,7 @@ const createQueryClient = () =>
 describe('productGroupsListQueryOptions', () => {
   it('uses a stable paginated key and unwraps fetched product groups', async () => {
     const input = { page: 1, size: 10, sort: ['name,asc'] };
+    const filter = { search: 'tote' };
     const productGroups = {
       content: [
         {
@@ -37,18 +38,23 @@ describe('productGroupsListQueryOptions', () => {
       ok: true as const,
       data: productGroups,
     }));
-    const options = productGroupsListQueryOptions(fetchProductGroups, input);
+    const options = productGroupsListQueryOptions(
+      fetchProductGroups,
+      input,
+      filter
+    );
 
     expect(productGroupsListQueryOptions(fetchProductGroups).queryKey).toEqual([
       'product-groups',
       'list',
       {},
+      {},
     ]);
-    expect(options.queryKey).toEqual(['product-groups', 'list', input]);
+    expect(options.queryKey).toEqual(['product-groups', 'list', input, filter]);
     await expect(createQueryClient().fetchQuery(options)).resolves.toEqual(
       productGroups
     );
-    expect(fetchProductGroups).toHaveBeenCalledWith(input);
+    expect(fetchProductGroups).toHaveBeenCalledWith(input, filter);
   });
 
   it('throws the normalized API error from the fetcher', async () => {
@@ -113,6 +119,7 @@ describe('productGroupQueryOptions', () => {
 describe('productVariantsListQueryOptions', () => {
   it('uses a stable paginated key and unwraps fetched product variants', async () => {
     const input = { page: 1, size: 10, sort: ['name,asc'] };
+    const filter = { search: 'tote' };
     const productVariants = {
       content: [],
       page: { size: 10, number: 1, totalElements: 0, totalPages: 0 },
@@ -123,16 +130,22 @@ describe('productVariantsListQueryOptions', () => {
     }));
     const options = productVariantsListQueryOptions(
       fetchProductVariants,
-      input
+      input,
+      filter
     );
 
     expect(
       productVariantsListQueryOptions(fetchProductVariants).queryKey
-    ).toEqual(['product-variants', 'list', {}]);
-    expect(options.queryKey).toEqual(['product-variants', 'list', input]);
+    ).toEqual(['product-variants', 'list', {}, {}]);
+    expect(options.queryKey).toEqual([
+      'product-variants',
+      'list',
+      input,
+      filter,
+    ]);
     await expect(createQueryClient().fetchQuery(options)).resolves.toEqual(
       productVariants
     );
-    expect(fetchProductVariants).toHaveBeenCalledWith(input);
+    expect(fetchProductVariants).toHaveBeenCalledWith(input, filter);
   });
 });

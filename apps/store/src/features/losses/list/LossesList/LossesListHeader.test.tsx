@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { clientRoutes } from '@/lib/client/routes';
 import { prepareStoreSetup } from '@/test/prepareSetup';
@@ -26,15 +26,13 @@ describe('LossesListHeader', () => {
     routerPushMock.mockClear();
   });
 
-  it('renders the losses title and breadcrumb', () => {
+  it('renders the losses title without a breadcrumb', () => {
     setup();
 
-    expect(screen.getByRole('heading', { name: 'Losses list' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Losses' })).toBeVisible();
     expect(
-      within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getByText(
-        'Losses'
-      )
-    ).toHaveAttribute('aria-current', 'page');
+      screen.queryByRole('navigation', { name: 'Breadcrumb' })
+    ).not.toBeInTheDocument();
   });
 
   it('opens the create loss page', async () => {

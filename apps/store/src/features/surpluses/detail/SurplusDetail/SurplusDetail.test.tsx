@@ -59,7 +59,8 @@ const surplus = {
   updatedBy: 'owner@example.test',
 
   id: 9,
-  warehouseTransferId: null,
+  warehouseTransfer: null,
+  type: 'MANUAL',
   warehouse: { id: 2, name: 'Main Warehouse', status: 'ACTIVE' },
   status: SURPLUS_STATUS.DRAFT,
   surplusNumber: 'SUR-009',
@@ -123,7 +124,9 @@ describe('SurplusDetail', () => {
 
     setup();
 
-    expect(await screen.findByText('Completed')).toBeVisible();
+    expect(
+      await screen.findByText('Completed', { ignore: 'dt *' })
+    ).toBeVisible();
     expect(screen.getByText('Main Warehouse')).toBeVisible();
     expect(
       screen.queryByRole('button', { name: 'Save draft' })
@@ -150,7 +153,7 @@ describe('SurplusDetail', () => {
 
     expect(await screen.findByText('Renamed Warehouse')).toBeVisible();
     expect(screen.queryByText('Main Warehouse')).not.toBeInTheDocument();
-    expect(screen.getByText('Completed')).toBeVisible();
+    expect(screen.getByText('Completed', { ignore: 'dt *' })).toBeVisible();
     expect(
       screen.queryByRole('button', { name: 'Save draft' })
     ).not.toBeInTheDocument();
@@ -179,7 +182,9 @@ describe('SurplusDetail', () => {
       ).getByRole('button', { name: 'Finalize surplus' })
     );
 
-    expect(await screen.findByText('Completed')).toBeVisible();
+    expect(
+      await screen.findByText('Completed', { ignore: 'dt *' })
+    ).toBeVisible();
     expect(
       screen.queryByRole('button', { name: 'Save draft' })
     ).not.toBeInTheDocument();
@@ -1336,7 +1341,9 @@ describe('SurplusDetail', () => {
       queryClient.invalidateQueries({ queryKey: surplusesQueryKeys.detail(9) })
     );
 
-    expect(await screen.findByText('Completed')).toBeVisible();
+    expect(
+      await screen.findByText('Completed', { ignore: 'dt *' })
+    ).toBeVisible();
     expect(
       screen.queryByRole('button', { name: 'Save draft' })
     ).not.toBeInTheDocument();
@@ -1418,7 +1425,9 @@ describe('SurplusDetail', () => {
         screen.getByRole('dialog', { name: 'Finalize surplus' })
       ).getByRole('button', { name: 'Finalize surplus' })
     );
-    expect(await screen.findByText('Completed')).toBeVisible();
+    expect(
+      await screen.findByText('Completed', { ignore: 'dt *' })
+    ).toBeVisible();
 
     await act(async () => {
       staleRefresh.resolve({ ok: true, data: surplus });

@@ -4,7 +4,7 @@ Status: accepted behavior for the Product Detail workflow (`/products/[id]`), wi
 
 Product detail lets store operators inspect a product and its variants, edit Draft records inline, add new Draft variants, permanently activate Draft products and variants, and delete Draft records.
 
-Open a product from the **Products** list (Product Groups mode) to navigate to `/products/[id]`.
+Open a product from the **Products** list (Products mode) to navigate to `/products/[id]`.
 
 ## Data sources and SSR hydration
 
@@ -64,7 +64,7 @@ Filtering runs synchronously in memory against `product.productVariants` (`filte
 ## Current limitations and deferred work
 
 - **No bulk variant actions yet:** Bulk selection / bulk archive (`DELETE /api/v1/products/variants`) is deferred.
-- **Variant-row deep links from Products list:** `GET /api/v1/products/variants` does not currently include parent `productId`, so `ProductsList` links Product Groups to `/products/[id]` but cannot link individual variant rows directly to `/products/[id]?variant=[variantId]`.
+- **Variant-row deep links from Products list:** `GET /api/v1/products/variants` does not currently include parent `productId`, so `ProductsList` links Products rows to `/products/[id]` but cannot link individual variant rows directly to `/products/[id]?variant=[variantId]`.
 - **No media upload or optimistic concurrency yet:** Images remain placeholders, and product/variant DTOs do not expose a `version` field for `FormConflictResolver`.
 
 ## Implementation and tests

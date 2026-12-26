@@ -327,6 +327,29 @@ describe('WarehouseDetailLists', () => {
     expect(getWarehouseSupplies).not.toHaveBeenCalled();
   });
 
+  it('marks returning transfers by where the goods move', async () => {
+    navigation.searchParams = new URLSearchParams('view=transfers');
+    vi.mocked(getWarehouseTransfers).mockResolvedValue({
+      ok: true,
+      data: {
+        ...transfers,
+        content: [
+          { ...transfer, status: 'REJECTED' },
+          { ...incomingTransfer, status: 'REJECTED' },
+        ],
+      },
+    });
+    setup();
+    const table = await screen.findByRole('table', {
+      name: 'Warehouse transfers',
+    });
+    const [, sourceRow, destinationRow] = within(table).getAllByRole('row');
+    expect(within(sourceRow).getByText('In')).toBeVisible();
+    expect(within(sourceRow).getByText('Outlet')).toBeVisible();
+    expect(within(destinationRow).getByText('Out')).toBeVisible();
+    expect(within(destinationRow).getByText('Supplier hub')).toBeVisible();
+  });
+
   it('shows the transfers summary in the transfers list header', async () => {
     navigation.searchParams = new URLSearchParams('view=transfers');
     setup();

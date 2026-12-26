@@ -13,6 +13,8 @@ const baseline: LossDetails = {
     status: WAREHOUSE_STATUS.ACTIVE,
   },
   lossNumber: 'LOS-001',
+  warehouseTransfer: null,
+  type: 'MANUAL',
   status: LOSS_STATUS.DRAFT,
   comment: 'Original comment',
   totalPrice: 0,

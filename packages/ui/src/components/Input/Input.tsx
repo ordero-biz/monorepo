@@ -25,7 +25,7 @@ const inputContentRowClassNames = {
 } as const;
 
 const inputClassName =
-  'min-w-0 flex-1 border-0 bg-transparent p-0 text-[length:var(--input-value-size-desktop)] leading-[var(--input-value-line-height-desktop)] font-[var(--input-value-weight)] outline-none placeholder:text-[var(--text-disabled)] disabled:cursor-not-allowed';
+  'min-w-0 flex-1 border-0 bg-transparent p-0 text-[length:var(--input-value-size-desktop)] leading-[var(--input-value-line-height-desktop)] font-[var(--input-value-weight)] outline-none placeholder:text-[var(--text-disabled)] disabled:cursor-not-allowed [&::-webkit-search-cancel-button]:appearance-none';
 
 const adornmentClassName =
   'flex shrink-0 items-center justify-center leading-none text-[length:var(--input-value-size-desktop)] font-[var(--input-value-weight)]';
@@ -48,12 +48,15 @@ export const Input = ({
   'aria-describedby': ariaDescribedBy,
   'aria-label': ariaLabel,
   'aria-labelledby': ariaLabelledBy,
+  autoCapitalize,
   autoComplete,
+  autoCorrect,
   autoFocus,
   defaultValue,
   disabled = false,
   endAdornment,
   endIcon: EndIcon,
+  enterKeyHint,
   focused,
   id,
   inputMode,
@@ -69,6 +72,7 @@ export const Input = ({
   ref,
   required,
   size = 'm',
+  spellCheck,
   startAdornment,
   startIcon: StartIcon,
   type = 'text',
@@ -118,7 +122,9 @@ export const Input = ({
           aria-describedby={ariaDescribedBy}
           aria-label={ariaLabel}
           aria-labelledby={ariaLabelledBy}
+          autoCapitalize={autoCapitalize}
           autoComplete={autoComplete}
+          autoCorrect={autoCorrect}
           autoFocus={autoFocus}
           className={cn(
             inputClassName,
@@ -126,6 +132,7 @@ export const Input = ({
           )}
           defaultValue={defaultValue}
           disabled={disabled}
+          enterKeyHint={enterKeyHint}
           id={id}
           inputMode={inputMode}
           name={name}
@@ -148,6 +155,7 @@ export const Input = ({
           placeholder={placeholder}
           readOnly={readOnly}
           required={required}
+          spellCheck={spellCheck}
           type={type}
           value={value}
         />

@@ -45,6 +45,18 @@ describe('products client helpers', () => {
     );
   });
 
+  it('adds the search filter to both list paths', () => {
+    const input = { page: 1, size: 10 };
+    const filter = { search: 'rice & oil' };
+
+    expect(getProductGroupsPath(input, filter)).toBe(
+      '/api/backend/api/v1/products?page=0&size=10&search=rice+%26+oil'
+    );
+    expect(getProductVariantsPath(input, filter)).toBe(
+      '/api/backend/api/v1/products/variants?page=0&size=10&search=rice+%26+oil'
+    );
+  });
+
   it('gets products from the backend proxy on success', async () => {
     const fetchMock = vi.mocked(fetch);
 

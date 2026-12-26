@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { clientRoutes } from '@/lib/client/routes';
 import { prepareStoreSetup } from '@/test/prepareSetup';
@@ -26,17 +26,13 @@ describe('TransfersListHeader', () => {
     routerPushMock.mockClear();
   });
 
-  it('renders the transfers title and breadcrumb', () => {
+  it('renders the transfers title without a breadcrumb', () => {
     setup();
 
+    expect(screen.getByRole('heading', { name: 'Transfers' })).toBeVisible();
     expect(
-      screen.getByRole('heading', { name: 'Transfers list' })
-    ).toBeVisible();
-    expect(
-      within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getByText(
-        'Transfers'
-      )
-    ).toHaveAttribute('aria-current', 'page');
+      screen.queryByRole('navigation', { name: 'Breadcrumb' })
+    ).not.toBeInTheDocument();
   });
 
   it('opens the create transfer page', async () => {

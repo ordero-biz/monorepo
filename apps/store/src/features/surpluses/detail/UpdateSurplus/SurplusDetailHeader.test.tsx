@@ -10,7 +10,8 @@ import type { SurplusDetailHeaderProps } from './types';
 const surplus: SurplusDetails = {
   id: 5,
   warehouse: { id: 1, name: 'Main Warehouse', status: 'ACTIVE' },
-  warehouseTransferId: null,
+  warehouseTransfer: null,
+  type: 'MANUAL',
   surplusNumber: 'SUR-005',
   status: SURPLUS_STATUS.DRAFT,
   comment: null,

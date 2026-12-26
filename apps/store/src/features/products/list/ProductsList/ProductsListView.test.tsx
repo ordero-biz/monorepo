@@ -10,6 +10,7 @@ import { ProductsListView } from './ProductsListView';
 const mocks = vi.hoisted(() => ({
   pathname: '/products',
   push: vi.fn(),
+  replace: vi.fn(),
   searchParams: new URLSearchParams(),
 }));
 
@@ -20,6 +21,7 @@ vi.mock('next/navigation', async () => ({
   usePathname: () => mocks.pathname,
   useRouter: () => ({
     push: mocks.push,
+    replace: mocks.replace,
   }),
   useSearchParams: () => mocks.searchParams,
 }));
@@ -44,10 +46,11 @@ describe('ProductsListView', () => {
     getProductVariantsMock.mockReset();
     getProductGroupsMock.mockReset();
     mocks.push.mockReset();
+    mocks.replace.mockReset();
     mocks.searchParams = new URLSearchParams();
   });
 
-  it('switches from product variants to product groups', async () => {
+  it('switches from variants to products', async () => {
     mocks.searchParams = new URLSearchParams('page=2&size=25&sort=name%2Casc');
     getProductVariantsMock.mockResolvedValue({
       ok: true,
@@ -61,7 +64,7 @@ describe('ProductsListView', () => {
             barcode: '1234567890',
             createdAt: '2026-07-20T18:23:01.675Z',
             status: 'ACTIVE',
-            productVariantAttributeValues: [],
+            product: { id: 1, name: 'Jasmine Rice' },
           },
         ],
         page: {
@@ -110,21 +113,70 @@ describe('ProductsListView', () => {
     expect(await screen.findByText('Running Shoes / Blue / 42')).toBeVisible();
     expect(getProductGroupsMock).not.toHaveBeenCalled();
 
-    await user.click(screen.getByRole('button', { name: 'Product Groups' }));
+    await user.click(screen.getByRole('button', { name: 'Products' }));
 
     expect(mocks.push).toHaveBeenCalledWith(
-      '/products?page=1&size=25&sort=name%2Casc&listMode=product-groups',
+      '/products?page=1&size=25&sort=name%2Casc&listMode=products',
       { scroll: false }
     );
 
     expect(await screen.findByText('Running Shoes')).toBeVisible();
     expect(screen.getByText('Footwear')).toBeVisible();
     expect(screen.getByText('1-1 of 1')).toBeVisible();
-    expect(getProductGroupsMock).toHaveBeenCalledWith({
-      page: 1,
-      size: 25,
-      sort: ['name,asc'],
+    expect(getProductGroupsMock).toHaveBeenCalledWith(
+      {
+        page: 1,
+        size: 25,
+        sort: ['name,asc'],
+      },
+      undefined
+    );
+  });
+
+  it('searches from the first page and keeps the search across list modes', async () => {
+    mocks.searchParams = new URLSearchParams('page=2&size=25');
+    const emptyPage = {
+      ok: true as const,
+      data: {
+        content: [],
+        page: { size: 25, number: 0, totalElements: 0, totalPages: 0 },
+      },
+    };
+    getProductVariantsMock.mockResolvedValue(emptyPage);
+    getProductGroupsMock.mockResolvedValue(emptyPage);
+    const user = userEvent.setup();
+
+    setup();
+
+    await screen.findByText('No variants found.');
+    const searchField = screen.getByRole('searchbox', {
+      name: 'Search products',
     });
+    await user.type(searchField, 'shoes');
+
+    expect(
+      await screen.findByText('No variants match your search.')
+    ).toBeVisible();
+    expect(searchField).toHaveFocus();
+    expect(mocks.replace).toHaveBeenCalledExactlyOnceWith(
+      '/products?page=1&size=25&search=shoes',
+      { scroll: false }
+    );
+    expect(getProductVariantsMock).toHaveBeenLastCalledWith(
+      { page: 1, size: 25 },
+      { search: 'shoes' }
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Products' }));
+
+    expect(mocks.push).toHaveBeenCalledWith(
+      '/products?page=1&size=25&search=shoes&listMode=products',
+      { scroll: false }
+    );
+    expect(getProductGroupsMock).toHaveBeenLastCalledWith(
+      { page: 1, size: 25 },
+      { search: 'shoes' }
+    );
   });
 
   it('keeps pagination reset when list modes change before navigation settles', async () => {
@@ -163,19 +215,21 @@ describe('ProductsListView', () => {
       },
     });
 
-    await user.click(
-      await screen.findByRole('button', { name: 'Product Groups' })
-    );
-    await user.click(screen.getByRole('button', { name: 'Product Variants' }));
+    await screen.findByText('No variants found.');
+    await user.click(screen.getByRole('button', { name: 'Products' }));
+    await user.click(screen.getByRole('button', { name: 'Variants' }));
 
     expect(mocks.push).toHaveBeenLastCalledWith(
-      '/products?page=1&size=25&sort=name%2Casc&listMode=product-variants',
+      '/products?page=1&size=25&sort=name%2Casc&listMode=variants',
       { scroll: false }
     );
-    expect(getProductVariantsMock).toHaveBeenLastCalledWith({
-      page: 1,
-      size: 25,
-      sort: ['name,asc'],
-    });
+    expect(getProductVariantsMock).toHaveBeenLastCalledWith(
+      {
+        page: 1,
+        size: 25,
+        sort: ['name,asc'],
+      },
+      undefined
+    );
   });
 });

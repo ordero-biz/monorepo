@@ -18,12 +18,15 @@ export type TextFieldProps = {
   'aria-describedby'?: string;
   'aria-label'?: string;
   'aria-labelledby'?: string;
+  autoCapitalize?: HTMLAttributes<HTMLInputElement>['autoCapitalize'];
   autoComplete?: HTMLInputAutoCompleteAttribute;
+  autoCorrect?: 'on' | 'off';
   autoFocus?: boolean;
   defaultValue?: string;
   disabled?: boolean;
   endAdornment?: ReactNode;
   endIcon?: ElementType<{ className?: string }>;
+  enterKeyHint?: HTMLAttributes<HTMLInputElement>['enterKeyHint'];
   errorIcon?: ReactNode;
   errorText?: ReactNode;
   helperIcon?: ReactNode;
@@ -42,6 +45,7 @@ export type TextFieldProps = {
   readOnly?: boolean;
   ref?: Ref<HTMLElement>;
   required?: boolean;
+  spellCheck?: boolean;
   size?: TextFieldSize;
   startAdornment?: ReactNode;
   startIcon?: ElementType<{ className?: string }>;

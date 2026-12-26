@@ -1,7 +1,7 @@
 'use client';
 
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   DEFAULT_PAGE,
   getPaginationSearchInput,
@@ -20,6 +20,7 @@ type UsePaginationSearchParamsArgs = {
 };
 
 type ResetPaginationArgs = {
+  replace?: boolean;
   updateSearchParams?: SearchParamsUpdater;
 };
 
@@ -33,6 +34,9 @@ export const usePaginationSearchParams = ({
   const pathname = usePathname();
   const router = useRouter();
   const searchParams = useSearchParams();
+  // Includes updates whose navigation has not settled, so the next one keeps them.
+  const latestSearchParamsRef =
+    useRef<Pick<URLSearchParams, 'toString'>>(searchParams);
   const requestedPage = searchParams.get('page');
   const searchPaginationInput = useMemo(
     () =>
@@ -54,7 +58,9 @@ export const usePaginationSearchParams = ({
     size: nextSize,
     updateSearchParams,
   }: SetPaginationArgs) => {
-    const nextSearchParams = new URLSearchParams(searchParams.toString());
+    const nextSearchParams = new URLSearchParams(
+      latestSearchParamsRef.current.toString()
+    );
 
     const updateSearchParamsRouterAction = replace
       ? router.replace
@@ -68,11 +74,16 @@ export const usePaginationSearchParams = ({
     });
     nextSearchParams.set('page', String(nextPage));
     nextSearchParams.set('size', String(nextSize));
+    latestSearchParamsRef.current = nextSearchParams;
     updateSearchParamsRouterAction(
       `${pathname}?${nextSearchParams.toString()}`,
       { scroll: false }
     );
   };
+
+  useEffect(() => {
+    latestSearchParamsRef.current = searchParams;
+  }, [searchParams]);
 
   useEffect(() => {
     if (
@@ -106,6 +117,7 @@ export const usePaginationSearchParams = ({
   ]);
 
   const resetPagination: ResetPagination = ({
+    replace,
     updateSearchParams,
   }: ResetPaginationArgs = {}) => {
     if (page === DEFAULT_PAGE.page && !updateSearchParams) {
@@ -114,6 +126,7 @@ export const usePaginationSearchParams = ({
 
     setPagination({
       page: DEFAULT_PAGE.page,
+      replace,
       size,
       updateSearchParams,
     });

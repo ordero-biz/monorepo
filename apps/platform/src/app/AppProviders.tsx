@@ -1,6 +1,6 @@
 'use client';
 
-import { ToastProvider, ToastViewport } from '@ordero/ui';
+import { ThemeModeProvider, ToastProvider, ToastViewport } from '@ordero/ui';
 import {
   environmentManager,
   QueryClient,
@@ -35,10 +35,12 @@ export const getQueryClient = () => {
 };
 
 export const AppProviders = ({ children }: AppProvidersProps) => (
-  <ToastProvider>
-    <QueryClientProvider client={getQueryClient()}>
-      {children}
-    </QueryClientProvider>
-    <ToastViewport />
-  </ToastProvider>
+  <ThemeModeProvider>
+    <ToastProvider>
+      <QueryClientProvider client={getQueryClient()}>
+        {children}
+      </QueryClientProvider>
+      <ToastViewport />
+    </ToastProvider>
+  </ThemeModeProvider>
 );

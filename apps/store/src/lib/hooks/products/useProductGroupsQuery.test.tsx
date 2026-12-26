@@ -53,7 +53,10 @@ describe('useProductGroupsQuery', () => {
     rerender();
 
     expect(getProductGroupsMock).toHaveBeenCalledTimes(1);
-    expect(getProductGroupsMock).toHaveBeenCalledWith(paginationInput);
+    expect(getProductGroupsMock).toHaveBeenCalledWith(
+      paginationInput,
+      undefined
+    );
   });
 
   it('exposes a normalized request error without retrying', async () => {
