@@ -1,5 +1,6 @@
 'use client';
 
+import { useRef } from 'react';
 import { ListSearchField } from '@/lib/components/ListSearchField';
 import { useSuppliesQuery } from '@/lib/hooks/supplies/useSuppliesQuery';
 import {
@@ -24,6 +25,11 @@ export const SuppliesList = ({
 }: SuppliesListProps) => {
   const suppliesQuery = useSuppliesQuery(paginationInput, filter);
   const pageMetadata = suppliesQuery.data?.page;
+  const settledIsFilteredRef = useRef(Boolean(filter));
+
+  if (!suppliesQuery.isPlaceholderData) {
+    settledIsFilteredRef.current = Boolean(filter);
+  }
 
   useTablePageCorrection({
     pageMetadata: suppliesQuery.isPlaceholderData ? undefined : pageMetadata,
@@ -96,7 +102,11 @@ export const SuppliesList = ({
       ariaLabel="Supplies list"
       columns={columns}
       data={suppliesQuery.data.content}
-      emptyMessage={filter ? emptyMessages.search : emptyMessages.default}
+      emptyMessage={
+        settledIsFilteredRef.current
+          ? emptyMessages.search
+          : emptyMessages.default
+      }
       getRowId={(row) => String(row.id)}
       header={
         <div className="flex w-full flex-col gap-[var(--space-2)]">

@@ -336,4 +336,52 @@ describe('SuppliesList', () => {
     expect(await screen.findByText('SUP-001')).toBeVisible();
     expect(setPaginationMock).not.toHaveBeenCalled();
   });
+
+  it('keeps the previous empty message while clearing a search loads', async () => {
+    let resolveUnfiltered: (
+      value: Awaited<ReturnType<typeof getSupplies>>
+    ) => void = () => {};
+
+    getSuppliesMock
+      .mockResolvedValueOnce({
+        ok: true,
+        data: {
+          content: [],
+          page: { size: 10, number: 0, totalElements: 0, totalPages: 0 },
+        },
+      })
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolveUnfiltered = resolve;
+        })
+      );
+
+    const { renderResult } = setup({
+      filter: { search: 'MISSING' },
+    });
+
+    expect(
+      await screen.findByText('No supplies match your search.')
+    ).toBeVisible();
+
+    renderResult.rerender({
+      filter: undefined,
+    });
+
+    await waitFor(() => {
+      expect(getSuppliesMock).toHaveBeenCalledTimes(2);
+    });
+    expect(screen.getByText('No supplies match your search.')).toBeVisible();
+    expect(screen.queryByText('No supplies found.')).not.toBeInTheDocument();
+
+    resolveUnfiltered({
+      ok: true,
+      data: {
+        content: [],
+        page: { size: 10, number: 0, totalElements: 0, totalPages: 0 },
+      },
+    });
+
+    expect(await screen.findByText('No supplies found.')).toBeVisible();
+  });
 });

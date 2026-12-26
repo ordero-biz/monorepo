@@ -71,12 +71,19 @@ const filterByName = <T extends { name: string }>(
 const filterSuppliesByNumber = (
   supplies: SupplyDetails[],
   search: string | null
-) =>
-  supplies.filter(({ supplierInvoiceNumber, supplyNumber }) =>
+) => {
+  if (!search) {
+    return supplies;
+  }
+
+  const normalizedSearch = search.toLowerCase();
+
+  return supplies.filter(({ supplierInvoiceNumber, supplyNumber }) =>
     [supplyNumber, supplierInvoiceNumber].some((number) =>
-      number?.toLowerCase().startsWith(search?.toLowerCase() ?? '')
+      number?.toLowerCase().startsWith(normalizedSearch)
     )
   );
+};
 
 // GET /products/variants returns each variant with its product summary and without attribute values.
 const toVariantListItem = (

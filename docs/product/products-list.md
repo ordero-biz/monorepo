@@ -44,9 +44,9 @@ attributes column; attributes stay on the product detail page, which reads
   each typed word.
 - The previous rows stay visible while results load, which keeps focus in the
   field. On initial load (`isPending`), the search field is rendered disabled.
-  On error (`isError`), the table card header (heading, count chip, mode toggle,
-  and search field) is omitted and only the error message and **Retry** button
-  are shown.
+  On error (`isError`), the heading and mode toggle remain, while the count
+  chip and search field are omitted and only the error message and **Retry**
+  button are shown.
 
 | Mode | Fields matched by the service |
 | --- | --- |
