@@ -2,6 +2,7 @@
 
 import { Drawer, IconButton } from '@ordero/ui';
 import { ListFilter, RotateCcw } from 'lucide-react';
+import { useId } from 'react';
 import type { ListFiltersDrawerProps } from './types';
 
 // Filters apply as they change; on phones the panel covers the list, so a
@@ -14,6 +15,7 @@ export const ListFiltersDrawer = ({
   open,
 }: ListFiltersDrawerProps) => {
   const hasActiveFilters = activeCount > 0;
+  const resetStatusId = useId();
 
   return (
     <Drawer.Root onOpenChange={onOpenChange} open={open}>
@@ -38,6 +40,7 @@ export const ListFiltersDrawer = ({
           <Drawer.Title>Filters</Drawer.Title>
           <span className="relative inline-flex">
             <IconButton
+              aria-describedby={hasActiveFilters ? resetStatusId : undefined}
               aria-label="Reset filters"
               onClick={onReset}
               type="button"
@@ -45,10 +48,15 @@ export const ListFiltersDrawer = ({
               <RotateCcw aria-hidden="true" />
             </IconButton>
             {hasActiveFilters && (
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute top-[var(--space-0-5)] right-[var(--space-0-5)] size-[var(--badge-dot-size)] rounded-full bg-[var(--error-main)]"
-              />
+              <>
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-[var(--space-0-5)] right-[var(--space-0-5)] size-[var(--badge-dot-size)] rounded-full bg-[var(--error-main)]"
+                />
+                <span className="sr-only" id={resetStatusId}>
+                  {activeCount} applied
+                </span>
+              </>
             )}
           </span>
         </Drawer.Header>

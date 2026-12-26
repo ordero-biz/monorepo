@@ -35,6 +35,9 @@ describe('Drawer', () => {
       screen.getByRole('heading', { name: 'Filters' })
     ).toBeInTheDocument();
     expect(screen.getByText('Supplier')).toBeInTheDocument();
+    expect(
+      screen.getByText('Supplier').closest('[data-drawer-content]')
+    ).not.toBeNull();
 
     await user.click(screen.getByRole('button', { name: 'Close' }));
 

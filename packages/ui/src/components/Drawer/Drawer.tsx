@@ -53,12 +53,12 @@ export const DrawerTrigger = ({
   title,
 }: DrawerTriggerProps) => (
   <DrawerPrimitive.Trigger
+    aria-label={ariaLabel}
     disabled={disabled}
     id={id}
     render={(props) => (
       <ButtonPrimitive
         {...props}
-        aria-label={ariaLabel}
         className={cn(buttonVariants({ variant: 'outlined' }), props.className)}
         disabled={disabled}
         id={id}
@@ -113,13 +113,15 @@ export const DrawerTitle = ({ children, id }: DrawerTitleProps) => (
 );
 
 export const DrawerContent = ({ children, id }: DrawerContentProps) => (
-  <ScrollArea.Root className={contentRootClassName} id={id}>
+  <DrawerPrimitive.Content
+    render={<ScrollArea.Root className={contentRootClassName} id={id} />}
+  >
     <ScrollArea.Viewport className={contentViewportClassName}>
       <ScrollArea.Content className={contentBodyClassName}>
         {children}
       </ScrollArea.Content>
     </ScrollArea.Viewport>
-  </ScrollArea.Root>
+  </DrawerPrimitive.Content>
 );
 
 export const DrawerFooter = ({ children }: DrawerFooterProps) => (
