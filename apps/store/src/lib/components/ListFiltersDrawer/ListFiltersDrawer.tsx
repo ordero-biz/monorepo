@@ -1,22 +1,38 @@
 'use client';
 
-import { Drawer, IconButton } from '@ordero/ui';
-import { ListFilter, RotateCcw } from 'lucide-react';
+import { Button, Drawer } from '@ordero/ui';
+import { ListFilter } from 'lucide-react';
 import { useId } from 'react';
 import type { ListFiltersDrawerProps } from './types';
 
-// Filters apply as they change; on phones the panel covers the list, so a
-// footer button closes it to show the results.
+const getCloseLabel = (resultsCount?: number) => {
+  if (resultsCount === undefined) {
+    return 'Show results';
+  }
+
+  return resultsCount === 1
+    ? 'Show 1 result'
+    : `Show ${resultsCount} results`;
+};
+
+// Filters apply as they change; the footer keeps reset and close actions
+// clear and reachable on both mobile and desktop.
 export const ListFiltersDrawer = ({
   activeCount,
   children,
   onOpenChange,
   onReset,
   open,
+  resultsCount,
   triggerRef,
 }: ListFiltersDrawerProps) => {
   const hasActiveFilters = activeCount > 0;
-  const resetStatusId = useId();
+  const showResultsId = useId();
+
+  const handleReset = () => {
+    onReset();
+    document.getElementById(showResultsId)?.focus();
+  };
 
   return (
     <Drawer.Root onOpenChange={onOpenChange} open={open}>
@@ -40,41 +56,33 @@ export const ListFiltersDrawer = ({
       <Drawer.Popup>
         <Drawer.Header closeLabel="Close filters">
           <Drawer.Title>Filters</Drawer.Title>
-          <span className="relative inline-flex">
-            <IconButton
-              aria-describedby={hasActiveFilters ? resetStatusId : undefined}
-              aria-label="Reset filters"
-              onClick={onReset}
-              type="button"
-            >
-              <RotateCcw aria-hidden="true" />
-            </IconButton>
-            {hasActiveFilters && (
-              <>
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute top-[var(--space-0-5)] right-[var(--space-0-5)] size-[var(--badge-dot-size)] rounded-full bg-[var(--error-main)]"
-                />
-                <span className="sr-only" id={resetStatusId}>
-                  {activeCount} applied
-                </span>
-              </>
-            )}
-          </span>
         </Drawer.Header>
         <Drawer.Content>{children}</Drawer.Content>
-        <div className="sm:hidden">
-          <Drawer.Footer>
-            <Drawer.Close
-              color="primary"
-              fullWidth
-              size="l"
-              variant="contained"
+        <Drawer.Footer>
+          <div className="flex w-full items-center gap-[var(--space-1-5)]">
+            <Button
+              color="inherit"
+              disabled={!hasActiveFilters}
+              onClick={handleReset}
+              size="m"
+              type="button"
+              variant="text"
             >
-              Show results
-            </Drawer.Close>
-          </Drawer.Footer>
-        </div>
+              Clear all
+            </Button>
+            <div className="min-w-0 flex-1">
+              <Drawer.Close
+                color="primary"
+                fullWidth
+                id={showResultsId}
+                size="m"
+                variant="contained"
+              >
+                {getCloseLabel(resultsCount)}
+              </Drawer.Close>
+            </div>
+          </div>
+        </Drawer.Footer>
       </Drawer.Popup>
     </Drawer.Root>
   );

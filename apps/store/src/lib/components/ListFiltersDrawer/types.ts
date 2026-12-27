@@ -7,6 +7,8 @@ export type ListFiltersDrawerProps = {
   onOpenChange?: (open: boolean) => void;
   onReset: () => void;
   open?: boolean;
+  /** Total matching items shown in the footer close button when provided. */
+  resultsCount?: number;
   triggerRef?: Ref<HTMLButtonElement>;
 };
 

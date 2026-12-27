@@ -118,6 +118,7 @@ export const ProductsList = ({
     <ListFiltersDrawer
       activeCount={categoryFilter.value ? 1 : 0}
       onReset={() => categoryFilter.onValueChange(null)}
+      resultsCount={selectedProductListQuery.data?.page.totalElements}
       triggerRef={filtersButtonRef}
     >
       <ListFiltersSection title="Category">
