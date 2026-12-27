@@ -94,7 +94,7 @@ test('filters products by category through the panel, URL and reload', async ({
     await expect(appliedFilters).toContainText('Category:Oils');
     await expect(rice).toHaveCount(0);
 
-    await page.getByRole('button', { name: 'Clear' }).focus();
+    await page.getByRole('button', { name: 'Clear all' }).focus();
     await page.keyboard.press('Enter');
     await expect(page.getByRole('button', { name: 'Filters' })).toBeFocused();
     await expect(page).toHaveURL(/\/products\?page=1&size=10$/);

@@ -67,7 +67,7 @@ describe('ListAppliedFilters', () => {
     expect(screen.getByRole('button', { name: 'Filters' })).toHaveFocus();
   });
 
-  it('keeps focus on Clear while other values remain', async () => {
+  it('keeps focus on Clear all while other values remain', async () => {
     const user = userEvent.setup();
 
     renderAppliedFilters([
@@ -82,7 +82,7 @@ describe('ListAppliedFilters', () => {
       screen.getByRole('button', { name: 'Remove Weight 1 kg' })
     );
 
-    expect(screen.getByRole('button', { name: 'Clear' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Clear all' })).toHaveFocus();
   });
 
   it('clears all filters and moves focus to the focus target', async () => {
@@ -96,7 +96,7 @@ describe('ListAppliedFilters', () => {
       },
     ]);
 
-    await user.click(screen.getByRole('button', { name: 'Clear' }));
+    await user.click(screen.getByRole('button', { name: 'Clear all' }));
 
     expect(onClearMock).toHaveBeenCalledOnce();
     expect(screen.getByRole('button', { name: 'Filters' })).toHaveFocus();

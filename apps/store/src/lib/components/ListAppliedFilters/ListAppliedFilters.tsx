@@ -1,7 +1,6 @@
 'use client';
 
 import { Button, Chip } from '@ordero/ui';
-import { Trash2 } from 'lucide-react';
 import { useRef } from 'react';
 import type { ListAppliedFiltersProps } from './types';
 
@@ -20,7 +19,7 @@ export const ListAppliedFilters = ({
   );
 
   // A removed button leaves focus on the page body, so move it to a control
-  // that stays: Clear while other values remain, otherwise the focus target.
+  // that stays: Clear all while other values remain, otherwise the focus target.
   const handleRemove = (onRemove: () => void) => {
     onRemove();
     (valuesCount > 1 ? clearButtonRef : focusTargetRef).current?.focus();
@@ -63,15 +62,14 @@ export const ListAppliedFilters = ({
       ))}
       <li>
         <Button
-          color="error"
+          color="inherit"
           onClick={handleClear}
           ref={clearButtonRef}
           size="s"
-          startIcon={<Trash2 aria-hidden="true" />}
           type="button"
           variant="text"
         >
-          Clear
+          Clear all
         </Button>
       </li>
     </ul>

@@ -410,7 +410,7 @@ describe('ProductsList', () => {
       screen.getByRole('button', { name: 'Filters, 1 applied' })
     ).toHaveFocus();
 
-    await user.click(screen.getByRole('button', { name: 'Clear' }));
+    await user.click(screen.getByRole('button', { name: 'Clear all' }));
     expect(onCategoryChangeMock).toHaveBeenCalledTimes(2);
   });
 
