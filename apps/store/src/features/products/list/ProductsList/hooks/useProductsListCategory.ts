@@ -5,7 +5,7 @@ import type { CategorySelection } from '@/lib/domain/categories/types';
 import { PRODUCTS_CATEGORY_SEARCH_PARAM } from '@/lib/domain/products/constants';
 import { getProductsListFilter } from '@/lib/domain/products/url';
 import { useCategoryQuery } from '@/lib/hooks/categories/useCategoryQuery';
-import type { ResetPagination } from '@/lib/hooks/usePaginationSearchParams';
+import type { ResetPagination } from '@/lib/hooks/useListSearchParams';
 import type { SearchParamsLike } from '@/lib/utils/url';
 
 type UseProductsListCategoryArgs = {

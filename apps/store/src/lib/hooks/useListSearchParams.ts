@@ -15,7 +15,7 @@ type SetPaginationArgs = {
   updateSearchParams?: SearchParamsUpdater;
 };
 
-type UsePaginationSearchParamsArgs = {
+type UseListSearchParamsArgs = {
   paginationInput?: PaginationSearchInput;
 };
 
@@ -39,9 +39,9 @@ const getCanonicalSearchParamsKey = (
   return new URLSearchParams(entries).toString();
 };
 
-export const usePaginationSearchParams = ({
+export const useListSearchParams = ({
   paginationInput,
-}: UsePaginationSearchParamsArgs) => {
+}: UseListSearchParamsArgs) => {
   const pathname = usePathname();
   const router = useRouter();
   const searchParams = useSearchParams();

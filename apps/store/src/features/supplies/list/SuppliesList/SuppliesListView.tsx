@@ -2,7 +2,7 @@
 
 import { getSuppliesListFilter } from '@/lib/domain/supplies/url';
 import { useListSearch } from '@/lib/hooks/useListSearch';
-import { usePaginationSearchParams } from '@/lib/hooks/usePaginationSearchParams';
+import { useListSearchParams } from '@/lib/hooks/useListSearchParams';
 import { SuppliesList } from './SuppliesList';
 import { SuppliesListHeader } from './SuppliesListHeader';
 import type { SuppliesListViewProps } from './types';
@@ -17,7 +17,7 @@ export const SuppliesListView = ({
     searchParams,
     setPagination,
     size,
-  } = usePaginationSearchParams({ paginationInput });
+  } = useListSearchParams({ paginationInput });
 
   const { clearSearch, searchValue, setSearchValue, submitSearch } =
     useListSearch({ resetPagination, searchParams });

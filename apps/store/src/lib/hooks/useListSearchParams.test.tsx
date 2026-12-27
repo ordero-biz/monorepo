@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
-import { usePaginationSearchParams } from './usePaginationSearchParams';
+import { useListSearchParams } from './useListSearchParams';
 
 const navigationMocks = vi.hoisted(() => ({
   pathname: '/products',
@@ -20,7 +20,7 @@ vi.mock('next/navigation', async () => ({
   useSearchParams: () => navigationMocks.searchParams,
 }));
 
-describe('usePaginationSearchParams', () => {
+describe('useListSearchParams', () => {
   beforeEach(() => {
     navigationMocks.push.mockReset();
     navigationMocks.replace.mockReset();
@@ -31,7 +31,7 @@ describe('usePaginationSearchParams', () => {
     navigationMocks.searchParams = new URLSearchParams(
       'page=2&size=25&sort=name%2Casc&filter=active'
     );
-    const { result } = renderHook(() => usePaginationSearchParams({}));
+    const { result } = renderHook(() => useListSearchParams({}));
 
     act(() => result.current.resetPagination());
 
@@ -48,7 +48,7 @@ describe('usePaginationSearchParams', () => {
 
   it('keeps an update whose navigation has not settled', () => {
     navigationMocks.searchParams = new URLSearchParams('page=1&size=10');
-    const { result } = renderHook(() => usePaginationSearchParams({}));
+    const { result } = renderHook(() => useListSearchParams({}));
 
     act(() =>
       result.current.resetPagination({
@@ -71,7 +71,7 @@ describe('usePaginationSearchParams', () => {
   });
 
   it('does not navigate when pagination is already reset', () => {
-    const { result } = renderHook(() => usePaginationSearchParams({}));
+    const { result } = renderHook(() => useListSearchParams({}));
 
     act(() => result.current.resetPagination());
 
@@ -82,7 +82,7 @@ describe('usePaginationSearchParams', () => {
     navigationMocks.searchParams = new URLSearchParams(
       'page=2&size=10&sort=name%2Casc&filter=active'
     );
-    const { result } = renderHook(() => usePaginationSearchParams({}));
+    const { result } = renderHook(() => useListSearchParams({}));
 
     act(() =>
       result.current.setPagination({ page: 1, size: 10, replace: true })
@@ -105,7 +105,7 @@ describe('usePaginationSearchParams', () => {
       'page=0&size=25&sort=name%2Casc&filter=active'
     );
 
-    renderHook(() => usePaginationSearchParams({}));
+    renderHook(() => useListSearchParams({}));
 
     expect(navigationMocks.replace).toHaveBeenCalledWith(
       '/products?page=1&size=25&sort=name%2Casc&filter=active',
@@ -114,7 +114,7 @@ describe('usePaginationSearchParams', () => {
   });
 
   it('updates search params when resetting the first page', () => {
-    const { result } = renderHook(() => usePaginationSearchParams({}));
+    const { result } = renderHook(() => useListSearchParams({}));
 
     act(() =>
       result.current.resetPagination({
@@ -138,9 +138,7 @@ describe('usePaginationSearchParams', () => {
 
   it('keeps the latest pending URL update when an earlier navigation settles', () => {
     navigationMocks.searchParams = new URLSearchParams('page=2&size=25');
-    const { rerender, result } = renderHook(() =>
-      usePaginationSearchParams({})
-    );
+    const { rerender, result } = renderHook(() => useListSearchParams({}));
 
     act(() => {
       result.current.resetPagination({
@@ -180,9 +178,7 @@ describe('usePaginationSearchParams', () => {
 
   it('clears pending state when an external navigation occurs mid-flight', () => {
     navigationMocks.searchParams = new URLSearchParams('page=1&size=10');
-    const { rerender, result } = renderHook(() =>
-      usePaginationSearchParams({})
-    );
+    const { rerender, result } = renderHook(() => useListSearchParams({}));
 
     act(() => {
       result.current.setPagination({

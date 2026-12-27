@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { ResetPagination } from '@/lib/hooks/usePaginationSearchParams';
+import type { ResetPagination } from '@/lib/hooks/useListSearchParams';
 import {
   getListSearch,
   LIST_SEARCH_PARAM,

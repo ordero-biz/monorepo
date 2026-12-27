@@ -81,10 +81,18 @@ mode has no matches, the empty state suggests switching to **Variants**.
 
 ## Implementation
 
-`ProductsListView` owns pagination, mode and search via `useListSearch`
-(`searchValue`, `submittedSearch`, `hasPendingSearch`). `useListSearch` submits
-through `usePaginationSearchParams` via a ref so unrelated rerenders do not
-reset the debounce timer. `ProductsList` adapts the view's pagination controller with
+`ProductsListView` owns one `useListSearchParams` controller as the single
+owner of the optimistic/in-flight `searchParams` snapshot (keeping newer intent
+when an earlier navigation settles and clearing pending state on external
+Back/Forward navigation). It passes the controller's `searchParams` and
+`resetPagination` to `useProductsListMode`, `useProductsListCategory` and
+`useListSearch` (`searchValue`, `submittedSearch`, `hasPendingSearch`), and
+derives `filter` via `getProductsListFilter(searchParams)`. Accepted params
+(`categoryId`, `search`, `listMode`) are defined explicitly in
+`lib/domain/products/{constants,types,url}.ts` using shared helpers from
+`lib/utils/url.ts`. `useListSearch` holds only local draft input state and
+submits through `resetPagination` via a ref so unrelated rerenders do not reset
+the debounce timer. `ProductsList` adapts the view's pagination controller with
 `useControlledTablePagination` (passing `isPlaceholderData`), so out-of-range
 URL pages are replaced with the last available page once settled metadata
 arrives. It renders the mode toggle, the shared `ListSearchField`, and
@@ -93,6 +101,8 @@ screen-reader announcements) inside `DataTable`'s `header` slot. Unit tests cove
 `hasPendingSearch`, `isPending` disabled state, `isError` layout, and the
 count chip / live region. `apps/store/e2e/ProductsSearch.spec.ts` covers URL
 sync, reload, empty search, mode switching, and clear.
-`useProductsListCategory` keeps `categoryId` in the URL and resolves its name
-through `useCategoryQuery`; `apps/store/e2e/ProductsFilters.spec.ts` covers the
-panel, first page, Back and Forward, reload and **Clear all**.
+`useProductsListCategory` derives `categoryId` from the controller's
+`searchParams` and resolves its name through `useCategoryQuery` (keeping the
+picked name visible until the request answers);
+`apps/store/e2e/ProductsFilters.spec.ts` covers the panel, first page, Back and
+Forward, reload and **Clear all**.

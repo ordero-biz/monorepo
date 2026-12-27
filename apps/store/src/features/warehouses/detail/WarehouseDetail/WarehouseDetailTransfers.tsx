@@ -2,7 +2,8 @@
 
 import { Button, Card, DataTable, Typography } from '@ordero/ui';
 import { useMemo } from 'react';
-import { useTablePagination } from '@/lib/hooks/useTablePagination';
+import { useListSearchParams } from '@/lib/hooks/useListSearchParams';
+import { useControlledTablePagination } from '@/lib/hooks/useTablePagination';
 import { useWarehouseTransfersQuery } from '@/lib/hooks/warehouses/useWarehouseTransfersQuery';
 import { useWarehouseTransferFilter } from './hooks/useWarehouseTransferFilter';
 import { createWarehouseTransferColumns } from './transferColumns';
@@ -15,21 +16,31 @@ export const WarehouseDetailTransfers = ({
   paginationInput,
   headerActions,
 }: WarehouseDetailTransfersProps) => {
+  const {
+    page,
+    paginationInput: currentPaginationInput,
+    resetPagination,
+    searchParams,
+    setPagination,
+    size,
+  } = useListSearchParams({ paginationInput });
   const { filter, setFilter } = useWarehouseTransferFilter({
-    paginationInput,
+    resetPagination,
+    searchParams,
   });
   const transfersQuery = useWarehouseTransfersQuery(
     warehouseId,
-    paginationInput,
+    currentPaginationInput,
     filter
   );
   const columns = useMemo(
     () => createWarehouseTransferColumns(warehouseId),
     [warehouseId]
   );
-  const pagination = useTablePagination({
+  const pagination = useControlledTablePagination({
+    isPlaceholderData: transfersQuery.isPlaceholderData,
     pageMetadata: transfersQuery.data?.page,
-    paginationInput,
+    pagination: { page, setPagination, size },
   });
 
   const header = (

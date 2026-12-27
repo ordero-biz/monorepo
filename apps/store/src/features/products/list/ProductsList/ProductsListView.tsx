@@ -2,7 +2,7 @@
 
 import { getProductsListFilter } from '@/lib/domain/products/url';
 import { useListSearch } from '@/lib/hooks/useListSearch';
-import { usePaginationSearchParams } from '@/lib/hooks/usePaginationSearchParams';
+import { useListSearchParams } from '@/lib/hooks/useListSearchParams';
 import { useProductsListCategory } from './hooks/useProductsListCategory';
 import { useProductsListMode } from './hooks/useProductsListMode';
 import { ProductsList } from './ProductsList';
@@ -19,7 +19,7 @@ export const ProductsListView = ({
     searchParams,
     setPagination,
     size,
-  } = usePaginationSearchParams({ paginationInput });
+  } = useListSearchParams({ paginationInput });
 
   const { listMode, setListMode } = useProductsListMode({
     resetPagination,

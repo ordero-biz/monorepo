@@ -2,7 +2,7 @@
 
 import { PRODUCTS_LIST_MODE_SEARCH_PARAM } from '@/lib/domain/products/constants';
 import { getProductsListMode } from '@/lib/domain/products/url';
-import type { ResetPagination } from '@/lib/hooks/usePaginationSearchParams';
+import type { ResetPagination } from '@/lib/hooks/useListSearchParams';
 import { getSearchParamValue, type SearchParamsLike } from '@/lib/utils/url';
 import type { ProductsListMode } from '../types';
 
