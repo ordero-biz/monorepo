@@ -44,10 +44,11 @@ attributes column; attributes stay on the product detail page, which reads
   it. Searches replace the current history entry, so Back does not step through
   each typed word.
 - The previous rows stay visible while results load, which keeps focus in the
-  field. On initial load (`isPending`), the search field is rendered disabled.
-  On error (`isError`), the heading and mode toggle remain, while the count
-  chip and search field are omitted and only the error message and **Retry**
-  button are shown.
+  field. On initial load (`isPending`), the search field and **Filters** button
+  are rendered disabled. On error (`isError`), the heading and mode toggle
+  remain (plus applied filters when a category is set, so users can clear them
+  and focus moves to **Retry**), while the count chip and search field are
+  omitted alongside the error message and **Retry** button.
 
 | Mode | Fields matched by the service |
 | --- | --- |
@@ -77,7 +78,8 @@ mode has no matches, the empty state suggests switching to **Variants**.
   **Unknown category**; the service then ignores the filter and returns every
   product.
 - With a category set, the empty state reads **No products match these
-  filters.** / **No variants match these filters.**
+  filters.** / **No variants match these filters.**, except in **Products**
+  mode when a search is also active (which keeps the SKU/barcode hint).
 
 ## Implementation
 
