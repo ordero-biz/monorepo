@@ -1,6 +1,6 @@
 # Supplies List Rules
 
-Status: accepted for the current implementation. Updated: 2026-12-21.
+Status: accepted for the current implementation. Updated: 2026-12-27.
 
 The Supplies list (`/warehouse/supplies`) has one search field in the table card
 header, below the **Supplies** heading and the results count chip.
