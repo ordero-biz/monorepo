@@ -68,9 +68,10 @@ mode has no matches, the empty state suggests switching to **Variants**.
   the URL as `categoryId`, pushing a history entry so Back undoes it. Reload and
   shared links keep it. The category stays when the mode, search or page size
   changes.
-- While a category is set, the **Filters** button shows `1`, the reset button
-  in the panel shows a dot, and `ListAppliedFilters` shows **Category: name**
-  under the search field with a remove button and **Clear**.
+- While a category is set, the **Filters** button shows `1`, the panel footer
+  enables **Clear all** and shows the matching count (**Show N results**), and
+  `ListAppliedFilters` shows **Category: name** under the search field with a
+  remove button and a neutral **Clear all** text button.
 - The page prefetches the category from the URL, so the applied filter shows
   its name on the first render. A category that cannot be loaded is shown as
   **Unknown category**; the service then ignores the filter and returns every
@@ -94,4 +95,4 @@ count chip / live region. `apps/store/e2e/ProductsSearch.spec.ts` covers URL
 sync, reload, empty search, mode switching, and clear.
 `useProductsListCategory` keeps `categoryId` in the URL and resolves its name
 through `useCategoryQuery`; `apps/store/e2e/ProductsFilters.spec.ts` covers the
-panel, first page, Back and Forward, reload and **Clear**.
+panel, first page, Back and Forward, reload and **Clear all**.
