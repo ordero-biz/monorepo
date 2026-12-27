@@ -1,7 +1,9 @@
 'use client';
 
+import { getProductsListFilter } from '@/lib/domain/products/url';
 import { useListSearch } from '@/lib/hooks/useListSearch';
-import { usePaginationSearchParams } from '@/lib/hooks/usePaginationSearchParams';
+import { useListSearchParams } from '@/lib/hooks/useListSearchParams';
+import { useProductsListCategory } from './hooks/useProductsListCategory';
 import { useProductsListMode } from './hooks/useProductsListMode';
 import { ProductsList } from './ProductsList';
 import { ProductsListHeader } from './ProductsListHeader';
@@ -14,18 +16,21 @@ export const ProductsListView = ({
     page,
     paginationInput: currentPaginationInput,
     resetPagination,
+    searchParams,
     setPagination,
     size,
-  } = usePaginationSearchParams({ paginationInput });
+  } = useListSearchParams({ paginationInput });
 
-  const { listMode, setListMode } = useProductsListMode({ resetPagination });
-  const {
-    clearSearch,
-    searchValue,
-    setSearchValue,
-    submitSearch,
-    submittedSearch,
-  } = useListSearch({ resetPagination });
+  const { listMode, setListMode } = useProductsListMode({
+    resetPagination,
+    searchParams,
+  });
+  const { category, setCategory } = useProductsListCategory({
+    resetPagination,
+    searchParams,
+  });
+  const { clearSearch, searchValue, setSearchValue, submitSearch } =
+    useListSearch({ resetPagination, searchParams });
 
   const pagination = {
     page,
@@ -40,11 +45,19 @@ export const ProductsListView = ({
     value: searchValue,
   };
 
+  const categoryFilter = {
+    onValueChange: setCategory,
+    value: category,
+  };
+
+  const filter = getProductsListFilter(searchParams);
+
   return (
     <div className="flex flex-col gap-[var(--space-2)]">
       <ProductsListHeader />
       <ProductsList
-        filter={submittedSearch ? { search: submittedSearch } : undefined}
+        categoryFilter={categoryFilter}
+        filter={filter}
         listMode={listMode}
         onListModeChange={setListMode}
         pagination={pagination}

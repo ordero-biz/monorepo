@@ -1,5 +1,6 @@
 import {
   DEFAULT_PAGE,
+  getEnumSearchParam,
   getPaginationSearch,
   getPaginationSearchInput,
   getQuerySearch,
@@ -74,5 +75,24 @@ describe('url utils', () => {
       page: 1,
       size: 10,
     });
+  });
+
+  it('reads allowed enum values and ignores invalid or missing ones', () => {
+    const allowed = ['DRAFT', 'ACTIVE'] as const;
+
+    expect(getEnumSearchParam({ status: 'ACTIVE' }, 'status', allowed)).toBe(
+      'ACTIVE'
+    );
+    expect(
+      getEnumSearchParam(
+        new URLSearchParams('status=DRAFT&status=ACTIVE'),
+        'status',
+        allowed
+      )
+    ).toBe('DRAFT');
+    expect(
+      getEnumSearchParam({ status: 'UNKNOWN' }, 'status', allowed)
+    ).toBeUndefined();
+    expect(getEnumSearchParam({}, 'status', allowed)).toBeUndefined();
   });
 });

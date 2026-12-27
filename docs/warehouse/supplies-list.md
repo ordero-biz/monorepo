@@ -1,6 +1,6 @@
 # Supplies List Rules
 
-Status: accepted for the current implementation. Updated: 2026-12-21.
+Status: accepted for the current implementation. Updated: 2026-12-27.
 
 The Supplies list (`/warehouse/supplies`) has one search field in the table card
 header, below the **Supplies** heading and the results count chip.
@@ -18,9 +18,13 @@ header, below the **Supplies** heading and the results count chip.
 ## Implementation
 
 `SuppliesListView` owns pagination and search through one
-`usePaginationSearchParams` controller, so changing the page right after typing
-keeps the search. `SuppliesList` adapts that controller with
-`useControlledTablePagination` (passing `isPlaceholderData`), which preserves
-out-of-range URL page correction without redirecting on stale search metadata.
+`useListSearchParams` controller, passing its optimistic `searchParams`
+snapshot and `resetPagination` to `useListSearch` and deriving `filter` via
+`getSuppliesListFilter(searchParams)` (defined in
+`lib/domain/supplies/url.ts` using `LIST_SEARCH_PARAM` and `getQuerySearch`).
+Changing the page right after typing therefore keeps the search. `SuppliesList`
+adapts that controller with `useControlledTablePagination` (passing
+`isPlaceholderData`), which preserves out-of-range URL page correction without
+redirecting on stale search metadata.
 `apps/store/e2e/SuppliesSearch.spec.ts` covers search by both numbers, empty
 results, reload and clear.

@@ -4,7 +4,7 @@ import type { TablePaginationProps } from '@ordero/ui';
 import { useEffect } from 'react';
 import type { PageMetadata } from '@/lib/server/types';
 import type { PaginationSearchInput } from '@/lib/utils/url';
-import { usePaginationSearchParams } from './usePaginationSearchParams';
+import { useListSearchParams } from './useListSearchParams';
 
 type UseTablePaginationArgs = {
   pageMetadata?: PageMetadata;
@@ -98,7 +98,7 @@ export const useTablePagination = ({
   pageMetadata,
   paginationInput,
 }: UseTablePaginationArgs): UseTablePaginationResult => {
-  const { page, setPagination, size } = usePaginationSearchParams({
+  const { page, setPagination, size } = useListSearchParams({
     paginationInput,
   });
 

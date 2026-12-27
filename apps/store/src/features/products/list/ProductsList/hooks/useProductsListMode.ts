@@ -1,31 +1,29 @@
 'use client';
 
-import { useSearchParams } from 'next/navigation';
-import { useEffect, useState } from 'react';
 import { PRODUCTS_LIST_MODE_SEARCH_PARAM } from '@/lib/domain/products/constants';
 import { getProductsListMode } from '@/lib/domain/products/url';
-import type { ResetPagination } from '@/lib/hooks/usePaginationSearchParams';
+import type { ResetPagination } from '@/lib/hooks/useListSearchParams';
+import { getSearchParamValue, type SearchParamsLike } from '@/lib/utils/url';
 import type { ProductsListMode } from '../types';
 
 type UseProductsListModeArgs = {
   resetPagination: ResetPagination;
+  searchParams: SearchParamsLike;
 };
 
 export const useProductsListMode = ({
   resetPagination,
+  searchParams,
 }: UseProductsListModeArgs) => {
-  const searchParams = useSearchParams();
-  const searchParamsListMode = getProductsListMode(
-    searchParams.get(PRODUCTS_LIST_MODE_SEARCH_PARAM)
+  const listMode = getProductsListMode(
+    getSearchParamValue(searchParams, PRODUCTS_LIST_MODE_SEARCH_PARAM)
   );
-  const [listMode, setListModeState] = useState(searchParamsListMode);
-
-  useEffect(() => {
-    setListModeState(searchParamsListMode);
-  }, [searchParamsListMode]);
 
   const setListMode = (nextListMode: ProductsListMode) => {
-    setListModeState(nextListMode);
+    if (nextListMode === listMode) {
+      return;
+    }
+
     resetPagination({
       updateSearchParams: (nextSearchParams) => {
         nextSearchParams.set(PRODUCTS_LIST_MODE_SEARCH_PARAM, nextListMode);

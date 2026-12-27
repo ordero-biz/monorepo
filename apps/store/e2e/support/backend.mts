@@ -68,6 +68,12 @@ const filterByName = <T extends { name: string }>(
     name.toLowerCase().includes(search?.toLowerCase() ?? '')
   );
 
+// The service also matches subcategories; test sessions have no category tree.
+const matchesCategory = (
+  categoryId: string | null,
+  productGroup: ProductGroupDetails | undefined
+) => !categoryId || productGroup?.category?.id === Number(categoryId);
+
 const filterSuppliesByNumber = (
   supplies: SupplyDetails[],
   search: string | null
@@ -134,6 +140,18 @@ const server = createServer(async (request, response) => {
           name: 'Supply reviewer',
           email: 'reviewer@example.test',
         },
+      });
+      return;
+    }
+    const categoryPath = /^\/api\/v1\/categories\/(\d+)$/.exec(path);
+    if (categoryPath && request.method === 'GET' && session.categories) {
+      const category = session.categories.find(
+        ({ id }) => id === Number(categoryPath[1])
+      );
+      respond({
+        response,
+        status: category ? 200 : 404,
+        body: category ?? { message: 'Category not found' },
       });
       return;
     }
@@ -602,9 +620,19 @@ const server = createServer(async (request, response) => {
       '/api/v1/products': filterByName(
         session.productGroup ? [session.productGroup] : [],
         url.searchParams.get('search')
+      ).filter(() =>
+        matchesCategory(
+          url.searchParams.get('categoryId'),
+          session.productGroup
+        )
       ),
       '/api/v1/products/variants': filterByName(
-        session.products,
+        matchesCategory(
+          url.searchParams.get('categoryId'),
+          session.productGroup
+        )
+          ? session.products
+          : [],
         url.searchParams.get('search')
       ).map((variant) => toVariantListItem(variant, session.productGroup)),
       '/api/v1/units-of-measurement': [session.unit],

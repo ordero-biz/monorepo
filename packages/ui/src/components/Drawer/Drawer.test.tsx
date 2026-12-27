@@ -80,4 +80,21 @@ describe('Drawer', () => {
       'max-w-[calc(100%-var(--space-6))]'
     );
   });
+
+  it('supports a mobile-only backdrop with a desktop border separator', () => {
+    render(
+      <Drawer.Root defaultOpen>
+        <Drawer.Popup backdrop="mobile-only">
+          <Drawer.Header>
+            <Drawer.Title>Filters</Drawer.Title>
+          </Drawer.Header>
+        </Drawer.Popup>
+      </Drawer.Root>
+    );
+
+    expect(screen.getByRole('dialog')).toHaveClass(
+      'sm:border-l',
+      'sm:border-border'
+    );
+  });
 });

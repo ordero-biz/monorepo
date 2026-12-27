@@ -50,7 +50,7 @@ export const getSearchParamValue = (
   key: string
 ) => getSearchParamValues(searchParams, key)[0];
 
-const getIntegerSearchParam = (
+export const getIntegerSearchParam = (
   searchParams: SearchParamsLike,
   key: string,
   min: number
@@ -61,6 +61,16 @@ const getIntegerSearchParam = (
   return Number.isInteger(parsedValue) && parsedValue >= min
     ? parsedValue
     : undefined;
+};
+
+export const getEnumSearchParam = <const TValues extends readonly string[]>(
+  searchParams: SearchParamsLike,
+  key: string,
+  allowedValues: TValues
+): TValues[number] | undefined => {
+  const value = getSearchParamValue(searchParams, key);
+
+  return allowedValues.find((item) => item === value);
 };
 
 export const getListSearch = (searchParams: SearchParamsLike = {}) =>

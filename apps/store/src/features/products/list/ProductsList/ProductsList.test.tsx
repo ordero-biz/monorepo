@@ -37,6 +37,7 @@ vi.mock('@/lib/client/api/products', async () => ({
 const getProductVariantsMock = vi.mocked(getProductVariants);
 const getProductGroupsMock = vi.mocked(getProductGroups);
 const setPaginationMock = vi.fn();
+const onCategoryChangeMock = vi.fn();
 
 const createPagination = ({ page = 1, size = 10 } = {}) => ({
   page,
@@ -71,6 +72,10 @@ const productGroup = {
 const { setup } = prepareStoreSetup<ProductsListProps>({
   component: ProductsList,
   props: {
+    categoryFilter: {
+      onValueChange: onCategoryChangeMock,
+      value: null,
+    },
     listMode: PRODUCTS_LIST_MODE.variants,
     onListModeChange: vi.fn(),
     pagination: createPagination(),
@@ -88,6 +93,7 @@ describe('ProductsList', () => {
     getProductVariantsMock.mockReset();
     getProductGroupsMock.mockReset();
     setPaginationMock.mockReset();
+    onCategoryChangeMock.mockReset();
     mocks.push.mockReset();
     mocks.searchParams = new URLSearchParams();
   });
@@ -101,6 +107,7 @@ describe('ProductsList', () => {
     expect(
       screen.getByRole('searchbox', { name: 'Search products' })
     ).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Filters' })).toBeDisabled();
     expect(getProductGroupsMock).not.toHaveBeenCalled();
   });
 
@@ -163,7 +170,7 @@ describe('ProductsList', () => {
     setup();
 
     expect(
-      await screen.findByRole('table', { name: 'Products list' })
+      await screen.findByRole('table', { name: 'Variants list' })
     ).toBeVisible();
     expect(screen.getByText('RS')).toBeVisible();
     expect(screen.getByText('Running Shoes / Blue / 42')).toBeVisible();
@@ -367,6 +374,55 @@ describe('ProductsList', () => {
     expect(await screen.findByText('No variants found.')).toBeVisible();
   });
 
+  it('shows the applied category and clears it', async () => {
+    getProductVariantsMock.mockResolvedValue({
+      ok: true,
+      data: {
+        content: [],
+        page: { size: 10, number: 0, totalElements: 0, totalPages: 0 },
+      },
+    });
+    const user = userEvent.setup();
+
+    setup({
+      categoryFilter: {
+        onValueChange: onCategoryChangeMock,
+        value: { id: 4, name: 'Grains' },
+      },
+      filter: { categoryId: 4 },
+    });
+
+    expect(
+      await screen.findByText('No variants match these filters.')
+    ).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Filters, 1 applied' })
+    ).toBeVisible();
+    const appliedFilters = screen.getByRole('list', {
+      name: 'Applied filters',
+    });
+    expect(appliedFilters).toHaveTextContent('Category:Grains');
+
+    await user.click(
+      screen.getByRole('button', { name: 'Remove Category Grains' })
+    );
+    expect(onCategoryChangeMock).toHaveBeenLastCalledWith(null);
+    expect(
+      screen.getByRole('button', { name: 'Filters, 1 applied' })
+    ).toHaveFocus();
+
+    await user.click(screen.getByRole('button', { name: 'Clear all' }));
+    expect(onCategoryChangeMock).toHaveBeenCalledTimes(2);
+
+    await user.click(
+      screen.getByRole('button', { name: 'Filters, 1 applied' })
+    );
+    await user.click(screen.getByRole('button', { name: 'Clear category' }));
+    expect(onCategoryChangeMock).toHaveBeenCalledTimes(3);
+    expect(onCategoryChangeMock).toHaveBeenLastCalledWith(null);
+    expect(screen.getByRole('combobox', { name: 'Category' })).toHaveFocus();
+  });
+
   it('delegates pagination changes to the supplied controller', async () => {
     mocks.searchParams = new URLSearchParams('page=1&size=25&sort=name%2Casc');
     getProductVariantsMock.mockResolvedValue({
@@ -498,6 +554,128 @@ describe('ProductsList', () => {
     await user.click(screen.getByRole('button', { name: 'Products' }));
 
     expect(onListModeChange).not.toHaveBeenCalled();
+  });
+
+  it('keeps applied filters clearable on error and focuses the heading after clearing', async () => {
+    getProductVariantsMock
+      .mockResolvedValueOnce({
+        ok: false,
+        error: { status: 500, message: 'Could not load products.' },
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        data: {
+          content: [productVariant],
+          page: { size: 10, number: 0, totalElements: 1, totalPages: 1 },
+        },
+      });
+    const user = userEvent.setup();
+
+    const { renderResult } = setup({
+      categoryFilter: {
+        onValueChange: onCategoryChangeMock,
+        value: { id: 4, name: 'Grains' },
+      },
+      filter: { categoryId: 4 },
+    });
+
+    expect(
+      await screen.findByText("We couldn't load your products right now.")
+    ).toBeVisible();
+    await user.click(
+      screen.getByRole('button', { name: 'Remove Category Grains' })
+    );
+
+    expect(onCategoryChangeMock).toHaveBeenCalledWith(null);
+    expect(screen.getByRole('heading', { name: 'Variants' })).toHaveFocus();
+
+    // Even when clearing transitions straight to loaded data, focus lands on the heading.
+    renderResult.rerender({
+      categoryFilter: {
+        onValueChange: onCategoryChangeMock,
+        value: null,
+      },
+      filter: undefined,
+    });
+
+    expect(await screen.findByText('Running Shoes / Blue / 42')).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Variants' })).toHaveFocus();
+  });
+
+  it('hides the stale drawer result count while a new search loads', async () => {
+    let resolveSearch: (
+      value: Awaited<ReturnType<typeof getProductVariants>>
+    ) => void = () => {};
+
+    getProductVariantsMock
+      .mockResolvedValueOnce({
+        ok: true,
+        data: {
+          content: [productVariant],
+          page: { size: 10, number: 0, totalElements: 12, totalPages: 2 },
+        },
+      })
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolveSearch = resolve;
+        })
+      );
+    const user = userEvent.setup();
+
+    const { renderResult } = setup();
+
+    await screen.findByText('Running Shoes / Blue / 42');
+    renderResult.rerender({ filter: { search: 'trail' } });
+
+    await waitFor(() => {
+      expect(getProductVariantsMock).toHaveBeenCalledTimes(2);
+    });
+    await user.click(screen.getByRole('button', { name: 'Filters' }));
+    expect(
+      screen.getByRole('button', { name: 'Show results' })
+    ).toBeInTheDocument();
+
+    resolveSearch({
+      ok: true,
+      data: {
+        content: [],
+        page: { size: 10, number: 0, totalElements: 0, totalPages: 0 },
+      },
+    });
+
+    expect(
+      await screen.findByRole('button', { name: 'Show 0 results' })
+    ).toBeInTheDocument();
+  });
+
+  it('suggests switching to Variants when a Products search has no matches even with a category filter', async () => {
+    getProductGroupsMock.mockResolvedValue({
+      ok: true,
+      data: {
+        content: [],
+        page: {
+          size: 10,
+          number: 0,
+          totalElements: 0,
+          totalPages: 0,
+        },
+      },
+    });
+
+    setup({
+      categoryFilter: {
+        onValueChange: onCategoryChangeMock,
+        value: { id: 4, name: 'Grains' },
+      },
+      filter: { categoryId: 4, search: 'SKU-123' },
+      listMode: PRODUCTS_LIST_MODE.products,
+    });
+
+    expect(
+      await screen.findByText(
+        'No products match your search. Searching by SKU or barcode? Switch to Variants.'
+      )
+    ).toBeVisible();
   });
 
   it('replaces an out-of-range page with the last available page', async () => {

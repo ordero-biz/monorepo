@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import type { ButtonColor, ButtonSize, ButtonVariant } from '../Button';
 
 export type DrawerRootProps = {
@@ -13,11 +13,15 @@ export type DrawerTriggerProps = {
   children?: ReactNode;
   disabled?: boolean;
   id?: string;
+  ref?: Ref<HTMLButtonElement>;
   title?: string;
 };
 
+export type DrawerBackdrop = 'default' | 'mobile-only' | 'none';
+
 export type DrawerPopupProps = {
   'aria-describedby'?: string;
+  backdrop?: DrawerBackdrop;
   children?: ReactNode;
   id?: string;
 };

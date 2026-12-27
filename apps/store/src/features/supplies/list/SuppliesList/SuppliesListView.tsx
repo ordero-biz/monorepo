@@ -1,7 +1,8 @@
 'use client';
 
+import { getSuppliesListFilter } from '@/lib/domain/supplies/url';
 import { useListSearch } from '@/lib/hooks/useListSearch';
-import { usePaginationSearchParams } from '@/lib/hooks/usePaginationSearchParams';
+import { useListSearchParams } from '@/lib/hooks/useListSearchParams';
 import { SuppliesList } from './SuppliesList';
 import { SuppliesListHeader } from './SuppliesListHeader';
 import type { SuppliesListViewProps } from './types';
@@ -13,17 +14,13 @@ export const SuppliesListView = ({
     page,
     paginationInput: currentPaginationInput,
     resetPagination,
+    searchParams,
     setPagination,
     size,
-  } = usePaginationSearchParams({ paginationInput });
+  } = useListSearchParams({ paginationInput });
 
-  const {
-    clearSearch,
-    searchValue,
-    setSearchValue,
-    submitSearch,
-    submittedSearch,
-  } = useListSearch({ resetPagination });
+  const { clearSearch, searchValue, setSearchValue, submitSearch } =
+    useListSearch({ resetPagination, searchParams });
 
   const pagination = {
     page,
@@ -42,7 +39,7 @@ export const SuppliesListView = ({
     <div className="flex flex-col gap-[var(--space-2)]">
       <SuppliesListHeader />
       <SuppliesList
-        filter={submittedSearch ? { search: submittedSearch } : undefined}
+        filter={getSuppliesListFilter(searchParams)}
         pagination={pagination}
         paginationInput={currentPaginationInput}
         search={search}
