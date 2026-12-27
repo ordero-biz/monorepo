@@ -99,15 +99,15 @@ const labelClassName =
 const colorClassNames = {
   error: {
     defaultBorder: 'border-error-main',
-    pressed: 'bg-error-8 text-swap-main-light-error',
+    pressed: 'bg-error-8 text-error-main',
     pressedBorder: 'border-error-main',
-    standalone: 'text-swap-main-light-error hover:bg-error-8',
+    standalone: 'text-error-main hover:bg-error-8',
   },
   info: {
     defaultBorder: 'border-info-main',
-    pressed: 'bg-info-8 text-swap-main-light-info',
+    pressed: 'bg-info-8 text-info-main',
     pressedBorder: 'border-info-main',
-    standalone: 'text-swap-main-light-info hover:bg-info-8',
+    standalone: 'text-info-main hover:bg-info-8',
   },
   inherit: {
     defaultBorder: 'border-button-outlined',
@@ -118,27 +118,27 @@ const colorClassNames = {
   },
   primary: {
     defaultBorder: 'border-primary-main',
-    pressed: 'bg-primary-8 text-swap-main-light-primary',
+    pressed: 'bg-primary-8 text-primary-main',
     pressedBorder: 'border-primary-main',
-    standalone: 'text-swap-main-light-primary hover:bg-primary-8',
+    standalone: 'text-primary-main hover:bg-primary-8',
   },
   secondary: {
     defaultBorder: 'border-secondary-main',
-    pressed: 'bg-secondary-8 text-swap-main-light-secondary',
+    pressed: 'bg-secondary-8 text-secondary-main',
     pressedBorder: 'border-secondary-main',
-    standalone: 'text-swap-main-light-secondary hover:bg-secondary-8',
+    standalone: 'text-secondary-main hover:bg-secondary-8',
   },
   success: {
     defaultBorder: 'border-success-main',
-    pressed: 'bg-success-8 text-swap-main-light-success',
+    pressed: 'bg-success-8 text-success-main',
     pressedBorder: 'border-success-main',
-    standalone: 'text-swap-main-light-success hover:bg-success-8',
+    standalone: 'text-success-main hover:bg-success-8',
   },
   warning: {
     defaultBorder: 'border-warning-main',
-    pressed: 'bg-warning-8 text-swap-main-light-warning',
+    pressed: 'bg-warning-8 text-warning-main',
     pressedBorder: 'border-warning-main',
-    standalone: 'text-swap-main-light-warning hover:bg-warning-8',
+    standalone: 'text-warning-main hover:bg-warning-8',
   },
 } satisfies Record<
   ToggleButtonColor,

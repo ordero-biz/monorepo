@@ -42,7 +42,7 @@ const chipVariants = cva(
       {
         color: 'primary',
         variant: 'filled',
-        class: 'bg-[var(--primary-main)] text-[var(--white-main)]',
+        class: 'bg-[var(--primary-main)] text-grey-800',
       },
       {
         color: 'secondary',
@@ -52,12 +52,12 @@ const chipVariants = cva(
       {
         color: 'info',
         variant: 'filled',
-        class: 'bg-[var(--info-main)] text-[var(--white-main)]',
+        class: 'bg-[var(--info-main)] text-grey-800',
       },
       {
         color: 'success',
         variant: 'filled',
-        class: 'bg-[var(--success-main)] text-[var(--white-main)]',
+        class: 'bg-[var(--success-main)] text-grey-800',
       },
       {
         color: 'warning',
@@ -67,7 +67,7 @@ const chipVariants = cva(
       {
         color: 'error',
         variant: 'filled',
-        class: 'bg-[var(--error-main)] text-[var(--white-main)]',
+        class: 'bg-[var(--error-main)] text-grey-800',
       },
       {
         color: 'inherit',
@@ -82,7 +82,7 @@ const chipVariants = cva(
       {
         color: 'secondary',
         variant: 'outlined',
-        class: 'border-[var(--secondary-main)] text-swap-main-light-secondary',
+        class: 'border-[var(--secondary-main)] text-[var(--secondary-main)]',
       },
       {
         color: 'info',

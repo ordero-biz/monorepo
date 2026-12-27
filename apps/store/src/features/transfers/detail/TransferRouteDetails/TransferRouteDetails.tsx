@@ -15,7 +15,7 @@ const inTransitRoute = {
   ChipIcon: Truck,
   color: 'info',
   iconClassName: undefined,
-  arrowClassName: 'text-swap-main-light-info',
+  arrowClassName: 'text-[var(--info-main)]',
   sourceState: 'Dispatched',
   sourceStateColor: 'inherit',
   destinationState: 'Awaiting receipt',
