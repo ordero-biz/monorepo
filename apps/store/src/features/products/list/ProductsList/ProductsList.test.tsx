@@ -556,14 +556,22 @@ describe('ProductsList', () => {
     expect(onListModeChange).not.toHaveBeenCalled();
   });
 
-  it('keeps applied filters clearable on error and focuses Retry after clearing', async () => {
-    getProductVariantsMock.mockResolvedValue({
-      ok: false,
-      error: { status: 500, message: 'Could not load products.' },
-    });
+  it('keeps applied filters clearable on error and focuses the heading after clearing', async () => {
+    getProductVariantsMock
+      .mockResolvedValueOnce({
+        ok: false,
+        error: { status: 500, message: 'Could not load products.' },
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        data: {
+          content: [productVariant],
+          page: { size: 10, number: 0, totalElements: 1, totalPages: 1 },
+        },
+      });
     const user = userEvent.setup();
 
-    setup({
+    const { renderResult } = setup({
       categoryFilter: {
         onValueChange: onCategoryChangeMock,
         value: { id: 4, name: 'Grains' },
@@ -579,7 +587,19 @@ describe('ProductsList', () => {
     );
 
     expect(onCategoryChangeMock).toHaveBeenCalledWith(null);
-    expect(screen.getByRole('button', { name: 'Retry' })).toHaveFocus();
+    expect(screen.getByRole('heading', { name: 'Variants' })).toHaveFocus();
+
+    // Even when clearing transitions straight to loaded data, focus lands on the heading.
+    renderResult.rerender({
+      categoryFilter: {
+        onValueChange: onCategoryChangeMock,
+        value: null,
+      },
+      filter: undefined,
+    });
+
+    expect(await screen.findByText('Running Shoes / Blue / 42')).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Variants' })).toHaveFocus();
   });
 
   it('hides the stale drawer result count while a new search loads', async () => {

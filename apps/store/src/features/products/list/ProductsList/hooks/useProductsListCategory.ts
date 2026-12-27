@@ -54,11 +54,15 @@ export const useProductsListCategory = ({
       return categoryQuery.data.name;
     }
 
+    if (categoryQuery.isError) {
+      return 'Unknown category';
+    }
+
     if (selectedCategory?.id === categoryId) {
       return selectedCategory?.name;
     }
 
-    return categoryQuery.isError ? 'Unknown category' : 'Loading...';
+    return 'Loading...';
   };
 
   return {

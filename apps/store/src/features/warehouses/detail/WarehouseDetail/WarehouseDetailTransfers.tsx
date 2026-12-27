@@ -48,6 +48,7 @@ export const WarehouseDetailTransfers = ({
       <WarehouseDetailListHeader
         title="Transfers"
         total={transfersQuery.data?.page.totalElements}
+        isLoading={transfersQuery.isPlaceholderData}
         actions={headerActions}
       />
       <WarehouseDetailTransfersSummary

@@ -1,7 +1,7 @@
 'use client';
 
 import { X } from 'lucide-react';
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { CategoriesAsyncCombobox } from '@/features/categories';
 import { ListAppliedFilters } from '@/lib/components/ListAppliedFilters';
 import {
@@ -64,7 +64,8 @@ export const ProductsList = ({
   search,
 }: ProductsListProps) => {
   const filtersButtonRef = useRef<HTMLButtonElement>(null);
-  const retryButtonRef = useRef<HTMLElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const restoreHeadingFocusRef = useRef(false);
   const categoryInputRef = useRef<HTMLInputElement>(null);
   const isVariantsMode = listMode === PRODUCTS_LIST_MODE.variants;
 
@@ -83,6 +84,22 @@ export const ProductsList = ({
   const selectedProductListQuery = isVariantsMode
     ? productVariantsQuery
     : productGroupsQuery;
+
+  useEffect(() => {
+    if (
+      !restoreHeadingFocusRef.current ||
+      selectedProductListQuery.status === 'pending'
+    ) {
+      return;
+    }
+
+    restoreHeadingFocusRef.current = false;
+
+    // Avoid stealing focus if the user moved elsewhere while loading.
+    if (document.activeElement === document.body) {
+      headingRef.current?.focus();
+    }
+  }, [selectedProductListQuery.status]);
 
   const tablePagination = useControlledTablePagination({
     isPlaceholderData: selectedProductListQuery.isPlaceholderData,
@@ -174,7 +191,7 @@ export const ProductsList = ({
     </ListFiltersDrawer>
   );
 
-  const appliedFiltersList = [
+  const getAppliedFiltersList = (onRemove: () => void) => [
     {
       id: 'category',
       label: 'Category',
@@ -183,12 +200,30 @@ export const ProductsList = ({
             {
               id: String(categoryFilter.value.id),
               label: categoryFilter.value.name,
-              onRemove: () => categoryFilter.onValueChange(null),
+              onRemove,
             },
           ]
         : [],
     },
   ];
+
+  const clearCategory = () => categoryFilter.onValueChange(null);
+
+  const clearCategoryFromError = () => {
+    // Keep focus on the heading when clearing exits the error card and unmounts Retry.
+    restoreHeadingFocusRef.current = true;
+    clearCategory();
+  };
+
+  const heading = (
+    <h2
+      className="rounded-[var(--radius-0-5)] text-[length:var(--subtitle1-size-desktop)] leading-[var(--subtitle1-line-height-desktop)] font-[var(--subtitle1-weight)] [font-family:var(--subtitle1-family)] outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+      ref={headingRef}
+      tabIndex={-1}
+    >
+      {listModeTitles[listMode]}
+    </h2>
+  );
 
   const toolbar = (
     <div className="flex w-full items-center gap-[var(--space-1)]">
@@ -204,9 +239,7 @@ export const ProductsList = ({
           <div className="flex w-full flex-col gap-[var(--space-2)]">
             <div className="flex w-full flex-wrap items-center justify-between gap-[var(--space-2)]">
               <div className="flex items-center gap-[var(--space-1)]">
-                <h2 className="text-[length:var(--subtitle1-size-desktop)] leading-[var(--subtitle1-line-height-desktop)] font-[var(--subtitle1-weight)] [font-family:var(--subtitle1-family)]">
-                  {listModeTitles[listMode]}
-                </h2>
+                {heading}
               </div>
               {listModeToggle}
             </div>
@@ -229,16 +262,14 @@ export const ProductsList = ({
           <div className="flex w-full flex-col gap-[var(--space-2)]">
             <div className="flex w-full flex-wrap items-center justify-between gap-[var(--space-2)]">
               <div className="flex items-center gap-[var(--space-1)]">
-                <h2 className="text-[length:var(--subtitle1-size-desktop)] leading-[var(--subtitle1-line-height-desktop)] font-[var(--subtitle1-weight)] [font-family:var(--subtitle1-family)]">
-                  {listModeTitles[listMode]}
-                </h2>
+                {heading}
               </div>
               {listModeToggle}
             </div>
             <ListAppliedFilters
-              filters={appliedFiltersList}
-              focusTargetRef={retryButtonRef}
-              onClear={() => categoryFilter.onValueChange(null)}
+              filters={getAppliedFiltersList(clearCategoryFromError)}
+              focusTargetRef={headingRef}
+              onClear={clearCategoryFromError}
             />
           </div>
         </Card.Content>
@@ -251,7 +282,6 @@ export const ProductsList = ({
               <Button
                 color="inherit"
                 onClick={() => selectedProductListQuery.refetch()}
-                ref={retryButtonRef}
                 size="s"
                 type="button"
               >
@@ -288,9 +318,7 @@ export const ProductsList = ({
     <div className="flex w-full flex-col gap-[var(--space-2)]">
       <div className="flex w-full flex-wrap items-center justify-between gap-[var(--space-2)]">
         <div className="flex items-center gap-[var(--space-1)]">
-          <h2 className="text-[length:var(--subtitle1-size-desktop)] leading-[var(--subtitle1-line-height-desktop)] font-[var(--subtitle1-weight)] [font-family:var(--subtitle1-family)]">
-            {listModeTitles[listMode]}
-          </h2>
+          {heading}
           <ProductsListResultsCount
             isFiltered={isFiltered}
             isLoading={isLoading}
@@ -301,9 +329,9 @@ export const ProductsList = ({
       </div>
       {toolbar}
       <ListAppliedFilters
-        filters={appliedFiltersList}
+        filters={getAppliedFiltersList(clearCategory)}
         focusTargetRef={filtersButtonRef}
-        onClear={() => categoryFilter.onValueChange(null)}
+        onClear={clearCategory}
       />
     </div>
   );

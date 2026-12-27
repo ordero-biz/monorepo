@@ -21,6 +21,13 @@ export const useWarehouseTransferFilter = ({
   const filter = getWarehouseTransferFilter(searchParams);
 
   const setFilter = (nextFilter?: WarehouseTransferFilter) => {
+    if (
+      filter?.direction === nextFilter?.direction &&
+      filter?.status === nextFilter?.status
+    ) {
+      return;
+    }
+
     resetPagination({
       updateSearchParams: (nextSearchParams) => {
         if (nextFilter) {

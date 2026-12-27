@@ -204,4 +204,60 @@ describe('useListSearchParams', () => {
     expect(result.current.searchParams.get('categoryId')).toBeNull();
     expect(result.current.searchParams.get('search')).toBe('tea');
   });
+
+  it('uses the latest pending page and size when resetPagination runs synchronously after setPagination', () => {
+    navigationMocks.searchParams = new URLSearchParams('page=1&size=10');
+    const { result } = renderHook(() => useListSearchParams({}));
+
+    act(() => {
+      result.current.setPagination({ page: 2, size: 25 });
+      result.current.resetPagination();
+    });
+
+    expect(navigationMocks.push).toHaveBeenLastCalledWith(
+      '/products?page=1&size=25',
+      { scroll: false }
+    );
+    expect(result.current.page).toBe(1);
+    expect(result.current.size).toBe(25);
+  });
+
+  it('does not navigate when the updated search params match the settled URL', () => {
+    navigationMocks.searchParams = new URLSearchParams('page=1&size=10');
+    const { result } = renderHook(() => useListSearchParams({}));
+
+    act(() => {
+      result.current.resetPagination({
+        updateSearchParams: (searchParams) => {
+          searchParams.delete('categoryId');
+        },
+      });
+    });
+
+    expect(navigationMocks.push).not.toHaveBeenCalled();
+    expect(navigationMocks.replace).not.toHaveBeenCalled();
+  });
+
+  it('clears stale queued entries on popstate so Back/Forward is not swallowed', () => {
+    navigationMocks.searchParams = new URLSearchParams('page=1&size=10');
+    const { rerender, result } = renderHook(() => useListSearchParams({}));
+
+    // Initiate page=2, then revert to the already-settled page=1 before page=2 emits.
+    act(() => {
+      result.current.setPagination({ page: 2, size: 10 });
+      result.current.setPagination({ page: 1, size: 10 });
+    });
+
+    expect(result.current.page).toBe(1);
+
+    // Later Back/Forward navigates to page=2 without page=2 having emitted earlier.
+    act(() => {
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
+    navigationMocks.searchParams = new URLSearchParams('page=2&size=10');
+    rerender();
+
+    expect(result.current.page).toBe(2);
+    expect(result.current.searchParams.get('page')).toBe('2');
+  });
 });

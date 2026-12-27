@@ -90,16 +90,16 @@ export const useListSearchParams = ({
         ? router.replace
         : router.push;
 
-      latestSearchParamsRef.current = nextSearchParams;
-
-      // Avoid waiting indefinitely when navigating to the already-settled URL.
       if (
-        pendingQueueRef.current.length > 0 ||
-        nextKey !== settledKeyRef.current
+        pendingQueueRef.current.length === 0 &&
+        nextKey === settledKeyRef.current
       ) {
-        pendingQueueRef.current = [...pendingQueueRef.current, nextKey];
-        setPendingSearchParams(nextSearchParams);
+        return;
       }
+
+      latestSearchParamsRef.current = nextSearchParams;
+      pendingQueueRef.current = [...pendingQueueRef.current, nextKey];
+      setPendingSearchParams(nextSearchParams);
 
       updateSearchParamsRouterAction(
         `${pathname}?${nextSearchParams.toString()}`,
@@ -110,10 +110,21 @@ export const useListSearchParams = ({
   );
 
   useEffect(() => {
+    const handlePopState = () => {
+      // Clear queued navigations on Back/Forward so a coalesced entry cannot swallow history updates.
+      pendingQueueRef.current = [];
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  useEffect(() => {
     const pendingQueue = pendingQueueRef.current;
 
     if (pendingQueue.length === 0) {
       latestSearchParamsRef.current = searchParams;
+      setPendingSearchParams(undefined);
       return;
     }
 
@@ -165,10 +176,15 @@ export const useListSearchParams = ({
 
   const resetPagination: ResetPagination = useCallback(
     ({ replace, updateSearchParams }: ResetPaginationArgs = {}) => {
-      const currentPage =
-        currentPaginationInputRef.current.page ?? DEFAULT_PAGE.page;
-      const currentSize =
-        currentPaginationInputRef.current.size ?? DEFAULT_PAGE.size;
+      const latestSearchParams = new URLSearchParams(
+        latestSearchParamsRef.current.toString()
+      );
+      const latestPaginationInput =
+        latestSearchParams.has('page') || latestSearchParams.has('size')
+          ? getPaginationSearchInput(latestSearchParams)
+          : currentPaginationInputRef.current;
+      const currentPage = latestPaginationInput.page ?? DEFAULT_PAGE.page;
+      const currentSize = latestPaginationInput.size ?? DEFAULT_PAGE.size;
 
       if (currentPage === DEFAULT_PAGE.page && !updateSearchParams) {
         return;

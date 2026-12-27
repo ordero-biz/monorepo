@@ -1,6 +1,6 @@
 # Products List Rules
 
-Status: accepted for the current implementation. Updated: 2026-12-24.
+Status: accepted for the current implementation. Updated: 2026-12-27.
 
 The Products list (`/products`) shows either **Variants** (default,
 `listMode=variants`) or **Products** (`listMode=products`).
@@ -47,8 +47,8 @@ attributes column; attributes stay on the product detail page, which reads
   field. On initial load (`isPending`), the search field and **Filters** button
   are rendered disabled. On error (`isError`), the heading and mode toggle
   remain (plus applied filters when a category is set, so users can clear them
-  and focus moves to **Retry**), while the count chip and search field are
-  omitted alongside the error message and **Retry** button.
+  and focus moves to the mode heading), while the count chip and search field
+  are omitted alongside the error message and **Retry** button.
 
 | Mode | Fields matched by the service |
 | --- | --- |

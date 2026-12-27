@@ -3,6 +3,10 @@
 import { Dialog } from '@ordero/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { categoriesQueryKeys } from '@/lib/query/categories/categoriesQueryKeys';
+import {
+  productGroupsQueryKeys,
+  productVariantsQueryKeys,
+} from '@/lib/query/products/productsQueryKeys';
 import { useUpdateCategoryForm } from './hooks/useUpdateCategoryForm';
 import type { UpdateCategoryDialogProps } from './types';
 import { UpdateCategoryDialogFormContent } from './UpdateCategoryDialogFormContent';
@@ -26,6 +30,9 @@ export const UpdateCategoryDialog = ({
           updatedCategory.parentCategory?.id,
         ].filter((categoryId): categoryId is number => categoryId !== undefined)
       );
+      const parentChanged =
+        (category.parentCategory?.id ?? null) !==
+        (updatedCategory.parentCategory?.id ?? null);
 
       await Promise.all([
         queryClient.invalidateQueries({
@@ -39,6 +46,17 @@ export const UpdateCategoryDialog = ({
             queryKey: categoriesQueryKeys.children(parentCategoryId),
           })
         ),
+        // Category filters include descendants, so reparenting affects product lists.
+        ...(parentChanged
+          ? [
+              queryClient.invalidateQueries({
+                queryKey: productGroupsQueryKeys.list,
+              }),
+              queryClient.invalidateQueries({
+                queryKey: productVariantsQueryKeys.list,
+              }),
+            ]
+          : []),
       ]);
     },
   });

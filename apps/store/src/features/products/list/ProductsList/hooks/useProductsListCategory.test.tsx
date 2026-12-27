@@ -88,4 +88,29 @@ describe('useProductsListCategory', () => {
       name: 'Unknown category',
     });
   });
+
+  it('shows Unknown category when a locally selected category fails to load', () => {
+    const { rerender, result } = renderHook(
+      ({ searchParams }) =>
+        useProductsListCategory({
+          resetPagination: resetPaginationMock,
+          searchParams,
+        }),
+      { initialProps: { searchParams: new URLSearchParams() } }
+    );
+
+    act(() => {
+      result.current.setCategory({ id: 5, name: 'Coffee' });
+    });
+
+    rerender({ searchParams: new URLSearchParams('categoryId=5') });
+    expect(result.current.category).toEqual({ id: 5, name: 'Coffee' });
+
+    categoryQueryMocks.isError = true;
+    rerender({ searchParams: new URLSearchParams('categoryId=5') });
+    expect(result.current.category).toEqual({
+      id: 5,
+      name: 'Unknown category',
+    });
+  });
 });

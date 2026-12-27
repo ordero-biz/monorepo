@@ -56,5 +56,6 @@ export type ActivateWarehouseDialogProps = {
 export type WarehouseDetailListHeaderProps = {
   title: string;
   total?: number;
+  isLoading?: boolean;
   actions?: ReactNode;
 };
