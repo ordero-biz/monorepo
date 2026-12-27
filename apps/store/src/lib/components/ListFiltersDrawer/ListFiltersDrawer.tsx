@@ -53,7 +53,7 @@ export const ListFiltersDrawer = ({
           </span>
         )}
       </Drawer.Trigger>
-      <Drawer.Popup>
+      <Drawer.Popup backdrop="mobile-only">
         <Drawer.Header closeLabel="Close filters">
           <Drawer.Title>Filters</Drawer.Title>
         </Drawer.Header>

@@ -3,6 +3,18 @@ const transitionClassName =
 
 export const backdropClassName = `fixed inset-0 z-50 min-h-dvh bg-[var(--backdrop)] transition-opacity data-[ending-style]:opacity-0 data-[starting-style]:opacity-0 supports-[-webkit-touch-callout:none]:absolute ${transitionClassName}`;
 
+export const backdropVariantClassNames = {
+  default: backdropClassName,
+  'mobile-only': `${backdropClassName} sm:bg-transparent`,
+  none: `fixed inset-0 z-50 min-h-dvh bg-transparent supports-[-webkit-touch-callout:none]:absolute`,
+} as const;
+
+export const popupBorderClassNames = {
+  default: '',
+  'mobile-only': 'sm:border-l sm:border-border',
+  none: 'border-l border-border',
+} as const;
+
 export const viewportClassName = 'fixed inset-0 z-50';
 
 // On narrow screens part of the page stays visible to show the panel is on top.

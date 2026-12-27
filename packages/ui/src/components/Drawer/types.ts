@@ -17,8 +17,11 @@ export type DrawerTriggerProps = {
   title?: string;
 };
 
+export type DrawerBackdrop = 'default' | 'mobile-only' | 'none';
+
 export type DrawerPopupProps = {
   'aria-describedby'?: string;
+  backdrop?: DrawerBackdrop;
   children?: ReactNode;
   id?: string;
 };
