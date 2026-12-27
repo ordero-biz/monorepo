@@ -1,18 +1,23 @@
 'use client';
 
+import { X } from 'lucide-react';
 import { useRef } from 'react';
 import { CategoriesAsyncCombobox } from '@/features/categories';
 import { ListAppliedFilters } from '@/lib/components/ListAppliedFilters';
-import {
-  ListFiltersDrawer,
-  ListFiltersSection,
-} from '@/lib/components/ListFiltersDrawer';
+import { ListFiltersDrawer } from '@/lib/components/ListFiltersDrawer';
 import { ListSearchField } from '@/lib/components/ListSearchField';
 import { PRODUCTS_LIST_MODE } from '@/lib/domain/products/constants';
 import { useProductGroupsQuery } from '@/lib/hooks/products/useProductGroupsQuery';
 import { useProductVariantsQuery } from '@/lib/hooks/products/useProductVariantsQuery';
 import { useControlledTablePagination } from '@/lib/hooks/useTablePagination';
-import { Button, Card, DataTable, ToggleButton, Typography } from '@/ui/index';
+import {
+  Button,
+  Card,
+  DataTable,
+  IconButton,
+  ToggleButton,
+  Typography,
+} from '@/ui/index';
 import { productGroupColumns, productVariantColumns } from './columns';
 import { ProductsListResultsCount } from './ProductsListResultsCount';
 import type { ProductsListMode, ProductsListProps } from './types';
@@ -51,6 +56,7 @@ export const ProductsList = ({
   search,
 }: ProductsListProps) => {
   const filtersButtonRef = useRef<HTMLButtonElement>(null);
+  const categoryInputRef = useRef<HTMLInputElement>(null);
   const isVariantsMode = listMode === PRODUCTS_LIST_MODE.variants;
 
   const productVariantsQuery = useProductVariantsQuery(
@@ -121,15 +127,34 @@ export const ProductsList = ({
       resultsCount={selectedProductListQuery.data?.page.totalElements}
       triggerRef={filtersButtonRef}
     >
-      <ListFiltersSection title="Category">
-        <CategoriesAsyncCombobox
-          aria-label="Category"
-          helperText="Subcategories are included"
-          onValueChange={categoryFilter.onValueChange}
-          placeholder="All categories"
-          value={categoryFilter.value}
-        />
-      </ListFiltersSection>
+      <CategoriesAsyncCombobox
+        endAdornment={
+          categoryFilter.value ? (
+            <IconButton
+              aria-label="Clear category"
+              color="inherit"
+              onClick={(event) => {
+                event.stopPropagation();
+                categoryFilter.onValueChange(null);
+                categoryInputRef.current?.focus();
+              }}
+              onPointerDown={(event) => event.stopPropagation()}
+              size="xs"
+              type="button"
+              variant="text"
+            >
+              <X aria-hidden="true" />
+            </IconButton>
+          ) : undefined
+        }
+        helperText="Subcategories are included"
+        label="Category"
+        onValueChange={categoryFilter.onValueChange}
+        placeholder="All categories"
+        ref={categoryInputRef}
+        size="s"
+        value={categoryFilter.value}
+      />
     </ListFiltersDrawer>
   );
 

@@ -412,6 +412,14 @@ describe('ProductsList', () => {
 
     await user.click(screen.getByRole('button', { name: 'Clear all' }));
     expect(onCategoryChangeMock).toHaveBeenCalledTimes(2);
+
+    await user.click(
+      screen.getByRole('button', { name: 'Filters, 1 applied' })
+    );
+    await user.click(screen.getByRole('button', { name: 'Clear category' }));
+    expect(onCategoryChangeMock).toHaveBeenCalledTimes(3);
+    expect(onCategoryChangeMock).toHaveBeenLastCalledWith(null);
+    expect(screen.getByRole('combobox', { name: 'Category' })).toHaveFocus();
   });
 
   it('delegates pagination changes to the supplied controller', async () => {
