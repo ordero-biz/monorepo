@@ -51,6 +51,8 @@ export const useListSearchParams = ({
   // Includes updates whose navigation has not settled, so the next one keeps them.
   const latestSearchParamsRef =
     useRef<Pick<URLSearchParams, 'toString'>>(searchParams);
+  const searchParamsRef = useRef(searchParams);
+  searchParamsRef.current = searchParams;
   // Canonical keys for navigations we initiated that have not settled yet, in dispatch order.
   const pendingQueueRef = useRef<string[]>([]);
   const [pendingSearchParams, setPendingSearchParams] = useState<
@@ -111,8 +113,12 @@ export const useListSearchParams = ({
 
   useEffect(() => {
     const handlePopState = () => {
-      // Clear queued navigations on Back/Forward so a coalesced entry cannot swallow history updates.
+      // Clear queued navigations and pending state on Back/Forward so a coalesced
+      // entry cannot swallow history updates or leave stale params when searchParams
+      // does not change.
       pendingQueueRef.current = [];
+      latestSearchParamsRef.current = searchParamsRef.current;
+      setPendingSearchParams(undefined);
     };
 
     window.addEventListener('popstate', handlePopState);

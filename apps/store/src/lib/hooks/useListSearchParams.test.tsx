@@ -260,4 +260,37 @@ describe('useListSearchParams', () => {
     expect(result.current.page).toBe(2);
     expect(result.current.searchParams.get('page')).toBe('2');
   });
+
+  it('clears pending state on popstate even when searchParams does not change', () => {
+    navigationMocks.searchParams = new URLSearchParams('page=1&size=10');
+    const { result } = renderHook(() => useListSearchParams({}));
+
+    act(() => {
+      result.current.setPagination({
+        page: 1,
+        size: 10,
+        updateSearchParams: (searchParams) => {
+          searchParams.set('categoryId', '5');
+        },
+      });
+    });
+
+    expect(result.current.searchParams.get('categoryId')).toBe('5');
+
+    // Back returns to the already-settled URL before the push updates useSearchParams().
+    act(() => {
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
+
+    expect(result.current.searchParams.get('categoryId')).toBeNull();
+
+    act(() => {
+      result.current.setPagination({ page: 2, size: 10 });
+    });
+
+    expect(navigationMocks.push).toHaveBeenLastCalledWith(
+      '/products?page=2&size=10',
+      { scroll: false }
+    );
+  });
 });
