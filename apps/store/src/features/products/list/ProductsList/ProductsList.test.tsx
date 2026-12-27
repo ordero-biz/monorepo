@@ -107,6 +107,7 @@ describe('ProductsList', () => {
     expect(
       screen.getByRole('searchbox', { name: 'Search products' })
     ).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Filters' })).toBeDisabled();
     expect(getProductGroupsMock).not.toHaveBeenCalled();
   });
 
@@ -169,7 +170,7 @@ describe('ProductsList', () => {
     setup();
 
     expect(
-      await screen.findByRole('table', { name: 'Products list' })
+      await screen.findByRole('table', { name: 'Variants list' })
     ).toBeVisible();
     expect(screen.getByText('RS')).toBeVisible();
     expect(screen.getByText('Running Shoes / Blue / 42')).toBeVisible();
@@ -553,6 +554,108 @@ describe('ProductsList', () => {
     await user.click(screen.getByRole('button', { name: 'Products' }));
 
     expect(onListModeChange).not.toHaveBeenCalled();
+  });
+
+  it('keeps applied filters clearable on error and focuses Retry after clearing', async () => {
+    getProductVariantsMock.mockResolvedValue({
+      ok: false,
+      error: { status: 500, message: 'Could not load products.' },
+    });
+    const user = userEvent.setup();
+
+    setup({
+      categoryFilter: {
+        onValueChange: onCategoryChangeMock,
+        value: { id: 4, name: 'Grains' },
+      },
+      filter: { categoryId: 4 },
+    });
+
+    expect(
+      await screen.findByText("We couldn't load your products right now.")
+    ).toBeVisible();
+    await user.click(
+      screen.getByRole('button', { name: 'Remove Category Grains' })
+    );
+
+    expect(onCategoryChangeMock).toHaveBeenCalledWith(null);
+    expect(screen.getByRole('button', { name: 'Retry' })).toHaveFocus();
+  });
+
+  it('hides the stale drawer result count while a new search loads', async () => {
+    let resolveSearch: (
+      value: Awaited<ReturnType<typeof getProductVariants>>
+    ) => void = () => {};
+
+    getProductVariantsMock
+      .mockResolvedValueOnce({
+        ok: true,
+        data: {
+          content: [productVariant],
+          page: { size: 10, number: 0, totalElements: 12, totalPages: 2 },
+        },
+      })
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolveSearch = resolve;
+        })
+      );
+    const user = userEvent.setup();
+
+    const { renderResult } = setup();
+
+    await screen.findByText('Running Shoes / Blue / 42');
+    renderResult.rerender({ filter: { search: 'trail' } });
+
+    await waitFor(() => {
+      expect(getProductVariantsMock).toHaveBeenCalledTimes(2);
+    });
+    await user.click(screen.getByRole('button', { name: 'Filters' }));
+    expect(
+      screen.getByRole('button', { name: 'Show results' })
+    ).toBeInTheDocument();
+
+    resolveSearch({
+      ok: true,
+      data: {
+        content: [],
+        page: { size: 10, number: 0, totalElements: 0, totalPages: 0 },
+      },
+    });
+
+    expect(
+      await screen.findByRole('button', { name: 'Show 0 results' })
+    ).toBeInTheDocument();
+  });
+
+  it('suggests switching to Variants when a Products search has no matches even with a category filter', async () => {
+    getProductGroupsMock.mockResolvedValue({
+      ok: true,
+      data: {
+        content: [],
+        page: {
+          size: 10,
+          number: 0,
+          totalElements: 0,
+          totalPages: 0,
+        },
+      },
+    });
+
+    setup({
+      categoryFilter: {
+        onValueChange: onCategoryChangeMock,
+        value: { id: 4, name: 'Grains' },
+      },
+      filter: { categoryId: 4, search: 'SKU-123' },
+      listMode: PRODUCTS_LIST_MODE.products,
+    });
+
+    expect(
+      await screen.findByText(
+        'No products match your search. Searching by SKU or barcode? Switch to Variants.'
+      )
+    ).toBeVisible();
   });
 
   it('replaces an out-of-range page with the last available page', async () => {

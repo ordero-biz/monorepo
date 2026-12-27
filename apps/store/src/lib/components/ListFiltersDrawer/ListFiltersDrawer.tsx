@@ -10,9 +10,7 @@ const getCloseLabel = (resultsCount?: number) => {
     return 'Show results';
   }
 
-  return resultsCount === 1
-    ? 'Show 1 result'
-    : `Show ${resultsCount} results`;
+  return resultsCount === 1 ? 'Show 1 result' : `Show ${resultsCount} results`;
 };
 
 // Filters apply as they change; the footer keeps reset and close actions
@@ -20,6 +18,7 @@ const getCloseLabel = (resultsCount?: number) => {
 export const ListFiltersDrawer = ({
   activeCount,
   children,
+  disabled = false,
   onOpenChange,
   onReset,
   open,
@@ -40,6 +39,7 @@ export const ListFiltersDrawer = ({
         aria-label={
           hasActiveFilters ? `Filters, ${activeCount} applied` : undefined
         }
+        disabled={disabled}
         ref={triggerRef}
       >
         <ListFilter aria-hidden="true" />

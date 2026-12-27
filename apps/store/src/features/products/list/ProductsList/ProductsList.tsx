@@ -4,7 +4,10 @@ import { X } from 'lucide-react';
 import { useRef } from 'react';
 import { CategoriesAsyncCombobox } from '@/features/categories';
 import { ListAppliedFilters } from '@/lib/components/ListAppliedFilters';
-import { ListFiltersDrawer } from '@/lib/components/ListFiltersDrawer';
+import {
+  ListFiltersDrawer,
+  ListFiltersSection,
+} from '@/lib/components/ListFiltersDrawer';
 import { ListSearchField } from '@/lib/components/ListSearchField';
 import { PRODUCTS_LIST_MODE } from '@/lib/domain/products/constants';
 import { useProductGroupsQuery } from '@/lib/hooks/products/useProductGroupsQuery';
@@ -41,6 +44,11 @@ const listModeTitles = {
   [PRODUCTS_LIST_MODE.variants]: 'Variants',
 } as const;
 
+const tableAriaLabels = {
+  [PRODUCTS_LIST_MODE.products]: 'Products list',
+  [PRODUCTS_LIST_MODE.variants]: 'Variants list',
+} as const;
+
 const searchPlaceholders = {
   [PRODUCTS_LIST_MODE.products]: 'Search by product name',
   [PRODUCTS_LIST_MODE.variants]: 'Search by name, SKU or barcode',
@@ -56,6 +64,7 @@ export const ProductsList = ({
   search,
 }: ProductsListProps) => {
   const filtersButtonRef = useRef<HTMLButtonElement>(null);
+  const retryButtonRef = useRef<HTMLElement>(null);
   const categoryInputRef = useRef<HTMLInputElement>(null);
   const isVariantsMode = listMode === PRODUCTS_LIST_MODE.variants;
 
@@ -123,40 +132,63 @@ export const ProductsList = ({
   const filtersDrawer = (
     <ListFiltersDrawer
       activeCount={categoryFilter.value ? 1 : 0}
+      disabled={selectedProductListQuery.isPending}
       onReset={() => categoryFilter.onValueChange(null)}
-      resultsCount={selectedProductListQuery.data?.page.totalElements}
+      resultsCount={
+        selectedProductListQuery.isPlaceholderData
+          ? undefined
+          : selectedProductListQuery.data?.page.totalElements
+      }
       triggerRef={filtersButtonRef}
     >
-      <CategoriesAsyncCombobox
-        endAdornment={
-          categoryFilter.value ? (
-            <IconButton
-              aria-label="Clear category"
-              color="inherit"
-              onClick={(event) => {
-                event.stopPropagation();
-                categoryFilter.onValueChange(null);
-                categoryInputRef.current?.focus();
-              }}
-              onPointerDown={(event) => event.stopPropagation()}
-              size="xs"
-              type="button"
-              variant="text"
-            >
-              <X aria-hidden="true" />
-            </IconButton>
-          ) : undefined
-        }
-        helperText="Subcategories are included"
-        label="Category"
-        onValueChange={categoryFilter.onValueChange}
-        placeholder="All categories"
-        ref={categoryInputRef}
-        size="s"
-        value={categoryFilter.value}
-      />
+      <ListFiltersSection title="Category">
+        <CategoriesAsyncCombobox
+          aria-label="Category"
+          endAdornment={
+            categoryFilter.value ? (
+              <IconButton
+                aria-label="Clear category"
+                color="inherit"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  categoryFilter.onValueChange(null);
+                  categoryInputRef.current?.focus();
+                }}
+                onPointerDown={(event) => event.stopPropagation()}
+                size="xs"
+                type="button"
+                variant="text"
+              >
+                <X aria-hidden="true" />
+              </IconButton>
+            ) : undefined
+          }
+          helperText="Subcategories are included"
+          onValueChange={categoryFilter.onValueChange}
+          placeholder="All categories"
+          ref={categoryInputRef}
+          size="s"
+          value={categoryFilter.value}
+        />
+      </ListFiltersSection>
     </ListFiltersDrawer>
   );
+
+  const appliedFiltersList = [
+    {
+      id: 'category',
+      label: 'Category',
+      values: categoryFilter.value
+        ? [
+            {
+              id: String(categoryFilter.value.id),
+              label: categoryFilter.value.name,
+              onRemove: () => categoryFilter.onValueChange(null),
+            },
+          ]
+        : [],
+    },
+  ];
 
   const toolbar = (
     <div className="flex w-full items-center gap-[var(--space-1)]">
@@ -194,13 +226,20 @@ export const ProductsList = ({
     return (
       <Card.Root variant="filled">
         <Card.Content>
-          <div className="flex w-full flex-wrap items-center justify-between gap-[var(--space-2)]">
-            <div className="flex items-center gap-[var(--space-1)]">
-              <h2 className="text-[length:var(--subtitle1-size-desktop)] leading-[var(--subtitle1-line-height-desktop)] font-[var(--subtitle1-weight)] [font-family:var(--subtitle1-family)]">
-                {listModeTitles[listMode]}
-              </h2>
+          <div className="flex w-full flex-col gap-[var(--space-2)]">
+            <div className="flex w-full flex-wrap items-center justify-between gap-[var(--space-2)]">
+              <div className="flex items-center gap-[var(--space-1)]">
+                <h2 className="text-[length:var(--subtitle1-size-desktop)] leading-[var(--subtitle1-line-height-desktop)] font-[var(--subtitle1-weight)] [font-family:var(--subtitle1-family)]">
+                  {listModeTitles[listMode]}
+                </h2>
+              </div>
+              {listModeToggle}
             </div>
-            {listModeToggle}
+            <ListAppliedFilters
+              filters={appliedFiltersList}
+              focusTargetRef={retryButtonRef}
+              onClear={() => categoryFilter.onValueChange(null)}
+            />
           </div>
         </Card.Content>
         <Card.Content>
@@ -212,6 +251,7 @@ export const ProductsList = ({
               <Button
                 color="inherit"
                 onClick={() => selectedProductListQuery.refetch()}
+                ref={retryButtonRef}
                 size="s"
                 type="button"
               >
@@ -225,6 +265,10 @@ export const ProductsList = ({
   }
 
   const getEmptyMessage = () => {
+    if (filter?.search && listMode === PRODUCTS_LIST_MODE.products) {
+      return emptyMessages[listMode].search;
+    }
+
     if (filter?.categoryId) {
       return emptyMessages[listMode].filters;
     }
@@ -257,21 +301,7 @@ export const ProductsList = ({
       </div>
       {toolbar}
       <ListAppliedFilters
-        filters={[
-          {
-            id: 'category',
-            label: 'Category',
-            values: categoryFilter.value
-              ? [
-                  {
-                    id: String(categoryFilter.value.id),
-                    label: categoryFilter.value.name,
-                    onRemove: () => categoryFilter.onValueChange(null),
-                  },
-                ]
-              : [],
-          },
-        ]}
+        filters={appliedFiltersList}
         focusTargetRef={filtersButtonRef}
         onClear={() => categoryFilter.onValueChange(null)}
       />
@@ -282,7 +312,7 @@ export const ProductsList = ({
     <>
       {isVariantsMode ? (
         <DataTable
-          ariaLabel="Products list"
+          ariaLabel={tableAriaLabels[listMode]}
           columns={productVariantColumns}
           data={productVariantsQuery.data?.content ?? []}
           emptyMessage={emptyMessage}
@@ -293,7 +323,7 @@ export const ProductsList = ({
         />
       ) : (
         <DataTable
-          ariaLabel="Products list"
+          ariaLabel={tableAriaLabels[listMode]}
           columns={productGroupColumns}
           data={productGroupsQuery.data?.content ?? []}
           emptyMessage={emptyMessage}
