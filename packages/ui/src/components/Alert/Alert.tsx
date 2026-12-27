@@ -126,11 +126,11 @@ const alertVariants = cva(
 );
 
 const iconColorClassNames: Record<AlertSeverity, string> = {
-  error: 'text-[var(--error-main)]',
-  info: 'text-[var(--info-main)]',
+  error: 'text-swap-main-light-error',
+  info: 'text-swap-main-light-info',
   neutral: 'text-[var(--text-secondary)]',
-  success: 'text-[var(--success-main)]',
-  warning: 'text-[var(--warning-main)]',
+  success: 'text-swap-main-light-success',
+  warning: 'text-swap-main-light-warning',
 };
 
 const defaultIcons: Record<AlertSeverity, typeof Info> = {

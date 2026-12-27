@@ -627,6 +627,56 @@
   --figma-swap-main-light-success: var(--figma-success-light);
   --figma-swap-main-light-warning: var(--figma-warning-light);
   --figma-swap-main-light-error: var(--figma-error-light);
+
+  /* Softer accent tones for dark surfaces: Minimals light tones are too saturated on dark. */
+  --figma-primary-light: color-mix(
+    in oklab,
+    #5be49b 72%,
+    var(--figma-grey-400)
+  );
+  --figma-secondary-light: color-mix(
+    in oklab,
+    #c684ff 72%,
+    var(--figma-grey-400)
+  );
+  --figma-info-light: color-mix(in oklab, #61f3f3 72%, var(--figma-grey-400));
+  --figma-success-light: color-mix(
+    in oklab,
+    #77ed8b 72%,
+    var(--figma-grey-400)
+  );
+  --figma-warning-light: color-mix(
+    in oklab,
+    #ffd666 72%,
+    var(--figma-grey-400)
+  );
+  --figma-error-light: color-mix(in oklab, #ffac82 72%, var(--figma-grey-400));
+  --figma-primary-lighter: color-mix(
+    in oklab,
+    #c8fad6 80%,
+    var(--figma-grey-300)
+  );
+  --figma-secondary-lighter: color-mix(
+    in oklab,
+    #efd6ff 80%,
+    var(--figma-grey-300)
+  );
+  --figma-info-lighter: color-mix(in oklab, #cafdf5 80%, var(--figma-grey-300));
+  --figma-success-lighter: color-mix(
+    in oklab,
+    #d3fcd2 80%,
+    var(--figma-grey-300)
+  );
+  --figma-warning-lighter: color-mix(
+    in oklab,
+    #fff5cc 80%,
+    var(--figma-grey-300)
+  );
+  --figma-error-lighter: color-mix(
+    in oklab,
+    #ffe9d5 80%,
+    var(--figma-grey-300)
+  );
 }
 
 @theme inline {

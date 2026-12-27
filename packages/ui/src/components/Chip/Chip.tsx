@@ -82,7 +82,7 @@ const chipVariants = cva(
       {
         color: 'secondary',
         variant: 'outlined',
-        class: 'border-[var(--secondary-main)] text-[var(--secondary-main)]',
+        class: 'border-[var(--secondary-main)] text-swap-main-light-secondary',
       },
       {
         color: 'info',
