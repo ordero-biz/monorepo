@@ -1,20 +1,9 @@
 import { act, renderHook } from '@testing-library/react';
 import { useProductsListCategory } from './useProductsListCategory';
 
-const navigationMocks = vi.hoisted(() => ({
-  searchParams: new URLSearchParams(),
-}));
-
 const categoryQueryMocks = vi.hoisted(() => ({
   data: undefined as { id: number; name: string } | undefined,
   isError: false,
-}));
-
-vi.mock('next/navigation', async () => ({
-  ...(await vi.importActual<typeof import('next/navigation')>(
-    'next/navigation'
-  )),
-  useSearchParams: () => navigationMocks.searchParams,
 }));
 
 vi.mock('@/lib/hooks/categories/useCategoryQuery', () => ({
@@ -26,45 +15,63 @@ describe('useProductsListCategory', () => {
 
   beforeEach(() => {
     resetPaginationMock.mockReset();
-    navigationMocks.searchParams = new URLSearchParams();
     categoryQueryMocks.data = undefined;
     categoryQueryMocks.isError = false;
   });
 
-  it('ignores stale URL updates while a newer category change is pending', () => {
-    const { rerender, result } = renderHook(() =>
-      useProductsListCategory({ resetPagination: resetPaginationMock })
+  it('keeps the selected category name visible while its query loads', () => {
+    const { rerender, result } = renderHook(
+      ({ searchParams }) =>
+        useProductsListCategory({
+          resetPagination: resetPaginationMock,
+          searchParams,
+        }),
+      { initialProps: { searchParams: new URLSearchParams() } }
     );
 
     act(() => {
       result.current.setCategory({ id: 5, name: 'Coffee' });
+    });
+
+    const nextSearchParams = new URLSearchParams();
+    resetPaginationMock.mock.calls[0][0].updateSearchParams(nextSearchParams);
+    expect(nextSearchParams.get('categoryId')).toBe('5');
+
+    rerender({ searchParams: nextSearchParams });
+    expect(result.current.category).toEqual({ id: 5, name: 'Coffee' });
+
+    act(() => {
       result.current.setCategory(null);
     });
-    expect(result.current.category).toBeNull();
 
-    // First navigation catches up with categoryId=5 while the clear is still pending.
-    navigationMocks.searchParams = new URLSearchParams('categoryId=5');
-    rerender();
-    expect(result.current.category).toBeNull();
+    const clearedSearchParams = new URLSearchParams(nextSearchParams);
+    resetPaginationMock.mock.calls[1][0].updateSearchParams(
+      clearedSearchParams
+    );
+    expect(clearedSearchParams.get('categoryId')).toBeNull();
+  });
 
-    // Clear navigation settles, so later Back/Forward updates apply normally.
-    navigationMocks.searchParams = new URLSearchParams();
-    rerender();
-    expect(result.current.category).toBeNull();
+  it('skips updating when selecting the active category', () => {
+    const { result } = renderHook(() =>
+      useProductsListCategory({
+        resetPagination: resetPaginationMock,
+        searchParams: new URLSearchParams('categoryId=5'),
+      })
+    );
 
-    navigationMocks.searchParams = new URLSearchParams('categoryId=5');
-    rerender();
-    expect(result.current.category).toEqual({
-      id: 5,
-      name: 'Loading...',
+    act(() => {
+      result.current.setCategory({ id: 5, name: 'Coffee' });
     });
+
+    expect(resetPaginationMock).not.toHaveBeenCalled();
   });
 
   it('returns a loading label until the category name resolves', () => {
-    navigationMocks.searchParams = new URLSearchParams('categoryId=9');
-
     const { rerender, result } = renderHook(() =>
-      useProductsListCategory({ resetPagination: resetPaginationMock })
+      useProductsListCategory({
+        resetPagination: resetPaginationMock,
+        searchParams: new URLSearchParams('categoryId=9'),
+      })
     );
 
     expect(result.current.category).toEqual({ id: 9, name: 'Loading...' });

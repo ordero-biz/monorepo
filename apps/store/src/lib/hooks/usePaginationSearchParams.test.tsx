@@ -135,4 +135,77 @@ describe('usePaginationSearchParams', () => {
     });
     expect(options).toEqual({ scroll: false });
   });
+
+  it('keeps the latest pending URL update when an earlier navigation settles', () => {
+    navigationMocks.searchParams = new URLSearchParams('page=2&size=25');
+    const { rerender, result } = renderHook(() =>
+      usePaginationSearchParams({})
+    );
+
+    act(() => {
+      result.current.resetPagination({
+        updateSearchParams: (searchParams) => {
+          searchParams.set('listMode', 'products');
+        },
+      });
+      result.current.resetPagination({
+        updateSearchParams: (searchParams) => {
+          searchParams.set('listMode', 'variants');
+        },
+      });
+    });
+
+    expect(result.current.searchParams.get('listMode')).toBe('variants');
+
+    // First push settles while the second push is still in flight.
+    navigationMocks.searchParams = new URLSearchParams(
+      'page=1&size=25&listMode=products'
+    );
+    rerender();
+    expect(result.current.searchParams.get('listMode')).toBe('variants');
+
+    // Second push settles; later external updates apply normally.
+    navigationMocks.searchParams = new URLSearchParams(
+      'page=1&size=25&listMode=variants'
+    );
+    rerender();
+    expect(result.current.searchParams.get('listMode')).toBe('variants');
+
+    navigationMocks.searchParams = new URLSearchParams(
+      'page=1&size=25&listMode=products'
+    );
+    rerender();
+    expect(result.current.searchParams.get('listMode')).toBe('products');
+  });
+
+  it('clears pending state when an external navigation occurs mid-flight', () => {
+    navigationMocks.searchParams = new URLSearchParams('page=1&size=10');
+    const { rerender, result } = renderHook(() =>
+      usePaginationSearchParams({})
+    );
+
+    act(() => {
+      result.current.setPagination({
+        page: 2,
+        size: 10,
+        updateSearchParams: (searchParams) => {
+          searchParams.set('categoryId', '5');
+        },
+      });
+    });
+
+    expect(result.current.page).toBe(2);
+    expect(result.current.searchParams.get('categoryId')).toBe('5');
+
+    // Back/Forward navigates to a URL outside the pending queue.
+    navigationMocks.searchParams = new URLSearchParams(
+      'page=3&size=25&search=tea'
+    );
+    rerender();
+
+    expect(result.current.page).toBe(3);
+    expect(result.current.size).toBe(25);
+    expect(result.current.searchParams.get('categoryId')).toBeNull();
+    expect(result.current.searchParams.get('search')).toBe('tea');
+  });
 });

@@ -1,48 +1,26 @@
 'use client';
 
-import { useSearchParams } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import type { CategorySelection } from '@/lib/domain/categories/types';
 import { PRODUCTS_CATEGORY_SEARCH_PARAM } from '@/lib/domain/products/constants';
 import { getProductsListFilter } from '@/lib/domain/products/url';
 import { useCategoryQuery } from '@/lib/hooks/categories/useCategoryQuery';
 import type { ResetPagination } from '@/lib/hooks/usePaginationSearchParams';
+import type { SearchParamsLike } from '@/lib/utils/url';
 
 type UseProductsListCategoryArgs = {
   resetPagination: ResetPagination;
+  searchParams: SearchParamsLike;
 };
 
 export const useProductsListCategory = ({
   resetPagination,
+  searchParams,
 }: UseProductsListCategoryArgs) => {
-  const searchParams = useSearchParams();
-  const searchParamsCategoryId =
-    getProductsListFilter(searchParams)?.categoryId;
-  const [categoryId, setCategoryIdState] = useState(searchParamsCategoryId);
-  const categoryIdRef = useRef(searchParamsCategoryId);
-  // Tracks the latest local change so an earlier navigation settling cannot overwrite it.
-  // Uses null to represent a pending clear and undefined when no update is in flight.
-  const pendingCategoryIdRef = useRef<number | null | undefined>(undefined);
+  const categoryId = getProductsListFilter(searchParams)?.categoryId;
   // Keeps the picked name visible until the category request answers.
   const [selectedCategory, setSelectedCategory] =
     useState<CategorySelection | null>(null);
-
-  useEffect(() => {
-    if (pendingCategoryIdRef.current !== undefined) {
-      if ((searchParamsCategoryId ?? null) === pendingCategoryIdRef.current) {
-        pendingCategoryIdRef.current = undefined;
-      }
-
-      return;
-    }
-
-    if (searchParamsCategoryId === categoryIdRef.current) {
-      return;
-    }
-
-    categoryIdRef.current = searchParamsCategoryId;
-    setCategoryIdState(searchParamsCategoryId);
-  }, [searchParamsCategoryId]);
 
   const categoryQuery = useCategoryQuery(categoryId ?? '', {
     enabled: categoryId !== undefined,
@@ -51,14 +29,11 @@ export const useProductsListCategory = ({
   const setCategory = (category: CategorySelection | null) => {
     const nextCategoryId = category?.id;
 
-    if (nextCategoryId === categoryIdRef.current) {
+    if (nextCategoryId === categoryId) {
       return;
     }
 
-    categoryIdRef.current = nextCategoryId;
-    pendingCategoryIdRef.current = nextCategoryId ?? null;
     setSelectedCategory(category);
-    setCategoryIdState(nextCategoryId);
     resetPagination({
       updateSearchParams: (nextSearchParams) => {
         if (nextCategoryId) {

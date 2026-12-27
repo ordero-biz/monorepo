@@ -1,7 +1,7 @@
 'use client';
 
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   DEFAULT_PAGE,
   getPaginationSearchInput,
@@ -28,114 +28,167 @@ type SearchParamsUpdater = (searchParams: URLSearchParams) => void;
 
 export type ResetPagination = (args?: ResetPaginationArgs) => void;
 
+const getCanonicalSearchParamsKey = (
+  searchParams: Pick<URLSearchParams, 'entries'>
+) => {
+  const entries = [...searchParams.entries()].sort(
+    ([aKey, aVal], [bKey, bVal]) =>
+      aKey === bKey ? aVal.localeCompare(bVal) : aKey.localeCompare(bKey)
+  );
+
+  return new URLSearchParams(entries).toString();
+};
+
 export const usePaginationSearchParams = ({
   paginationInput,
 }: UsePaginationSearchParamsArgs) => {
   const pathname = usePathname();
   const router = useRouter();
   const searchParams = useSearchParams();
+  const settledKey = getCanonicalSearchParamsKey(searchParams);
+  const settledKeyRef = useRef(settledKey);
+  settledKeyRef.current = settledKey;
   // Includes updates whose navigation has not settled, so the next one keeps them.
   const latestSearchParamsRef =
     useRef<Pick<URLSearchParams, 'toString'>>(searchParams);
-  const requestedPage = searchParams.get('page');
-  const searchPaginationInput = useMemo(
-    () =>
-      searchParams.has('page') || searchParams.has('size')
-        ? getPaginationSearchInput(searchParams)
-        : (paginationInput ?? DEFAULT_PAGE),
-    [paginationInput, searchParams]
-  );
-  const [pendingPaginationInput, setPendingPaginationInput] = useState<
-    PaginationSearchInput | undefined
+  // Canonical keys for navigations we initiated that have not settled yet, in dispatch order.
+  const pendingQueueRef = useRef<string[]>([]);
+  const [pendingSearchParams, setPendingSearchParams] = useState<
+    URLSearchParams | undefined
   >();
-  const currentPaginationInput =
-    pendingPaginationInput ?? searchPaginationInput;
+  const currentSearchParams = pendingSearchParams ?? searchParams;
+  const requestedPage = searchParams.get('page');
+  const currentPaginationInput = useMemo(
+    () =>
+      currentSearchParams.has('page') || currentSearchParams.has('size')
+        ? getPaginationSearchInput(currentSearchParams)
+        : (paginationInput ?? DEFAULT_PAGE),
+    [currentSearchParams, paginationInput]
+  );
+  const currentPaginationInputRef = useRef(currentPaginationInput);
+  currentPaginationInputRef.current = currentPaginationInput;
   const page = currentPaginationInput.page ?? DEFAULT_PAGE.page;
   const size = currentPaginationInput.size ?? DEFAULT_PAGE.size;
-  const setPagination = ({
-    page: nextPage,
-    replace = false,
-    size: nextSize,
-    updateSearchParams,
-  }: SetPaginationArgs) => {
-    const nextSearchParams = new URLSearchParams(
-      latestSearchParamsRef.current.toString()
-    );
 
-    const updateSearchParamsRouterAction = replace
-      ? router.replace
-      : router.push;
-
-    updateSearchParams?.(nextSearchParams);
-    setPendingPaginationInput({
-      ...currentPaginationInput,
+  const setPagination = useCallback(
+    ({
       page: nextPage,
+      replace = false,
       size: nextSize,
-    });
-    nextSearchParams.set('page', String(nextPage));
-    nextSearchParams.set('size', String(nextSize));
-    latestSearchParamsRef.current = nextSearchParams;
-    updateSearchParamsRouterAction(
-      `${pathname}?${nextSearchParams.toString()}`,
-      { scroll: false }
-    );
-  };
+      updateSearchParams,
+    }: SetPaginationArgs) => {
+      const nextSearchParams = new URLSearchParams(
+        latestSearchParamsRef.current.toString()
+      );
+
+      updateSearchParams?.(nextSearchParams);
+      nextSearchParams.set('page', String(nextPage));
+      nextSearchParams.set('size', String(nextSize));
+
+      const nextKey = getCanonicalSearchParamsKey(nextSearchParams);
+      const updateSearchParamsRouterAction = replace
+        ? router.replace
+        : router.push;
+
+      latestSearchParamsRef.current = nextSearchParams;
+
+      // Avoid waiting indefinitely when navigating to the already-settled URL.
+      if (
+        pendingQueueRef.current.length > 0 ||
+        nextKey !== settledKeyRef.current
+      ) {
+        pendingQueueRef.current = [...pendingQueueRef.current, nextKey];
+        setPendingSearchParams(nextSearchParams);
+      }
+
+      updateSearchParamsRouterAction(
+        `${pathname}?${nextSearchParams.toString()}`,
+        { scroll: false }
+      );
+    },
+    [pathname, router]
+  );
 
   useEffect(() => {
-    latestSearchParamsRef.current = searchParams;
-  }, [searchParams]);
+    const pendingQueue = pendingQueueRef.current;
 
-  useEffect(() => {
-    if (
-      pendingPaginationInput?.page === searchPaginationInput.page &&
-      pendingPaginationInput?.size === searchPaginationInput.size
-    ) {
-      setPendingPaginationInput(undefined);
+    if (pendingQueue.length === 0) {
+      latestSearchParamsRef.current = searchParams;
+      return;
     }
-  }, [pendingPaginationInput, searchPaginationInput]);
+
+    const matchIndex = pendingQueue.lastIndexOf(settledKey);
+
+    if (matchIndex !== -1 && matchIndex < pendingQueue.length - 1) {
+      // An earlier navigation settled while a newer update is still in flight.
+      pendingQueueRef.current = pendingQueue.slice(matchIndex + 1);
+      return;
+    }
+
+    // Either the latest update settled or an external navigation (Back/Forward) occurred.
+    pendingQueueRef.current = [];
+    latestSearchParamsRef.current = searchParams;
+    setPendingSearchParams(undefined);
+  }, [searchParams, settledKey]);
 
   useEffect(() => {
-    if (
-      requestedPage === null ||
-      requestedPage === String(searchPaginationInput.page)
-    ) {
+    if (pendingSearchParams) {
+      return;
+    }
+
+    const settledPage =
+      searchParams.has('page') || searchParams.has('size')
+        ? (getPaginationSearchInput(searchParams).page ?? DEFAULT_PAGE.page)
+        : (paginationInput?.page ?? DEFAULT_PAGE.page);
+
+    if (requestedPage === null || requestedPage === String(settledPage)) {
       return;
     }
 
     const nextSearchParams = new URLSearchParams(searchParams.toString());
 
-    nextSearchParams.set('page', String(searchPaginationInput.page));
+    nextSearchParams.set('page', String(settledPage));
+    latestSearchParamsRef.current = nextSearchParams;
+    pendingQueueRef.current = [getCanonicalSearchParamsKey(nextSearchParams)];
+    setPendingSearchParams(nextSearchParams);
     router.replace(`${pathname}?${nextSearchParams.toString()}`, {
       scroll: false,
     });
   }, [
+    paginationInput?.page,
     pathname,
+    pendingSearchParams,
     requestedPage,
     router,
-    searchPaginationInput.page,
     searchParams,
   ]);
 
-  const resetPagination: ResetPagination = ({
-    replace,
-    updateSearchParams,
-  }: ResetPaginationArgs = {}) => {
-    if (page === DEFAULT_PAGE.page && !updateSearchParams) {
-      return;
-    }
+  const resetPagination: ResetPagination = useCallback(
+    ({ replace, updateSearchParams }: ResetPaginationArgs = {}) => {
+      const currentPage =
+        currentPaginationInputRef.current.page ?? DEFAULT_PAGE.page;
+      const currentSize =
+        currentPaginationInputRef.current.size ?? DEFAULT_PAGE.size;
 
-    setPagination({
-      page: DEFAULT_PAGE.page,
-      replace,
-      size,
-      updateSearchParams,
-    });
-  };
+      if (currentPage === DEFAULT_PAGE.page && !updateSearchParams) {
+        return;
+      }
+
+      setPagination({
+        page: DEFAULT_PAGE.page,
+        replace,
+        size: currentSize,
+        updateSearchParams,
+      });
+    },
+    [setPagination]
+  );
 
   return {
     page,
     paginationInput: currentPaginationInput,
     resetPagination,
+    searchParams: currentSearchParams,
     setPagination,
     size,
   };
