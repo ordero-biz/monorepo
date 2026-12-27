@@ -1,5 +1,7 @@
 # Form performance
 
+For implementation conventions, start with [Form Architecture](forms.md).
+
 ## When to measure
 
 For a new form, identify the typical and largest supported workload. Check typing, blur, correction and invalid submission at both sizes. For an ordinary short form, start with a manual check and narrow subscriptions. Profile noticeable delays. For a high-volume editor, record a production baseline before choosing a more complex implementation.
@@ -22,7 +24,7 @@ Check first blur, repeat blur and correction separately when changing field meta
 1. Start with ordinary fields and fully rendered rows. Keep this for short, bounded or paginated lists that meet the targets. Prefer full rendering when browser Find or continuous assistive technology navigation across all rows is required and no equivalent accessible path exists.
 2. Profile the slow action. If an edit wakes unrelated rows, narrow the subscriptions. If registration, reindexing or field metadata dominates, consider [one collection field](forms.md#large-editable-collections). If validation scans the entire array per keystroke, narrow change validation and retain full submit checks.
 3. Virtualize only when mounting controls, layout or scrolling remains costly at realistic sizes and a production comparison shows improvement. Virtualization reduces mounted DOM work. It cannot fix expensive processing of the full dataset.
-4. Choose a cutoff from measurements around the slowdown. Verify both directions across it, including focus and pending edits. Follow the [table contract](data-tables.md#row-virtualization). Supply renders all rows through 30 and virtualizes from 31. This is a local choice. The 100 and 500 row workloads are benchmark sizes.
+4. Choose a cutoff from measurements around the slowdown, independently of the benchmark sizes. Verify focus and pending edits when crossing it in both directions. See the [table contract](data-tables.md#row-virtualization) and [Supply example](data-tables.md#current-usage).
 
 ## Reproduce a comparison
 

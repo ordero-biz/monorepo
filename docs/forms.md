@@ -1,17 +1,13 @@
 # Form Architecture
 
-This project uses a client-first form architecture for internal applications. TanStack Form manages form state in the app, Zod handles client validation, and the backend remains the authoritative validation boundary before writes.
+Start here when building or changing a form. App features use TanStack Form
+for state and Zod for client validation. The backend validates every write.
 
-The goal is to keep form behavior predictable for users while keeping shared UI components reusable and free of form-library coupling.
-
-See [form performance](form-performance.md) for interaction budgets, virtualization decisions and review evidence.
-
-## Principles
-
-- **Shared UI components stay presentational** and decoupled from form libraries.
-- **Form-library wiring stays in app features**, keeping logic local to the workflow.
-- **Client validation exists for UX, not authority**. The backend is the ultimate source of truth and validation before writes.
-- **Consistent UX flows** across all application features.
+| Task | Where to start |
+| --- | --- |
+| Build a form or change its behavior | Use this guide for [structure](#recommended-structure--canonical-flow), [validation](#validation--ux-model), [editable rows](#editable-table-rows--scroll-on-append) and [draft refresh](#refreshing-forms-with-unsaved-changes). |
+| Understand how a form works | [Form concepts](form-concepts.md) explains cell subscriptions, blur history, error recovery and virtualized rows with examples. |
+| Decide whether to optimize or review a performance change | [Form performance](form-performance.md) covers interaction budgets, when to virtualize, production comparisons and PR evidence. |
 
 ## Boundaries
 
@@ -174,7 +170,7 @@ In `apps/store`, use the shared hooks in `src/lib/hooks/` instead of duplicating
   that support appending blank rows, deleting single or selected rows, keeping at
   least one blank placeholder row when all rows are removed, and scrolling the
   add button into view after append. Pass narrow form callbacks (`getRows`,
-  `isSubmitting`, `pushRow`, `removeRow` or `removeRows`), feature-owned `createEmptyRow` /
+  `isSubmitting`, `pushRow` and one [removal callback](form-concepts.md#deleting-rows-by-id-or-index)), feature-owned `createEmptyRow` /
   `hasOnlyBlankRow` helpers, and `clearSelection` from `useDataTableSelection`.
   Returned handlers (`appendRow`, `appendRowAndScroll`, `deleteRow`,
   `deleteRows`) keep stable references so memoized `columns` stay stable.
@@ -185,71 +181,32 @@ In `apps/store`, use the shared hooks in `src/lib/hooks/` instead of duplicating
 
 #### Large editable collections
 
-CreateSupply and UpdateSupply register one TanStack Form field named
-`supplyEntries`. Each cell subscribes to its own value and messages. Input names
-such as `supplyEntries[0].quantity` describe a position, while stable client IDs
-identify the product for selection, blur history and server errors.
+CreateSupply and UpdateSupply register `supplyEntries` as one TanStack Form field.
+Use the following conventions in the shared supply editor.
 
-Both editors use `useSupplyRowVirtualization(entries)` to [virtualize rows](data-tables.md#row-virtualization)
-above 30 rows. The hook owns the [display preference and threshold](form-concepts.md#virtualizing-table-rows).
-The hook retains `canToggleRowVirtualization`, `showAllRows` and `toggleShowAllRows` for an optional
-full-table view. Neither editor currently displays the switch. To expose it later, render a non-submit button when
-`canToggleRowVirtualization` is true, bind its click to `toggleShowAllRows` and use `showAllRows`
-to label the next action. Reuse the hook so the form and selection stay mounted. Browser
-Find and screen readers may miss unmounted rows. Validation, selection
-and submission still cover every row.
-See [when to virtualize](form-performance.md#when-to-virtualize).
-
-Use `useSelector(form.store, selectRows, { compare: sameTableRows })` to subscribe
-to row identity and product changes. The deprecated `useStore` took the
-comparison function directly. Keep it in the options object so editing a
-quantity or comment does not rerender the entire table.
-
-The server and initial client render start with the same rows. The virtualizer
-adopts the restored window offset on attachment. Each mounted cell selects
-its own blur flag from a shared TanStack store. Unmounting drops the
-subscription and retains the flag.
-
-When UpdateSupply accepts a newer revision or saves successfully, use the
-`reset` returned by the supply form hook. It clears blur history even when the
-new revision reuses product IDs, then resets TanStack values and field metadata.
-The conflict resolver replays merged differences without listeners or validation,
-so local edits remain dirty against the accepted revision. Keep the existing
-baseline and interaction history on a failed save or dismissed review.
-
-Pass exactly one [removal callback](form-concepts.md#deleting-rows-by-id-or-index)
-to `useEditableTableRows`. Indexed editors use
-`removeRow(index)`. A collection editor can use `removeRows(ids)` to filter once and
-prune errors and blur history by client ID. The shared hook restores the placeholder
-and clears selection for both paths.
-
-In both supply editors, the feature owns validation for individual edits. Collection mutations
-skip the full validator. TanStack runs it on submit, including for unmounted rows.
-Keep client messages in `onChange` and submitted server messages in `onSubmit`.
-Prefer the server message until its field changes. Clear sibling errors when a row
-becomes blank. Resolve submitted positions through the filtered client ID snapshot.
-
-After a rejected attempt, focus an invalid header first. Otherwise pin the first
-invalid product by ID, wait for its input to mount, focus it and scroll it into view.
-Keep the product summary and its navigation action available while correcting errors
-without repeatedly moving focus. See [error summaries and focus recovery](form-concepts.md#error-summaries-and-focus-recovery)
-and [virtualized tables](data-tables.md#row-virtualization).
-
-Keep [collection errors](form-concepts.md#how-can-one-field-hold-many-errors)
-in three scopes. Use `cells` for focusable errors, `rows` for notices keyed
-by client ID and `collection` for list messages. Only product, unit,
-quantity, price and comment errors have editable row targets.
-Display whole-list errors, row errors and unknown properties of a mapped row in
-the summary. A row notice follows its client ID through renumbering and clears
-on editing or removing that row. A list notice survives individual corrections
-until revalidation on the next submit. Continue ignoring unknown submitted
-indices so an error cannot be assigned to a different product.
-
-Scope header lookup to the supply information section and row lookup to the
-supply table body ref. When there is no editable target, focus the summary
-and omit the field navigation button. In mixed responses, show notices alongside
-the link to the first editable error. If a target cannot take focus, return
-focus to the summary.
+- **Subscriptions.** Use `useSelector(form.store, selectRows, { compare: sameTableRows })`
+  for row identity and product changes. Keep quantity, price, comment and error
+  subscriptions [inside each cell](form-concepts.md#connecting-an-input-to-a-collection-field)
+  so typing does not rerender the table. Use client IDs for selection, blur history
+  and errors. Use indexes for input names such as `supplyEntries[0].quantity`.
+- **Edits.** Follow the [collection validation rules](form-concepts.md#editing-and-validating-a-collection)
+  for individual edits and full submission. Supply uses `removeRows(ids)` for both
+  single and bulk deletion.
+- **Server errors.** Map positions through the [submitted ID snapshot](form-concepts.md#what-happens-after-the-server-rejects-a-submission).
+  Ignore unmapped positions. Only product, unit, quantity, price and comment
+  have editable targets. Treat an unknown property on a mapped product as a row notice.
+- **Focus.** Check the supply information section first, then search within the
+  table body ref. Use the [error summary](form-concepts.md#error-summaries-and-focus-recovery)
+  to reach unmounted controls or receive focus if no control can take it.
+- **Rendering.** Both editors use `useSupplyRowVirtualization(entries)`. Render the
+  same rows on the server and initial client render, then adopt the restored
+  scroll offset on attachment. See the [current cutoff](data-tables.md#current-usage)
+  and [how to expose the optional full-table switch](form-concepts.md#when-would-a-table-offer-a-choice-of-rendering-modes).
+- **Draft refresh.** When UpdateSupply accepts a revision or saves successfully,
+  use the supply form hook’s `reset` to install the accepted values and clear
+  blur history and field metadata, even when IDs are reused. Replay merged differences without listeners
+  or validation so local edits stay dirty against the accepted revision. Preserve
+  the baseline and interaction history on failed saves or dismissed reviews.
 
 ### Combobox Fields
 

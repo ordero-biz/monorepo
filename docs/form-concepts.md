@@ -1,5 +1,7 @@
 # How forms work
 
+For implementation conventions, start with [Form Architecture](forms.md).
+
 ## Connecting an input to a collection field
 
 When a form registers an entire array as one field, the form owns the list
@@ -382,11 +384,14 @@ Without a button, the hook automatically virtualizes large tables.
 | `showAllRows` | Remember whether the user requested all rows at once. This preference stays out of submitted form values. |
 | `toggleShowAllRows` | Switch the preference when the user activates the button. |
 
-The hook enables virtualization when `canToggleRowVirtualization && !showAllRows`. For example,
-with a threshold of 30, a 30-row table always renders in full. At 31 rows
-the hook applies the user's preference, defaulting to faster scrolling.
-If the count drops back to 30, the hook remembers the choice while the
-editor stays mounted.
+The hook virtualizes rows when `canToggleRowVirtualization && !showAllRows`.
+At or below the cutoff it renders every row and remembers the preference while
+the editor stays mounted.
+
+To expose the switch, render a `type="button"` control when
+`canToggleRowVirtualization` is true. Use `showAllRows` to label the next action
+and bind `onClick` to `toggleShowAllRows`. Keep the same hook and form mounted
+so switching modes preserves edits and selection.
 
 See [virtualized rows](data-tables.md#row-virtualization) for the table contract.
 
