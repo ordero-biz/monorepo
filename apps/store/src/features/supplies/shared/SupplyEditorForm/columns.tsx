@@ -14,7 +14,7 @@ import { UnitsOfMeasurementAsyncCombobox } from '@/features/units-of-measurement
 import { CurrencyValue } from '@/lib/components/CurrencyValue';
 import { ProductImagePlaceholder } from '@/lib/components/TableCell';
 import { createEntryCell } from './CollectionCell';
-import type { SupplyEntriesProps, SupplyTableRow } from './types';
+import type { GetColumnsArgs, SupplyTableRow } from './types';
 import { hasOnlyBlankSupplyEntry } from './utils/entries';
 
 const ProductCell = createEntryCell(
@@ -72,12 +72,6 @@ const CommentCell = createEntryCell('comment', ({ index, ...control }) => (
     size="s"
   />
 ));
-
-type GetColumnsArgs = {
-  blurredFields: SupplyEntriesProps['blurredFields'];
-  form: SupplyEntriesProps['form'];
-  onDeleteEntry: (clientId: string) => Promise<void>;
-};
 
 export const getColumns = ({
   blurredFields,

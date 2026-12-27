@@ -1,10 +1,10 @@
+import { createEmptySupplyEntry } from './entries';
 import {
   entryMessage,
   groupEntryErrors,
   isEntryErrors,
   validateEntries,
 } from './entryCollection';
-import { createEmptySupplyEntry } from './utils/entries';
 
 describe('collection errors', () => {
   const entry = { ...createEmptySupplyEntry('a'), quantity: 0 };

@@ -4,6 +4,8 @@ This project uses a client-first form architecture for internal applications. Ta
 
 The goal is to keep form behavior predictable for users while keeping shared UI components reusable and free of form-library coupling.
 
+See [form performance](form-performance.md) for interaction budgets, virtualization decisions and review evidence.
+
 ## Principles
 
 - **Shared UI components stay presentational** and decoupled from form libraries.
@@ -191,11 +193,12 @@ identify the product for selection, blur history and server errors.
 Both editors use `useSupplyRowVirtualization(entries)` to [virtualize rows](data-tables.md#row-virtualization)
 above 30 rows. The hook owns the [display preference and threshold](form-concepts.md#virtualizing-table-rows).
 The hook retains `canToggleRowVirtualization`, `showAllRows` and `toggleShowAllRows` for an optional
-full-table view. Neither editor currently displays the switch. Browser
+full-table view. Neither editor currently displays the switch. To expose it later, render a non-submit button when
+`canToggleRowVirtualization` is true, bind its click to `toggleShowAllRows` and use `showAllRows`
+to label the next action. Reuse the hook so the form and selection stay mounted. Browser
 Find and screen readers may miss unmounted rows. Validation, selection
 and submission still cover every row.
-See the [creation](create-supply-virtual.md)
-and [saved draft](update-supply-performance.md) measurements.
+See [when to virtualize](form-performance.md#when-to-virtualize).
 
 Use `useSelector(form.store, selectRows, { compare: sameTableRows })` to subscribe
 to row identity and product changes. The deprecated `useStore` took the
@@ -205,8 +208,7 @@ quantity or comment does not rerender the entire table.
 The server and initial client render start with the same rows. The virtualizer
 adopts the restored window offset on attachment. Each mounted cell selects
 its own blur flag from a shared TanStack store. Unmounting drops the
-subscription and retains the flag. See the [restoration checks](supply-hydration-performance.md)
-and [blur benchmarks](form-blur-performance.md).
+subscription and retains the flag.
 
 When UpdateSupply accepts a newer revision or saves successfully, use the
 `reset` returned by the supply form hook. It clears blur history even when the
@@ -236,8 +238,7 @@ and [virtualized tables](data-tables.md#row-virtualization).
 Keep [collection errors](form-concepts.md#how-can-one-field-hold-many-errors)
 in three scopes. Use `cells` for focusable errors, `rows` for notices keyed
 by client ID and `collection` for list messages. Only product, unit,
-quantity, price and comment errors have editable row targets. See the
-[production comparison](entry-errors-performance.md) for validation and correction timings.
+quantity, price and comment errors have editable row targets.
 Display whole-list errors, row errors and unknown properties of a mapped row in
 the summary. A row notice follows its client ID through renumbering and clears
 on editing or removing that row. A list notice survives individual corrections

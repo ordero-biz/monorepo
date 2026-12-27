@@ -1,12 +1,12 @@
-import type { SupplyEntriesProps, SupplyEntryFormValues } from './types';
-import { isBlankSupplyEntry } from './utils/entries';
-import {
-  type SupplyEntryValidatedField,
-  validateSupplyEntryField,
-} from './validations';
+import type {
+  EntryKey,
+  SupplyEntriesProps,
+  SupplyEntryFormValues,
+} from '../types';
+import { validateSupplyEntryField } from '../validations';
+import { isBlankSupplyEntry } from './entries';
 
 type Form = SupplyEntriesProps['form'];
-export type EntryKey = SupplyEntryValidatedField | 'comment';
 const validatedFields = [
   'productVariant',
   'unitOfMeasurement',
@@ -99,12 +99,17 @@ export const entryMessage = (
 
 // An edit invalidates that field and notices about the edited row. Copy a map
 // lazily so a valid edit in a large invalid collection is cheap.
-const updateErrors = (
-  form: Form,
-  keys: string[],
-  changedIds: string[],
-  message?: string
-) => {
+const updateErrors = ({
+  form,
+  keys,
+  changedIds,
+  message,
+}: {
+  form: Form;
+  keys: string[];
+  changedIds: string[];
+  message?: string;
+}) => {
   const current = form.getFieldMeta('supplyEntries')?.errorMap;
   if (!current) return;
   const next = { ...current };
@@ -134,28 +139,38 @@ const updateErrors = (
 const rowKeys = (id: string) =>
   [...validatedFields, 'comment'].map((field) => `${id}.${field}`);
 
-export const removeEntries = (
-  form: Form,
-  ids: Set<string>,
-  blurred: SupplyEntriesProps['blurredFields']
-) => {
+export const removeEntries = ({
+  form,
+  ids,
+  blurredFields,
+}: {
+  form: Form;
+  ids: Set<string>;
+  blurredFields: SupplyEntriesProps['blurredFields'];
+}) => {
   form.setFieldValue(
     'supplyEntries',
     (entries) => entries.filter((entry) => !ids.has(entry.clientId)),
     { dontValidate: true }
   );
   const keys = Array.from(ids).flatMap(rowKeys);
-  blurred.actions.forget(keys);
-  updateErrors(form, keys, [...ids]);
+  blurredFields.actions.forget(keys);
+  updateErrors({ form, keys, changedIds: [...ids] });
 };
 
-export const editEntry = <K extends EntryKey>(
-  form: Form,
-  clientId: string,
-  index: number,
-  field: K,
-  value: SupplyEntryFormValues[K]
-) => {
+export const editEntry = <K extends EntryKey>({
+  form,
+  clientId,
+  index,
+  field,
+  value,
+}: {
+  form: Form;
+  clientId: string;
+  index: number;
+  field: K;
+  value: SupplyEntryFormValues[K];
+}) => {
   if (form.state.isSubmitting) return;
   const entries = form.state.values.supplyEntries;
   // A late control callback must never edit the row that replaced it.
@@ -165,12 +180,17 @@ export const editEntry = <K extends EntryKey>(
   next[index] = entry;
   form.setFieldValue('supplyEntries', next, { dontValidate: true });
   if (isBlankSupplyEntry(entry)) {
-    updateErrors(form, rowKeys(clientId), [clientId]);
+    updateErrors({ form, keys: rowKeys(clientId), changedIds: [clientId] });
     return;
   }
   const message =
     field === 'comment'
       ? undefined
       : validateSupplyEntryField({ value: entry, field });
-  updateErrors(form, [`${clientId}.${field}`], [clientId], message);
+  updateErrors({
+    form,
+    keys: [`${clientId}.${field}`],
+    changedIds: [clientId],
+    message,
+  });
 };

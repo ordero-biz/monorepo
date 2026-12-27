@@ -1,35 +1,18 @@
 import { useSelector } from '@tanstack/react-store';
 import { memo, type ReactNode } from 'react';
-import { type EntryKey, editEntry, entryMessage } from './entryCollection';
-import type { SupplyEntriesProps, SupplyEntryFormValues } from './types';
+import type { CollectionCellProps, EntryControlProps, EntryKey } from './types';
+import { editEntry, entryMessage } from './utils/entryCollection';
 
-type CellProps = {
-  form: SupplyEntriesProps['form'];
-  index: number;
-  clientId: string;
-  blurredFields: SupplyEntriesProps['blurredFields'];
-};
-
-type EntryControlProps<K extends EntryKey> = {
-  index: number;
-  name: string;
-  disabled: boolean;
-  errorText?: string;
-  value: SupplyEntryFormValues[K];
-  onBlur: () => void;
-  onValueChange: (value: SupplyEntryFormValues[K]) => void;
-};
-
-export function createEntryCell<K extends EntryKey>(
+export const createEntryCell = <K extends EntryKey>(
   field: K,
   render: (props: EntryControlProps<K>) => ReactNode
-) {
-  return memo(function CollectionCell({
+) => {
+  const CollectionCell = ({
     form,
     index,
     clientId,
     blurredFields,
-  }: CellProps) {
+  }: CollectionCellProps) => {
     const key = `${clientId}.${field}`;
     const blurred = useSelector(blurredFields, (keys) => keys.has(key));
     const value = useSelector(
@@ -48,7 +31,9 @@ export function createEntryCell<K extends EntryKey>(
       disabled,
       errorText,
       onBlur: () => blurredFields.actions.mark(key),
-      onValueChange: (next) => editEntry(form, clientId, index, field, next),
+      onValueChange: (next) =>
+        editEntry({ form, clientId, index, field, value: next }),
     });
-  });
-}
+  };
+  return memo(CollectionCell);
+};

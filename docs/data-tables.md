@@ -64,6 +64,10 @@ so row handlers stay referentially stable for `columns` memoization.
 
 ## Row virtualization
 
+Start with all rows mounted. Follow [when to virtualize](form-performance.md#when-to-virtualize)
+if rendering or scrolling becomes slow. Keep browser Find and assistive
+technology requirements in the decision. Unmounted rows are absent from the DOM.
+
 The caller decides which rows to mount. `DataTable` renders them as native
 table rows. Keep all records in `data` so select-all still includes unmounted
 rows. Passing only the visible records would shrink the table model and
@@ -101,7 +105,7 @@ happen just after deletion, before the caller recalculates the rows to render.
 
 ### Current usage
 
-CreateSupply and UpdateSupply use document scrolling and measured heights above 30 products.
+CreateSupply and UpdateSupply use document scrolling and measured heights above 30 products. Test adding the 31st row and removing it again.
 The hook supports a full-table view for browser Find and assistive
 technology navigation. Neither editor currently exposes the toggle.
 See [how the hook manages these modes](form-concepts.md#virtualizing-table-rows).

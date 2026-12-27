@@ -260,6 +260,8 @@ all 2,500 inputs still costs time. **Row virtualization** (also called windowing
 limits how many rows React mounts at once. The form keeps all 500 rows,
 so totals, selection, validation and submission still cover the full list.
 
+See [when to virtualize](form-performance.md#when-to-virtualize) before introducing this extra complexity.
+
 ### What does a row virtualization hook do?
 
 The hook uses the page scroll position, the table's position on the page
@@ -602,7 +604,7 @@ shared set we copy the keys on first blur and check mounted subscriptions.
 In return, TanStack handles subscriptions and cleanup. Its `useSelector`
 uses React's external store subscription mechanism internally, so a
 custom `useEntryBlur` hook and a map of listeners are unnecessary. See the
-[production comparison](form-blur-performance.md) for measured costs.
+[interaction budgets](form-performance.md#interaction-budgets) for first blur, repeat blur and correction.
 
 ### How do updates and resets work?
 

@@ -11,15 +11,15 @@ import { useMemo } from 'react';
 import { useEditableTableRows } from '@/lib/hooks/useEditableTableRows';
 import { getColumns } from './columns';
 import { EntryErrorSummary } from './EntryErrorSummary';
-import { removeEntries, validateEntries } from './entryCollection';
+import { useSupplyRowVirtualization } from './hooks/useSupplyRowVirtualization';
 import { SupplyActions } from './SupplyActions';
 import type { SupplyEntriesProps, SupplyTableRow } from './types';
-import { useSupplyRowVirtualization } from './useSupplyRowVirtualization';
 import {
   createEmptySupplyEntry,
   getSupplyTotal,
   hasOnlyBlankSupplyEntry,
 } from './utils/entries';
+import { removeEntries, validateEntries } from './utils/entryCollection';
 
 const sameTableRows = (previous: SupplyTableRow[], next: SupplyTableRow[]) =>
   previous === next ||
@@ -70,7 +70,7 @@ export const SupplyEntries = ({
       form.pushFieldValue('supplyEntries', entry, {
         dontValidate: true,
       }),
-    removeRows: (ids) => removeEntries(form, ids, blurredFields),
+    removeRows: (ids) => removeEntries({ form, ids, blurredFields }),
     createEmptyRow: createEmptySupplyEntry,
     hasOnlyBlankRow: hasOnlyBlankSupplyEntry,
     clearSelection,

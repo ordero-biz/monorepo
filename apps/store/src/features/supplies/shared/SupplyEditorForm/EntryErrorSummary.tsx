@@ -1,32 +1,25 @@
 import { Button } from '@ordero/ui';
 import { useSelector } from '@tanstack/react-store';
 import {
-  type RefObject,
   useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
 } from 'react';
-import { isEntryErrors } from './entryCollection';
-import type { SupplyEntriesProps, SupplyTableRow } from './types';
-
-type Props = Pick<SupplyEntriesProps, 'form' | 'disabled'> & {
-  bodyRef: RefObject<HTMLTableSectionElement | null>;
-  entries: SupplyTableRow[];
-  pinRow: (id: string) => void;
-};
+import type { EntryErrorSummaryProps } from './types';
+import { isEntryErrors } from './utils/entryCollection';
 
 const invalidControl =
   'input[aria-invalid="true"],textarea[aria-invalid="true"],select[aria-invalid="true"]';
 
-export function EntryErrorSummary({
+export const EntryErrorSummary = ({
   form,
   entries,
   disabled,
   pinRow,
   bodyRef,
-}: Props) {
+}: EntryErrorSummaryProps) => {
   const summary = useRef<HTMLElement>(null);
   const attempts = useSelector(form.store, (state) => state.submissionAttempts);
   const submitting = useSelector(form.store, (state) => state.isSubmitting);
@@ -155,4 +148,4 @@ export function EntryErrorSummary({
       )}
     </div>
   );
-}
+};

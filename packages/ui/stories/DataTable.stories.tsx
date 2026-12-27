@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { CellContext, HeaderContext } from '@tanstack/react-table';
 import { format, parseISO } from 'date-fns';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { expect, within } from 'storybook/test';
 import { Chip } from '@/ui/components/Chip';
 import { Button } from '@/ui/components/Button';
@@ -517,6 +517,83 @@ export const WithCheckboxSelection: Story = {
       getRowCheckboxAriaLabel: (row) => `Select ${row.name}`,
       selectAllCheckboxAriaLabel: 'Select all products',
     },
+  },
+};
+
+const virtualProducts = Array.from({ length: 100 }, (_, index) => ({
+  ...rows[index % rows.length],
+  id: String(index + 1),
+  name: `Product ${index + 1}`,
+}));
+
+// This preview uses uniform rows. The caller owns scroll position and measurement.
+const VirtualizedPreview = (args: DataTableProps<ProductRow>) => {
+  const [rowHeight, setRowHeight] = useState(48);
+  const [scrollTop, setScrollTop] = useState(0);
+  const measureRow = useCallback((row: HTMLTableRowElement | null) => {
+    if (row?.dataset.index === '0' && row.offsetHeight) setRowHeight(row.offsetHeight);
+  }, []);
+  const first = Math.max(1, Math.floor(scrollTop / rowHeight) - 3);
+  const last = args.data.length - 1;
+  const indexes = last >= 0 ? [0] : [];
+  for (let index = first; index < Math.min(last, first + 16); index++) {
+    indexes.push(index);
+  }
+  if (last > 0) indexes.push(last);
+
+  return (
+    <div
+      role="region"
+      aria-label="Scrollable products"
+      className="h-64 overflow-auto"
+      tabIndex={0}
+      onScroll={(event) => setScrollTop(event.currentTarget.scrollTop)}
+    >
+      <DataTable
+        {...args}
+        rowVirtualization={{
+          measureRow,
+          rows: indexes.map((index, position) => ({
+            index,
+            spacerHeightBefore:
+              position === 0 ? 0 : (index - indexes[position - 1] - 1) * rowHeight,
+          })),
+        }}
+      />
+    </div>
+  );
+};
+
+export const VirtualizedRows: Story = {
+  args: {
+    data: virtualProducts,
+    columns: [
+      {
+        accessorKey: 'name',
+        header: 'Product',
+        cell: ({ row }) => renderTextCell(row.original.name),
+      },
+    ],
+    getRowId: (row) => row.id,
+    selection: {
+      getRowCheckboxAriaLabel: (row) => `Select ${row.name}`,
+      selectAllCheckboxAriaLabel: 'Select all products',
+    },
+  },
+  render: (args) => <VirtualizedPreview {...args} />,
+  play: async ({ canvasElement, userEvent }) => {
+    const canvas = within(canvasElement);
+    const viewport = canvas.getByRole('region', { name: 'Scrollable products' });
+    await expect(canvas.getByRole('table')).toHaveAttribute('aria-rowcount', '101');
+    await expect(canvas.queryByText('Product 50')).not.toBeInTheDocument();
+    const selectAll = canvas.getByRole('checkbox', { name: 'Select all products' });
+    await userEvent.click(selectAll);
+    viewport.scrollTop = viewport.scrollHeight / 2 - viewport.clientHeight / 2;
+    const middle = await canvas.findByRole('checkbox', { name: 'Select Product 50' });
+    await expect(middle).toBeChecked();
+    await expect(middle.closest('tr')).toHaveAttribute('aria-rowindex', '51');
+    viewport.scrollTop = 0;
+    await userEvent.click(selectAll);
   },
 };
 
