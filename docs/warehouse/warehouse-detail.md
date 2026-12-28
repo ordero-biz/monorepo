@@ -41,9 +41,9 @@ product pages. Changing the table page or page size must not change its scope.
 | Warehouse transfers summary | `GET /api/v1/warehouses/{id}/transfers/summary` (`statuses=DRAFT`, `IN_TRANSIT`, `REJECTED`) → optional `incoming[]` and `outgoing[]` | Show **Incoming** and **Outgoing** counts grouped by status for the whole warehouse. |
 | Currency | Existing app money formatter | Display dollar-formatted amounts and an explicit `USD` code in the summary. |
 
-Stock rows are identified by product variant and unit of measurement together.
-The product pagination total therefore counts stock records; it is not
-guaranteed to be a count of distinct product variants.
+Stock rows are keyed by product variant and unit of measurement together for
+compatibility with existing stock records. The product pagination total
+therefore counts stock records rather than assuming distinct product variants.
 
 The API fields retain their `totalPrice` names. User-facing labels express
 their meaning without requiring a backend field rename.
