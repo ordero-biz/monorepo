@@ -20,7 +20,6 @@ export const supplyNumberSchema = z
 
 export const supplyEntrySchema = z.object({
   productVariant: createSelectionSchema('Select a product'),
-  unitOfMeasurement: createSelectionSchema('Select a unit'),
   quantity: z
     .number({ error: 'Quantity must be greater than 0' })
     .positive('Quantity must be greater than 0')

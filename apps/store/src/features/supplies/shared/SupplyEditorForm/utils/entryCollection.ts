@@ -7,12 +7,7 @@ import { validateSupplyEntryField } from '../validations';
 import { isBlankSupplyEntry } from './entries';
 
 type Form = SupplyEntriesProps['form'];
-const validatedFields = [
-  'productVariant',
-  'unitOfMeasurement',
-  'quantity',
-  'unitPrice',
-] as const;
+const validatedFields = ['productVariant', 'quantity', 'unitPrice'] as const;
 
 // Keep errors on the single registered field. A row's position can change
 // without invalidating errors or moving them to a different product.
@@ -84,10 +79,7 @@ export const mapSupplyFieldErrors = ({
     }
     const clientId = submittedEntryIds[Number(match[1] ?? match[2])];
     if (!currentIds.has(clientId)) continue;
-    const field = match[3]?.replace(
-      /^(productVariant|unitOfMeasurement)Id$/,
-      '$1'
-    );
+    const field = match[3]?.replace(/^productVariantId$/, 'productVariant');
     if (editableFields.has(field)) {
       errors.cells.set(`${clientId}.${field}`, message);
     } else {
@@ -190,7 +182,17 @@ export const editEntry = <K extends EntryKey>({
   const entries = form.state.values.supplyEntries;
   // A late control callback must never edit the row that replaced it.
   if (entries[index]?.clientId !== clientId) return;
-  const entry = { ...entries[index], [field]: value };
+  const entry = {
+    ...entries[index],
+    [field]: value,
+    ...(field === 'productVariant'
+      ? {
+          unitOfMeasurement:
+            (value as SupplyEntryFormValues['productVariant'])
+              ?.unitOfMeasurement ?? null,
+        }
+      : {}),
+  };
   const next = entries.slice();
   next[index] = entry;
   form.setFieldValue('supplyEntries', next, { dontValidate: true });

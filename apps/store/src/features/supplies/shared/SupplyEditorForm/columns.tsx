@@ -10,7 +10,7 @@ import {
 } from '@ordero/ui';
 import { EllipsisVertical, Trash2 } from 'lucide-react';
 import { ProductVariantsAsyncCombobox } from '@/features/products/shared/ProductVariantsAsyncCombobox';
-import { UnitsOfMeasurementAsyncCombobox } from '@/features/units-of-measurement/shared/UnitsOfMeasurementAsyncCombobox';
+import { getUnitOfMeasurementLabel } from '@/features/units-of-measurement';
 import { CurrencyValue } from '@/lib/components/CurrencyValue';
 import { ProductImagePlaceholder } from '@/lib/components/TableCell';
 import { createEntryCell } from './CollectionCell';
@@ -23,19 +23,6 @@ const ProductCell = createEntryCell(
     <ProductVariantsAsyncCombobox
       {...control}
       aria-label={`Product for row ${index + 1}`}
-      invalid={Boolean(control.errorText)}
-      required
-      size="s"
-    />
-  )
-);
-
-const UnitCell = createEntryCell(
-  'unitOfMeasurement',
-  ({ index, ...control }) => (
-    <UnitsOfMeasurementAsyncCombobox
-      {...control}
-      aria-label={`Unit for row ${index + 1}`}
       invalid={Boolean(control.errorText)}
       required
       size="s"
@@ -111,22 +98,31 @@ export const getColumns = ({
     },
     {
       id: 'unit',
-      cell: ({ row }) => {
-        return (
-          <DataTableCell width="full">
-            <UnitCell
-              form={form}
-              index={row.index}
-              clientId={row.original.clientId}
-              blurredFields={blurredFields}
-            />
-          </DataTableCell>
-        );
-      },
+      cell: ({ row }) => (
+        <DataTableCell>
+          <form.Subscribe
+            selector={(state) =>
+              state.values.supplyEntries[row.index]?.unitOfMeasurement
+            }
+          >
+            {(unit) =>
+              unit ? (
+                <Typography variant="body2">
+                  {getUnitOfMeasurementLabel(unit)}
+                </Typography>
+              ) : (
+                <Typography color="text-secondary" variant="body2">
+                  —
+                </Typography>
+              )
+            }
+          </form.Subscribe>
+        </DataTableCell>
+      ),
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title="Unit" />
       ),
-      meta: { minWidth: 136 },
+      meta: { minWidth: 112 },
     },
     {
       id: 'quantity',

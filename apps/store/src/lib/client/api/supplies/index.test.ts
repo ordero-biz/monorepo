@@ -153,7 +153,6 @@ describe('supply client helpers', () => {
       supplyEntries: [
         {
           productVariantId: 21,
-          unitOfMeasurementId: 4,
           quantity: 12,
           unitPrice: 4,
           comment: 'New batch',
@@ -199,7 +198,6 @@ describe('supply client helpers', () => {
         supplyEntries: [
           {
             productVariantId: 21,
-            unitOfMeasurementId: 4,
             quantity: 0,
             unitPrice: 4,
           },
@@ -235,7 +233,6 @@ describe('supply client helpers', () => {
         supplyEntries: [
           {
             productVariantId: 21,
-            unitOfMeasurementId: 4,
             quantity: 12,
             unitPrice: 4,
             comment: 'New batch',
@@ -253,7 +250,6 @@ describe('supply client helpers', () => {
           supplyEntries: [
             {
               productVariantId: 21,
-              unitOfMeasurementId: 4,
               quantity: 12,
               unitPrice: 4,
               comment: 'New batch',

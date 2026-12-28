@@ -85,7 +85,12 @@ describe('ProductVariantsAsyncCombobox', () => {
       sort: ['name,asc'],
     });
     expect(mocks.onValueChange).toHaveBeenCalledWith(
-      { id: 11, name: variant.name, sku },
+      {
+        id: 11,
+        name: variant.name,
+        sku,
+        unitOfMeasurement: variant.unitOfMeasurement,
+      },
       expect.any(Object)
     );
 
@@ -182,7 +187,17 @@ describe('ProductVariantsAsyncCombobox', () => {
 
     await user.click(draftOption);
     expect(mocks.onValueChange).toHaveBeenCalledWith(
-      { id: 11, name: 'Draft rice', sku: 'RICE-DRAFT' },
+      {
+        id: 11,
+        name: 'Draft rice',
+        sku: 'RICE-DRAFT',
+        unitOfMeasurement: {
+          id: 3,
+          name: 'Piece',
+          symbol: 'pc',
+          status: 'ACTIVE',
+        },
+      },
       expect.any(Object)
     );
   });

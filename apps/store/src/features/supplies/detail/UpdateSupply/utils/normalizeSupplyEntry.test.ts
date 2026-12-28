@@ -14,7 +14,6 @@ describe('normalizeSupplyEntry', () => {
   it('retains persisted values without UI identity or option metadata', () => {
     expect(normalizeSupplyEntry(entry)).toEqual({
       productVariantId: 1,
-      unitOfMeasurementId: 2,
       quantity: 2,
       unitPrice: 5,
       comment: 'Deliver before noon',
@@ -46,7 +45,6 @@ describe('normalizeSupplyEntry', () => {
       })
     ).toEqual({
       productVariantId: null,
-      unitOfMeasurementId: null,
       quantity: undefined,
       unitPrice: undefined,
       comment: '',

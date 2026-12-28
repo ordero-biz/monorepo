@@ -113,20 +113,12 @@ describe('supply form utilities', () => {
     -1,
     1.5,
     Number.NaN,
-  ])('excludes entries with invalid product or unit IDs (%s) from totals', (id) => {
+  ])('excludes entries with invalid product IDs (%s) from totals', (id) => {
     const value = validForm();
     value.supplyEntries = [
       {
         ...completeEntry,
         productVariant: id === null ? null : { id, name: 'Invalid', sku: '' },
-      },
-    ];
-    expect(getSupplyTotal(value)).toEqual({ count: 0, total: 0 });
-    value.supplyEntries = [
-      {
-        ...completeEntry,
-        unitOfMeasurement:
-          id === null ? null : { id, name: 'Invalid', status: 'ACTIVE' },
       },
     ];
     expect(getSupplyTotal(value)).toEqual({ count: 0, total: 0 });
@@ -139,7 +131,6 @@ describe('supply form utilities', () => {
     expect(getSupplyEntriesPayload(value)).toEqual([
       {
         productVariantId: 11,
-        unitOfMeasurementId: 2,
         quantity: 20,
         unitPrice: 28,
         comment: 'New batch',

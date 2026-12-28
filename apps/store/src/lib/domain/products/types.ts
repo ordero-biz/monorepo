@@ -1,4 +1,7 @@
-import type { UnitOfMeasurement } from '@/lib/domain/units-of-measurement/types';
+import type {
+  UnitOfMeasurement,
+  UnitOfMeasurementSelection,
+} from '@/lib/domain/units-of-measurement/types';
 import type { PRODUCT_STATUS } from './constants';
 
 export type ProductStatus =
@@ -75,4 +78,6 @@ export type ProductVariantListItem = Omit<
 export type ProductVariantSelection = Pick<
   ProductVariant,
   'id' | 'name' | 'sku'
->;
+> & {
+  unitOfMeasurement?: UnitOfMeasurementSelection;
+};

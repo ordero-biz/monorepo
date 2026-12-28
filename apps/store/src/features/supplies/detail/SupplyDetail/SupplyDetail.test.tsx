@@ -911,7 +911,6 @@ describe('SupplyDetail', () => {
       supplyEntries: [
         {
           productVariantId: 11,
-          unitOfMeasurementId: 3,
           quantity: 3,
           unitPrice: 5,
           comment: null,

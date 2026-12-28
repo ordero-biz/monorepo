@@ -136,7 +136,6 @@ describe('useCreateSupplyForm', () => {
       supplyEntries: [
         {
           productVariantId: 11,
-          unitOfMeasurementId: 2,
           quantity: 1,
           unitPrice: 28,
         },
