@@ -1,8 +1,13 @@
+import type { ReactNode, RefObject } from 'react';
 import type { ProductVariantSelection } from '@/lib/domain/products/types';
 import type { Supplier } from '@/lib/domain/suppliers/types';
 import type { UnitOfMeasurementSelection } from '@/lib/domain/units-of-measurement/types';
 import type { WarehouseSelection } from '@/lib/domain/warehouses/types';
 import type { useSubmitSupplyForm } from './hooks/useSubmitSupplyForm';
+import type { EntryBlurStore } from './utils/entryBlur';
+import type { SupplyEntryValidatedField } from './validations';
+
+export type EntryKey = SupplyEntryValidatedField | 'comment';
 
 export type SupplySupplierSelection = Pick<Supplier, 'id' | 'name' | 'status'>;
 
@@ -43,7 +48,7 @@ export type SupplyTableRow = Pick<
 
 export type SupplyEntriesProps = {
   disabled: boolean;
-  isolateEntryEdits: boolean;
+  blurredFields: EntryBlurStore;
   form: ReturnType<typeof useSubmitSupplyForm>['form'];
   pendingIntent: SupplySubmitIntent | null;
   onFinalize: () => void;
@@ -52,6 +57,7 @@ export type SupplyEntriesProps = {
 export type SupplySubmitIntent = 'draft' | 'finalize';
 
 export type SupplyActionsProps = {
+  errorSummary?: ReactNode;
   count: number;
   deleteDisabled?: boolean;
   selectedCount: number;
@@ -63,8 +69,40 @@ export type SupplyActionsProps = {
 };
 
 export type SupplyEditorFormProps = {
-  isolateEntryEdits?: boolean;
+  blurredFields: EntryBlurStore;
   form: ReturnType<typeof useSubmitSupplyForm>['form'];
   submit: ReturnType<typeof useSubmitSupplyForm>['submit'];
   pendingIntent: SupplySubmitIntent | null;
+};
+
+export type CollectionCellProps = {
+  form: SupplyEntriesProps['form'];
+  index: number;
+  clientId: string;
+  blurredFields: SupplyEntriesProps['blurredFields'];
+};
+
+export type EntryControlProps<K extends EntryKey> = {
+  index: number;
+  name: string;
+  disabled: boolean;
+  errorText?: string;
+  value: SupplyEntryFormValues[K];
+  onBlur: () => void;
+  onValueChange: (value: SupplyEntryFormValues[K]) => void;
+};
+
+export type EntryErrorSummaryProps = Pick<
+  SupplyEntriesProps,
+  'form' | 'disabled'
+> & {
+  bodyRef: RefObject<HTMLTableSectionElement | null>;
+  entries: SupplyTableRow[];
+  pinRow: (id: string) => void;
+};
+
+export type GetColumnsArgs = {
+  blurredFields: SupplyEntriesProps['blurredFields'];
+  form: SupplyEntriesProps['form'];
+  onDeleteEntry: (clientId: string) => Promise<void>;
 };

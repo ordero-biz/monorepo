@@ -781,6 +781,28 @@ describe('UpdateSupply', () => {
     expect(updateSupplyMock).not.toHaveBeenCalled();
   });
 
+  it('resets blur history after saving a draft with unchanged row IDs', async () => {
+    const user = userEvent.setup();
+    updateSupplyMock.mockResolvedValue({
+      ok: true,
+      data: {
+        ...savedSupply,
+        version: 2,
+        supplyEntries: [{ ...savedSupply.supplyEntries[0], quantity: 3 }],
+      },
+    });
+    setup();
+    const quantity = () => screen.getByLabelText('Quantity for row 1');
+    await user.clear(quantity());
+    await user.type(quantity(), '3');
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+    await screen.findByText('Supply draft saved.');
+    await user.clear(quantity());
+    expect(quantity()).not.toHaveAttribute('aria-invalid', 'true');
+    await user.tab();
+    expect(quantity()).toHaveAccessibleDescription('Quantity is required');
+  });
+
   it('saves edits to an existing draft with its version and full entry list', async () => {
     const user = userEvent.setup();
     const updatedSupply = {

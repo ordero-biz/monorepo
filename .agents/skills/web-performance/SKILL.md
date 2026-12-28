@@ -17,6 +17,8 @@ Use [Core Web Vitals](https://web.dev/articles/vitals) field data at the 75th pe
 | Interaction to Next Paint (INP) ≤ 200 ms | Trace input delay, event processing and presentation delay. Try typing in a large selector, editing one row or selecting all. Look for whole-form validation, repeated sorting, synchronous layout and large React commits. | Limit subscriptions and recomputation to affected rows. Give immediate feedback and defer independent work. Measure network completion separately. |
 | Cumulative Layout Shift (CLS) ≤ 0.1 | Find unexpected shifts through loading, hydration, font swaps, late errors and action bar changes. Identify the cause above a moving element. Inspect shifts excluded after recent input before attributing them to CLS. | Reserve media dimensions and match skeleton geometry. Check localized content, wrapping, keyboard focus and zoom after any layout fix. |
 
+For form interactions, use the [form performance guide](../../../docs/form-performance.md) for action budgets, paired production measurements and virtualization criteria. During static review use existing evidence.
+
 ## Investigate selectively
 
 - In review, trace the changed path statically. Explain the plausible cost, trigger and missing evidence. Skip automatic profiling, TypeScript, Biome and tests. Never label a suspected bottleneck a measured regression.

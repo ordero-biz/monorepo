@@ -8,7 +8,8 @@ import { SUPPLY_STATUS } from '@/lib/domain/supplies/constants';
 import type { SupplyDetails, SupplyStatus } from '@/lib/domain/supplies/types';
 import type { SupplyFormValues, SupplySubmitIntent } from '../types';
 import { isBlankSupplyEntry } from '../utils/entries';
-import { mapSupplyFieldErrors } from '../utils/mapSupplyFieldErrors';
+import { createEntryBlurStore } from '../utils/entryBlur';
+import { mapSupplyFieldErrors } from '../utils/entryCollection';
 
 type UseSubmitSupplyFormArgs = {
   defaultValues: SupplyFormValues;
@@ -28,6 +29,7 @@ export const useSubmitSupplyForm = ({
   submitAction,
   onSaved,
 }: UseSubmitSupplyFormArgs) => {
+  const [blurredFields] = useState(createEntryBlurStore);
   const { add: addToast } = useToastManager();
   const [pendingIntent, setPendingIntent] = useState<SupplySubmitIntent | null>(
     null
@@ -64,14 +66,13 @@ export const useSubmitSupplyForm = ({
       }
 
       if (!result.ok) {
+        const fields = mapSupplyFieldErrors({
+          fieldErrors: result.error.fieldErrors,
+          submittedEntryIds,
+          currentEntries: formApi.state.values.supplyEntries,
+        });
         formApi.setErrorMap({
-          onSubmit: {
-            fields: mapSupplyFieldErrors({
-              fieldErrors: result.error.fieldErrors,
-              submittedEntryIds,
-              currentEntries: formApi.state.values.supplyEntries,
-            }),
-          },
+          onSubmit: { fields },
         });
         addToast({
           description: result.error.message || 'Could not save the supply.',
@@ -105,5 +106,12 @@ export const useSubmitSupplyForm = ({
     }
   };
 
-  return { form, submit, pendingIntent };
+  // A saved revision can reuse the same row IDs. Reset cell interaction
+  // history before the resolver replays any unsaved changes.
+  const reset = (defaults: SupplyFormValues) => {
+    blurredFields.actions.reset();
+    form.reset(defaults);
+  };
+
+  return { form, submit, pendingIntent, blurredFields, reset };
 };

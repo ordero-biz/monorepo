@@ -22,6 +22,8 @@ Only when a concrete finding depends on uncertain browser behavior, consult [Mod
 
 For a specific issue, use only the relevant [rendering](../nextjs-rendering/SKILL.md), [performance](../web-performance/SKILL.md) or [browser agent](../agent-ready-ui/SKILL.md) guidance. Keep these checks static. Skip routine audits, profiling and browser runs.
 
+Only for changes affecting form subscriptions, validation, draft loading or table rendering and mutations, check for work that scales with every field or row. Compare available PR medians with the base and [form budgets](../../../docs/form-performance.md#interaction-budgets). For virtualization, check the cutoff rationale, keyboard access and offscreen error recovery. Describe missing evidence separately from verified regressions. Skip raw traces by default.
+
 For Store editor changes limited to initial focus, invalid-field priority or trigger restoration, use [accessibility-focus](../accessibility-focus/SKILL.md). Use [web-accessibility](../web-accessibility/SKILL.md) when the finding depends on broader interaction, semantics, visual accessibility or WCAG criteria. Distinguish verified failures, advisory improvements and behavior that needs browser or assistive technology testing.
 
 | Area | Questions to resolve |

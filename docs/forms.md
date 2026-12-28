@@ -1,15 +1,13 @@
 # Form Architecture
 
-This project uses a client-first form architecture for internal applications. TanStack Form manages form state in the app, Zod handles client validation, and the backend remains the authoritative validation boundary before writes.
+Start here when building or changing a form. App features use TanStack Form
+for state and Zod for client validation. The backend validates every write.
 
-The goal is to keep form behavior predictable for users while keeping shared UI components reusable and free of form-library coupling.
-
-## Principles
-
-- **Shared UI components stay presentational** and decoupled from form libraries.
-- **Form-library wiring stays in app features**, keeping logic local to the workflow.
-- **Client validation exists for UX, not authority**. The backend is the ultimate source of truth and validation before writes.
-- **Consistent UX flows** across all application features.
+| Task | Where to start |
+| --- | --- |
+| Build a form or change its behavior | Use this guide for [structure](#recommended-structure--canonical-flow), [validation](#validation--ux-model), [editable rows](#editable-table-rows--scroll-on-append) and [draft refresh](#refreshing-forms-with-unsaved-changes). |
+| Understand how a form works | [Form concepts](form-concepts.md) explains cell subscriptions, blur history, error recovery and virtualized rows with examples. |
+| Decide whether to optimize or review a performance change | [Form performance](form-performance.md) covers interaction budgets, when to virtualize, production comparisons and PR evidence. |
 
 ## Boundaries
 
@@ -116,6 +114,9 @@ To ensure a calmer, less intrusive user experience, implement this validation vi
 - **Once a field is marked invalid, validate live** as the user edits, providing immediate positive reinforcement when corrected.
 - **Always show backend/submit errors immediately**, even if the field was never blurred.
 
+See [Blur tracking](form-concepts.md#blur-tracking-blurredfields) for how an
+input decides when to show an error and when to keep or clear that history.
+
 Ensure these field-level interaction rules are covered by unit/component tests, and use Playwright for integrated page-level testing (see `docs/testing.md`).
 
 ---
@@ -132,7 +133,7 @@ Treat client validation and backend/submit errors as separate concerns:
   - Use `getFieldSubmitChangeErrorText(meta, submissionAttempts)` when a field needs the standard
     behavior: submit/backend errors win, while change errors are shown only
     after blur or a submit attempt. Subscribe to `submissionAttempts` with
-    `form.Subscribe` or `useStore` so keyboard submission updates error visibility
+    `form.Subscribe` or `useSelector` so keyboard submission updates error visibility
     even when the focused field's value and metadata do not change. Keep this
     subscription in the rendered fields or form content, outside the component
     that initializes the form. A submission attempt includes one blocked by
@@ -169,7 +170,7 @@ In `apps/store`, use the shared hooks in `src/lib/hooks/` instead of duplicating
   that support appending blank rows, deleting single or selected rows, keeping at
   least one blank placeholder row when all rows are removed, and scrolling the
   add button into view after append. Pass narrow form callbacks (`getRows`,
-  `isSubmitting`, `pushRow`, `removeRow`), feature-owned `createEmptyRow` /
+  `isSubmitting`, `pushRow` and one [removal callback](form-concepts.md#deleting-rows-by-id-or-index)), feature-owned `createEmptyRow` /
   `hasOnlyBlankRow` helpers, and `clearSelection` from `useDataTableSelection`.
   Returned handlers (`appendRow`, `appendRowAndScroll`, `deleteRow`,
   `deleteRows`) keep stable references so memoized `columns` stay stable.
@@ -177,6 +178,34 @@ In `apps/store`, use the shared hooks in `src/lib/hooks/` instead of duplicating
   when a non-table dynamic field section (such as `ProductAttributeValuesField`)
   needs to scroll an "Add" button into view (`block: 'center'`,
   `inline: 'nearest'`) once the rendered item count reaches the scheduled count.
+
+#### Large editable collections
+
+CreateSupply and UpdateSupply register `supplyEntries` as one TanStack Form field.
+Use the following conventions in the shared supply editor.
+
+- **Subscriptions.** Use `useSelector(form.store, selectRows, { compare: sameTableRows })`
+  for row identity and product changes. Keep quantity, price, comment and error
+  subscriptions [inside each cell](form-concepts.md#connecting-an-input-to-a-collection-field)
+  so typing does not rerender the table. Use client IDs for selection, blur history
+  and errors. Use indexes for input names such as `supplyEntries[0].quantity`.
+- **Edits.** Follow the [collection validation rules](form-concepts.md#editing-and-validating-a-collection)
+  for individual edits and full submission. Supply uses `removeRows(ids)` for both
+  single and bulk deletion.
+- **Server errors.** Map positions through the [submitted ID snapshot](form-concepts.md#what-happens-after-the-server-rejects-a-submission).
+  Ignore unmapped positions. Only product, unit, quantity, price and comment
+  have editable targets. Treat an unknown property on a mapped product as a row notice.
+- **Focus.** Check the supply information section first, then search within the
+  table body ref. Use the [error summary](form-concepts.md#error-summaries-and-focus-recovery)
+  to reach unmounted controls or receive focus if no control can take it.
+- **Rendering.** Both editors use `useSupplyRowVirtualization(entries)`. Render the
+  same rows on the server and initial client render, then adopt the restored
+  scroll offset on attachment. See the [current cutoff](data-tables.md#current-usage).
+- **Draft refresh.** When UpdateSupply accepts a revision or saves successfully,
+  use the supply form hook’s `reset` to install the accepted values and clear
+  blur history and field metadata, even when IDs are reused. Replay merged differences without listeners
+  or validation so local edits stay dirty against the accepted revision. Preserve
+  the baseline and interaction history on failed saves or dismissed reviews.
 
 ### Combobox Fields
 

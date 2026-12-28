@@ -10,6 +10,7 @@ import type { SupplyActionsProps } from './types';
 
 export const SupplyActions = ({
   count,
+  errorSummary,
   deleteDisabled = false,
   selectedCount,
   onClearSelection,
@@ -25,23 +26,46 @@ export const SupplyActions = ({
 
   return (
     <>
-      <div aria-hidden="true" className="h-[var(--space-12)]" />
+      <div
+        aria-hidden="true"
+        className="h-[var(--space-12)] max-sm:h-[calc(2*var(--space-12))]"
+      />
       <BaseLayoutContextualActionBar>
-        {selectedCount > 0 ? (
-          <ContextualActionBar.Root ariaLabel="Supply entry bulk actions">
+        <ContextualActionBar.Root
+          ariaLabel={
+            selectedCount > 0
+              ? 'Supply entry bulk actions'
+              : 'Supply creation actions'
+          }
+        >
+          <div className="min-w-0 grow basis-64">
             <ContextualActionBar.Left>
-              <Typography variant="body2">{selectedCount} selected</Typography>
-              <Button
-                color="inherit"
-                onClick={onClearSelection}
-                size="s"
-                type="button"
-                variant="text"
-              >
-                Clear selection
-              </Button>
+              {selectedCount > 0 ? (
+                <>
+                  <Typography variant="body2">
+                    {selectedCount} selected
+                  </Typography>
+                  <Button
+                    color="inherit"
+                    onClick={onClearSelection}
+                    size="s"
+                    type="button"
+                    variant="text"
+                  >
+                    Clear selection
+                  </Button>
+                </>
+              ) : (
+                <Typography variant="body2">
+                  {count} {count === 1 ? 'product' : 'products'} · Total{' '}
+                  <CurrencyValue currency="USD" value={total} />
+                </Typography>
+              )}
+              {errorSummary}
             </ContextualActionBar.Left>
-            <ContextualActionBar.Right>
+          </div>
+          <ContextualActionBar.Right>
+            {selectedCount > 0 ? (
               <Button
                 color="error"
                 disabled={deleteDisabled}
@@ -53,18 +77,8 @@ export const SupplyActions = ({
               >
                 Delete
               </Button>
-            </ContextualActionBar.Right>
-          </ContextualActionBar.Root>
-        ) : (
-          <ContextualActionBar.Root ariaLabel="Supply creation actions">
-            <ContextualActionBar.Left>
-              <Typography variant="body2">
-                {count} {count === 1 ? 'product' : 'products'} · Total{' '}
-                <CurrencyValue currency="USD" value={total} />
-              </Typography>
-            </ContextualActionBar.Left>
-            <ContextualActionBar.Right>
-              <div className="flex items-center gap-[var(--space-1)]">
+            ) : (
+              <div className="flex flex-wrap items-center gap-[var(--space-1)]">
                 <FormConflictResolver.ReviewButton />
                 <Button
                   color="inherit"
@@ -87,9 +101,9 @@ export const SupplyActions = ({
                     : 'Finalize supply'}
                 </Button>
               </div>
-            </ContextualActionBar.Right>
-          </ContextualActionBar.Root>
-        )}
+            )}
+          </ContextualActionBar.Right>
+        </ContextualActionBar.Root>
       </BaseLayoutContextualActionBar>
       <Dialog.Root
         onOpenChange={setFinalizeDialogOpen}

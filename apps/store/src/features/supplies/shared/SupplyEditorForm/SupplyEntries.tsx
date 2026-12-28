@@ -6,10 +6,12 @@ import {
   Typography,
   useDataTableSelection,
 } from '@ordero/ui';
-import { useStore } from '@tanstack/react-form';
+import { useSelector } from '@tanstack/react-store';
 import { useMemo } from 'react';
 import { useEditableTableRows } from '@/lib/hooks/useEditableTableRows';
 import { getColumns } from './columns';
+import { EntryErrorSummary } from './EntryErrorSummary';
+import { useSupplyRowVirtualization } from './hooks/useSupplyRowVirtualization';
 import { SupplyActions } from './SupplyActions';
 import type { SupplyEntriesProps, SupplyTableRow } from './types';
 import {
@@ -17,6 +19,7 @@ import {
   getSupplyTotal,
   hasOnlyBlankSupplyEntry,
 } from './utils/entries';
+import { removeEntries, validateEntries } from './utils/entryCollection';
 
 const sameTableRows = (previous: SupplyTableRow[], next: SupplyTableRow[]) =>
   previous === next ||
@@ -34,16 +37,18 @@ const getRowCheckboxAriaLabel = (entry: SupplyTableRow) =>
 
 export const SupplyEntries = ({
   disabled,
-  isolateEntryEdits,
+  blurredFields,
   form,
   onFinalize,
   pendingIntent,
 }: SupplyEntriesProps) => {
-  const entries: SupplyTableRow[] = useStore(
+  const entries: SupplyTableRow[] = useSelector(
     form.store,
     (state) => state.values.supplyEntries,
-    isolateEntryEdits ? sameTableRows : undefined
+    { compare: sameTableRows }
   );
+  const { rowVirtualization, pinRow, bodyRef } =
+    useSupplyRowVirtualization(entries);
   const lastEntry = entries.at(-1);
   const { clearSelection, selectedRows, selection } = useDataTableSelection({
     data: entries,
@@ -61,8 +66,11 @@ export const SupplyEntries = ({
     rowsCount: entries.length,
     getRows: () => form.state.values.supplyEntries,
     isSubmitting: () => form.state.isSubmitting,
-    pushRow: (entry) => form.pushFieldValue('supplyEntries', entry),
-    removeRow: (index) => form.removeFieldValue('supplyEntries', index),
+    pushRow: (entry) =>
+      form.pushFieldValue('supplyEntries', entry, {
+        dontValidate: true,
+      }),
+    removeRows: (ids) => removeEntries({ form, ids, blurredFields }),
     createEmptyRow: createEmptySupplyEntry,
     hasOnlyBlankRow: hasOnlyBlankSupplyEntry,
     clearSelection,
@@ -71,19 +79,40 @@ export const SupplyEntries = ({
   const columns = useMemo(
     () =>
       getColumns({
+        blurredFields,
         form,
         onDeleteEntry: deleteEntry,
       }),
-    [deleteEntry, form]
+    [deleteEntry, form, blurredFields]
+  );
+
+  // Keep the summary outside the totals subscription so typing doesn't rerender it.
+  const errorSummary = (
+    <EntryErrorSummary
+      bodyRef={bodyRef}
+      form={form}
+      entries={entries}
+      disabled={disabled}
+      pinRow={pinRow}
+    />
   );
 
   return (
     <>
+      {/* Validate every row on submit. Individual edits validate just one cell. */}
+      <form.Field
+        name="supplyEntries"
+        validators={{ onChange: validateEntries }}
+      >
+        {() => null}
+      </form.Field>
       <div className="flex flex-col gap-[var(--space-2)]">
         <Typography variant="h6">Supply products</Typography>
         <DataTable
+          bodyRef={bodyRef}
           ariaLabel="Supply entries"
           columns={columns}
+          rowVirtualization={rowVirtualization}
           data={entries}
           emptyMessage="No products in this supply."
           footer={
@@ -115,6 +144,7 @@ export const SupplyEntries = ({
       <form.Subscribe selector={(state) => state.values.supplyEntries}>
         {(currentEntries) => (
           <SupplyActions
+            errorSummary={errorSummary}
             {...getSupplyTotal({ supplyEntries: currentEntries })}
             deleteDisabled={disabled || hasOnlyBlankSupplyEntry(currentEntries)}
             onClearSelection={clearSelection}

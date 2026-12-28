@@ -4,9 +4,17 @@ Start in `apps/store/src/features/supplies/shared/SupplyEditorForm`. Compare `Su
 
 ## Preserve row identity
 
-- The form owns the array. Subscribe to its values in the editor and pass them to the entries section. Use a stable `clientId` for table/selection identity. Saved entries can use `existing-<id>`, and the initial empty row uses `initial-placeholder` for the refresh helpers. Use current indexes only for paths such as `supplyEntries[2].quantity`. Keep client IDs out of the wire payload.
-- Hoist static columns or memoize `getColumns` with the form and stable callbacks. Render `form.Field` at the cell boundary. Import `useDataTableSelection` from `@ordero/ui` and `useEditableTableRows` from `@/lib/hooks/useEditableTableRows`. Use `DataTableCell` with `width="full"` for controls that fill the column.
+- The form owns the array. Subscribe to the smallest slice needed for the table. Keep cell value subscriptions local. Use a stable `clientId` for table/selection identity. Saved entries can use `existing-<id>`, and the initial empty row uses `initial-placeholder` for the refresh helpers. Use current indexes only for paths such as `supplyEntries[2].quantity`. Keep client IDs out of the wire payload.
+- Hoist static columns or memoize `getColumns` with the form and stable callbacks. For indexed editors, render `form.Field` at the cell boundary. Import `useDataTableSelection` from `@ordero/ui` and `useEditableTableRows` from `@/lib/hooks/useEditableTableRows`. Use `DataTableCell` with `width="full"` for controls that fill the column.
 - Supply `rowsCount`, `getRows`, `isSubmitting`, `pushRow`, `removeRow`, `createEmptyRow`, `hasOnlyBlankRow` and `clearSelection`. Attach `addRowButtonRef` and use `appendRowAndScroll`. Pass IDs to `deleteRow` or a Set to `deleteRows`. The hook resolves current indexes, removes in reverse, restores a placeholder and clears selection. Guard append during submission. For a non-table collection see `useScrollAfterAppend`.
+
+## Large collection exception
+
+For a measured large-table bottleneck, see [supply editor collection ownership](../../../../docs/forms.md#large-editable-collections).
+Use one registered array field, targeted changes, full submit validation and `removeRows(ids)` instead of `removeRow(index)`.
+Preserve blur and error state across unmounts, prune deleted IDs, and keep server messages separate from client errors. Clear blur history when resetting to an accepted revision, including when IDs are reused. Replay merged edits after the reset so they remain dirty.
+Decide [whether to virtualize](../../../../docs/form-performance.md#when-to-virtualize) separately from field ownership. Keep full rendering unless measured DOM costs justify virtualization. If complete DOM access is required, retain full rendering or provide an accessible full view.
+For virtualized editors, [keep the complete table model](../../../../docs/data-tables.md#row-virtualization), preserve keyboard traversal and reveal invalid offscreen controls on failed submission. Verify both sides of the cutoff and document any Find or screen reader limitations.
 
 ## Keep validation, serialization and errors aligned
 

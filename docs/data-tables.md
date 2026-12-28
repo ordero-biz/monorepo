@@ -60,6 +60,57 @@ For form-backed editable tables in `apps/store` that add/delete rows and clear
 selection, use `useEditableTableRows` (see [Form Architecture](forms.md#editable-table-rows--scroll-on-append))
 so row handlers stay referentially stable for `columns` memoization.
 
+<a id="windowed-rows"></a>
+
+## Row virtualization
+
+Start with all rows mounted. Follow [when to virtualize](form-performance.md#when-to-virtualize)
+if rendering or scrolling becomes slow. Keep browser Find and assistive
+technology requirements in the decision. Unmounted rows are absent from the DOM.
+
+The caller decides which rows to mount. `DataTable` renders them as native
+table rows. Keep all records in `data` so select-all still includes unmounted
+rows. Passing only the visible records would shrink the table model and
+change which records the header checkbox selects.
+
+### What does the caller supply?
+
+| Prop | Purpose |
+| --- | --- |
+| `bodyRef` | Pass this ref directly to `DataTable` to access the `<tbody>` for measurement and focus recovery with or without virtualization. |
+| `rowVirtualization.rows` | List the rows to mount in table order. Each item has a zero-based `index` and the height in pixels of skipped rows before it (`spacerHeightBefore`). |
+| `rowVirtualization.measureRow` | Attach a measurement ref to each mounted data row. Its `data-index` identifies the row in the full model. |
+
+Use `rowVirtualization` only with a flat row model. Supply unique, increasing indexes
+into `table.getRowModel().rows` after sorting and pagination. Include both
+endpoints, the viewport and the rows needed for keyboard navigation.
+
+### How does the table represent skipped rows?
+
+Imagine three records A, B and C. The caller requests indexes 0 and 2
+and sets `spacerHeightBefore` on C to 60. The table renders A, a 60 px inert spacer
+spanning the visible columns, then C. The spacer preserves the scroll
+distance without mounting B's controls. Select-all still includes B.
+
+With one header row and no column footer, the table reports
+`aria-rowcount="4"`. C has `data-index="2"` and `aria-rowindex="4"`.
+The ARIA position starts at one and includes the header. A column footer
+also counts as a row when present. These attributes describe logical
+positions to assistive technology. They cannot expose unmounted controls.
+
+Without `rowVirtualization`, the table renders the full current row model.
+It also falls back to full rendering when row details are configured,
+the list of virtual rows is empty or an index is out of bounds. This can
+happen just after deletion, before the caller recalculates the rows to render.
+
+### Current usage
+
+CreateSupply and UpdateSupply use document scrolling and measured heights above 30 products. Test adding the 31st row and removing it again.
+Browser Find and assistive technology can only access mounted rows.
+See [how the hook selects rows to mount](form-concepts.md#virtualizing-table-rows).
+Verify Tab traversal, focus restoration, error recovery on unmounted rows, resizing,
+selection, append and bulk removal when changing virtualization behavior.
+
 ## Header content
 
 Use `header` for a title, count, or feature-owned controls above the column
