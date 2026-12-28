@@ -10,6 +10,7 @@ import {
   filterProductVariants,
   getVariantStatusCounts,
 } from './utils/filterProductVariants';
+import { getSharedActiveUnitOfMeasurement } from './utils/getSharedActiveUnitOfMeasurement';
 
 const EMPTY_VARIANTS: ProductVariant[] = [];
 
@@ -24,6 +25,11 @@ export const ProductVariantsSection = ({
 
   const statusCounts = useMemo(
     () => getVariantStatusCounts(variants),
+    [variants]
+  );
+
+  const defaultUnitOfMeasurement = useMemo(
+    () => getSharedActiveUnitOfMeasurement(variants),
     [variants]
   );
 
@@ -86,6 +92,7 @@ export const ProductVariantsSection = ({
       >
         <ProductVariantListPane
           activeVariantId={activeVariant?.id}
+          defaultUnitOfMeasurement={defaultUnitOfMeasurement}
           filteredVariants={filteredVariants}
           onClearFilters={handleClearFilters}
           onSearchQueryChange={setSearchQuery}

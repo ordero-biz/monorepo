@@ -3,6 +3,10 @@
 import { Dialog } from '@ordero/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { UNIT_OF_MEASUREMENT_STATUS } from '@/lib/domain/units-of-measurement/constants';
+import {
+  productGroupsQueryKeys,
+  productVariantsQueryKeys,
+} from '@/lib/query/products/productsQueryKeys';
 import { unitsOfMeasurementQueryKeys } from '@/lib/query/units-of-measurement/unitsOfMeasurementQueryKeys';
 import { warehousesQueryKeys } from '@/lib/query/warehouses/warehousesQueryKeys';
 import { useUpdateUnitOfMeasurementForm } from './hooks/useUpdateUnitOfMeasurementForm';
@@ -31,6 +35,13 @@ export const UpdateUnitOfMeasurementDialog = ({
         // A unit can appear in any warehouse, including unloaded stock pages.
         queryClient.invalidateQueries({
           queryKey: warehousesQueryKeys.allStock,
+        }),
+        // Product variants embed unit metadata, including editable active symbols.
+        queryClient.invalidateQueries({
+          queryKey: productGroupsQueryKeys.details,
+        }),
+        queryClient.invalidateQueries({
+          queryKey: productVariantsQueryKeys.list,
         }),
       ]);
     },

@@ -1,5 +1,6 @@
 import type { AttributeDropdown } from '@/lib/domain/attributes/types';
 import { PRODUCT_STATUS } from '@/lib/domain/products/constants';
+import type { UnitOfMeasurementSelection } from '@/lib/domain/units-of-measurement/types';
 import { PRODUCT_GENERATION_MODE } from '../constants';
 import {
   getAttributeValueSelections,
@@ -12,6 +13,13 @@ import {
   getSelectedAttributeValueGroups,
   getSelectedAttributeValues,
 } from './productGeneration';
+
+const pieceUnit: UnitOfMeasurementSelection = {
+  id: 3,
+  name: 'Piece',
+  symbol: 'pc',
+  status: 'ACTIVE',
+};
 
 const attributes: AttributeDropdown[] = [
   {
@@ -74,6 +82,7 @@ describe('product generation', () => {
         attributes,
         description: '',
         productName: 'Running Shoes',
+        unitOfMeasurement: pieceUnit,
       }).length
     );
   });
@@ -108,6 +117,7 @@ describe('product generation', () => {
         attributeValues: selectedAttributeValues,
         description: 'Lightweight',
         productName: ' Running Shoes ',
+        unitOfMeasurement: pieceUnit,
       })
     ).toEqual({
       attributeValueIds: [21, 11],
@@ -116,6 +126,7 @@ describe('product generation', () => {
       name: 'Running Shoes Cotton Blue',
       sku: '',
       status: PRODUCT_STATUS.DRAFT,
+      unitOfMeasurement: pieceUnit,
     });
     expect(getProductVariantAttributeValues(attributes, [11, 99])).toEqual([
       { id: 11, name: 'Blue' },
@@ -142,6 +153,7 @@ describe('product generation', () => {
         attributes,
         description: '',
         productName: 'Running Shoes',
+        unitOfMeasurement: pieceUnit,
       })
     ).toEqual([
       {
@@ -151,6 +163,7 @@ describe('product generation', () => {
         name: 'Running Shoes Cotton Blue',
         sku: '',
         status: PRODUCT_STATUS.DRAFT,
+        unitOfMeasurement: pieceUnit,
       },
       {
         attributeValueIds: [21, 12],
@@ -159,6 +172,7 @@ describe('product generation', () => {
         name: 'Running Shoes Cotton Red',
         sku: '',
         status: PRODUCT_STATUS.DRAFT,
+        unitOfMeasurement: pieceUnit,
       },
     ]);
   });
@@ -170,6 +184,7 @@ describe('product generation', () => {
         attributes,
         description: '',
         productName: 'Running Shoes',
+        unitOfMeasurement: pieceUnit,
       })
     ).toEqual([]);
   });
@@ -184,6 +199,7 @@ describe('product generation', () => {
           category: { id: 3, name: 'Footwear' },
           description: 'Lightweight',
           name: 'Running Shoes',
+          unitOfMeasurement: pieceUnit,
         },
       })
     ).toEqual({
@@ -199,6 +215,7 @@ describe('product generation', () => {
           name: 'Running Shoes Cotton Blue',
           sku: '',
           status: PRODUCT_STATUS.DRAFT,
+          unitOfMeasurement: pieceUnit,
         },
         {
           attributeValueIds: [21, 12],
@@ -207,6 +224,7 @@ describe('product generation', () => {
           name: 'Running Shoes Cotton Red',
           sku: '',
           status: PRODUCT_STATUS.DRAFT,
+          unitOfMeasurement: pieceUnit,
         },
       ],
     });
@@ -222,6 +240,7 @@ describe('product generation', () => {
           category: { id: 3, name: 'Footwear' },
           description: '',
           name: 'Running Shoes',
+          unitOfMeasurement: pieceUnit,
         },
       }).productVariants
     ).toHaveLength(1);
@@ -234,6 +253,7 @@ describe('product generation', () => {
           category: { id: 3, name: 'Footwear' },
           description: '',
           name: 'Running Shoes',
+          unitOfMeasurement: pieceUnit,
         },
       }).productVariants
     ).toEqual([
@@ -244,6 +264,7 @@ describe('product generation', () => {
         name: 'Running Shoes',
         sku: '',
         status: PRODUCT_STATUS.DRAFT,
+        unitOfMeasurement: pieceUnit,
       },
     ]);
   });

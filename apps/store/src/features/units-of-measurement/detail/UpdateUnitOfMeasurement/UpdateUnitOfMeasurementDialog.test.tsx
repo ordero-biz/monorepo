@@ -3,7 +3,12 @@ import userEvent from '@testing-library/user-event';
 import { updateUnitOfMeasurement } from '@/lib/client/api/units-of-measurement';
 import { UNIT_OF_MEASUREMENT_STATUS } from '@/lib/domain/units-of-measurement/constants';
 import type { UnitOfMeasurement } from '@/lib/domain/units-of-measurement/types';
+import {
+  productGroupsQueryKeys,
+  productVariantsQueryKeys,
+} from '@/lib/query/products/productsQueryKeys';
 import { unitsOfMeasurementQueryKeys } from '@/lib/query/units-of-measurement/unitsOfMeasurementQueryKeys';
+import { warehousesQueryKeys } from '@/lib/query/warehouses/warehousesQueryKeys';
 import { prepareStoreSetup } from '@/test/prepareSetup';
 import { UpdateUnitOfMeasurementDialog } from './UpdateUnitOfMeasurementDialog';
 
@@ -128,6 +133,15 @@ describe('UpdateUnitOfMeasurementDialog', () => {
     expect(invalidateQueriesSpy).toHaveBeenCalledWith({
       queryKey: unitsOfMeasurementQueryKeys.detail(1),
     });
+    expect(invalidateQueriesSpy).toHaveBeenCalledWith({
+      queryKey: warehousesQueryKeys.allStock,
+    });
+    expect(invalidateQueriesSpy).toHaveBeenCalledWith({
+      queryKey: productGroupsQueryKeys.details,
+    });
+    expect(invalidateQueriesSpy).toHaveBeenCalledWith({
+      queryKey: productVariantsQueryKeys.list,
+    });
     expect(onOpenChange).toHaveBeenCalledWith(false);
     expect(
       await screen.findByText('Unit of measurement Gram was updated')
@@ -204,6 +218,15 @@ describe('UpdateUnitOfMeasurementDialog', () => {
         queryKey: unitsOfMeasurementQueryKeys.list,
       })
     );
+    expect(invalidateQueriesSpy).toHaveBeenCalledWith({
+      queryKey: warehousesQueryKeys.allStock,
+    });
+    expect(invalidateQueriesSpy).toHaveBeenCalledWith({
+      queryKey: productGroupsQueryKeys.details,
+    });
+    expect(invalidateQueriesSpy).toHaveBeenCalledWith({
+      queryKey: productVariantsQueryKeys.list,
+    });
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 

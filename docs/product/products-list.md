@@ -12,8 +12,10 @@ work for either mode.
 
 ## Variants columns
 
-Variants mode shows **Name** (with SKU), **Status**, **Barcode**, **Product**
-and **Created at**. **Product** is the parent product name from the
+Variants mode shows **Name** (with SKU), **Status**, **Unit**, **Barcode**,
+**Product** and **Created at**. **Unit** is formatted as `Name (symbol)` (or
+`Name` when symbol is empty) and is non-sortable. **Product** is the parent
+product name from the
 `product` summary of `GET /api/v1/products/variants`, linked to its detail
 page. That list response carries no attribute values, so the list has no
 attributes column; attributes stay on the product detail page, which reads

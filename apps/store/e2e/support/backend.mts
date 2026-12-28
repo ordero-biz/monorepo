@@ -15,6 +15,7 @@ import type {
 } from '../../src/lib/domain/products/types';
 import type { SupplyDetails } from '../../src/lib/domain/supplies/types';
 import type { TransferDetails } from '../../src/lib/domain/transfers/types';
+import type { UnitOfMeasurement } from '../../src/lib/domain/units-of-measurement/types';
 import type {
   Warehouse,
   WarehouseStockItem,
@@ -34,6 +35,7 @@ type Session = {
   productGroup?: ProductGroupDetails;
   products: ProductVariant[];
   unit: SupplyDetails['supplyEntries'][number]['unitOfMeasurement'];
+  unitsOfMeasurement?: UnitOfMeasurement[];
   readError?: boolean;
 };
 const sessions = new Map<string, Session>();
@@ -515,8 +517,10 @@ const server = createServer(async (request, response) => {
             name: string;
             sku: string;
             status?: ProductVariant['status'];
+            unitOfMeasurementId?: number;
           }[]
         >(request);
+      const availableUnits = session.unitsOfMeasurement ?? [session.unit];
       const existingVariants = session.productGroup.productVariants ?? [];
       const nextBaseId =
         existingVariants.reduce((max, item) => Math.max(max, item.id), 200) + 1;
@@ -527,6 +531,9 @@ const server = createServer(async (request, response) => {
         status: item.status ?? 'DRAFT',
         sku: item.sku,
         barcode: item.barcode,
+        unitOfMeasurement:
+          availableUnits.find((unit) => unit.id === item.unitOfMeasurementId) ??
+          session.unit,
         createdAt: '2026-07-04T10:00:00.000Z',
         productVariantAttributeValues: [],
       }));
@@ -541,16 +548,51 @@ const server = createServer(async (request, response) => {
           id: variant.id,
           sku: variant.sku,
           barcode: variant.barcode,
+          unitOfMeasurement: variant.unitOfMeasurement,
           productVariantAttributeValues: variant.productVariantAttributeValues,
         })),
       });
       return;
+    }
+    const unitMatch = path.match(/^\/api\/v1\/units-of-measurement\/(\d+)$/);
+    if (unitMatch) {
+      const unitId = Number(unitMatch[1]);
+      const availableUnits = session.unitsOfMeasurement ?? [session.unit];
+      const unitIndex = availableUnits.findIndex((unit) => unit.id === unitId);
+      if (unitIndex === -1) {
+        respond({
+          response,
+          status: 404,
+          body: { message: 'Unit of measurement not found.' },
+        });
+        return;
+      }
+      if (request.method === 'PATCH') {
+        const patch = await readJson<Partial<UnitOfMeasurement>>(request);
+        const updatedUnit: UnitOfMeasurement = {
+          ...availableUnits[unitIndex],
+          ...patch,
+        };
+        const nextUnits = [...availableUnits];
+        nextUnits[unitIndex] = updatedUnit;
+        session.unitsOfMeasurement = nextUnits;
+        if (session.unit.id === unitId) {
+          session.unit = updatedUnit;
+        }
+        respond({ response, body: updatedUnit });
+        return;
+      }
+      if (request.method === 'GET') {
+        respond({ response, body: availableUnits[unitIndex] });
+        return;
+      }
     }
     const productVariantMatch = path.match(
       /^\/api\/v1\/products\/variants\/(\d+)$/
     );
     if (productVariantMatch && session.productGroup) {
       const variantId = Number(productVariantMatch[1]);
+      const availableUnits = session.unitsOfMeasurement ?? [session.unit];
       const existingVariants = session.productGroup.productVariants ?? [];
       const targetIndex = existingVariants.findIndex(
         (variant) => variant.id === variantId
@@ -570,8 +612,15 @@ const server = createServer(async (request, response) => {
           name?: string;
           sku?: string;
           status?: ProductVariant['status'];
+          unitOfMeasurementId?: number;
         }>(request);
         const current = existingVariants[targetIndex];
+        const nextUnit =
+          patch.unitOfMeasurementId !== undefined
+            ? (availableUnits.find(
+                (unit) => unit.id === patch.unitOfMeasurementId
+              ) ?? current.unitOfMeasurement)
+            : current.unitOfMeasurement;
         const updated: ProductVariant = {
           ...current,
           ...(patch.name !== undefined ? { name: patch.name } : {}),
@@ -581,6 +630,7 @@ const server = createServer(async (request, response) => {
             ? { description: patch.description ?? '' }
             : {}),
           ...(patch.status !== undefined ? { status: patch.status } : {}),
+          unitOfMeasurement: nextUnit,
         };
         const nextVariants = [...existingVariants];
         nextVariants[targetIndex] = updated;
@@ -635,7 +685,9 @@ const server = createServer(async (request, response) => {
           : [],
         url.searchParams.get('search')
       ).map((variant) => toVariantListItem(variant, session.productGroup)),
-      '/api/v1/units-of-measurement': [session.unit],
+      '/api/v1/units-of-measurement': session.unitsOfMeasurement ?? [
+        session.unit,
+      ],
     };
     if (request.method === 'GET' && lists[path]) {
       respond({ response, body: paginate(lists[path]) });

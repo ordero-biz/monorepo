@@ -41,8 +41,9 @@ const loadUnitOfMeasurementOptions = async ({
 
 const getUnitOfMeasurementValue = (unit: UnitOfMeasurementSelection) =>
   String(unit.id);
-const getUnitOfMeasurementLabel = (unit: UnitOfMeasurementSelection) =>
-  unit.symbol ? `${unit.name} (${unit.symbol})` : unit.name;
+export const getUnitOfMeasurementLabel = (
+  unit: Pick<UnitOfMeasurementSelection, 'name' | 'symbol'>
+) => (unit.symbol ? `${unit.name} (${unit.symbol})` : unit.name);
 const renderUnitOfMeasurementOption = (unit: UnitOfMeasurementSelection) => (
   <span className="flex min-w-0 items-center gap-[var(--space-1)]">
     <span className="truncate">{getUnitOfMeasurementLabel(unit)}</span>

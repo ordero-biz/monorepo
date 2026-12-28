@@ -5,16 +5,20 @@ import { useEffect, useId, useState } from 'react';
 import type { AttributeDropdown } from '@/lib/domain/attributes/types';
 import { getFieldSubmitChangeErrorText } from '@/lib/utils/form/error/field';
 import { invalidateProductQueries } from '../../shared/invalidateProductQueries';
+import { ProductUnitOfMeasurementCombobox } from '../../shared/ProductUnitOfMeasurementCombobox';
 import { ProductVariantAttributesField } from '../../shared/ProductVariantAttributesField';
 import {
+  validateProductUnitOfMeasurement,
   validateProductVariantBarcode,
   validateProductVariantName,
   validateProductVariantSku,
 } from '../../shared/validations';
+import { getCreateProductVariantDefaultValues } from './constants';
 import { useCreateProductVariantForm } from './hooks/useCreateProductVariantForm';
 import type { CreateProductVariantDialogProps } from './types';
 
 export const CreateProductVariantDialog = ({
+  defaultUnitOfMeasurement = null,
   onCreated,
   onOpenChange,
   open,
@@ -27,6 +31,7 @@ export const CreateProductVariantDialog = ({
   >([]);
 
   const { form } = useCreateProductVariantForm({
+    defaultUnitOfMeasurement,
     onCreated: async (variantId) => {
       await invalidateProductQueries(queryClient, productId);
       if (variantId !== undefined) {
@@ -39,10 +44,12 @@ export const CreateProductVariantDialog = ({
 
   useEffect(() => {
     if (!open) {
-      form.reset();
+      form.reset(
+        getCreateProductVariantDefaultValues(defaultUnitOfMeasurement)
+      );
       setSelectedAttributes([]);
     }
-  }, [form, open]);
+  }, [defaultUnitOfMeasurement, form, open]);
 
   const submissionAttempts = useStore(
     form.store,
@@ -176,6 +183,37 @@ export const CreateProductVariantDialog = ({
                       }}
                     </form.Field>
                   </div>
+
+                  <form.Field
+                    name="unitOfMeasurement"
+                    validators={{
+                      onBlur: validateProductUnitOfMeasurement,
+                      onChange: validateProductUnitOfMeasurement,
+                      onSubmit: validateProductUnitOfMeasurement,
+                    }}
+                  >
+                    {(field) => {
+                      const errorText = getFieldSubmitChangeErrorText(
+                        field.state.meta,
+                        submissionAttempts
+                      );
+
+                      return (
+                        <ProductUnitOfMeasurementCombobox
+                          errorText={errorText}
+                          invalid={Boolean(errorText)}
+                          label="Unit of measurement"
+                          name={field.name}
+                          onBlur={field.handleBlur}
+                          onValueChange={field.handleChange}
+                          placeholder="Select unit"
+                          required
+                          size="s"
+                          value={field.state.value}
+                        />
+                      );
+                    }}
+                  </form.Field>
 
                   <form.Field name="attributeValueIds">
                     {(field) => {

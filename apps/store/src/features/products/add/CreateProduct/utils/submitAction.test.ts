@@ -8,6 +8,13 @@ vi.mock('@/lib/client/api/products', async () => ({
   createProductGroup: vi.fn(),
 }));
 
+const pieceUnit = {
+  id: 3,
+  name: 'Piece',
+  symbol: 'pc',
+  status: 'ACTIVE' as const,
+};
+
 const createProductGroupMock = vi.mocked(createProductGroup);
 
 describe('submitCreateProduct', () => {
@@ -46,6 +53,7 @@ describe('submitCreateProduct', () => {
             name: ' Running Shoes Blue ',
             sku: ' SHOE-BLUE ',
             status: 'DRAFT',
+            unitOfMeasurement: pieceUnit,
           },
         ],
       })
@@ -78,6 +86,7 @@ describe('submitCreateProduct', () => {
           name: 'Running Shoes Blue',
           sku: 'SHOE-BLUE',
           status: 'DRAFT',
+          unitOfMeasurementId: pieceUnit.id,
         },
       ],
     });
@@ -176,6 +185,7 @@ describe('submitCreateProduct', () => {
           name: 'Running Shoes',
           sku: 'SHOE-1',
           status: 'ACTIVE',
+          unitOfMeasurement: pieceUnit,
         },
       ],
     });
@@ -191,6 +201,7 @@ describe('submitCreateProduct', () => {
           name: 'Running Shoes',
           sku: 'SHOE-1',
           status: 'ACTIVE',
+          unitOfMeasurementId: pieceUnit.id,
         },
       ],
     });

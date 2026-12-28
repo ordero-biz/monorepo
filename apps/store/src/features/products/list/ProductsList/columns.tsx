@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { getUnitOfMeasurementLabel } from '@/features/units-of-measurement';
 import { getProductDetailRoute } from '@/lib/client/routes';
 import { ProductExtendedTableCell } from '@/lib/components/TableCell';
 import type {
@@ -92,7 +93,7 @@ export const productVariantColumns: DataTableColumnDef<ProductVariantListItem>[]
         <DataTableColumnHeader column={column} title="Name" />
       ),
       meta: {
-        width: '30%',
+        width: '28%',
       },
     },
     {
@@ -104,6 +105,21 @@ export const productVariantColumns: DataTableColumnDef<ProductVariantListItem>[]
       ),
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title="Status" />
+      ),
+      meta: {
+        width: '12%',
+      },
+    },
+    {
+      id: 'unitOfMeasurement',
+      cell: ({ row }) => (
+        <DataTableCell>
+          {getUnitOfMeasurementLabel(row.original.unitOfMeasurement)}
+        </DataTableCell>
+      ),
+      enableSorting: false,
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Unit" />
       ),
       meta: {
         width: '12%',
@@ -149,7 +165,7 @@ export const productVariantColumns: DataTableColumnDef<ProductVariantListItem>[]
         <DataTableColumnHeader column={column} title="Product" />
       ),
       meta: {
-        width: '28%',
+        width: '18%',
         wrap: 'wrap',
       },
     },

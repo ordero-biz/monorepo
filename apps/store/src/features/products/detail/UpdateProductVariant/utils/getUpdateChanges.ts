@@ -21,6 +21,7 @@ const normalizeUpdateProductVariantFormData = (
   description: normalizeOptionalText(data.description) ?? null,
   name: data.name.trim(),
   sku: data.sku.trim(),
+  unitOfMeasurementId: Number(data.unitOfMeasurement?.id),
 });
 
 export const getProductVariantUpdateChanges = ({

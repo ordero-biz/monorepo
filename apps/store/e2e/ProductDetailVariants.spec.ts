@@ -22,6 +22,7 @@ const productGroupFixture: ProductGroupDetails = {
       status: 'ACTIVE',
       sku: 'TEE-NVY-S',
       barcode: '5060891240007',
+      unitOfMeasurement: draftSupply.supplyEntries[0].unitOfMeasurement,
       createdAt: '2026-07-03T07:20:30.291Z',
       productVariantAttributeValues: [
         {
@@ -48,6 +49,7 @@ const productGroupFixture: ProductGroupDetails = {
       status: 'DRAFT',
       sku: 'TEE-OLV-M',
       barcode: '5060891240014',
+      unitOfMeasurement: draftSupply.supplyEntries[0].unitOfMeasurement,
       createdAt: '2026-07-03T07:20:30.291Z',
       productVariantAttributeValues: [],
     },
@@ -102,6 +104,7 @@ test('replaces variant URL without pushing browser history on desktop and switch
     await expect(
       detailRegion.getByText('Classic Cotton Tee Navy S')
     ).toBeVisible();
+    await expect(detailRegion.getByText('Bag (bag)')).toBeVisible();
 
     await variantsRegion
       .getByRole('button', { name: /Classic Cotton Tee Olive M/i })
@@ -195,6 +198,7 @@ test('creates, edits, activates, and deletes draft product variants', async ({
     await expect(createDialog).toBeHidden();
     await expect(page).toHaveURL(/\/products\/42\?variant=201$/);
     await expect(detailRegion.getByText('Black L')).toBeVisible();
+    await expect(detailRegion.getByText('Bag (bag)')).toBeVisible();
 
     await detailRegion.getByRole('button', { name: 'Edit' }).click();
     await detailRegion.getByLabel(/Variant name/i).fill('Black L Updated');

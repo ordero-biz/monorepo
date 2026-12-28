@@ -30,6 +30,7 @@ const normalizeCreateProductVariantPayload = (
     name: values.name.trim(),
     sku: values.sku.trim(),
     status: PRODUCT_STATUS.DRAFT,
+    unitOfMeasurementId: Number(values.unitOfMeasurement?.id),
   };
 };
 
