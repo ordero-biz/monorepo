@@ -708,6 +708,78 @@ describe('UpdateSurplus', () => {
     expect(updateSurplusMock).not.toHaveBeenCalled();
   });
 
+  it('resets blur history after saving a draft with unchanged row IDs', async () => {
+    const user = userEvent.setup();
+    updateSurplusMock.mockResolvedValue({
+      ok: true,
+      data: {
+        ...savedSurplus,
+        version: 2,
+        surplusEntries: [{ ...savedSurplus.surplusEntries[0], quantity: 3 }],
+      },
+    });
+    setup();
+    const quantity = () => screen.getByLabelText('Quantity for row 1');
+    await user.clear(quantity());
+    await user.type(quantity(), '3');
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+    await screen.findByText('Surplus draft saved.');
+    await user.clear(quantity());
+    expect(quantity()).not.toHaveAttribute('aria-invalid', 'true');
+    await user.tab();
+    expect(quantity()).toHaveAccessibleDescription('Quantity is required');
+  });
+
+  it('keeps a server error on its product when an earlier row is removed', async () => {
+    const user = userEvent.setup();
+    updateSurplusMock.mockResolvedValueOnce({
+      ok: false,
+      error: {
+        status: 400,
+        message: 'Check prices',
+        fieldErrors: { 'surplusEntries.1.unitCost': 'Recheck this cost' },
+      },
+    });
+    setup({
+      surplus: {
+        ...savedSurplus,
+        surplusEntries: [
+          savedSurplus.surplusEntries[0],
+          {
+            ...savedSurplus.surplusEntries[0],
+            id: 18,
+            productVariant: {
+              ...savedSurplus.surplusEntries[0].productVariant,
+              id: 12,
+              name: 'Beans',
+            },
+          },
+        ],
+      },
+    });
+    await user.type(screen.getByLabelText('Comment for row 2'), 'A');
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+    await waitFor(() =>
+      expect(screen.getByLabelText('Unit price for row 2')).toHaveFocus()
+    );
+    await user.click(
+      screen.getByRole('button', { name: 'Actions for Jasmine Rice 5kg' })
+    );
+    await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
+    expect(
+      screen.getByLabelText('Unit price for row 1')
+    ).toHaveAccessibleDescription('Recheck this cost');
+    expect(
+      screen.getByText('1 product needs attention. First error in row 1.')
+    ).toBeVisible();
+    await user.click(
+      screen.getByRole('button', { name: 'Go to first product error' })
+    );
+    await waitFor(() =>
+      expect(screen.getByLabelText('Unit price for row 1')).toHaveFocus()
+    );
+  });
+
   it('saves edits to an existing draft with its version and full entry list', async () => {
     const user = userEvent.setup();
     const updatedSurplus = {

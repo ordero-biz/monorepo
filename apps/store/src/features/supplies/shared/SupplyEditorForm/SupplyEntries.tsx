@@ -8,31 +8,32 @@ import {
 } from '@ordero/ui';
 import { useSelector } from '@tanstack/react-store';
 import { useMemo } from 'react';
+import {
+  EntryErrorSummary,
+  type ProductRow,
+  sameTableRows,
+  useProductRowVirtualization,
+} from '@/features/product-entries';
 import { useEditableTableRows } from '@/lib/hooks/useEditableTableRows';
 import { getColumns } from './columns';
-import { EntryErrorSummary } from './EntryErrorSummary';
-import { useSupplyRowVirtualization } from './hooks/useSupplyRowVirtualization';
+
 import { SupplyActions } from './SupplyActions';
-import type { SupplyEntriesProps, SupplyTableRow } from './types';
+import type { SupplyEntriesProps } from './types';
 import {
   createEmptySupplyEntry,
   getSupplyTotal,
   hasOnlyBlankSupplyEntry,
 } from './utils/entries';
-import { removeEntries, validateEntries } from './utils/entryCollection';
+import {
+  editEntry,
+  removeEntries,
+  selectErrors,
+  validateEntries,
+} from './utils/entryCollection';
 
-const sameTableRows = (previous: SupplyTableRow[], next: SupplyTableRow[]) =>
-  previous === next ||
-  (previous.length === next.length &&
-    previous.every(
-      (row, index) =>
-        row.clientId === next[index].clientId &&
-        row.productVariant === next[index].productVariant
-    ));
+const getRowId = (entry: ProductRow) => entry.clientId;
 
-const getRowId = (entry: SupplyTableRow) => entry.clientId;
-
-const getRowCheckboxAriaLabel = (entry: SupplyTableRow) =>
+const getRowCheckboxAriaLabel = (entry: ProductRow) =>
   `Select ${entry.productVariant?.name || 'supply entry'}`;
 
 export const SupplyEntries = ({
@@ -42,13 +43,13 @@ export const SupplyEntries = ({
   onFinalize,
   pendingIntent,
 }: SupplyEntriesProps) => {
-  const entries: SupplyTableRow[] = useSelector(
+  const entries: ProductRow[] = useSelector(
     form.store,
     (state) => state.values.supplyEntries,
     { compare: sameTableRows }
   );
   const { rowVirtualization, pinRow, bodyRef } =
-    useSupplyRowVirtualization(entries);
+    useProductRowVirtualization(entries);
   const lastEntry = entries.at(-1);
   const { clearSelection, selectedRows, selection } = useDataTableSelection({
     data: entries,
@@ -79,8 +80,9 @@ export const SupplyEntries = ({
   const columns = useMemo(
     () =>
       getColumns({
+        store: form.store,
         blurredFields,
-        form,
+        onEdit: (change) => editEntry(form, change),
         onDeleteEntry: deleteEntry,
       }),
     [deleteEntry, form, blurredFields]
@@ -90,7 +92,8 @@ export const SupplyEntries = ({
   const errorSummary = (
     <EntryErrorSummary
       bodyRef={bodyRef}
-      form={form}
+      store={form.store}
+      selectErrors={selectErrors}
       entries={entries}
       disabled={disabled}
       pinRow={pinRow}

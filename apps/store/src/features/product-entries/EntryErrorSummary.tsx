@@ -7,30 +7,25 @@ import {
   useMemo,
   useRef,
 } from 'react';
-import type { EntryErrorSummaryProps } from './types';
-import { isEntryErrors } from './utils/entryCollection';
+import { isEntryErrors } from './entryCollection';
+import type { EditorState, EntryErrorSummaryProps } from './types';
 
 const invalidControl =
   'input[aria-invalid="true"],textarea[aria-invalid="true"],select[aria-invalid="true"]';
 
-export const EntryErrorSummary = ({
-  form,
+export const EntryErrorSummary = <State extends EditorState>({
+  store,
+  selectErrors,
   entries,
   disabled,
   pinRow,
   bodyRef,
-}: EntryErrorSummaryProps) => {
+}: EntryErrorSummaryProps<State>) => {
   const summary = useRef<HTMLElement>(null);
-  const attempts = useSelector(form.store, (state) => state.submissionAttempts);
-  const submitting = useSelector(form.store, (state) => state.isSubmitting);
-  const client = useSelector(
-    form.store,
-    (state) => state.fieldMeta.supplyEntries?.errorMap.onChange
-  );
-  const server = useSelector(
-    form.store,
-    (state) => state.fieldMeta.supplyEntries?.errorMap.onSubmit
-  );
+  const attempts = useSelector(store, (state) => state.submissionAttempts);
+  const submitting = useSelector(store, (state) => state.isSubmitting);
+  const client = useSelector(store, (state) => selectErrors(state)?.onChange);
+  const server = useSelector(store, (state) => selectErrors(state)?.onSubmit);
   const { count, first, rowNumber } = useMemo(() => {
     const ids = new Set<string>();
     for (const errors of [client, server]) {
@@ -73,14 +68,12 @@ export const EntryErrorSummary = ({
       cancelAnimationFrame(frame.current);
       const header = includeHeader
         ? editor
-            .querySelector('[data-supply-information]')
+            .querySelector('[data-entry-information]')
             ?.querySelector<HTMLElement>(invalidControl)
         : undefined;
       if (!header && !first && !hasNotices) return;
       const findRow = () => {
-        const index = form.state.values.supplyEntries.findIndex(
-          (entry) => entry.clientId === first
-        );
+        const index = entries.findIndex((entry) => entry.clientId === first);
         const body = bodyRef.current;
         return body?.querySelector('tr[data-index]')
           ? body.querySelector(`tr[data-index="${index}"]`)
@@ -104,7 +97,7 @@ export const EntryErrorSummary = ({
       };
       frame.current = requestAnimationFrame(focus);
     },
-    [first, form, pinRow, bodyRef, hasNotices]
+    [first, entries, pinRow, bodyRef, hasNotices]
   );
   useEffect(() => () => cancelAnimationFrame(frame.current), []);
   useLayoutEffect(() => {
