@@ -1,4 +1,3 @@
-import type { Localization } from '@ordero/localization';
 import {
   Copy,
   DataTableCell,
@@ -6,16 +5,13 @@ import {
   DataTableColumnHeader,
 } from '@ordero/ui';
 import { CurrencyValue } from '@/lib/components/CurrencyValue';
-import { ProductExtendedTableCell } from '@/lib/components/TableCell';
+import {
+  ProductExtendedTableCell,
+  QuantityTableCell,
+} from '@/lib/components/TableCell';
 import type { SurplusEntry } from '@/lib/domain/surpluses/types';
 
-type GetColumnsArgs = {
-  formatNumber: Localization['formatNumber'];
-};
-
-export const getColumns = ({
-  formatNumber,
-}: GetColumnsArgs): DataTableColumnDef<SurplusEntry>[] => [
+export const columns: DataTableColumnDef<SurplusEntry>[] = [
   {
     id: 'product',
     header: ({ column }) => (
@@ -56,26 +52,16 @@ export const getColumns = ({
     },
   },
   {
-    id: 'unit',
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Unit" />
-    ),
-    cell: ({ row }) => (
-      <DataTableCell>
-        {row.original.unitOfMeasurement.name}
-        {row.original.unitOfMeasurement.symbol
-          ? ` (${row.original.unitOfMeasurement.symbol})`
-          : ''}
-      </DataTableCell>
-    ),
-  },
-  {
     id: 'quantity',
+    meta: { wrap: 'nowrap' },
     header: ({ column }) => (
       <DataTableColumnHeader column={column} title="Quantity" />
     ),
     cell: ({ row }) => (
-      <DataTableCell>{formatNumber(row.original.quantity)}</DataTableCell>
+      <QuantityTableCell
+        quantity={row.original.quantity}
+        unitOfMeasurement={row.original.unitOfMeasurement}
+      />
     ),
   },
   {
