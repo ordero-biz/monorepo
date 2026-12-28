@@ -76,6 +76,7 @@ export const ProductTemplateFields = ({
                     name={field.name}
                     onBlur={field.handleBlur}
                     onValueChange={field.handleChange}
+                    placeholder="Select category"
                     required
                     size="s"
                     value={field.state.value}
@@ -99,7 +100,6 @@ export const ProductTemplateFields = ({
                 return (
                   <ProductUnitOfMeasurementCombobox
                     errorText={errorText}
-                    helperText="Applied to generated variants; can be changed per variant in review"
                     invalid={Boolean(errorText)}
                     label="Unit of measurement"
                     name={field.name}
