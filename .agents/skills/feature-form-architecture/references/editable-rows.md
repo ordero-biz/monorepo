@@ -11,10 +11,10 @@ Start in `apps/store/src/features/supplies/shared/SupplyEditorForm`. Compare `Su
 ## Large collection exception
 
 For a measured large-table bottleneck, see [Supply and Surplus collection ownership](../../../../docs/forms.md#large-editable-collections).
-For matching product tables, reuse `apps/store/src/features/product-entries` with feature-specific validators. Use one registered array field, targeted changes, full submit validation and `removeRows(ids)`.
+Use `apps/store/src/lib/components/EditableCollection`. Keep column definitions and validators inside each feature. Import the public API from `@/lib/components/EditableCollection`. Bind `createCollectionCells` at module scope. In `createEditableCollection`, assign every key except `clientId` a `validate` or `editOnly` policy. Preserve feature-specific dependent checks and server errors on untouched cells. Use one registered array field, targeted changes, full submit validation and `removeRows(ids)`.
 Preserve blur and error state across unmounts, prune deleted IDs, and keep server messages separate from client errors. Clear blur history when resetting to an accepted revision, including when IDs are reused. Replay merged edits after the reset so they remain dirty.
 Decide [whether to virtualize](../../../../docs/form-performance.md#when-to-virtualize) separately from field ownership. Keep full rendering unless measured DOM costs justify virtualization. If complete DOM access is required, retain full rendering or provide an accessible full view.
-Supply and Surplus share `useProductRowVirtualization` and `EntryErrorSummary`. For virtualized editors, [keep the complete table model](../../../../docs/data-tables.md#row-virtualization), preserve keyboard traversal and reveal invalid offscreen controls on failed submission. Verify both sides of the cutoff and document any Find or screen reader limitations.
+Use `useEditableCollectionTable` with optional virtualization. Use `appendRowAndScroll`, `deleteRow(id)` and `deleteSelectedRows()` for table actions. Pass the table hook’s `errorRecovery` props to `CollectionErrorSummary` in the action bar so selection cannot replay a previous focus request. For virtualized editors, [keep the complete table model](../../../../docs/data-tables.md#row-virtualization), preserve keyboard traversal and reveal invalid offscreen controls on failed submission. Verify both sides of the cutoff and document any Find or screen reader limitations.
 
 ## Keep validation, serialization and errors aligned
 

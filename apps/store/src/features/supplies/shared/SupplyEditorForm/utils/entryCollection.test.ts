@@ -1,7 +1,3 @@
-import {
-  entryMessage,
-  isEntryErrors,
-} from '@/features/product-entries/entryCollection';
 import { createEmptySupplyEntry } from './entries';
 import { mapSupplyFieldErrors, validateEntries } from './entryCollection';
 
@@ -27,23 +23,19 @@ describe('collection errors', () => {
       collection: ['Review all entries'],
     });
     const onChange = validateEntries({ value: [entry] });
-    const channels = { onChange, onSubmit: fields.supplyEntries };
-    expect(entryMessage(channels, 'a.quantity')).toBe('Rejected quantity');
-    expect(entryMessage(channels, 'a.productVariant')).toBe('Select a product');
+    expect(onChange?.cells.get('a.productVariant')).toBe('Select a product');
   });
 
-  it('retains collection-only errors and ignores unrelated error shapes', () => {
+  it('retains collection-only errors', () => {
     const { supplyEntries } = mapSupplyFieldErrors({
       fieldErrors: { supplyEntries: 'Empty' },
       submittedEntryIds: [],
       currentEntries: [],
     });
-    expect(isEntryErrors(supplyEntries)).toBe(true);
-    expect(
-      entryMessage({ onSubmit: supplyEntries }, 'a.quantity')
-    ).toBeUndefined();
-    expect(isEntryErrors({ cells: new Map(), rows: new Map() })).toBe(false);
-    expect(isEntryErrors(null)).toBe(false);
-    expect(isEntryErrors('Other error')).toBe(false);
+    expect(supplyEntries).toEqual({
+      cells: new Map(),
+      rows: new Map(),
+      collection: ['Empty'],
+    });
   });
 });

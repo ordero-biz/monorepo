@@ -1,7 +1,7 @@
 import { createStore } from '@tanstack/react-store';
 
 // Each editor keeps blur history across virtual unmounts and row moves.
-export const createEntryBlurStore = () =>
+export const createCollectionBlurStore = () =>
   createStore(new Set<string>(), ({ setState }) => ({
     mark(key: string) {
       setState((keys) => (keys.has(key) ? keys : new Set(keys).add(key)));
@@ -19,4 +19,4 @@ export const createEntryBlurStore = () =>
     },
   }));
 
-export type EntryBlurStore = ReturnType<typeof createEntryBlurStore>;
+export type CollectionBlurStore = ReturnType<typeof createCollectionBlurStore>;

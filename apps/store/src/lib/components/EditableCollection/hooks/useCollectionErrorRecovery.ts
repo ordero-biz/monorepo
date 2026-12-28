@@ -1,4 +1,3 @@
-import { Button } from '@ordero/ui';
 import { useSelector } from '@tanstack/react-store';
 import {
   useCallback,
@@ -7,20 +6,21 @@ import {
   useMemo,
   useRef,
 } from 'react';
-import { isEntryErrors } from './entryCollection';
-import type { EditorState, EntryErrorSummaryProps } from './types';
+import type { EditorState, RecoveryOptions } from '../types';
+import { isEntryErrors } from '../utils/collectionErrors';
 
 const invalidControl =
   'input[aria-invalid="true"],textarea[aria-invalid="true"],select[aria-invalid="true"]';
 
-export const EntryErrorSummary = <State extends EditorState>({
+export const useCollectionErrorRecovery = <State extends EditorState>({
+  handledAttempt,
   store,
   selectErrors,
   entries,
   disabled,
   pinRow,
   bodyRef,
-}: EntryErrorSummaryProps<State>) => {
+}: RecoveryOptions<State>) => {
   const summary = useRef<HTMLElement>(null);
   const attempts = useSelector(store, (state) => state.submissionAttempts);
   const submitting = useSelector(store, (state) => state.isSubmitting);
@@ -60,7 +60,6 @@ export const EntryErrorSummary = <State extends EditorState>({
   }, [entries, server]);
   const hasNotices = notices.length > 0;
   const frame = useRef<number>(0);
-  const handled = useRef(0);
   const recover = useCallback(
     (includeHeader: boolean) => {
       const editor = summary.current?.closest('form');
@@ -101,52 +100,18 @@ export const EntryErrorSummary = <State extends EditorState>({
   );
   useEffect(() => () => cancelAnimationFrame(frame.current), []);
   useLayoutEffect(() => {
-    if (disabled || submitting || attempts === handled.current) return;
-    handled.current = attempts;
+    if (disabled || submitting || attempts === handledAttempt.current) return;
+    handledAttempt.current = attempts;
     recover(true);
-  }, [disabled, submitting, attempts, recover]);
+  }, [disabled, submitting, attempts, recover, handledAttempt]);
   const show = attempts > 0 && first !== undefined;
-  return (
-    <div
-      hidden={!show && !hasNotices}
-      className="flex min-w-0 flex-wrap items-center gap-[var(--space-1)] text-sm"
-    >
-      <section
-        ref={summary}
-        aria-label={hasNotices ? 'Product notices' : undefined}
-        tabIndex={hasNotices ? 0 : -1}
-        className="max-h-[20vh] min-w-0 overflow-y-auto wrap-anywhere text-swap-main-light-error"
-      >
-        {notices.map((message) => (
-          <span className="block" key={message}>
-            {message}
-          </span>
-        ))}
-        {/* Keep the full notice list out of repeated live announcements. */}
-        <output aria-atomic="true">
-          {hasNotices && (
-            <span className="sr-only">
-              {notices.length}{' '}
-              {notices.length === 1 ? 'product notice' : 'product notices'}.{' '}
-            </span>
-          )}
-          {show && hasNotices && `First editable error in row ${rowNumber}.`}
-          {show &&
-            !hasNotices &&
-            `${count} ${count === 1 ? 'product needs' : 'products need'} attention. First error in row ${rowNumber}.`}
-        </output>
-      </section>
-      {show && (
-        <Button
-          type="button"
-          size="s"
-          variant="text"
-          disabled={disabled}
-          onClick={() => recover(false)}
-        >
-          Go to first product error
-        </Button>
-      )}
-    </div>
-  );
+  return {
+    summary,
+    show,
+    notices,
+    rowNumber,
+    count,
+    disabled,
+    goToFirstError: () => recover(false),
+  };
 };

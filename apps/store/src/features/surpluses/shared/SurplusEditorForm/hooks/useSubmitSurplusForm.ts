@@ -4,7 +4,7 @@ import type { ApiResult } from '@ordero/api-types';
 import { useToastManager } from '@ordero/ui';
 import { useForm } from '@tanstack/react-form';
 import { useState } from 'react';
-import { createEntryBlurStore } from '@/features/product-entries/entryBlur';
+import { createCollectionBlurStore } from '@/lib/components/EditableCollection';
 import { SURPLUS_STATUS } from '@/lib/domain/surpluses/constants';
 import type {
   SurplusDetails,
@@ -32,7 +32,7 @@ export const useSubmitSurplusForm = ({
   submitAction,
   onSaved,
 }: UseSubmitSurplusFormArgs) => {
-  const [blurredFields] = useState(createEntryBlurStore);
+  const [blurredFields] = useState(createCollectionBlurStore);
   const { add: addToast } = useToastManager();
   const [pendingIntent, setPendingIntent] =
     useState<SurplusSubmitIntent | null>(null);

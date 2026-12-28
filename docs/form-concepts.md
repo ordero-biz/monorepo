@@ -11,7 +11,9 @@ input to one property of one item without registering another form field.
 
 ### Why create a component for each column?
 
-`createEntryCell` is a function that returns a React component. Give it a
+At module scope, call `createCollectionCells({ name, selectEntries, selectErrors })`
+to bind the array name and its selectors. The returned `createEntryCell`
+function creates one React component per column. Give it a
 property name and a function that renders the input. For example, a list
 of items with a text property called `name` might define this column.
 
@@ -157,8 +159,15 @@ The editor can use two different scopes for validation.
 | Submit | Validate every applicable field in every nonblank item, including items with no mounted inputs. |
 
 In TanStack Form, `dontValidate: true` skips automatic validation for that
-write. The edit handler must still run the relevant checks. If changing one
-field affects another, revalidate both. Copying the array still takes work
+write. The shared handler checks the edited field when its policy is
+`'validate'`. Fields marked `'editOnly'` still receive server messages and
+participate in blur tracking and cleanup. Editing either kind clears that
+field's server message and row notices while preserving other field errors.
+A blank placeholder clears the entire row. For coupled fields, keep the
+feature's dependent validation in place until the collection handler can
+recheck those values without discarding unrelated server messages.
+
+Copying the array still takes work
 proportional to its length, but unchanged items keep their object references.
 
 ### How can one field hold many errors?
@@ -384,8 +393,9 @@ heading far above the viewport. Keep the summary and its navigation
 button inline with the totals and commands in the fixed action bar.
 Allow them to wrap when space runs out so they stay visible while scrolling.
 When row selection replaces the save buttons with bulk actions, keep
-the same summary mounted. Remounting it can replay focus recovery for
-an earlier submission and pull the user away from their selection.
+the same summary mounted. The table hook keeps a reference to the last handled
+submission. The summary calls `useCollectionErrorRecovery` with this reference
+so corrections update the summary independently of the table. Selection changes must never send focus back to an earlier error.
 
 Reserve space below the table for the actual height of the bar. Messages
 and wrapped buttons can make it taller on small screens. Limit the height
@@ -543,13 +553,13 @@ tells React to render it again?
 | `useRef` in the form | Updating the ref silently records the key. The message can stay hidden until another render. | Data that doesn't need to update the screen |
 | TanStack Store with a selector per input | Each subscriber can check its flag. React only needs to render the subscribers whose result changed. | Repeating inputs that share history and can unmount |
 
-### What does `createEntryBlurStore` do?
+### What does `createCollectionBlurStore` do?
 
 This function creates a TanStack store containing a set of blurred input
 keys and three actions that update the set. Each form keeps its own instance.
 
 ```ts
-const [blurredFields] = useState(createEntryBlurStore);
+const [blurredFields] = useState(createCollectionBlurStore);
 ```
 
 Here `useState` keeps the same store instance across renders. TanStack

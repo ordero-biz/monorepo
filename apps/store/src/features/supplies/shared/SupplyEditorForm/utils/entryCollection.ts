@@ -1,6 +1,9 @@
-import { createEntryCollection } from '@/features/product-entries/entryCollection';
+import { createEditableCollection } from '@/lib/components/EditableCollection';
 import type { SupplyEntriesProps, SupplyEntryFormValues } from '../types';
-import { validateSupplyEntryField } from '../validations';
+import {
+  type SupplyEntryValidatedField,
+  validateSupplyEntryField,
+} from '../validations';
 import { isBlankSupplyEntry } from './entries';
 
 type Form = SupplyEntriesProps['form'];
@@ -11,9 +14,21 @@ export const {
   removeEntries,
   validateEntries,
   mapFieldErrors: mapSupplyFieldErrors,
-} = createEntryCollection<Form, SupplyEntryFormValues, 'unitPrice'>({
+} = createEditableCollection<
+  Form,
+  SupplyEntryFormValues,
+  SupplyEntryValidatedField
+>({
   name: 'supplyEntries',
-  priceField: 'unitPrice',
+  fields: {
+    productVariant: 'validate',
+    unitOfMeasurement: 'validate',
+    quantity: 'validate',
+    unitPrice: 'validate',
+    comment: 'editOnly',
+  },
+  mapField: (field) =>
+    field.replace(/^(productVariant|unitOfMeasurement)Id$/, '$1'),
   isBlank: isBlankSupplyEntry,
   validate: validateSupplyEntryField,
   mapHeader: (path) => path.replace(/^(supplier|warehouse)Id$/, '$1'),
