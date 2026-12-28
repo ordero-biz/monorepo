@@ -133,8 +133,7 @@ The bottom bar offers two actions while no rows are selected:
 
 Both actions send `POST /api/v1/warehouse-transfers` with the warehouses, the
 trimmed name, the comment when not empty, and the non-empty rows
-(`productVariantId`, `unitOfMeasurementId`, `quantity`, and the row comment
-when not empty).
+(`productVariantId`, `quantity`, and the row comment when not empty).
 
 - Both actions run the same validation when the form is submitted: right away
   for **Save draft**, after **Start transfer** for **Transfer**. Buttons stay

@@ -161,7 +161,6 @@ describe('getTransferUpdateChanges', () => {
       transferEntries: [
         {
           productVariantId: 11,
-          unitOfMeasurementId: 4,
           quantity: 15,
           comment: 'Keep dry',
         },
@@ -180,9 +179,7 @@ describe('getTransferUpdateChanges', () => {
         status: TRANSFER_STATUS.DRAFT,
       })
     ).toEqual({
-      transferEntries: [
-        { productVariantId: 11, unitOfMeasurementId: 4, quantity: 20 },
-      ],
+      transferEntries: [{ productVariantId: 11, quantity: 20 }],
     });
   });
 

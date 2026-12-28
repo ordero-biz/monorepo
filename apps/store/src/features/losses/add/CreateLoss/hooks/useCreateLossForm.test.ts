@@ -120,9 +120,7 @@ describe('useCreateLossForm', () => {
     expect(submitCreateLossMock).toHaveBeenCalledWith({
       warehouseId: 4,
       lossNumber: 'LOS-001',
-      lossEntries: [
-        { productVariantId: 11, unitOfMeasurementId: 2, quantity: 1 },
-      ],
+      lossEntries: [{ productVariantId: 11, quantity: 1 }],
       status,
     });
     expect(await screen.findByText(message)).toBeVisible();

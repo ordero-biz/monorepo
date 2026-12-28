@@ -74,7 +74,6 @@ export const getTransferEntriesPayload = (
 
       return {
         productVariantId: Number(entry.stockItem?.productVariant.id),
-        unitOfMeasurementId: Number(entry.stockItem?.unitOfMeasurement.id),
         quantity: Number(entry.quantity),
         ...(comment ? { comment } : {}),
       };

@@ -16,7 +16,6 @@ describe('normalizeLossEntry', () => {
   it('retains persisted values without UI identity, stock snapshot, or option metadata', () => {
     expect(normalizeLossEntry(entry)).toEqual({
       productVariantId: 1,
-      unitOfMeasurementId: 2,
       quantity: 2,
       comment: 'Torn bags',
     });
@@ -47,7 +46,6 @@ describe('normalizeLossEntry', () => {
       })
     ).toEqual({
       productVariantId: null,
-      unitOfMeasurementId: null,
       quantity: null,
       comment: '',
     });

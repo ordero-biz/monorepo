@@ -341,12 +341,10 @@ describe('mergeTransferChanges', () => {
       transferEntries: [
         {
           productVariantId: 11,
-          unitOfMeasurementId: 4,
           quantity: 4,
         },
         {
           productVariantId: 12,
-          unitOfMeasurementId: 4,
           quantity: 3,
         },
       ],

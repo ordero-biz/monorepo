@@ -21,7 +21,6 @@ type TransfersListResponse = PaginatedResponse<Transfer>;
 
 export type TransferEntryData = {
   productVariantId: number;
-  unitOfMeasurementId: number;
   quantity: number;
   comment?: string;
 };
