@@ -97,49 +97,43 @@ export const getColumns = ({
       meta: { minWidth: 280 },
     },
     {
-      id: 'unit',
-      cell: ({ row }) => (
-        <DataTableCell>
-          <form.Subscribe
-            selector={(state) =>
-              state.values.supplyEntries[row.index]?.unitOfMeasurement
-            }
-          >
-            {(unit) =>
-              unit ? (
-                <Typography variant="body2">
-                  {getUnitOfMeasurementLabel(unit)}
-                </Typography>
-              ) : (
-                <Typography color="text-secondary" variant="body2">
-                  —
-                </Typography>
-              )
-            }
-          </form.Subscribe>
-        </DataTableCell>
-      ),
-      header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Unit" />
-      ),
-      meta: { minWidth: 112 },
-    },
-    {
       id: 'quantity',
       cell: ({ row }) => (
         <DataTableCell width="full">
-          <QuantityCell
-            form={form}
-            index={row.index}
-            clientId={row.original.clientId}
-            blurredFields={blurredFields}
-          />
+          <div className="flex items-start gap-[var(--space-2)]">
+            <div className="w-[88px] shrink-0">
+              <QuantityCell
+                form={form}
+                index={row.index}
+                clientId={row.original.clientId}
+                blurredFields={blurredFields}
+              />
+            </div>
+            <form.Subscribe
+              selector={(state) =>
+                state.values.supplyEntries[row.index]?.unitOfMeasurement
+              }
+            >
+              {(unit) =>
+                unit && (
+                  <span
+                    className="mt-[var(--space-1)] whitespace-nowrap"
+                    title={getUnitOfMeasurementLabel(unit)}
+                  >
+                    <Typography color="text-secondary" variant="body2">
+                      {unit.symbol || unit.name}
+                    </Typography>
+                  </span>
+                )
+              }
+            </form.Subscribe>
+          </div>
         </DataTableCell>
       ),
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title="Quantity" />
       ),
-      meta: { minWidth: 104 },
+      meta: { minWidth: 152 },
     },
     {
       id: 'unitPrice',

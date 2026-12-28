@@ -129,78 +129,74 @@ export const getColumns = ({
       meta: { minWidth: 280 },
     },
     {
-      id: 'unit',
-      cell: ({ row }) => (
-        <DataTableCell>
-          <form.Subscribe
-            selector={(state) =>
-              state.values.surplusEntries[row.index]?.unitOfMeasurement
-            }
-          >
-            {(unit) =>
-              unit ? (
-                <Typography variant="body2">
-                  {getUnitOfMeasurementLabel(unit)}
-                </Typography>
-              ) : (
-                <Typography color="text-secondary" variant="body2">
-                  —
-                </Typography>
-              )
-            }
-          </form.Subscribe>
-        </DataTableCell>
-      ),
-      header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Unit" />
-      ),
-      meta: { minWidth: 112 },
-    },
-    {
       id: 'quantity',
       cell: ({ row }) => (
         <DataTableCell width="full">
-          <form.Field
-            listeners={getEntryListeners(row.index)}
-            name={`surplusEntries[${row.index}].quantity` as const}
-            validators={{ onChange: getEntryValidator(row.index, 'quantity') }}
-          >
-            {(field) => (
-              <form.Subscribe
-                selector={(state) =>
-                  [state.isSubmitting, state.submissionAttempts] as const
-                }
-              >
-                {([disabled, submissionAttempts]) => {
-                  const errorText = getFieldSubmitChangeErrorText(
-                    field.state.meta,
-                    submissionAttempts
-                  );
-                  return (
-                    <NumericField
-                      disabled={disabled}
-                      aria-label={`Quantity for row ${row.index + 1}`}
-                      errorText={errorText}
-                      invalid={Boolean(errorText)}
-                      maxFractionDigits={3}
-                      name={field.name}
-                      onBlur={field.handleBlur}
-                      onValueChange={field.handleChange}
-                      required
-                      size="s"
-                      value={field.state.value}
-                    />
-                  );
+          <div className="flex items-start gap-[var(--space-2)]">
+            <div className="w-[88px] shrink-0">
+              <form.Field
+                listeners={getEntryListeners(row.index)}
+                name={`surplusEntries[${row.index}].quantity` as const}
+                validators={{
+                  onChange: getEntryValidator(row.index, 'quantity'),
                 }}
-              </form.Subscribe>
-            )}
-          </form.Field>
+              >
+                {(field) => (
+                  <form.Subscribe
+                    selector={(state) =>
+                      [state.isSubmitting, state.submissionAttempts] as const
+                    }
+                  >
+                    {([disabled, submissionAttempts]) => {
+                      const errorText = getFieldSubmitChangeErrorText(
+                        field.state.meta,
+                        submissionAttempts
+                      );
+                      return (
+                        <NumericField
+                          disabled={disabled}
+                          aria-label={`Quantity for row ${row.index + 1}`}
+                          errorText={errorText}
+                          invalid={Boolean(errorText)}
+                          maxFractionDigits={3}
+                          name={field.name}
+                          onBlur={field.handleBlur}
+                          onValueChange={field.handleChange}
+                          required
+                          size="s"
+                          value={field.state.value}
+                        />
+                      );
+                    }}
+                  </form.Subscribe>
+                )}
+              </form.Field>
+            </div>
+            <form.Subscribe
+              selector={(state) =>
+                state.values.surplusEntries[row.index]?.unitOfMeasurement
+              }
+            >
+              {(unit) =>
+                unit && (
+                  <span
+                    className="mt-[var(--space-1)] whitespace-nowrap"
+                    title={getUnitOfMeasurementLabel(unit)}
+                  >
+                    <Typography color="text-secondary" variant="body2">
+                      {unit.symbol || unit.name}
+                    </Typography>
+                  </span>
+                )
+              }
+            </form.Subscribe>
+          </div>
         </DataTableCell>
       ),
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title="Quantity" />
       ),
-      meta: { minWidth: 104 },
+      meta: { minWidth: 152 },
     },
     {
       id: 'unitCost',

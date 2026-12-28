@@ -386,7 +386,11 @@ describe('CreateSurplus', () => {
 
     const product = screen.getByRole('combobox', { name: 'Product for row 1' });
     await user.selectOptions(product, '11');
-    expect(screen.getByText('Bag (bag)')).toBeVisible();
+    expect(screen.getByText('bag')).toBeVisible();
+    expect(screen.getByText('bag').parentElement).toHaveAttribute(
+      'title',
+      'Bag (bag)'
+    );
     expect(screen.queryByText('Quantity is required')).not.toBeInTheDocument();
     expect(
       screen.queryByText('Unit price is required')
@@ -403,14 +407,14 @@ describe('CreateSurplus', () => {
     expect(createSurplusMock).not.toHaveBeenCalled();
 
     await user.selectOptions(product, '');
-    expect(screen.queryByText('Bag (bag)')).not.toBeInTheDocument();
+    expect(screen.queryByText('bag')).not.toBeInTheDocument();
     expect(screen.queryByText('Quantity is required')).not.toBeInTheDocument();
     expect(
       screen.queryByText('Unit price is required')
     ).not.toBeInTheDocument();
 
     await user.selectOptions(product, '11');
-    expect(screen.getByText('Bag (bag)')).toBeVisible();
+    expect(screen.getByText('bag')).toBeVisible();
     expect(screen.queryByText('Quantity is required')).not.toBeInTheDocument();
     expect(
       screen.queryByText('Unit price is required')
