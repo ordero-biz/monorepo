@@ -17,6 +17,10 @@ When moving a client boundary or changing route rendering, consult [Next.js rend
 - Keep component props and local view models in the folder's `types.ts`. Omit unused scaffolding. Place Store resource entities and constants shared by features and lower layers under `src/lib/domain/<resource>`. Keep wire-specific DTOs with request helpers. Avoid `lib` imports from features or cross-app internals.
 - Move code into a shared package only for genuine shared responsibility. Keep reusable UI independent of business rules, routing and form state. Extend `src/app/AppProviders.tsx` for app-wide client contexts.
 
+## Table columns
+
+Follow [column ownership](../../../docs/data-tables.md#column-ownership). Keep columns feature-owned and focused on presentation, subscriptions and action wiring. Keep business logic out of renderers, accessors and footers. Put calculations, rounding, validation and eligibility rules in pure feature helpers. Reuse the helper for every view of the same value and test the rule without rendering the table.
+
 ## Conditional rendering in JSX
 
 When the false branch renders nothing, use `&&` and avoid `condition ? <Component /> : null`. Keep ternaries when both branches render content.

@@ -10,6 +10,10 @@ import {
   hasEntryErrors,
   updateErrors,
 } from './collectionErrors';
+import {
+  type CollectionErrorInput,
+  mapCollectionFieldErrors,
+} from './mapCollectionFieldErrors';
 
 // Bind the editor’s own typed TanStack field and validators once. No per-cell fields are registered.
 export const createEditableCollection = <
@@ -48,7 +52,6 @@ export const createEditableCollection = <
     const next = updateErrors({ current: readErrors(form), ...change });
     if (next) writeErrors(form, next);
   };
-  const entryPath = /^(?:\[(\d+)\]|\.(\d+))(?:\.(.+))?$/;
   // All editable keys participate in error mapping and cleanup, even without a client validator.
   const editableFields = Object.keys(fields) as EditableKey<Entry>[];
   const isValidated = (key: EditableKey<Entry>): key is Field =>
@@ -67,44 +70,8 @@ export const createEditableCollection = <
     return hasEntryErrors(errors) ? errors : undefined;
   };
 
-  const mapFieldErrors = ({
-    fieldErrors,
-    submittedEntryIds,
-    currentEntries,
-  }: {
-    fieldErrors?: Record<string, string>;
-    submittedEntryIds: readonly string[];
-    currentEntries: readonly Entry[];
-  }) => {
-    const headers: Record<string, string> = {};
-    const errors = createEntryErrors();
-    const currentIds = new Set(currentEntries.map((entry) => entry.clientId));
-
-    for (const [path, message] of Object.entries(fieldErrors ?? {})) {
-      if (path === name) {
-        errors.collection.push(message);
-        continue;
-      }
-      const match = path.startsWith(name)
-        ? entryPath.exec(path.slice(name.length))
-        : null;
-      if (!match) {
-        headers[mapHeader(path)] = message;
-        continue;
-      }
-      const clientId = submittedEntryIds[Number(match[1] ?? match[2])];
-      if (!currentIds.has(clientId)) continue;
-      const field = match[3] && mapField(match[3]);
-      if (field && Object.hasOwn(fields, field)) {
-        errors.cells.set(`${clientId}.${field}`, message);
-      } else {
-        const messages = errors.rows.get(clientId) ?? [];
-        messages.push(message);
-        errors.rows.set(clientId, messages);
-      }
-    }
-    return hasEntryErrors(errors) ? { ...headers, [name]: errors } : headers;
-  };
+  const mapFieldErrors = (input: CollectionErrorInput<Entry>) =>
+    mapCollectionFieldErrors({ ...input, name, fields, mapField, mapHeader });
 
   const rowKeys = (id: string) =>
     editableFields.map((field) => `${id}.${field}`);

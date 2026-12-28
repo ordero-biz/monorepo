@@ -22,7 +22,7 @@ import type {
   SupplyEntriesProps,
   SupplyEntryFormValues,
 } from './types';
-import { hasOnlyBlankSupplyEntry } from './utils/entries';
+import { getSupplyEntryAmount, hasOnlyBlankSupplyEntry } from './utils/entries';
 import { selectErrors } from './utils/entryCollection';
 
 type State = SupplyEntriesProps['form']['state'];
@@ -97,11 +97,9 @@ const RowTotal = ({
   store,
   index,
 }: Pick<Args, 'store'> & { index: number }) => {
-  const total = useSelector(store, (state) => {
-    const entry = selectEntries(state)[index];
-    const amount = Number(entry?.quantity) * Number(entry?.unitPrice);
-    return Number.isFinite(amount) ? amount : 0;
-  });
+  const total = useSelector(store, (state) =>
+    getSupplyEntryAmount(selectEntries(state)[index])
+  );
   return <CurrencyValue currency="USD" value={total} />;
 };
 export const getColumns = ({

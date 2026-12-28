@@ -7,7 +7,7 @@ import {
   useRef,
 } from 'react';
 import type { EditorState, RecoveryOptions } from '../types';
-import { isEntryErrors } from '../utils/collectionErrors';
+import { getCollectionErrorSummary } from '../utils/getCollectionErrorSummary';
 
 const invalidControl =
   'input[aria-invalid="true"],textarea[aria-invalid="true"],select[aria-invalid="true"]';
@@ -26,38 +26,15 @@ export const useCollectionErrorRecovery = <State extends EditorState>({
   const submitting = useSelector(store, (state) => state.isSubmitting);
   const client = useSelector(store, (state) => selectErrors(state)?.onChange);
   const server = useSelector(store, (state) => selectErrors(state)?.onSubmit);
-  const { count, first, rowNumber } = useMemo(() => {
-    const ids = new Set<string>();
-    for (const errors of [client, server]) {
-      if (isEntryErrors(errors)) {
-        for (const key of errors.cells.keys())
-          ids.add(key.slice(0, key.lastIndexOf('.')));
-      }
-    }
-    let count = 0;
-    let firstIndex = -1;
-    for (let i = 0; i < entries.length && count < ids.size; i++) {
-      if (!ids.has(entries[i].clientId)) continue;
-      if (count === 0) firstIndex = i;
-      count++;
-    }
-    return {
-      count,
-      first: entries[firstIndex]?.clientId,
-      rowNumber: firstIndex + 1,
-    };
-  }, [entries, client, server]);
-  const notices = useMemo(() => {
-    if (!isEntryErrors(server)) return [];
-    const messages = [...server.collection];
-    if (!server.rows.size) return messages;
-    entries.forEach((entry, index) => {
-      for (const text of server.rows.get(entry.clientId) ?? []) {
-        messages.push(`Row ${index + 1}: ${text}`);
-      }
-    });
-    return [...new Set(messages)];
-  }, [entries, server]);
+  const { count, first, rowNumber, notices } = useMemo(
+    () =>
+      getCollectionErrorSummary({
+        entries,
+        onChange: client,
+        onSubmit: server,
+      }),
+    [entries, client, server]
+  );
   const hasNotices = notices.length > 0;
   const frame = useRef<number>(0);
   const recover = useCallback(

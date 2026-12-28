@@ -49,6 +49,24 @@ selection. Compute domain comparisons in the feature and pass a cheap flag
 lookup here. Include a visible explanation such as “Different” in a cell;
 row color alone must not convey the meaning.
 
+## Column ownership
+
+Keep column definitions in the feature. Columns choose headers, layout, controls,
+formatting and accessible labels. They may select live values, call a feature
+helper and delegate user actions to the owning hook. Keep business rules out of
+column definitions, including cell renderers, accessors and footers.
+
+Put calculations, rounding, eligibility and validation in pure feature helpers.
+Reuse the same calculation wherever the value appears. Test it independently
+of React. Keep the decision about which rows contribute to a total separate
+from calculating one row's amount.
+
+For example, [Supply columns](../apps/store/src/features/supplies/shared/SupplyEditorForm/columns.tsx)
+subscribe to the result of `getSupplyEntryAmount`. The [Supply utilities](../apps/store/src/features/supplies/shared/SupplyEditorForm/utils/entries.ts)
+use that helper again after filtering for complete entries. An unfinished row
+can preview an amount without contributing to the document total. Surplus
+owns its corresponding cost calculation in [its own utilities](../apps/store/src/features/surpluses/shared/SurplusEditorForm/utils/entries.ts).
+
 ## Editable cells
 
 Use `<DataTableCell width="full">` around form controls so they fill the

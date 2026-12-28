@@ -21,8 +21,9 @@ export const CollectionErrorSummary = <State extends EditorState>({
         tabIndex={hasNotices ? 0 : -1}
         className="max-h-[20vh] min-w-0 overflow-y-auto wrap-anywhere text-swap-main-light-error"
       >
-        {notices.map((message) => (
-          <span className="block" key={message}>
+        {notices.map(({ rowNumber, message }) => (
+          <span className="block" key={`${rowNumber ?? 0}:${message}`}>
+            {rowNumber !== undefined && `Row ${rowNumber}: `}
             {message}
           </span>
         ))}

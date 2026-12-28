@@ -3,7 +3,9 @@ import type { SurplusEntryFormValues, SurplusFormValues } from '../types';
 import {
   createEmptySurplusEntry,
   getSurplusEntriesPayload,
+  getSurplusEntryAmount,
   getSurplusFormDefaults,
+  getSurplusTotal,
 } from './entries';
 
 const completeEntry: SurplusEntryFormValues = {
@@ -22,6 +24,22 @@ const validForm = (): SurplusFormValues => ({
 });
 
 describe('surplus form utilities', () => {
+  it('previews incomplete rows but counts only complete entries in the total', () => {
+    const partial = { ...completeEntry, productVariant: null };
+    const free = { ...completeEntry, unitCost: 0 };
+    expect(getSurplusEntryAmount(partial)).toBe(560);
+    expect(
+      getSurplusEntryAmount({ ...completeEntry, quantity: undefined })
+    ).toBe(0);
+    expect(getSurplusEntryAmount(free)).toBe(0);
+    expect(
+      getSurplusTotal({ surplusEntries: [partial, completeEntry, free] })
+    ).toEqual({
+      count: 2,
+      total: 560,
+    });
+  });
+
   it('starts with a single blank entry and maps existing entries to editable values', () => {
     expect(getSurplusFormDefaults().surplusEntries).toEqual([
       createEmptySurplusEntry('initial-placeholder'),

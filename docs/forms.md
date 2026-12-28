@@ -174,6 +174,9 @@ In `apps/store`, use the shared hooks in `src/lib/hooks/` instead of duplicating
   `hasOnlyBlankRow` helpers, and `clearSelection` from `useDataTableSelection`.
   Returned handlers (`appendRow`, `appendRowAndScroll`, `deleteRow`,
   `deleteRows`) keep stable references so memoized `columns` stay stable.
+  Disable controls while submitting and pass a live `isSubmitting` getter.
+  The hook checks it before starting an append or deletion. A blocked append
+  must leave both the row ID sequence and pending scroll untouched.
 - **`useScrollAfterAppend`** (`@/lib/hooks/useScrollAfterAppend`): Use directly
   when a non-table dynamic field section (such as `ProductAttributeValuesField`)
   needs to scroll an "Add" button into view (`block: 'center'`,
@@ -187,6 +190,8 @@ owns its columns, validation rules, blank-row predicate, totals, payload and
 conflict policy. See [SupplyEntries](../apps/store/src/features/supplies/shared/SupplyEditorForm/SupplyEntries.tsx)
 and [SurplusEntries](../apps/store/src/features/surpluses/shared/SurplusEditorForm/SurplusEntries.tsx).
 
+- **Columns.** Follow [column ownership](data-tables.md#column-ownership).
+  Keep business calculations in feature utilities and select their results in cells.
 - **Field binding.** Bind `createEditableCollection` in the feature's
   `utils/entryCollection.ts`. Import it, `createCollectionBlurStore` and the
   table components from `@/lib/components/EditableCollection`. The `fields` map
@@ -204,10 +209,14 @@ and [SurplusEntries](../apps/store/src/features/surpluses/shared/SurplusEditorFo
   `deleteSelectedRows()` for row actions. Keep all rows in the table model.
   Omit `virtualization` for full rendering. When [measurements justify it](form-performance.md#when-to-virtualize),
   pass the feature's threshold and row height estimate. See the [current cutoff](data-tables.md#current-usage).
-- **Server errors.** Map positions through the [submitted ID snapshot](form-concepts.md#what-happens-after-the-server-rejects-a-submission).
+- **Server errors.** The collection factory binds feature field names and aliases.
+  Its pure `mapCollectionFieldErrors` utility maps positions through the [submitted ID snapshot](form-concepts.md#what-happens-after-the-server-rejects-a-submission).
   Ignore unmapped positions. Only product, unit, quantity, price and comment
   have editable targets. Treat an unknown property on a mapped product as a row notice.
-- **Focus.** Pass the table hook's `bodyRef` to the table and spread its
+- **Recovery.** `getCollectionErrorSummary` derives structured notices and the
+  first invalid row in current table order. `CollectionErrorSummary` formats the
+  messages. `useCollectionErrorRecovery` coordinates focus and offscreen row mounting.
+  Pass the table hook's `bodyRef` to the table and spread its
   `errorRecovery` props onto [CollectionErrorSummary](form-concepts.md#error-summaries-and-focus-recovery).
   Mark the header with `data-entry-information`. Keep the summary outside the
   totals subscription and provide the form store, error selector and item label.

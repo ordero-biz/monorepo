@@ -84,6 +84,13 @@ export const getSurplusEntriesPayload = (
       comment: entry.comment.trim() || null,
     }));
 
+export const getSurplusEntryAmount = (
+  entry: Pick<SurplusEntryFormValues, 'quantity' | 'unitCost'> | undefined
+) => {
+  const amount = Number(entry?.quantity) * Number(entry?.unitCost);
+  return Number.isFinite(amount) ? amount : 0;
+};
+
 export const getSurplusTotal = (
   value: Pick<SurplusFormValues, 'surplusEntries'>
 ): { count: number; total: number } => {
@@ -92,7 +99,7 @@ export const getSurplusTotal = (
   return {
     count: completeEntries.length,
     total: completeEntries.reduce(
-      (total, entry) => total + Number(entry.quantity) * Number(entry.unitCost),
+      (total, entry) => total + getSurplusEntryAmount(entry),
       0
     ),
   };
