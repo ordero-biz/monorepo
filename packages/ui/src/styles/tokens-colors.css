@@ -590,6 +590,7 @@
   --figma-text-primary: var(--figma-white-main);
   --figma-text-secondary: var(--figma-grey-500);
   --figma-text-disabled: var(--figma-grey-600);
+  --figma-text-body: var(--figma-grey-400);
   --figma-global-inherit-color: var(--figma-grey-800);
   --figma-global-inherit-background: var(--figma-white-main);
   --figma-global-inherit-hover: var(--figma-grey-400);

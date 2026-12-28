@@ -6,7 +6,7 @@ export const backdropClassName = `fixed inset-0 z-50 min-h-dvh bg-[var(--backdro
 export const viewportClassName = 'fixed inset-0 z-50';
 
 // On narrow screens part of the page stays visible to show the panel is on top.
-export const popupClassName = `absolute inset-y-0 right-0 flex h-dvh w-80 max-w-[calc(100%-var(--space-6))] flex-col bg-background text-foreground shadow-lg outline-none [transform:translateX(var(--drawer-swipe-movement-x,0px))] transition-transform data-[ending-style]:[transform:translateX(100%)] data-[starting-style]:[transform:translateX(100%)] data-[swiping]:transition-none ${transitionClassName}`;
+export const popupClassName = `absolute inset-y-0 right-0 flex h-dvh w-80 max-w-[calc(100%-var(--space-6))] flex-col bg-popover text-popover-foreground shadow-lg outline-none [transform:translateX(var(--drawer-swipe-movement-x,0px))] transition-transform data-[ending-style]:[transform:translateX(100%)] data-[starting-style]:[transform:translateX(100%)] data-[swiping]:transition-none ${transitionClassName}`;
 
 export const headerClassName =
   'flex shrink-0 items-center gap-[var(--space-1)] border-b border-dashed border-border py-[var(--space-2)] pr-[var(--space-1)] pl-[var(--space-2-5)]';
