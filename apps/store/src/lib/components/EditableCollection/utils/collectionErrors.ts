@@ -41,7 +41,7 @@ export const entryMessage = (
 // An edit invalidates that field and notices about the edited row. Copy a map
 // lazily so a valid edit in a large invalid collection is cheap.
 export const updateErrors = ({
-  current,
+  current = {},
   keys,
   changedIds,
   message,
@@ -51,7 +51,6 @@ export const updateErrors = ({
   changedIds: string[];
   message?: string;
 }) => {
-  if (!current) return;
   const next = { ...current };
   let changed = false;
   for (const cause of ['onChange', 'onSubmit'] as const) {
