@@ -174,6 +174,9 @@ In `apps/store`, use the shared hooks in `src/lib/hooks/` instead of duplicating
   `hasOnlyBlankRow` helpers, and `clearSelection` from `useDataTableSelection`.
   Returned handlers (`appendRow`, `appendRowAndScroll`, `deleteRow`,
   `deleteRows`) keep stable references so memoized `columns` stay stable.
+  Disable controls while submitting and pass a live `isSubmitting` getter.
+  The hook checks it before starting an append or deletion. A blocked append
+  must leave both the row ID sequence and pending scroll untouched.
 - **`useScrollAfterAppend`** (`@/lib/hooks/useScrollAfterAppend`): Use directly
   when a non-table dynamic field section (such as `ProductAttributeValuesField`)
   needs to scroll an "Add" button into view (`block: 'center'`,
@@ -181,30 +184,42 @@ In `apps/store`, use the shared hooks in `src/lib/hooks/` instead of duplicating
 
 #### Large editable collections
 
-The Supply and Surplus editors register one array field each (`supplyEntries` and
-`surplusEntries`). Both create and edit use the [product entry components](../apps/store/src/features/product-entries).
-Each feature binds its own form, blank-row predicate, validation and price key
-(`unitPrice` or `unitCost`) in `utils/entryCollection.ts` and `columns.tsx`.
-Keep submission, totals and conflict resolution in the feature.
+For a measured bottleneck, use [EditableCollection](../apps/store/src/lib/components/EditableCollection)
+in Store. Supply and Surplus register one array field per editor. Each feature
+owns its columns, validation rules, blank-row predicate, totals, payload and
+conflict policy. See [SupplyEntries](../apps/store/src/features/supplies/shared/SupplyEditorForm/SupplyEntries.tsx)
+and [SurplusEntries](../apps/store/src/features/surpluses/shared/SurplusEditorForm/SurplusEntries.tsx).
 
-- **Subscriptions.** Use `useSelector(form.store, selectRows, { compare: sameTableRows })`
-  for row identity and product changes. Keep quantity, price, comment and error
-  subscriptions [inside each cell](form-concepts.md#connecting-an-input-to-a-collection-field)
-  so typing does not rerender the table. Use client IDs for selection, blur history
-  and errors. Use indexes for input names such as `supplyEntries[0].quantity`.
-- **Edits.** Follow the [collection validation rules](form-concepts.md#editing-and-validating-a-collection)
-  for individual edits and full submission. Both use `removeRows(ids)` for both
-  single and bulk deletion.
-- **Server errors.** Map positions through the [submitted ID snapshot](form-concepts.md#what-happens-after-the-server-rejects-a-submission).
+- **Columns.** Follow [column ownership](data-tables.md#column-ownership).
+  Keep business calculations in feature utilities and select their results in cells.
+- **Field binding.** Bind `createEditableCollection` in the feature's
+  `utils/entryCollection.ts`. Import it, `createCollectionBlurStore` and the
+  table components from `@/lib/components/EditableCollection`. The `fields` map
+  must include every row property except `clientId`. Use `'validate'` for keys
+  in the feature validator and `'editOnly'` for the remaining keys, such as
+  comments. Register `validateEntries` on the array. Use
+  `editEntry` for targeted changes and `removeEntries` for deletion by ID.
+  See [validation scopes](form-concepts.md#editing-and-validating-a-collection).
+- **Subscriptions.** Bind `createCollectionCells` once in the feature's
+  `columns.tsx`. Subscribe the table to row identity and the label source with
+  `compareCollectionRows`. Keep other [subscriptions inside the cells](form-concepts.md#connecting-an-input-to-a-collection-field).
+  Read live rows from the form for mutations, totals and serialization.
+- **Table.** Use `useEditableCollectionTable` for selection, append, deletion and
+  optional virtualization. Use `appendRowAndScroll`, `deleteRow(id)` and
+  `deleteSelectedRows()` for row actions. Keep all rows in the table model.
+  Omit `virtualization` for full rendering. When [measurements justify it](form-performance.md#when-to-virtualize),
+  pass the feature's threshold and row height estimate. See the [current cutoff](data-tables.md#current-usage).
+- **Server errors.** The collection factory binds feature field names and aliases.
+  Its pure `mapCollectionFieldErrors` utility maps positions through the [submitted ID snapshot](form-concepts.md#what-happens-after-the-server-rejects-a-submission).
   Ignore unmapped positions. Only product, unit, quantity, price and comment
   have editable targets. Treat an unknown property on a mapped product as a row notice.
-- **Focus.** Check the editor’s `data-entry-information` section first, then search within the
-  table body ref. Use the [error summary](form-concepts.md#error-summaries-and-focus-recovery)
-  to reach unmounted controls or receive focus if no control can take it.
-- **Rendering.** Both workflows use [`useProductRowVirtualization(entries)`](../apps/store/src/features/product-entries/hooks/useProductRowVirtualization.ts).
-  Keep all entries in the table model and pass the hook’s `bodyRef` to the table
-  and error summary. Pass `pinRow` to the summary so it can mount an invalid row
-  before focusing it. See the [rendering cutoff](data-tables.md#current-usage).
+- **Recovery.** `getCollectionErrorSummary` derives structured notices and the
+  first invalid row in current table order. `CollectionErrorSummary` formats the
+  messages. `useCollectionErrorRecovery` coordinates focus and offscreen row mounting.
+  Pass the table hook's `bodyRef` to the table and spread its
+  `errorRecovery` props onto [CollectionErrorSummary](form-concepts.md#error-summaries-and-focus-recovery).
+  Mark the header with `data-entry-information`. Keep the summary outside the
+  totals subscription and provide the form store, error selector and item label.
 - **Draft refresh.** When either editor accepts a revision or saves successfully,
   use the form hook’s `reset` to install the accepted values and clear
   blur history and field metadata, even when IDs are reused. Replay merged differences without listeners
@@ -364,6 +379,10 @@ function, and notice copy. An optional `readOnly` configuration supplies its
 predicate and notice copy. A read-only change shows a dismissible notice without
 a refresh action, preserving unsaved edits and the accepted baseline. It also
 replaces any open conflict choices. The shared module has no resource imports.
+
+For TanStack editors, import `useFormRefreshAdapter` from the same module.
+Pass `{ form, pendingIntent, reset }`. Supply the editor's reset callback so
+its interaction history is cleared before the resolver replays edits.
 
 The form adapter provides reactive pristine/submitting flags, a getter for current
 values, a reset function, and a field setter that restores edits without running

@@ -1,9 +1,11 @@
 'use client';
 
 import { useQueryClient } from '@tanstack/react-query';
-import { useSelector } from '@tanstack/react-store';
 import { useState } from 'react';
-import { FormConflictResolver } from '@/lib/components/FormConflictResolver';
+import {
+  FormConflictResolver,
+  useFormRefreshAdapter,
+} from '@/lib/components/FormConflictResolver';
 import { SURPLUS_STATUS } from '@/lib/domain/surpluses/constants';
 import type { SurplusDetails } from '@/lib/domain/surpluses/types';
 import { surplusesQueryKeys } from '@/lib/query/surpluses/surplusesQueryKeys';
@@ -64,7 +66,7 @@ export const UpdateSurplus = ({ surplus, onDeleted }: UpdateSurplusProps) => {
           exact: true,
         }),
     });
-  const isPristine = useSelector(form.store, (state) => state.isPristine);
+  const refreshAdapter = useFormRefreshAdapter({ form, pendingIntent, reset });
 
   if (baseline.status === SURPLUS_STATUS.COMPLETED) {
     const completedSurplus =
@@ -79,18 +81,7 @@ export const UpdateSurplus = ({ surplus, onDeleted }: UpdateSurplusProps) => {
   return (
     <FormConflictResolver.Provider
       baseline={baseline}
-      form={{
-        isPristine,
-        isSubmitting: pendingIntent !== null,
-        getValues: () => form.state.values,
-        reset,
-        setFieldValue: (field, value) => {
-          form.setFieldValue(field, value, {
-            dontRunListeners: true,
-            dontValidate: true,
-          });
-        },
-      }}
+      form={refreshAdapter}
       latest={surplus}
       onBaselineChange={setBaseline}
       policy={surplusConflictPolicy}

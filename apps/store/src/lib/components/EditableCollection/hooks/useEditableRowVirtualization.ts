@@ -4,14 +4,19 @@ import {
   useWindowVirtualizer,
 } from '@tanstack/react-virtual';
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { ProductRow } from '../types';
+import type { CollectionRow } from '../types';
 
-const rowVirtualizationThreshold = 30;
+export type RowVirtualizationOptions<Row> = {
+  threshold: number;
+  estimateRowHeight: (row: Row) => number;
+};
 
-// Keep the complete model for selection, totals and validation. Only the
-// rendered rows change as the document scrolls.
-export const useProductRowVirtualization = (entries: readonly ProductRow[]) => {
-  const enabled = entries.length > rowVirtualizationThreshold;
+// Only mounted controls change with scroll. The full model drives selection and validation.
+export const useEditableRowVirtualization = <Row extends CollectionRow>(
+  entries: readonly Row[],
+  options?: RowVirtualizationOptions<Row>
+) => {
+  const enabled = !!options && entries.length > options.threshold;
   const bodyRef = useRef<HTMLTableSectionElement>(null);
   const [margin, setMargin] = useState(0);
   const [focusedId, setFocusedId] = useState<string>();
@@ -53,9 +58,8 @@ export const useProductRowVirtualization = (entries: readonly ProductRow[]) => {
     // server range and adopts the restored position when it attaches.
     initialOffset: undefined,
     initialRect: { width: 0, height: 900 },
-    // Populated rows include a product thumbnail. Match their usual height
-    // so measuring overscan above a restored viewport doesn't shift it.
-    estimateSize: (index) => (entries[index].productVariant ? 73 : 65),
+    // Match measured heights above a restored viewport to avoid a scroll jump.
+    estimateSize: (index) => options?.estimateRowHeight(entries[index]) ?? 0,
     overscan: 4,
     scrollMargin: margin,
   });

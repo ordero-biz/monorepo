@@ -3,6 +3,7 @@ import type { SupplyEntryFormValues, SupplyFormValues } from '../types';
 import {
   createEmptySupplyEntry,
   getSupplyEntriesPayload,
+  getSupplyEntryAmount,
   getSupplyFormDefaults,
   getSupplyTotal,
 } from './entries';
@@ -24,6 +25,22 @@ const validForm = (): SupplyFormValues => ({
 });
 
 describe('supply form utilities', () => {
+  it('previews incomplete rows but counts only complete entries in the total', () => {
+    const partial = { ...completeEntry, productVariant: null };
+    const free = { ...completeEntry, unitPrice: 0 };
+    expect(getSupplyEntryAmount(partial)).toBe(560);
+    expect(
+      getSupplyEntryAmount({ ...completeEntry, quantity: undefined })
+    ).toBe(0);
+    expect(getSupplyEntryAmount(free)).toBe(0);
+    expect(
+      getSupplyTotal({ supplyEntries: [partial, completeEntry, free] })
+    ).toEqual({
+      count: 2,
+      total: 560,
+    });
+  });
+
   it('starts with a single blank entry and maps existing entries to editable values', () => {
     expect(getSupplyFormDefaults().supplyEntries).toEqual([
       createEmptySupplyEntry('initial-placeholder'),

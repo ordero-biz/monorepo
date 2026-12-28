@@ -1,10 +1,10 @@
 import { useSelector } from '@tanstack/react-store';
 import { act, renderHook } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
-import { createEntryBlurStore } from './entryBlur';
+import { createCollectionBlurStore } from './collectionBlur';
 
 it('preserves blur across remounts and only rerenders changed cells', () => {
-  const store = createEntryBlurStore();
+  const store = createCollectionBlurStore();
   const useBlur = (key: string) => useSelector(store, (keys) => keys.has(key));
   const first = renderHook(() => useBlur('a.quantity'));
   const renderOther = vi.fn();

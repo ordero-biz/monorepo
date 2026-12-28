@@ -1,24 +1,16 @@
 'use client';
 
-import {
-  Button,
-  DataTable,
-  Typography,
-  useDataTableSelection,
-} from '@ordero/ui';
+import { Button, DataTable, Typography } from '@ordero/ui';
 import { useSelector } from '@tanstack/react-store';
 import { useMemo } from 'react';
 import {
-  EntryErrorSummary,
-  type ProductRow,
-  sameTableRows,
-  useProductRowVirtualization,
-} from '@/features/product-entries';
-import { useEditableTableRows } from '@/lib/hooks/useEditableTableRows';
+  CollectionErrorSummary,
+  compareCollectionRows,
+  useEditableCollectionTable,
+} from '@/lib/components/EditableCollection';
 import { getColumns } from './columns';
-
 import { SupplyActions } from './SupplyActions';
-import type { SupplyEntriesProps } from './types';
+import type { SupplyTableRow as ProductRow, SupplyEntriesProps } from './types';
 import {
   createEmptySupplyEntry,
   getSupplyTotal,
@@ -31,8 +23,13 @@ import {
   validateEntries,
 } from './utils/entryCollection';
 
-const getRowId = (entry: ProductRow) => entry.clientId;
-
+const sameTableRows = compareCollectionRows<ProductRow>(
+  (row) => row.productVariant
+);
+const virtualization = {
+  threshold: 30,
+  estimateRowHeight: (row: ProductRow) => (row.productVariant ? 73 : 65),
+};
 const getRowCheckboxAriaLabel = (entry: ProductRow) =>
   `Select ${entry.productVariant?.name || 'supply entry'}`;
 
@@ -48,23 +45,24 @@ export const SupplyEntries = ({
     (state) => state.values.supplyEntries,
     { compare: sameTableRows }
   );
-  const { rowVirtualization, pinRow, bodyRef } =
-    useProductRowVirtualization(entries);
   const lastEntry = entries.at(-1);
-  const { clearSelection, selectedRows, selection } = useDataTableSelection({
-    data: entries,
-    getRowCheckboxAriaLabel,
-    getRowId,
-    selectAllCheckboxAriaLabel: 'Select all supply entries',
-  });
-
   const {
+    bodyRef,
+    errorRecovery,
+    rowVirtualization,
+    getRowId,
+    clearSelection,
+    selectedCount,
+    selection,
     addRowButtonRef: addProductButtonRef,
     appendRowAndScroll,
     deleteRow: deleteEntry,
-    deleteRows,
-  } = useEditableTableRows({
-    rowsCount: entries.length,
+    deleteSelectedRows,
+  } = useEditableCollectionTable({
+    rows: entries,
+    virtualization,
+    getRowCheckboxAriaLabel,
+    selectAllCheckboxAriaLabel: 'Select all supply entries',
     getRows: () => form.state.values.supplyEntries,
     isSubmitting: () => form.state.isSubmitting,
     pushRow: (entry) =>
@@ -74,7 +72,6 @@ export const SupplyEntries = ({
     removeRows: (ids) => removeEntries({ form, ids, blurredFields }),
     createEmptyRow: createEmptySupplyEntry,
     hasOnlyBlankRow: hasOnlyBlankSupplyEntry,
-    clearSelection,
   });
 
   const columns = useMemo(
@@ -90,16 +87,14 @@ export const SupplyEntries = ({
 
   // Keep the summary outside the totals subscription so typing doesn't rerender it.
   const errorSummary = (
-    <EntryErrorSummary
-      bodyRef={bodyRef}
+    <CollectionErrorSummary
+      {...errorRecovery}
       store={form.store}
       selectErrors={selectErrors}
-      entries={entries}
       disabled={disabled}
-      pinRow={pinRow}
+      itemLabel="Product"
     />
   );
-
   return (
     <>
       {/* Validate every row on submit. Individual edits validate just one cell. */}
@@ -151,12 +146,10 @@ export const SupplyEntries = ({
             {...getSupplyTotal({ supplyEntries: currentEntries })}
             deleteDisabled={disabled || hasOnlyBlankSupplyEntry(currentEntries)}
             onClearSelection={clearSelection}
-            onDeleteSelected={() =>
-              deleteRows(new Set(selectedRows.map(getRowId)))
-            }
+            onDeleteSelected={deleteSelectedRows}
             onFinalize={onFinalize}
             pendingIntent={pendingIntent}
-            selectedCount={selectedRows.length}
+            selectedCount={selectedCount}
           />
         )}
       </form.Subscribe>

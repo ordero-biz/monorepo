@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { EntryBlurStore } from '@/features/product-entries/entryBlur';
+import type { CollectionBlurStore } from '@/lib/components/EditableCollection';
 import type { ProductVariantSelection } from '@/lib/domain/products/types';
 import type { Supplier } from '@/lib/domain/suppliers/types';
 import type { UnitOfMeasurementSelection } from '@/lib/domain/units-of-measurement/types';
@@ -39,7 +39,7 @@ export type SupplyInformationProps = {
 
 export type SupplyEntriesProps = {
   disabled: boolean;
-  blurredFields: EntryBlurStore;
+  blurredFields: CollectionBlurStore;
   form: ReturnType<typeof useSubmitSupplyForm>['form'];
   pendingIntent: SupplySubmitIntent | null;
   onFinalize: () => void;
@@ -60,8 +60,13 @@ export type SupplyActionsProps = {
 };
 
 export type SupplyEditorFormProps = {
-  blurredFields: EntryBlurStore;
+  blurredFields: CollectionBlurStore;
   form: ReturnType<typeof useSubmitSupplyForm>['form'];
   submit: ReturnType<typeof useSubmitSupplyForm>['submit'];
   pendingIntent: SupplySubmitIntent | null;
 };
+
+export type SupplyTableRow = Pick<
+  SupplyEntryFormValues,
+  'clientId' | 'productVariant'
+>;
