@@ -6,7 +6,6 @@ describe('mapLossFieldErrors', () => {
     ['quantity', 'quantity'],
     ['comment', 'comment'],
     ['productVariantId', 'stockItem'],
-    ['unitOfMeasurementId', 'stockItem'],
   ])('maps dotted and bracketed %s errors past omitted rows', (backendField, formField) => {
     expect(
       mapLossFieldErrors({

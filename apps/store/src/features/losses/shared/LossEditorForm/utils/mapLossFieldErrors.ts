@@ -29,7 +29,7 @@ export const mapLossFieldErrors = ({
       // Never attach an unknown or removed row's error to another product.
       if (index === undefined) continue;
       field = `lossEntries[${index}]${entryPath[2]}`.replace(
-        /\.(productVariant|unitOfMeasurement)Id$/,
+        /\.productVariantId$/,
         '.stockItem'
       );
     }

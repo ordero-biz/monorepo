@@ -29,7 +29,7 @@ export const mapTransferFieldErrors = ({
       // Never attach an unknown or removed row's error to another product.
       if (index === undefined) continue;
       field = `transferEntries[${index}]${entryPath[2]}`.replace(
-        /\.(productVariant|unitOfMeasurement)Id$/,
+        /\.productVariantId$/,
         '.stockItem'
       );
     }
