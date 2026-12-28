@@ -2,6 +2,10 @@
 
 import { useLocalization } from '@ordero/localization/react';
 import { DataTableCell } from '@ordero/ui';
+import {
+  getUnitOfMeasurementLabel,
+  getUnitOfMeasurementShortLabel,
+} from '@/lib/domain/units-of-measurement/utils';
 import type { QuantityTableCellProps } from './types';
 
 export const QuantityTableCell = ({
@@ -9,14 +13,15 @@ export const QuantityTableCell = ({
   unitOfMeasurement,
 }: QuantityTableCellProps) => {
   const { formatNumber } = useLocalization();
-  const unitLabel = unitOfMeasurement.symbol
-    ? `${unitOfMeasurement.name} (${unitOfMeasurement.symbol})`
-    : unitOfMeasurement.name;
 
   return (
     <DataTableCell>
-      <span className="tabular-nums">
-        {formatNumber(quantity)} {unitLabel}
+      <span
+        className="tabular-nums"
+        title={getUnitOfMeasurementLabel(unitOfMeasurement)}
+      >
+        {formatNumber(quantity)}{' '}
+        {getUnitOfMeasurementShortLabel(unitOfMeasurement)}
       </span>
     </DataTableCell>
   );

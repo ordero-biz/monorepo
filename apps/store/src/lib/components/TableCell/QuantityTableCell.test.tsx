@@ -15,13 +15,15 @@ const { setup } = prepareStoreSetup<QuantityTableCellProps>({
 });
 
 describe('QuantityTableCell', () => {
-  it('renders formatted quantity and unit with symbol', () => {
+  it('renders formatted quantity with short symbol and full-label tooltip', () => {
     setup();
 
-    expect(screen.getByText('12 Pieces (pcs)')).toBeVisible();
+    const value = screen.getByText('12 pcs');
+    expect(value).toBeVisible();
+    expect(value).toHaveAttribute('title', 'Pieces (pcs)');
   });
 
-  it('omits parentheses when symbol is missing', () => {
+  it('falls back to the unit name when symbol is missing', () => {
     setup({
       unitOfMeasurement: {
         name: 'Box',
@@ -29,6 +31,8 @@ describe('QuantityTableCell', () => {
       },
     });
 
-    expect(screen.getByText('12 Box')).toBeVisible();
+    const value = screen.getByText('12 Box');
+    expect(value).toBeVisible();
+    expect(value).toHaveAttribute('title', 'Box');
   });
 });

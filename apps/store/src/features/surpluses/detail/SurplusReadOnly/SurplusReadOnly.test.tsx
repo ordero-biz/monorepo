@@ -84,7 +84,7 @@ describe('SurplusReadOnly', () => {
     expect(
       within(rice).getByRole('button', { name: 'Copy barcode' })
     ).toBeVisible();
-    expect(within(rice).getByText('20 Bag (bag)')).toBeVisible();
+    expect(within(rice).getByText('20 bag')).toBeVisible();
     expect(within(rice).getByText('$28.00')).toBeVisible();
     expect(within(rice).getByText('$560.00')).toBeVisible();
     expect(within(rice).getByText('Keep dry')).toBeVisible();
@@ -232,6 +232,6 @@ describe('SurplusReadOnly', () => {
 
     const table = screen.getByRole('table', { name: 'Surplus entries' });
     const row = within(table).getByRole('row', { name: /Jasmine Rice 5kg/ });
-    expect(within(row).getByText('1 234,5 Bag (bag)')).toBeVisible();
+    expect(within(row).getByText('1 234,5 bag')).toBeVisible();
   });
 });

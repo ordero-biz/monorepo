@@ -10,9 +10,12 @@ import {
 } from '@ordero/ui';
 import { EllipsisVertical, Trash2 } from 'lucide-react';
 import { ProductVariantsAsyncCombobox } from '@/features/products/shared/ProductVariantsAsyncCombobox';
-import { getUnitOfMeasurementLabel } from '@/features/units-of-measurement';
 import { CurrencyValue } from '@/lib/components/CurrencyValue';
 import { ProductImagePlaceholder } from '@/lib/components/TableCell';
+import {
+  getUnitOfMeasurementLabel,
+  getUnitOfMeasurementShortLabel,
+} from '@/lib/domain/units-of-measurement/utils';
 import { getFieldSubmitChangeErrorText } from '@/lib/utils/form/error/field';
 import type { SurplusEntriesProps, SurplusEntryFormValues } from './types';
 import { hasOnlyBlankSurplusEntry, isBlankSurplusEntry } from './utils/entries';
@@ -184,7 +187,7 @@ export const getColumns = ({
                     title={getUnitOfMeasurementLabel(unit)}
                   >
                     <Typography color="text-secondary" variant="body2">
-                      {unit.symbol || unit.name}
+                      {getUnitOfMeasurementShortLabel(unit)}
                     </Typography>
                   </span>
                 )
