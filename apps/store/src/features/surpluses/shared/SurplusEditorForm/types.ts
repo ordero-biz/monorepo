@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+import type { EntryBlurStore } from '@/features/product-entries/entryBlur';
 import type { ProductVariantSelection } from '@/lib/domain/products/types';
 import type { UnitOfMeasurementSelection } from '@/lib/domain/units-of-measurement/types';
 import type { WarehouseSelection } from '@/lib/domain/warehouses/types';
@@ -32,7 +34,7 @@ export type SurplusInformationProps = {
 
 export type SurplusEntriesProps = {
   disabled: boolean;
-  entries: SurplusEntryFormValues[];
+  blurredFields: EntryBlurStore;
   form: ReturnType<typeof useSubmitSurplusForm>['form'];
   pendingIntent: SurplusSubmitIntent | null;
   onComplete: () => void;
@@ -41,6 +43,7 @@ export type SurplusEntriesProps = {
 export type SurplusSubmitIntent = 'draft' | 'complete';
 
 export type SurplusActionsProps = {
+  errorSummary?: ReactNode;
   count: number;
   deleteDisabled?: boolean;
   selectedCount: number;
@@ -52,6 +55,7 @@ export type SurplusActionsProps = {
 };
 
 export type SurplusEditorFormProps = {
+  blurredFields: EntryBlurStore;
   form: ReturnType<typeof useSubmitSurplusForm>['form'];
   submit: ReturnType<typeof useSubmitSurplusForm>['submit'];
   submitDisabled?: boolean;

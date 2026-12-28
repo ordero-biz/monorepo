@@ -4,13 +4,13 @@ import {
   useWindowVirtualizer,
 } from '@tanstack/react-virtual';
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { SupplyTableRow } from '../types';
+import type { ProductRow } from '../types';
 
 const rowVirtualizationThreshold = 30;
 
 // Keep the complete model for selection, totals and validation. Only the
 // rendered rows change as the document scrolls.
-export const useSupplyRowVirtualization = (entries: SupplyTableRow[]) => {
+export const useProductRowVirtualization = (entries: readonly ProductRow[]) => {
   const enabled = entries.length > rowVirtualizationThreshold;
   const bodyRef = useRef<HTMLTableSectionElement>(null);
   const [margin, setMargin] = useState(0);

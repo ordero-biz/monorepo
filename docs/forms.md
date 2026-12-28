@@ -181,8 +181,11 @@ In `apps/store`, use the shared hooks in `src/lib/hooks/` instead of duplicating
 
 #### Large editable collections
 
-CreateSupply and UpdateSupply register `supplyEntries` as one TanStack Form field.
-Use the following conventions in the shared supply editor.
+The Supply and Surplus editors register one array field each (`supplyEntries` and
+`surplusEntries`). Both create and edit use the [product entry components](../apps/store/src/features/product-entries).
+Each feature binds its own form, blank-row predicate, validation and price key
+(`unitPrice` or `unitCost`) in `utils/entryCollection.ts` and `columns.tsx`.
+Keep submission, totals and conflict resolution in the feature.
 
 - **Subscriptions.** Use `useSelector(form.store, selectRows, { compare: sameTableRows })`
   for row identity and product changes. Keep quantity, price, comment and error
@@ -190,19 +193,20 @@ Use the following conventions in the shared supply editor.
   so typing does not rerender the table. Use client IDs for selection, blur history
   and errors. Use indexes for input names such as `supplyEntries[0].quantity`.
 - **Edits.** Follow the [collection validation rules](form-concepts.md#editing-and-validating-a-collection)
-  for individual edits and full submission. Supply uses `removeRows(ids)` for both
+  for individual edits and full submission. Both use `removeRows(ids)` for both
   single and bulk deletion.
 - **Server errors.** Map positions through the [submitted ID snapshot](form-concepts.md#what-happens-after-the-server-rejects-a-submission).
   Ignore unmapped positions. Only product, unit, quantity, price and comment
   have editable targets. Treat an unknown property on a mapped product as a row notice.
-- **Focus.** Check the supply information section first, then search within the
+- **Focus.** Check the editor’s `data-entry-information` section first, then search within the
   table body ref. Use the [error summary](form-concepts.md#error-summaries-and-focus-recovery)
   to reach unmounted controls or receive focus if no control can take it.
-- **Rendering.** Both editors use `useSupplyRowVirtualization(entries)`. Render the
-  same rows on the server and initial client render, then adopt the restored
-  scroll offset on attachment. See the [current cutoff](data-tables.md#current-usage).
-- **Draft refresh.** When UpdateSupply accepts a revision or saves successfully,
-  use the supply form hook’s `reset` to install the accepted values and clear
+- **Rendering.** Both workflows use [`useProductRowVirtualization(entries)`](../apps/store/src/features/product-entries/hooks/useProductRowVirtualization.ts).
+  Keep all entries in the table model and pass the hook’s `bodyRef` to the table
+  and error summary. Pass `pinRow` to the summary so it can mount an invalid row
+  before focusing it. See the [rendering cutoff](data-tables.md#current-usage).
+- **Draft refresh.** When either editor accepts a revision or saves successfully,
+  use the form hook’s `reset` to install the accepted values and clear
   blur history and field metadata, even when IDs are reused. Replay merged differences without listeners
   or validation so local edits stay dirty against the accepted revision. Preserve
   the baseline and interaction history on failed saves or dismissed reviews.

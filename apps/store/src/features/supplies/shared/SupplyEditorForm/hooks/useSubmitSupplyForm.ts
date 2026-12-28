@@ -4,11 +4,11 @@ import type { ApiResult } from '@ordero/api-types';
 import { useToastManager } from '@ordero/ui';
 import { useForm } from '@tanstack/react-form';
 import { useState } from 'react';
+import { createEntryBlurStore } from '@/features/product-entries/entryBlur';
 import { SUPPLY_STATUS } from '@/lib/domain/supplies/constants';
 import type { SupplyDetails, SupplyStatus } from '@/lib/domain/supplies/types';
 import type { SupplyFormValues, SupplySubmitIntent } from '../types';
 import { isBlankSupplyEntry } from '../utils/entries';
-import { createEntryBlurStore } from '../utils/entryBlur';
 import { mapSupplyFieldErrors } from '../utils/entryCollection';
 
 type UseSubmitSupplyFormArgs = {

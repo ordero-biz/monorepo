@@ -85,7 +85,7 @@ export const getSurplusEntriesPayload = (
     }));
 
 export const getSurplusTotal = (
-  value: SurplusFormValues
+  value: Pick<SurplusFormValues, 'surplusEntries'>
 ): { count: number; total: number } => {
   const completeEntries = value.surplusEntries.filter(isCompleteSurplusEntry);
 

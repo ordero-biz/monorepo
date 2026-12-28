@@ -10,16 +10,16 @@ Start in `apps/store/src/features/supplies/shared/SupplyEditorForm`. Compare `Su
 
 ## Large collection exception
 
-For a measured large-table bottleneck, see [supply editor collection ownership](../../../../docs/forms.md#large-editable-collections).
-Use one registered array field, targeted changes, full submit validation and `removeRows(ids)` instead of `removeRow(index)`.
+For a measured large-table bottleneck, see [Supply and Surplus collection ownership](../../../../docs/forms.md#large-editable-collections).
+For matching product tables, reuse `apps/store/src/features/product-entries` with feature-specific validators. Use one registered array field, targeted changes, full submit validation and `removeRows(ids)`.
 Preserve blur and error state across unmounts, prune deleted IDs, and keep server messages separate from client errors. Clear blur history when resetting to an accepted revision, including when IDs are reused. Replay merged edits after the reset so they remain dirty.
 Decide [whether to virtualize](../../../../docs/form-performance.md#when-to-virtualize) separately from field ownership. Keep full rendering unless measured DOM costs justify virtualization. If complete DOM access is required, retain full rendering or provide an accessible full view.
-For virtualized editors, [keep the complete table model](../../../../docs/data-tables.md#row-virtualization), preserve keyboard traversal and reveal invalid offscreen controls on failed submission. Verify both sides of the cutoff and document any Find or screen reader limitations.
+Supply and Surplus share `useProductRowVirtualization` and `EntryErrorSummary`. For virtualized editors, [keep the complete table model](../../../../docs/data-tables.md#row-virtualization), preserve keyboard traversal and reveal invalid offscreen controls on failed submission. Verify both sides of the cutoff and document any Find or screen reader limitations.
 
 ## Keep validation, serialization and errors aligned
 
-Define one feature-owned blank-row predicate. A genuinely empty placeholder may be ignored. Partial rows, including a comment or explicit zero, need appropriate validation. When a row becomes blank, clear stale sibling errors through targeted revalidation as in `SurplusEditorForm/columns.tsx`. Let the chosen intent determine whether zero complete entries are allowed.
+Define one feature-owned blank-row predicate. A genuinely empty placeholder may be ignored. Partial rows, including a comment or explicit zero, need appropriate validation. When a row becomes blank, clear stale sibling errors for that client ID. Let the chosen intent determine whether zero complete entries are allowed.
 
-Build the submitted row IDs using the exact filter and order of the payload **before** awaiting the request. Match backend bracket or dotted indexes to those IDs, then to current indexes. Translate wire fields to form paths and ignore removed or unknown IDs. In `TransferEditorForm/utils/mapTransferFieldErrors.ts` both variant and unit ID errors belong to `stockItem`. A blank first row followed by a submitted product must display backend error zero on the second row.
+Build the submitted row IDs using the exact filter and order of the payload **before** awaiting the request. Match backend bracket or dotted indexes to those IDs. Keep errors keyed by ID for collection fields. Resolve current indexes for indexed fields. Translate wire fields to form paths and ignore removed or unknown IDs. In `TransferEditorForm/utils/mapTransferFieldErrors.ts` both variant and unit ID errors belong to `stockItem`. A blank first row followed by a submitted product must display backend error zero on the second row.
 
 Test inserting and deleting, one remaining placeholder, duplicate exclusions, numeric zero, sibling correction, pending locks, selection mode, error mapping after reindexing and submission without UI-only fields. Check the [action bar](../../feature-page-layout/SKILL.md) remains usable on long forms.

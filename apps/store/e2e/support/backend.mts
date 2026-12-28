@@ -14,6 +14,7 @@ import type {
   ProductVariant,
 } from '../../src/lib/domain/products/types';
 import type { SupplyDetails } from '../../src/lib/domain/supplies/types';
+import type { SurplusDetails } from '../../src/lib/domain/surpluses/types';
 import type { TransferDetails } from '../../src/lib/domain/transfers/types';
 import type {
   Warehouse,
@@ -30,6 +31,7 @@ type Session = {
   warehouseStockById?: Record<number, WarehouseStockItem[]>;
   warehouseSupplies?: WarehouseSupply[];
   saved: SupplyDetails;
+  savedSurplus?: SurplusDetails;
   savedTransfer?: TransferDetails;
   productGroup?: ProductGroupDetails;
   products: ProductVariant[];
@@ -361,6 +363,15 @@ const server = createServer(async (request, response) => {
         version: request.method === 'POST' ? 1 : saved.version + 1,
       };
       respond({ response, body: session.saved });
+      return;
+    }
+    const savedSurplus = session.savedSurplus;
+    if (
+      savedSurplus &&
+      request.method === 'GET' &&
+      path === `/api/v1/inventory-surpluses/${savedSurplus.id}`
+    ) {
+      respond({ response, body: savedSurplus });
       return;
     }
     const savedTransfer = session.savedTransfer;

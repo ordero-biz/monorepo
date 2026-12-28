@@ -1,7 +1,7 @@
 'use client';
 
-import { useStore } from '@tanstack/react-form';
 import { useQueryClient } from '@tanstack/react-query';
+import { useSelector } from '@tanstack/react-store';
 import { useState } from 'react';
 import { FormConflictResolver } from '@/lib/components/FormConflictResolver';
 import { SURPLUS_STATUS } from '@/lib/domain/surpluses/constants';
@@ -24,46 +24,47 @@ export const UpdateSurplus = ({ surplus, onDeleted }: UpdateSurplusProps) => {
   // The PATCH baseline and expected version must advance together, only after
   // a successful save or an accepted refresh of the editor.
   const [baseline, setBaseline] = useState(surplus);
-  const { form, submit, pendingIntent } = useUpdateSurplusForm({
-    surplus: baseline,
-    onUpdated: async (updatedSurplus) => {
-      await queryClient.cancelQueries({
-        queryKey: surplusesQueryKeys.detail(updatedSurplus.id),
-      });
-      queryClient.setQueryData<SurplusDetails>(
-        surplusesQueryKeys.detail(updatedSurplus.id),
-        (cachedSurplus) =>
-          cachedSurplus && cachedSurplus.version > updatedSurplus.version
-            ? cachedSurplus
-            : updatedSurplus
-      );
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: surplusesQueryKeys.list }),
-        updatedSurplus.status === SURPLUS_STATUS.COMPLETED
-          ? Promise.all([
-              queryClient.invalidateQueries({
-                queryKey: warehousesQueryKeys.stock(
-                  updatedSurplus.warehouse.id
-                ),
-              }),
-              queryClient.invalidateQueries({
-                queryKey: warehousesQueryKeys.detail(
-                  updatedSurplus.warehouse.id
-                ),
-              }),
-            ])
-          : undefined,
-      ]);
-      form.reset(getSurplusFormDefaults(updatedSurplus));
-      setBaseline(updatedSurplus);
-    },
-    onVersionConflict: () =>
-      queryClient.invalidateQueries({
-        queryKey: surplusesQueryKeys.detail(surplus.id),
-        exact: true,
-      }),
-  });
-  const isPristine = useStore(form.store, (state) => state.isPristine);
+  const { form, submit, pendingIntent, blurredFields, reset } =
+    useUpdateSurplusForm({
+      surplus: baseline,
+      onUpdated: async (updatedSurplus) => {
+        await queryClient.cancelQueries({
+          queryKey: surplusesQueryKeys.detail(updatedSurplus.id),
+        });
+        queryClient.setQueryData<SurplusDetails>(
+          surplusesQueryKeys.detail(updatedSurplus.id),
+          (cachedSurplus) =>
+            cachedSurplus && cachedSurplus.version > updatedSurplus.version
+              ? cachedSurplus
+              : updatedSurplus
+        );
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: surplusesQueryKeys.list }),
+          updatedSurplus.status === SURPLUS_STATUS.COMPLETED
+            ? Promise.all([
+                queryClient.invalidateQueries({
+                  queryKey: warehousesQueryKeys.stock(
+                    updatedSurplus.warehouse.id
+                  ),
+                }),
+                queryClient.invalidateQueries({
+                  queryKey: warehousesQueryKeys.detail(
+                    updatedSurplus.warehouse.id
+                  ),
+                }),
+              ])
+            : undefined,
+        ]);
+        reset(getSurplusFormDefaults(updatedSurplus));
+        setBaseline(updatedSurplus);
+      },
+      onVersionConflict: () =>
+        queryClient.invalidateQueries({
+          queryKey: surplusesQueryKeys.detail(surplus.id),
+          exact: true,
+        }),
+    });
+  const isPristine = useSelector(form.store, (state) => state.isPristine);
 
   if (baseline.status === SURPLUS_STATUS.COMPLETED) {
     const completedSurplus =
@@ -82,7 +83,7 @@ export const UpdateSurplus = ({ surplus, onDeleted }: UpdateSurplusProps) => {
         isPristine,
         isSubmitting: pendingIntent !== null,
         getValues: () => form.state.values,
-        reset: (defaults) => form.reset(defaults),
+        reset,
         setFieldValue: (field, value) => {
           form.setFieldValue(field, value, {
             dontRunListeners: true,
@@ -103,6 +104,7 @@ export const UpdateSurplus = ({ surplus, onDeleted }: UpdateSurplusProps) => {
           surplus={baseline}
         />
         <SurplusEditorForm
+          blurredFields={blurredFields}
           form={form}
           pendingIntent={pendingIntent}
           submit={submit}

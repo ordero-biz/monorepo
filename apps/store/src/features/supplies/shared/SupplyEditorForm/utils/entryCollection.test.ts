@@ -1,10 +1,9 @@
-import { createEmptySupplyEntry } from './entries';
 import {
   entryMessage,
   isEntryErrors,
-  mapSupplyFieldErrors,
-  validateEntries,
-} from './entryCollection';
+} from '@/features/product-entries/entryCollection';
+import { createEmptySupplyEntry } from './entries';
+import { mapSupplyFieldErrors, validateEntries } from './entryCollection';
 
 describe('collection errors', () => {
   const entry = { ...createEmptySupplyEntry('a'), quantity: 0 };

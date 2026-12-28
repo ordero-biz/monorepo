@@ -105,7 +105,10 @@ happen just after deletion, before the caller recalculates the rows to render.
 
 ### Current usage
 
-CreateSupply and UpdateSupply use document scrolling and measured heights above 30 products. Test adding the 31st row and removing it again.
+The create and edit forms for Supply and Surplus use document scrolling and
+measured heights above 30 rows, including blank placeholders. Test adding
+the 31st row and removing it again. Keep the server and initial client range
+identical, then read the restored scroll position when the hook attaches.
 Browser Find and assistive technology can only access mounted rows.
 See [how the hook selects rows to mount](form-concepts.md#virtualizing-table-rows).
 Verify Tab traversal, focus restoration, error recovery on unmounted rows, resizing,

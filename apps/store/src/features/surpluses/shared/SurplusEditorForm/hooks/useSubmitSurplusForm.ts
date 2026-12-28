@@ -4,6 +4,7 @@ import type { ApiResult } from '@ordero/api-types';
 import { useToastManager } from '@ordero/ui';
 import { useForm } from '@tanstack/react-form';
 import { useState } from 'react';
+import { createEntryBlurStore } from '@/features/product-entries/entryBlur';
 import { SURPLUS_STATUS } from '@/lib/domain/surpluses/constants';
 import type {
   SurplusDetails,
@@ -11,7 +12,7 @@ import type {
 } from '@/lib/domain/surpluses/types';
 import type { SurplusFormValues, SurplusSubmitIntent } from '../types';
 import { isBlankSurplusEntry } from '../utils/entries';
-import { mapSurplusFieldErrors } from '../utils/mapSurplusFieldErrors';
+import { mapSurplusFieldErrors } from '../utils/entryCollection';
 
 type UseSubmitSurplusFormArgs = {
   defaultValues: SurplusFormValues;
@@ -31,6 +32,7 @@ export const useSubmitSurplusForm = ({
   submitAction,
   onSaved,
 }: UseSubmitSurplusFormArgs) => {
+  const [blurredFields] = useState(createEntryBlurStore);
   const { add: addToast } = useToastManager();
   const [pendingIntent, setPendingIntent] =
     useState<SurplusSubmitIntent | null>(null);
@@ -107,5 +109,9 @@ export const useSubmitSurplusForm = ({
     }
   };
 
-  return { form, submit, pendingIntent };
+  const reset = (defaults: SurplusFormValues) => {
+    blurredFields.actions.reset();
+    form.reset(defaults);
+  };
+  return { form, submit, pendingIntent, blurredFields, reset };
 };

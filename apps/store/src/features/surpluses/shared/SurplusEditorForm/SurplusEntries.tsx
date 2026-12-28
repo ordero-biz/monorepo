@@ -7,30 +7,56 @@ import {
   Typography,
   useDataTableSelection,
 } from '@ordero/ui';
+import { useSelector } from '@tanstack/react-store';
 import { useMemo } from 'react';
+import {
+  EntryErrorSummary,
+  type ProductRow,
+  sameTableRows,
+  useProductRowVirtualization,
+} from '@/features/product-entries';
 import { useEditableTableRows } from '@/lib/hooks/useEditableTableRows';
 import { getColumns } from './columns';
 import { SurplusActions } from './SurplusActions';
-import type { SurplusEntriesProps, SurplusEntryFormValues } from './types';
+import type { SurplusEntriesProps } from './types';
 import {
   createEmptySurplusEntry,
   getSurplusTotal,
   hasOnlyBlankSurplusEntry,
   isBlankSurplusEntry,
 } from './utils/entries';
+import {
+  editEntry,
+  removeEntries,
+  selectErrors,
+  validateEntries,
+} from './utils/entryCollection';
 
-const getRowId = (entry: SurplusEntryFormValues) => entry.clientId;
+const getRowId = (entry: ProductRow) => entry.clientId;
 
-const getRowCheckboxAriaLabel = (entry: SurplusEntryFormValues) =>
+const getRowCheckboxAriaLabel = (entry: ProductRow) =>
   `Select ${entry.productVariant?.name || 'surplus entry'}`;
 
 export const SurplusEntries = ({
   disabled,
-  entries,
+  blurredFields,
   form,
   onComplete,
   pendingIntent,
 }: SurplusEntriesProps) => {
+  const entries: ProductRow[] = useSelector(
+    form.store,
+    (state) => state.values.surplusEntries,
+    { compare: sameTableRows }
+  );
+  const { bodyRef, pinRow, rowVirtualization } =
+    useProductRowVirtualization(entries);
+  const entriesCount = useSelector(
+    form.store,
+    (state) =>
+      state.values.surplusEntries.filter((entry) => !isBlankSurplusEntry(entry))
+        .length
+  );
   const lastEntry = entries.at(-1);
   const { clearSelection, selectedRows, selection } = useDataTableSelection({
     data: entries,
@@ -48,8 +74,9 @@ export const SurplusEntries = ({
     rowsCount: entries.length,
     getRows: () => form.state.values.surplusEntries,
     isSubmitting: () => form.state.isSubmitting,
-    pushRow: (entry) => form.pushFieldValue('surplusEntries', entry),
-    removeRow: (index) => form.removeFieldValue('surplusEntries', index),
+    pushRow: (entry) =>
+      form.pushFieldValue('surplusEntries', entry, { dontValidate: true }),
+    removeRows: (ids) => removeEntries({ form, ids, blurredFields }),
     createEmptyRow: createEmptySurplusEntry,
     hasOnlyBlankRow: hasOnlyBlankSurplusEntry,
     clearSelection,
@@ -58,17 +85,31 @@ export const SurplusEntries = ({
   const columns = useMemo(
     () =>
       getColumns({
-        form,
+        store: form.store,
+        blurredFields,
+        onEdit: (change) => editEntry(form, change),
         onDeleteEntry: deleteEntry,
       }),
-    [deleteEntry, form]
+    [deleteEntry, form, blurredFields]
   );
-  const entriesCount = entries.filter(
-    (entry) => !isBlankSurplusEntry(entry)
-  ).length;
-
+  const errorSummary = (
+    <EntryErrorSummary
+      pinRow={pinRow}
+      bodyRef={bodyRef}
+      store={form.store}
+      selectErrors={selectErrors}
+      entries={entries}
+      disabled={disabled}
+    />
+  );
   return (
     <>
+      <form.Field
+        name="surplusEntries"
+        validators={{ onChange: validateEntries }}
+      >
+        {() => null}
+      </form.Field>
       <div className="flex flex-col gap-[var(--space-2)]">
         <div className="flex items-center gap-[var(--space-1)]">
           <Typography variant="h6">Surplus products</Typography>
@@ -77,6 +118,8 @@ export const SurplusEntries = ({
           </Chip>
         </div>
         <DataTable
+          rowVirtualization={rowVirtualization}
+          bodyRef={bodyRef}
           ariaLabel="Surplus entries"
           columns={columns}
           data={entries}
@@ -107,15 +150,24 @@ export const SurplusEntries = ({
         />
       </div>
 
-      <SurplusActions
-        {...getSurplusTotal(form.state.values)}
-        deleteDisabled={disabled || hasOnlyBlankSurplusEntry(entries)}
-        onClearSelection={clearSelection}
-        onComplete={onComplete}
-        onDeleteSelected={() => deleteRows(new Set(selectedRows.map(getRowId)))}
-        pendingIntent={pendingIntent}
-        selectedCount={selectedRows.length}
-      />
+      <form.Subscribe selector={(state) => state.values.surplusEntries}>
+        {(surplusEntries) => (
+          <SurplusActions
+            errorSummary={errorSummary}
+            {...getSurplusTotal({ surplusEntries })}
+            deleteDisabled={
+              disabled || hasOnlyBlankSurplusEntry(surplusEntries)
+            }
+            onClearSelection={clearSelection}
+            onComplete={onComplete}
+            onDeleteSelected={() =>
+              deleteRows(new Set(selectedRows.map(getRowId)))
+            }
+            pendingIntent={pendingIntent}
+            selectedCount={selectedRows.length}
+          />
+        )}
+      </form.Subscribe>
     </>
   );
 };
