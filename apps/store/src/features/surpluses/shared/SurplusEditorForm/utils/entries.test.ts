@@ -107,7 +107,6 @@ describe('surplus form utilities', () => {
     expect(getSurplusEntriesPayload(value)).toEqual([
       {
         productVariantId: 11,
-        unitOfMeasurementId: 2,
         quantity: 20,
         unitCost: 28,
         comment: 'New batch',

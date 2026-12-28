@@ -29,8 +29,8 @@ export const mapSurplusFieldErrors = ({
       // Never attach an unknown or removed row's error to another product.
       if (index === undefined) continue;
       field = `surplusEntries[${index}]${entryPath[2]}`.replace(
-        /\.(productVariant|unitOfMeasurement)Id$/,
-        '.$1'
+        /\.productVariantId$/,
+        '.productVariant'
       );
     }
 

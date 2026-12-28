@@ -10,7 +10,7 @@ import {
 } from '@ordero/ui';
 import { EllipsisVertical, Trash2 } from 'lucide-react';
 import { ProductVariantsAsyncCombobox } from '@/features/products/shared/ProductVariantsAsyncCombobox';
-import { UnitsOfMeasurementAsyncCombobox } from '@/features/units-of-measurement/shared/UnitsOfMeasurementAsyncCombobox';
+import { getUnitOfMeasurementLabel } from '@/features/units-of-measurement';
 import { CurrencyValue } from '@/lib/components/CurrencyValue';
 import { ProductImagePlaceholder } from '@/lib/components/TableCell';
 import { getFieldSubmitChangeErrorText } from '@/lib/utils/form/error/field';
@@ -47,12 +47,7 @@ export const getColumns = ({
       }
 
       // Clearing the row makes it optional, including fields with existing errors.
-      const fields = [
-        'productVariant',
-        'unitOfMeasurement',
-        'quantity',
-        'unitCost',
-      ] as const;
+      const fields = ['productVariant', 'quantity', 'unitCost'] as const;
       await Promise.all(
         fields.map((field) => {
           const name = `surplusEntries[${index}].${field}` as const;
@@ -107,7 +102,13 @@ export const getColumns = ({
                             invalid={Boolean(errorText)}
                             name={field.name}
                             onBlur={field.handleBlur}
-                            onValueChange={field.handleChange}
+                            onValueChange={(nextVariant) => {
+                              form.setFieldValue(
+                                `surplusEntries[${index}].unitOfMeasurement` as const,
+                                nextVariant?.unitOfMeasurement ?? null
+                              );
+                              field.handleChange(nextVariant);
+                            }}
                             required
                             size="s"
                             value={field.state.value}
@@ -129,54 +130,31 @@ export const getColumns = ({
     },
     {
       id: 'unit',
-      cell: ({ row }) => {
-        const index = row.index;
-
-        return (
-          <DataTableCell width="full">
-            <form.Field
-              listeners={getEntryListeners(index)}
-              name={`surplusEntries[${index}].unitOfMeasurement` as const}
-              validators={{
-                onChange: getEntryValidator(index, 'unitOfMeasurement'),
-              }}
-            >
-              {(field) => (
-                <form.Subscribe
-                  selector={(state) =>
-                    [state.isSubmitting, state.submissionAttempts] as const
-                  }
-                >
-                  {([disabled, submissionAttempts]) => {
-                    const errorText = getFieldSubmitChangeErrorText(
-                      field.state.meta,
-                      submissionAttempts
-                    );
-                    return (
-                      <UnitsOfMeasurementAsyncCombobox
-                        disabled={disabled}
-                        aria-label={`Unit for row ${index + 1}`}
-                        errorText={errorText}
-                        invalid={Boolean(errorText)}
-                        name={field.name}
-                        onBlur={field.handleBlur}
-                        onValueChange={field.handleChange}
-                        required
-                        size="s"
-                        value={field.state.value}
-                      />
-                    );
-                  }}
-                </form.Subscribe>
-              )}
-            </form.Field>
-          </DataTableCell>
-        );
-      },
+      cell: ({ row }) => (
+        <DataTableCell>
+          <form.Subscribe
+            selector={(state) =>
+              state.values.surplusEntries[row.index]?.unitOfMeasurement
+            }
+          >
+            {(unit) =>
+              unit ? (
+                <Typography variant="body2">
+                  {getUnitOfMeasurementLabel(unit)}
+                </Typography>
+              ) : (
+                <Typography color="text-secondary" variant="body2">
+                  —
+                </Typography>
+              )
+            }
+          </form.Subscribe>
+        </DataTableCell>
+      ),
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title="Unit" />
       ),
-      meta: { minWidth: 136 },
+      meta: { minWidth: 112 },
     },
     {
       id: 'quantity',

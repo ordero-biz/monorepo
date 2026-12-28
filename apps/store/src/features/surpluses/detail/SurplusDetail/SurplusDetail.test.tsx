@@ -951,7 +951,6 @@ describe('SurplusDetail', () => {
       surplusEntries: [
         {
           productVariantId: 11,
-          unitOfMeasurementId: 3,
           quantity: 2,
           unitCost: 5,
           comment: 'My row note',
@@ -1118,7 +1117,6 @@ describe('SurplusDetail', () => {
       surplusEntries: [
         {
           productVariantId: 11,
-          unitOfMeasurementId: 3,
           quantity: 3,
           unitCost: 5,
           comment: null,

@@ -69,26 +69,6 @@ describe('surplus validation', () => {
   });
 
   it.each([
-    null,
-    0,
-    -1,
-    1.5,
-    Number.NaN,
-    Number.POSITIVE_INFINITY,
-  ])('requires a valid unit ID in a populated entry (%s)', (id) => {
-    expect(
-      validateSurplusEntryField({
-        value: {
-          ...completeEntry,
-          unitOfMeasurement:
-            id === null ? null : { id, name: 'Invalid', status: 'ACTIVE' },
-        },
-        field: 'unitOfMeasurement',
-      })
-    ).toBe('Select a unit');
-  });
-
-  it.each([
     undefined,
     0,
     -1,
@@ -158,7 +138,6 @@ describe('surplus validation', () => {
 
   it.each([
     ['productVariant', 'Select a product'],
-    ['unitOfMeasurement', 'Select a unit'],
     ['quantity', 'Quantity is required'],
     ['unitCost', 'Unit price is required'],
   ] as const)('makes %s optional for blank rows and required for populated rows', (field, message) => {

@@ -7,7 +7,6 @@ describe('mapSurplusFieldErrors', () => {
     ['unitCost', 'unitCost'],
     ['comment', 'comment'],
     ['productVariantId', 'productVariant'],
-    ['unitOfMeasurementId', 'unitOfMeasurement'],
   ])('maps dotted and bracketed %s errors past omitted rows', (backendField, formField) => {
     expect(
       mapSurplusFieldErrors({
