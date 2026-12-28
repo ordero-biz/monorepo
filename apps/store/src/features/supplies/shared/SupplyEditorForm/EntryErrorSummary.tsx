@@ -31,7 +31,7 @@ export const EntryErrorSummary = ({
     form.store,
     (state) => state.fieldMeta.supplyEntries?.errorMap.onSubmit
   );
-  const invalid = useMemo(() => {
+  const { count, first, rowNumber } = useMemo(() => {
     const ids = new Set<string>();
     for (const errors of [client, server]) {
       if (isEntryErrors(errors)) {
@@ -39,9 +39,19 @@ export const EntryErrorSummary = ({
           ids.add(key.slice(0, key.lastIndexOf('.')));
       }
     }
-    return ids.size ? entries.filter((entry) => ids.has(entry.clientId)) : [];
+    let count = 0;
+    let firstIndex = -1;
+    for (let i = 0; i < entries.length && count < ids.size; i++) {
+      if (!ids.has(entries[i].clientId)) continue;
+      if (count === 0) firstIndex = i;
+      count++;
+    }
+    return {
+      count,
+      first: entries[firstIndex]?.clientId,
+      rowNumber: firstIndex + 1,
+    };
   }, [entries, client, server]);
-  const first = invalid[0]?.clientId;
   const notices = useMemo(() => {
     if (!isEntryErrors(server)) return [];
     const messages = [...server.collection];
@@ -127,12 +137,10 @@ export const EntryErrorSummary = ({
               {notices.length === 1 ? 'product notice' : 'product notices'}.{' '}
             </span>
           )}
-          {show &&
-            hasNotices &&
-            `First editable error in row ${entries.indexOf(invalid[0]) + 1}.`}
+          {show && hasNotices && `First editable error in row ${rowNumber}.`}
           {show &&
             !hasNotices &&
-            `${invalid.length} ${invalid.length === 1 ? 'product needs' : 'products need'} attention. First error in row ${entries.indexOf(invalid[0]) + 1}.`}
+            `${count} ${count === 1 ? 'product needs' : 'products need'} attention. First error in row ${rowNumber}.`}
         </output>
       </section>
       {show && (

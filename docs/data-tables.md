@@ -106,9 +106,8 @@ happen just after deletion, before the caller recalculates the rows to render.
 ### Current usage
 
 CreateSupply and UpdateSupply use document scrolling and measured heights above 30 products. Test adding the 31st row and removing it again.
-The hook supports a full-table view for browser Find and assistive
-technology navigation. Neither editor currently exposes the toggle.
-See [how the hook manages these modes](form-concepts.md#virtualizing-table-rows).
+Browser Find and assistive technology can only access mounted rows.
+See [how the hook selects rows to mount](form-concepts.md#virtualizing-table-rows).
 Verify Tab traversal, focus restoration, error recovery on unmounted rows, resizing,
 selection, append and bulk removal when changing virtualization behavior.
 

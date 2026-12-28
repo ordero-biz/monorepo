@@ -59,26 +59,41 @@ export const validateEntries = ({
   return hasEntryErrors(errors) ? errors : undefined;
 };
 
-export const groupEntryErrors = (
-  fields: Record<string, string>,
-  entries: SupplyEntryFormValues[]
-) => {
+export const mapSupplyFieldErrors = ({
+  fieldErrors,
+  submittedEntryIds,
+  currentEntries,
+}: {
+  fieldErrors?: Record<string, string>;
+  submittedEntryIds: readonly string[];
+  currentEntries: readonly SupplyEntryFormValues[];
+}) => {
+  const fields: Record<string, string> = {};
   const errors = createEntryErrors();
-  for (const [path, message] of Object.entries(fields)) {
+  const currentIds = new Set(currentEntries.map((entry) => entry.clientId));
+
+  for (const [path, message] of Object.entries(fieldErrors ?? {})) {
     if (path === 'supplyEntries') {
       errors.collection.push(message);
       continue;
     }
-    const match = /^supplyEntries\[(\d+)\](?:\.(.+))?$/.exec(path);
-    if (!match) continue;
-    const entry = entries[Number(match[1])];
-    if (!entry) continue;
-    const field = match[2];
+    const match = /^supplyEntries(?:\[(\d+)\]|\.(\d+))(?:\.(.+))?$/.exec(path);
+    if (!match) {
+      fields[path.replace(/^(supplier|warehouse)Id$/, '$1')] = message;
+      continue;
+    }
+    const clientId = submittedEntryIds[Number(match[1] ?? match[2])];
+    if (!currentIds.has(clientId)) continue;
+    const field = match[3]?.replace(
+      /^(productVariant|unitOfMeasurement)Id$/,
+      '$1'
+    );
     if (editableFields.has(field)) {
-      errors.cells.set(`${entry.clientId}.${field}`, message);
+      errors.cells.set(`${clientId}.${field}`, message);
     } else {
-      const messages = errors.rows.get(entry.clientId) ?? [];
-      errors.rows.set(entry.clientId, [...messages, message]);
+      const messages = errors.rows.get(clientId) ?? [];
+      messages.push(message);
+      errors.rows.set(clientId, messages);
     }
   }
   return hasEntryErrors(errors) ? { ...fields, supplyEntries: errors } : fields;

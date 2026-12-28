@@ -11,14 +11,7 @@ const rowVirtualizationThreshold = 30;
 // Keep the complete model for selection, totals and validation. Only the
 // rendered rows change as the document scrolls.
 export const useSupplyRowVirtualization = (entries: SupplyTableRow[]) => {
-  const [showAllRows, setShowAllRows] = useState(false);
-  const toggleShowAllRows = useCallback(
-    () => setShowAllRows((previous) => !previous),
-    []
-  );
-  const canToggleRowVirtualization =
-    entries.length > rowVirtualizationThreshold;
-  const enabled = canToggleRowVirtualization && !showAllRows;
+  const enabled = entries.length > rowVirtualizationThreshold;
   const bodyRef = useRef<HTMLTableSectionElement>(null);
   const [margin, setMargin] = useState(0);
   const [focusedId, setFocusedId] = useState<string>();
@@ -96,9 +89,6 @@ export const useSupplyRowVirtualization = (entries: SupplyTableRow[]) => {
     spacerHeightBefore: i === 0 ? 0 : Math.max(0, item.start - list[i - 1].end),
   }));
   return {
-    showAllRows,
-    toggleShowAllRows,
-    canToggleRowVirtualization,
     bodyRef,
     pinRow: setFocusedId,
     rowVirtualization: enabled

@@ -200,8 +200,7 @@ Use the following conventions in the shared supply editor.
   to reach unmounted controls or receive focus if no control can take it.
 - **Rendering.** Both editors use `useSupplyRowVirtualization(entries)`. Render the
   same rows on the server and initial client render, then adopt the restored
-  scroll offset on attachment. See the [current cutoff](data-tables.md#current-usage)
-  and [how to expose the optional full-table switch](form-concepts.md#when-would-a-table-offer-a-choice-of-rendering-modes).
+  scroll offset on attachment. See the [current cutoff](data-tables.md#current-usage).
 - **Draft refresh.** When UpdateSupply accepts a revision or saves successfully,
   use the supply form hook’s `reset` to install the accepted values and clear
   blur history and field metadata, even when IDs are reused. Replay merged differences without listeners

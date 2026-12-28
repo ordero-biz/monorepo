@@ -9,8 +9,7 @@ import type { SupplyDetails, SupplyStatus } from '@/lib/domain/supplies/types';
 import type { SupplyFormValues, SupplySubmitIntent } from '../types';
 import { isBlankSupplyEntry } from '../utils/entries';
 import { createEntryBlurStore } from '../utils/entryBlur';
-import { groupEntryErrors } from '../utils/entryCollection';
-import { mapSupplyFieldErrors } from '../utils/mapSupplyFieldErrors';
+import { mapSupplyFieldErrors } from '../utils/entryCollection';
 
 type UseSubmitSupplyFormArgs = {
   defaultValues: SupplyFormValues;
@@ -67,16 +66,13 @@ export const useSubmitSupplyForm = ({
       }
 
       if (!result.ok) {
-        const currentEntries = formApi.state.values.supplyEntries;
         const fields = mapSupplyFieldErrors({
           fieldErrors: result.error.fieldErrors,
           submittedEntryIds,
-          currentEntries,
+          currentEntries: formApi.state.values.supplyEntries,
         });
         formApi.setErrorMap({
-          onSubmit: {
-            fields: groupEntryErrors(fields, currentEntries),
-          },
+          onSubmit: { fields },
         });
         addToast({
           description: result.error.message || 'Could not save the supply.',

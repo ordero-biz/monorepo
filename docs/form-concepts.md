@@ -204,7 +204,7 @@ it. This check recognizes the containers without scanning every message.
 
 Use ordinary functions for operations that need only arguments. A validator
 can call `validateEntries` with the full array, a submit callback can call
-`groupEntryErrors` after a response, and a selector can call `entryMessage`
+`mapSupplyFieldErrors` after a response, and a selector can call `entryMessage`
 to read one message. These functions work even when no input is mounted.
 
 Use a hook when a component needs to **subscribe** to a result. For example,
@@ -366,33 +366,7 @@ uses inert spacers for skipped rows so the mounted rows keep their scroll
 positions. Keeping both endpoints also lets the table represent all skipped
 space as gaps **between** rows, using only `spacerHeightBefore`.
 
-### When would a table offer a choice of rendering modes?
-
 Browser Find and assistive technology can miss content in unmounted rows.
-“Show all rows at once” makes every row available, which can slow down
-large tables. “Switch to faster scrolling” restores virtualization without
-losing edits. Explain the tradeoff next to the button and connect the
-explanation with `aria-describedby`. Both modes include the same records.
-
-The row virtualization hook owns the threshold and the display preference.
-A component can use three return values to offer an optional button.
-Without a button, the hook automatically virtualizes large tables.
-
-| Return value | Purpose |
-| --- | --- |
-| `canToggleRowVirtualization` | Indicates whether the row count exceeds the threshold. |
-| `showAllRows` | Remember whether the user requested all rows at once. This preference stays out of submitted form values. |
-| `toggleShowAllRows` | Switch the preference when the user activates the button. |
-
-The hook virtualizes rows when `canToggleRowVirtualization && !showAllRows`.
-At or below the cutoff it renders every row and remembers the preference while
-the editor stays mounted.
-
-To expose the switch, render a `type="button"` control when
-`canToggleRowVirtualization` is true. Use `showAllRows` to label the next action
-and bind `onClick` to `toggleShowAllRows`. Keep the same hook and form mounted
-so switching modes preserves edits and selection.
-
 See [virtualized rows](data-tables.md#row-virtualization) for the table contract.
 
 ## Error summaries and focus recovery
@@ -426,8 +400,9 @@ has one. The summary reports **two affected rows** and points to row 120.
 1. Read cell errors from both client validation and the server response.
 2. Collect the stable item IDs from the cell keys in a `Set`. Two invalid
    inputs in the same row contribute one ID.
-3. Filter the current list by those IDs. The list determines the order,
-   even if the server reported row 350 first. Deleted items drop out.
+3. Scan the current rows once to count matching IDs and record the first
+   matching row’s ID and position. This excludes deleted items and preserves
+   table order even if the server reported row 350 first.
 
 Show collection notices first, then row notices with their current row
 numbers. When notices and cell errors coexist, also identify the first
