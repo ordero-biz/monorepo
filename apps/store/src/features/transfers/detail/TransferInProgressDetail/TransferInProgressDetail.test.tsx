@@ -1102,7 +1102,7 @@ describe('TransferInProgressDetail for a rejected transfer', () => {
     setup({ transfer: rejectedTransfer });
 
     expect(screen.getByRole('note')).toHaveTextContent(
-      'Rejected. The products were not added to East Warehouse and are locked until received back at Main Warehouse.'
+      'Returning. This transfer was rejected at East Warehouse. Products were not added there and remain locked until received back at Main Warehouse.'
     );
     expect(screen.getByText('Awaiting return')).toBeVisible();
     expect(screen.queryByText('Awaiting receipt')).not.toBeInTheDocument();
