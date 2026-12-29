@@ -47,7 +47,7 @@ export const useSubmitSurplusForm = ({
         value.surplusEntries.every(isBlankSurplusEntry)
       ) {
         addToast({
-          description: 'Add at least one product before completing.',
+          description: 'Add at least one product before finalizing.',
           type: 'error',
         });
         return;
@@ -87,7 +87,7 @@ export const useSubmitSurplusForm = ({
       addToast({
         description:
           status === SURPLUS_STATUS.COMPLETED
-            ? 'Surplus completed. It can no longer be edited.'
+            ? 'Surplus finalized. It can no longer be edited.'
             : draftSuccessMessage,
         type: 'success',
       });

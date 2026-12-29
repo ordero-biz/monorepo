@@ -366,7 +366,7 @@ describe('CreateLoss', () => {
     );
 
     expect(
-      await screen.findByText('Add at least one product before completing.')
+      await screen.findByText('Add at least one product before finalizing.')
     ).toBeVisible();
     expect(createLossMock).not.toHaveBeenCalled();
   });

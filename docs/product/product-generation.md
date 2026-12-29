@@ -138,11 +138,12 @@ The review editor radio descriptions explain the purpose and relationship:
 - **Draft:** “Save for further editing. The product cannot be supplied or sold,
   and all variants must remain Draft.”
 - **Active:** “Allow active variants to be supplied and sold. Draft variants
-  remain unavailable and can be activated later.”
+  remain unavailable and can be activated later. Product details cannot be
+  edited after creation.”
 
 The read summary labels the value **Product status after creation**, with
-“Cannot be supplied or sold. All variants must remain Draft.” or “Only active
-variants can be supplied and sold.” **Edit details** opens the existing inline editor.
+“Cannot be supplied or sold. All variants must remain Draft.” or “Cannot be
+edited once created.” **Edit details** opens the existing inline editor.
 
 Under a Draft product, Active remains visible but disabled in each variant dropdown.
 Its description reads “Product is Draft. Change its status in Product details.”

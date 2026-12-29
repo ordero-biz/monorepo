@@ -448,7 +448,7 @@ describe('CreateSurplus', () => {
     );
 
     expect(
-      await screen.findByText('Add at least one product before completing.')
+      await screen.findByText('Add at least one product before finalizing.')
     ).toBeVisible();
     expect(createSurplusMock).not.toHaveBeenCalled();
   });
@@ -464,7 +464,7 @@ describe('CreateSurplus', () => {
       ).getByRole('button', { name: 'Finalize surplus' })
     );
     expect(
-      await screen.findByText('Add at least one product before completing.')
+      await screen.findByText('Add at least one product before finalizing.')
     ).toBeVisible();
 
     const product = screen.getByRole('combobox', { name: 'Product for row 1' });

@@ -393,10 +393,19 @@ describe('UpdateLoss', () => {
     expect(getQuantity(1)).toHaveValue('20');
   });
 
+  it('shows a draft status explanation for draft losses', () => {
+    setup();
+
+    expect(screen.getByRole('note')).toHaveTextContent(
+      'Draft. Stock has not been written off from the warehouse yet. You can edit all details or delete this draft until you finalize it.'
+    );
+  });
+
   it('renders a completed loss without editing controls', () => {
     setup({ loss: { ...savedLoss, status: LOSS_STATUS.COMPLETED } });
 
     expect(screen.getByRole('table', { name: 'Loss entries' })).toBeVisible();
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
   });
 });

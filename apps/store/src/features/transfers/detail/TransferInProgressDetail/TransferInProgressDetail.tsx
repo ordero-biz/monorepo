@@ -69,14 +69,14 @@ export const TransferInProgressDetail = ({
   return (
     <div className="flex flex-col gap-[var(--space-2)]">
       {isReturn ? (
-        <Alert role="note" severity="neutral">
-          <strong>Rejected.</strong> The products were not added to{' '}
-          <strong>{transfer.destinationWarehouse.name}</strong> and are locked
-          until received back at{' '}
+        <Alert severity="neutral">
+          <strong>Returning.</strong> This transfer was rejected at{' '}
+          <strong>{transfer.destinationWarehouse.name}</strong>. Products were
+          not added there and remain locked until received back at{' '}
           <strong>{transfer.sourceWarehouse.name}</strong>.
         </Alert>
       ) : (
-        <Alert role="note" severity="neutral">
+        <Alert severity="neutral">
           <strong>In transit.</strong> Stock has been deducted from{' '}
           <strong>{transfer.sourceWarehouse.name}</strong> and is locked until
           received at <strong>{transfer.destinationWarehouse.name}</strong>.

@@ -120,6 +120,9 @@ describe('CategoryDetail', () => {
     expect(
       await screen.findByRole('heading', { name: 'Sneakers' })
     ).toBeVisible();
+    expect(screen.getByRole('note')).toHaveTextContent(
+      'Draft. This category cannot be assigned to products, and its child categories must remain Draft until you activate it.'
+    );
     expect(screen.getByText('Category details')).toBeVisible();
     expect(screen.getByText('Shoes')).toBeVisible();
     expect(screen.getByText('Child categories 2')).toBeVisible();
@@ -257,6 +260,7 @@ describe('CategoryDetail', () => {
       await screen.findByRole('heading', { name: 'Sneakers' })
     ).toBeVisible();
     expect(screen.getByText('Active')).toBeVisible();
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: 'Activate' })
     ).not.toBeInTheDocument();

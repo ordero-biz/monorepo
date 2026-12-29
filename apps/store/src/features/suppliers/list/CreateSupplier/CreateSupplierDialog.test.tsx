@@ -57,7 +57,7 @@ describe('CreateSupplierDialog', () => {
     ).toBeVisible();
     expect(
       within(dialog).getByText(
-        'Fully functional. Can be used in supplies and tracked in analytics. Name and status cannot be edited after publishing'
+        'Fully functional. Can be used in supplies and tracked in analytics. Name and status cannot be edited after activation'
       )
     ).toBeVisible();
   });
@@ -91,7 +91,7 @@ describe('CreateSupplierDialog', () => {
     await user.click(within(dialog).getByRole('textbox', { name: 'Comment' }));
     await user.paste(' Preferred produce supplier ');
     await user.click(within(dialog).getByRole('radio', { name: /^Active/ }));
-    await user.click(within(dialog).getByRole('button', { name: 'Publish' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Activate' }));
 
     expect(createSupplierMock).toHaveBeenCalledWith({
       name: 'Fresh Farms',

@@ -91,12 +91,12 @@ describe('useActivateUnitOfMeasurement', () => {
       queryKey: unitsOfMeasurementQueryKeys.detail(1),
     });
     expect(addToastMock).toHaveBeenCalledWith({
-      description: 'Unit of measurement Kilogram was published',
+      description: 'Unit of measurement Kilogram was activated',
       type: 'success',
     });
   });
 
-  it('shows the mapped error and skips success effects when publishing fails', async () => {
+  it('shows the mapped error and skips success effects when activating fails', async () => {
     updateUnitOfMeasurementMock.mockResolvedValue({
       ok: false,
       error: {

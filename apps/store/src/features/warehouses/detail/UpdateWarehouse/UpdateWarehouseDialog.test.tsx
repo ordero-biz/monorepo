@@ -57,6 +57,7 @@ describe('UpdateWarehouseDialog', () => {
     const { onOpenChange, queryClient, renderResult } = setup();
     const invalidateQueriesSpy = vi.spyOn(queryClient, 'invalidateQueries');
     const dialog = screen.getByRole('dialog', { name: 'Edit warehouse' });
+    expect(within(dialog).queryByRole('note')).not.toBeInTheDocument();
     const nameField = within(dialog).getByRole('textbox', { name: 'Name' });
 
     await user.clear(nameField);
@@ -130,6 +131,7 @@ describe('UpdateWarehouseDialog', () => {
     const user = userEvent.setup();
     setup();
     const dialog = screen.getByRole('dialog', { name: 'Edit warehouse' });
+    expect(within(dialog).queryByRole('note')).not.toBeInTheDocument();
     const nameField = within(dialog).getByRole('textbox', { name: 'Name' });
 
     await user.clear(nameField);
@@ -158,6 +160,7 @@ describe('UpdateWarehouseDialog', () => {
     const user = userEvent.setup();
     const { onOpenChange, renderResult } = setup();
     const dialog = screen.getByRole('dialog', { name: 'Edit warehouse' });
+    expect(within(dialog).queryByRole('note')).not.toBeInTheDocument();
     const nameField = within(dialog).getByRole('textbox', { name: 'Name' });
 
     await user.clear(nameField);
@@ -217,6 +220,7 @@ describe('UpdateWarehouseDialog', () => {
     const user = userEvent.setup();
     const { onOpenChange } = setup();
     const dialog = screen.getByRole('dialog', { name: 'Edit warehouse' });
+    expect(within(dialog).queryByRole('note')).not.toBeInTheDocument();
     const nameField = within(dialog).getByRole('textbox', { name: 'Name' });
 
     await user.clear(nameField);
@@ -261,6 +265,9 @@ describe('UpdateWarehouseDialog', () => {
     expect(
       within(dialog).queryByRole('textbox', { name: 'Name' })
     ).not.toBeInTheDocument();
+    expect(within(dialog).getByRole('note')).toHaveTextContent(
+      'Active warehouse. The name can no longer be changed, but you can still update the address and comment.'
+    );
 
     await user.clear(addressField);
     await user.type(addressField, '124 Commerce Ave');

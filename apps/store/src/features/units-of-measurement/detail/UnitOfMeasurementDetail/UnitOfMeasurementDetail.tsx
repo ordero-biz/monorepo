@@ -1,10 +1,11 @@
 'use client';
 
-import { Button, Card, Typography } from '@ordero/ui';
+import { Alert, Button, Card, Typography } from '@ordero/ui';
 import {
   clientRoutes,
   getUnitOfMeasurementDetailRoute,
 } from '@/lib/client/routes';
+import { UNIT_OF_MEASUREMENT_STATUS } from '@/lib/domain/units-of-measurement/constants';
 import { useUnitOfMeasurementQuery } from '@/lib/hooks/units-of-measurement/useUnitOfMeasurementQuery';
 import { useReplaceFromPath } from '@/lib/hooks/useReplaceFromPath';
 import type { UnitOfMeasurementDetailProps } from './types';
@@ -62,6 +63,13 @@ export const UnitOfMeasurementDetail = ({
         onDeleted={replaceDeletedDetail}
         unitOfMeasurement={unitOfMeasurementQuery.data}
       />
+      {unitOfMeasurementQuery.data.status ===
+      UNIT_OF_MEASUREMENT_STATUS.DRAFT ? (
+        <Alert severity="neutral">
+          <strong>Draft.</strong> This unit of measurement is editable and
+          cannot be used in inventory documents until you activate it.
+        </Alert>
+      ) : null}
       <UnitOfMeasurementDetailInfo
         unitOfMeasurement={unitOfMeasurementQuery.data}
       />

@@ -1,6 +1,6 @@
 'use client';
 
-import { PageHeader, Typography } from '@ordero/ui';
+import { Alert, PageHeader, Typography } from '@ordero/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { AppBreadcrumbs } from '@/lib/components/AppBreadcrumbs';
@@ -101,6 +101,12 @@ export const UpdateSupply = ({ supply }: UpdateSupplyProps) => {
             </div>
           </PageHeader.Left>
         </PageHeader.Root>
+        {supply.status === SUPPLY_STATUS.DRAFT && (
+          <Alert severity="neutral">
+            <strong>Draft.</strong> Stock has not been added to the warehouse
+            yet. You can edit all details until you finalize this supply.
+          </Alert>
+        )}
         <SupplyEditorForm
           blurredFields={blurredFields}
           form={form}

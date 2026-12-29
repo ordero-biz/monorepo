@@ -1,5 +1,6 @@
 'use client';
 
+import { Alert } from '@ordero/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import {
@@ -94,6 +95,13 @@ export const UpdateSurplus = ({ surplus, onDeleted }: UpdateSurplusProps) => {
           onDeleted={onDeleted}
           surplus={baseline}
         />
+        {surplus.status === SURPLUS_STATUS.DRAFT && (
+          <Alert severity="neutral">
+            <strong>Draft.</strong> Stock has not been added to the warehouse
+            yet. You can edit all details or delete this draft until you
+            finalize it.
+          </Alert>
+        )}
         <SurplusEditorForm
           blurredFields={blurredFields}
           form={form}

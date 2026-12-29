@@ -582,6 +582,7 @@ describe('SupplyDetail', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Close' }));
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'Comment' })).toHaveValue(
       'Unsaved comment'
     );
