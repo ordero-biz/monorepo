@@ -33,7 +33,7 @@ export const useSubmitLossForm = ({
         value.lossEntries.every(isBlankLossEntry)
       ) {
         addToast({
-          description: 'Add at least one product before completing.',
+          description: 'Add at least one product before finalizing.',
           type: 'error',
         });
         return;
@@ -71,7 +71,7 @@ export const useSubmitLossForm = ({
       addToast({
         description:
           status === LOSS_STATUS.COMPLETED
-            ? 'Loss completed. It can no longer be edited.'
+            ? 'Loss finalized. It can no longer be edited.'
             : draftSuccessMessage,
         type: 'success',
       });
