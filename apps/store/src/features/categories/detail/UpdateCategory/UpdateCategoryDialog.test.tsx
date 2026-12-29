@@ -26,10 +26,12 @@ const category = {
   id: 2,
   name: 'Sneakers',
   sortOrder: 15,
+  status: 'DRAFT' as const,
   createdAt: '2026-07-01T11:22:53.562Z',
   parentCategory: {
     id: 1,
     name: 'Shoes',
+    status: 'ACTIVE' as const,
     createdAt: '2026-07-01T10:54:34.839Z',
   },
 };
@@ -56,6 +58,7 @@ describe('UpdateCategoryDialog', () => {
             id: 1,
             name: 'Shoes',
             sortOrder: 10,
+            status: 'ACTIVE',
             createdAt: '2026-07-01T10:54:34.839Z',
           },
           category,
@@ -220,7 +223,7 @@ describe('UpdateCategoryDialog', () => {
 
     expect(await screen.findByRole('option', { name: 'Shoes' })).toBeVisible();
     expect(
-      await screen.findByRole('option', { name: 'Sneakers' })
+      await screen.findByRole('option', { name: /^Sneakers\b/ })
     ).toHaveAttribute('aria-disabled', 'true');
   });
 

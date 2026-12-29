@@ -12,6 +12,7 @@ const productGroupFixture: ProductGroupDetails = {
   category: {
     id: 2,
     name: 'Apparel',
+    status: 'ACTIVE',
     createdAt: '2026-07-01T07:20:30.291Z',
   },
   productVariants: [
@@ -30,12 +31,14 @@ const productGroupFixture: ProductGroupDetails = {
             id: 10,
             name: 'Color',
             sortOrder: 1,
+            status: 'ACTIVE',
             createdAt: '2026-07-01T07:20:30.291Z',
           },
           attributeValue: {
             id: 11,
             name: 'Navy',
             sortOrder: 1,
+            status: 'ACTIVE',
             createdAt: '2026-07-01T07:20:30.291Z',
           },
         },

@@ -16,6 +16,7 @@ const { setup } = prepareStoreSetup<CategoryDetailInfoProps>({
       parentCategory: {
         id: 1,
         name: 'Shoes',
+        status: CATEGORY_STATUS.ACTIVE,
         createdAt: '2026-07-01T10:54:34.839Z',
       },
     },

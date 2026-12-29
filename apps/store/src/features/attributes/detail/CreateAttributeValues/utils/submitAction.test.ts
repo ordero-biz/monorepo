@@ -25,6 +25,7 @@ describe('submitCreateAttributeValues', () => {
         id: 3,
         name: 'Green',
         sortOrder: 0,
+        status: ATTRIBUTE_VALUE_STATUS.DRAFT,
         createdAt: '2026-07-18T07:53:03.586Z',
       },
     ];

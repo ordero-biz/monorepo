@@ -27,6 +27,7 @@ describe('submitCreateProduct', () => {
         category: {
           id: 2,
           name: 'Footwear',
+          status: 'ACTIVE',
           createdAt: '2026-07-01T07:20:30.291Z',
         },
       },
@@ -36,7 +37,7 @@ describe('submitCreateProduct', () => {
       submitCreateProduct({
         name: ' Running Shoes ',
         description: 'Lightweight daily trainer',
-        category: { id: 2, name: 'Footwear' },
+        category: { id: 2, name: 'Footwear', status: 'ACTIVE' },
         status: 'ACTIVE',
         productVariants: [
           {
@@ -60,6 +61,7 @@ describe('submitCreateProduct', () => {
         category: {
           id: 2,
           name: 'Footwear',
+          status: 'ACTIVE',
           createdAt: '2026-07-01T07:20:30.291Z',
         },
       },
@@ -103,7 +105,7 @@ describe('submitCreateProduct', () => {
       submitCreateProduct({
         name: 'Running Shoes',
         description: 'Lightweight daily trainer',
-        category: { id: 2, name: 'Footwear' },
+        category: { id: 2, name: 'Footwear', status: 'ACTIVE' },
         status: 'DRAFT',
         productVariants: [],
       })
@@ -136,7 +138,7 @@ describe('submitCreateProduct', () => {
       submitCreateProduct({
         name: 'Running Shoes',
         description: '',
-        category: { id: 2, name: 'Footwear' },
+        category: { id: 2, name: 'Footwear', status: 'ACTIVE' },
         status: 'DRAFT',
         productVariants: [],
       })
@@ -158,6 +160,7 @@ describe('submitCreateProduct', () => {
         category: {
           id: 2,
           name: 'Footwear',
+          status: 'ACTIVE',
           createdAt: '2026-07-01T07:20:30.291Z',
         },
       },
@@ -166,7 +169,7 @@ describe('submitCreateProduct', () => {
     await submitCreateProduct({
       name: 'Running Shoes',
       description: '   ',
-      category: { id: 2, name: 'Footwear' },
+      category: { id: 2, name: 'Footwear', status: 'ACTIVE' },
       status: 'DRAFT',
       productVariants: [
         {

@@ -53,6 +53,7 @@ describe('submitUpdateAttributeValue', () => {
       id: 3,
       name: 'Navy',
       sortOrder: 0,
+      status: 'DRAFT' as const,
       createdAt: '2026-06-25T18:13:29.608Z',
     };
     updateAttributeValueMock.mockResolvedValue({

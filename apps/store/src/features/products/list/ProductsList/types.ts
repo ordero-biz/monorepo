@@ -22,9 +22,16 @@ export type ProductsListSearchProps = {
   value: string;
 };
 
+export type ProductsListCategoryFilterValue = Pick<
+  CategorySelection,
+  'id' | 'name'
+> & {
+  status?: CategorySelection['status'];
+};
+
 export type ProductsListCategoryFilterProps = {
   onValueChange: (category: CategorySelection | null) => void;
-  value: CategorySelection | null;
+  value: ProductsListCategoryFilterValue | null;
 };
 
 export type ProductsListFiltersDrawerProps = {

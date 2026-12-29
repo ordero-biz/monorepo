@@ -54,6 +54,7 @@ const createProductFixture = (
   category: {
     id: 2,
     name: 'Apparel',
+    status: 'ACTIVE',
     createdAt: '2026-07-01T07:20:30.291Z',
   },
   productVariants: [
@@ -650,12 +651,14 @@ describe('ProductVariantsSection mutations', () => {
                   id: 10,
                   name: 'Color',
                   sortOrder: 1,
+                  status: 'ACTIVE',
                   createdAt: '2026-07-01T07:20:30.291Z',
                 },
                 attributeValue: {
                   id: 21,
                   name: 'Olive',
                   sortOrder: 1,
+                  status: 'ACTIVE',
                   createdAt: '2026-07-01T07:20:30.291Z',
                 },
               },

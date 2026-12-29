@@ -23,6 +23,7 @@ const singleCategory = {
   parentCategory: {
     id: 3,
     name: 'Fashion',
+    status: 'ACTIVE' as const,
     createdAt: '2026-06-20T20:07:32.467Z',
   },
 };
@@ -38,6 +39,7 @@ const multipleCategories = [
     parentCategory: {
       id: 4,
       name: 'Clothing',
+      status: 'ACTIVE' as const,
       createdAt: '2026-06-21T20:07:32.467Z',
     },
   },

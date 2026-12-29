@@ -807,6 +807,7 @@ describe('Product creation', () => {
         category: {
           id: 2,
           name: 'Coffee and tea',
+          status: 'ACTIVE',
           createdAt: '2026-10-25T00:00:00Z',
         },
       },

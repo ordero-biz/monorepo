@@ -53,7 +53,11 @@ const TableWithInvalidDetails = () => {
 
   useLayoutEffect(() => {
     form.setFieldValue('name', 'Coffee');
-    form.setFieldValue('category', { id: 1, name: 'Coffee and tea' });
+    form.setFieldValue('category', {
+      id: 1,
+      name: 'Coffee and tea',
+      status: 'ACTIVE',
+    });
     form.setFieldValue('productVariants', [
       {
         name: 'Coffee',
@@ -304,6 +308,7 @@ const incrementalAttributes: AttributeDropdown[] = [
       id: index + 1,
       name: `Color ${index + 1}`,
       sortOrder: index,
+      status: 'ACTIVE',
       createdAt: '2026-10-21T00:00:00Z',
     })),
   },
@@ -318,7 +323,11 @@ const TableWithIncrementalVariants = () => {
 
   useLayoutEffect(() => {
     form.setFieldValue('name', 'Coffee');
-    form.setFieldValue('category', { id: 1, name: 'Coffee and tea' });
+    form.setFieldValue('category', {
+      id: 1,
+      name: 'Coffee and tea',
+      status: 'ACTIVE',
+    });
     form.setFieldValue('productVariants', incrementalVariants);
     form.setFieldValue('status', 'ACTIVE');
     setReady(true);
@@ -383,6 +392,7 @@ describe('incrementally loaded variant rows', () => {
         category: {
           id: 1,
           name: 'Coffee and tea',
+          status: 'ACTIVE',
           createdAt: '2026-10-21T00:00:00Z',
         },
       },

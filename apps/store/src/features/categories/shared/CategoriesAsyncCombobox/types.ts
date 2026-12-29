@@ -4,8 +4,13 @@ import type {
   CategorySelection,
 } from '@/lib/domain/categories/types';
 
+export type CategoryComboboxValue = Pick<CategorySelection, 'id' | 'name'> & {
+  status?: CategorySelection['status'];
+};
+
 export type CategoriesAsyncComboboxProps = Omit<
   AsyncComboboxSingleProps<CategorySelection>,
+  | 'defaultValue'
   | 'emptyText'
   | 'getOptionLabel'
   | 'getOptionValue'
@@ -17,13 +22,16 @@ export type CategoriesAsyncComboboxProps = Omit<
   | 'loadOptions'
   | 'pageSize'
   | 'queryKey'
+  | 'value'
 > & {
   allowNoParent?: boolean;
+  defaultValue?: CategoryComboboxValue | null;
   disabledCategoryIds?: readonly Category['id'][];
+  value?: CategoryComboboxValue | null;
 };
 
 export type CategoryComboboxOption =
-  | CategorySelection
+  | CategoryComboboxValue
   | {
       id: null;
       name: string;
