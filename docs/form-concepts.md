@@ -163,9 +163,13 @@ write. The shared handler checks the edited field when its policy is
 `'validate'`. Fields marked `'editOnly'` still receive server messages and
 participate in blur tracking and cleanup. Editing either kind clears that
 field's server message and row notices while preserving other field errors.
-A blank placeholder clears the entire row. For coupled fields, keep the
-feature's dependent validation in place until the collection handler can
-recheck those values without discarding unrelated server messages.
+A blank placeholder clears the entire row. For coupled fields, declare direct dependencies
+with `revalidateOnChange`. For example, `{ stockItem: ['quantity'] }` checks the
+existing quantity against new stock availability. By default, revalidation keeps the dependent field's server error and blur history.
+Use `invalidateDependentError` when the server rejection refers to an identity that changed.
+For example, a different product or unit invalidates the old stock line's quantity
+rejection. A refreshed label or availability for the same IDs keeps it.
+List each affected field explicitly. Revalidation does not cascade.
 
 Copying the array still takes work
 proportional to its length, but unchanged items keep their object references.
@@ -518,13 +522,18 @@ The [validation visibility rules](forms.md#validation--ux-model) can be
 expressed as a simple decision for one input.
 
 ```ts
-const hasBlurred = useSelector(blurredFields, (keys) => keys.has(fieldKey));
-const showClientError = hasBlurred || submissionAttempts > 0;
+const hasBlurred = useSelector(blurredFields, (state) => state.blurred.has(fieldKey));
+const submitted = useSelector(blurredFields, (state) => state.submittedIds?.has(clientId));
+const showClientError = hasBlurred || (submitted ?? submissionAttempts > 0);
 const visibleError = serverError ?? (showClientError ? clientError : undefined);
 ```
 
 The form owns the values, validation messages and submit count.
-`blurredFields` stores only the keys of inputs that have blurred.
+Editors where changing one input can validate another can call
+`recordSubmission(rows)` before validation. This records the IDs present at
+that attempt, including unmounted rows. The cell and the summary both wait
+for blur or a new submission before revealing errors on later additions.
+Without this snapshot the editor uses its form-wide attempt count.
 Correcting a value clears its error while preserving its blur history.
 
 ### Why use a separate TanStack store?
@@ -555,8 +564,7 @@ tells React to render it again?
 
 ### What does `createCollectionBlurStore` do?
 
-This function creates a TanStack store containing a set of blurred input
-keys and three actions that update the set. Each form keeps its own instance.
+This function creates a TanStack store with blurred input keys and optional submitted row IDs. Each form keeps its own instance.
 
 ```ts
 const [blurredFields] = useState(createCollectionBlurStore);
@@ -568,7 +576,9 @@ store's `setState` function to record the first blur.
 
 ```ts
 function mark(key: string) {
-  setState((keys) => (keys.has(key) ? keys : new Set(keys).add(key)));
+  setState((state) => state.blurred.has(key)
+    ? state
+    : { ...state, blurred: new Set(state.blurred).add(key) });
 }
 ```
 
@@ -579,7 +589,7 @@ change. Repeated blurs return the original set because the flag is already true.
 ### How does each input subscribe?
 
 ```ts
-const hasBlurred = useSelector(blurredFields, (keys) => keys.has(fieldKey));
+const hasBlurred = useSelector(blurredFields, (state) => state.blurred.has(fieldKey));
 const onBlur = () => blurredFields.actions.mark(fieldKey);
 ```
 
@@ -603,7 +613,8 @@ custom `useEntryBlur` hook and a map of listeners are unnecessary. See the
 | Input mounts | Subscribe to the store and select its flag | Restore the current state and listen for changes |
 | Input loses focus | Call `actions.mark(key)` | Reveal this input’s errors after the first blur |
 | Input temporarily unmounts | Unsubscribe and keep the flag | Restore the same behavior when the input returns |
-| Item is deleted | Call `actions.forget(keys)` for its inputs | Remove obsolete history without affecting other items |
+| Submission starts in a row-scoped editor | Call `actions.recordSubmission(rows)` | Reveal errors only for the rows present at this attempt |
+| Item is deleted | Call `actions.forget(keys, ids)` for its inputs | Remove obsolete history without affecting other items |
 | Submission fails | Keep the flags | Let the user continue correcting the same values |
 | Form resets to a new starting point | Reset the store and the form together | Start fresh even when the new values reuse the same keys |
 

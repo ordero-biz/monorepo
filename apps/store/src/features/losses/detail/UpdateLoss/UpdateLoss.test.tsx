@@ -98,6 +98,49 @@ describe('UpdateLoss', () => {
     expect(screen.getByRole('button', { name: 'Save draft' })).toBeEnabled();
   });
 
+  it('keeps the invalid quantity with its product after bulk deletion without replaying submit focus', async () => {
+    const user = userEvent.setup();
+    const first = savedLoss.lossEntries[0];
+    setup({
+      loss: {
+        ...savedLoss,
+        lossEntries: [
+          first,
+          {
+            ...first,
+            id: 18,
+            productVariant: { ...first.productVariant, id: 12, name: 'Oil' },
+          },
+        ],
+      },
+    });
+    expect(
+      screen.queryByRole('button', { name: /Use all available/ })
+    ).not.toBeInTheDocument();
+    await user.clear(getQuantity(2));
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+    await waitFor(() => expect(getQuantity(2)).toHaveFocus());
+    const checkbox = screen.getByRole('checkbox', {
+      name: /Select Jasmine Rice/,
+    });
+    await user.click(checkbox);
+    expect(checkbox).toHaveFocus();
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    expect(
+      screen.getByRole('combobox', { name: 'Product for row 1' })
+    ).toHaveValue('Oil · RICE-5KG');
+    expect(getQuantity(1)).toHaveAccessibleDescription('Quantity is required');
+    await user.click(
+      screen.getByRole('button', { name: 'Go to first product error' })
+    );
+    await waitFor(() => expect(getQuantity(1)).toHaveFocus());
+    await user.type(getQuantity(1), '5');
+    expect(
+      screen.queryByRole('button', { name: 'Go to first product error' })
+    ).not.toBeInTheDocument();
+    expect(updateLossMock).not.toHaveBeenCalled();
+  });
+
   it('does not send a request when nothing changed', async () => {
     const user = userEvent.setup();
     setup();

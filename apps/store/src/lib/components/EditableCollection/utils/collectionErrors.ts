@@ -44,16 +44,19 @@ export const updateErrors = ({
   current = {},
   keys,
   changedIds,
+  clientOnly = false,
   message,
 }: {
   current: ErrorChannels | undefined;
   keys: string[];
   changedIds: string[];
+  clientOnly?: boolean;
   message?: string;
 }) => {
   const next = { ...current };
   let changed = false;
   for (const cause of ['onChange', 'onSubmit'] as const) {
+    if (clientOnly && cause === 'onSubmit') continue;
     const previous = current[cause];
     const errors = isEntryErrors(previous) ? previous : undefined;
     const value = cause === 'onChange' ? message : undefined;

@@ -29,6 +29,7 @@ export type CollectionCellProps<State, Row extends CollectionRow> = {
   onEdit: <K extends EditableKey<Row>>(edit: CollectionEdit<Row, K>) => void;
 };
 export type RecoveryOptions<State> = {
+  blurredFields: CollectionBlurStore;
   handledAttempt: RefObject<number>;
   store: Source<State>;
   selectErrors: (state: State) => ErrorChannels | undefined;

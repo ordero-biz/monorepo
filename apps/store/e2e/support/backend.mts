@@ -9,6 +9,7 @@ import type {
   UpdateTransferFieldData,
 } from '../../src/lib/client/api/transfers/index';
 import type { Category } from '../../src/lib/domain/categories/types';
+import type { LossDetails } from '../../src/lib/domain/losses/types';
 import type {
   ProductGroupDetails,
   ProductVariant,
@@ -31,6 +32,7 @@ type Session = {
   warehouseStockById?: Record<number, WarehouseStockItem[]>;
   warehouseSupplies?: WarehouseSupply[];
   saved: SupplyDetails;
+  savedLoss?: LossDetails;
   savedSurplus?: SurplusDetails;
   savedTransfer?: TransferDetails;
   productGroup?: ProductGroupDetails;
@@ -365,6 +367,16 @@ const server = createServer(async (request, response) => {
       respond({ response, body: session.saved });
       return;
     }
+    const savedLoss = session.savedLoss;
+    if (
+      savedLoss &&
+      request.method === 'GET' &&
+      path === `/api/v1/inventory-losses/${savedLoss.id}`
+    ) {
+      respond({ response, body: savedLoss });
+      return;
+    }
+
     const savedSurplus = session.savedSurplus;
     if (
       savedSurplus &&

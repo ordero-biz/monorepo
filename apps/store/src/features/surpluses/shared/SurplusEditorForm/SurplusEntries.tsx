@@ -94,6 +94,7 @@ export const SurplusEntries = ({
   );
   const errorSummary = (
     <CollectionErrorSummary
+      blurredFields={blurredFields}
       {...errorRecovery}
       store={form.store}
       selectErrors={selectErrors}

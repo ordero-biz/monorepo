@@ -88,6 +88,7 @@ export const SupplyEntries = ({
   // Keep the summary outside the totals subscription so typing doesn't rerender it.
   const errorSummary = (
     <CollectionErrorSummary
+      blurredFields={blurredFields}
       {...errorRecovery}
       store={form.store}
       selectErrors={selectErrors}
