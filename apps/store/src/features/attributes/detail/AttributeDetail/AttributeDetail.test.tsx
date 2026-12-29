@@ -94,6 +94,7 @@ describe('AttributeDetail', () => {
       .mockResolvedValueOnce({
         ok: false,
         error: {
+          status: 500,
           code: 'SERVER_ERROR',
           message: 'Failed to load attribute',
         },
