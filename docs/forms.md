@@ -197,7 +197,11 @@ all stock pickers. Rebuild this set only when the stock selection or row structu
   Keep business calculations in feature utilities and select their results in cells.
 - **Field binding.** Bind `createEditableCollection` in the feature's
   `utils/entryCollection.ts`. Import it, `createCollectionBlurStore` and the
-  table components from `@/lib/components/EditableCollection`. The `fields` map
+  table components from `@/lib/components/EditableCollection`. Set `name` to the
+  top-level array field and pass typed `validate` and `isBlank` functions.
+  The factory infers the row type and validated keys, binds value and metadata
+  updates to that field and returns `selectErrors` for cells and the summary.
+  The `fields` map
   must include every row property except `clientId`. Use `'validate'` for keys
   in the feature validator and `'editOnly'` for the remaining keys, such as
   comments. Register `validateEntries` on the array. Use

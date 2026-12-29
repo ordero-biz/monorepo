@@ -158,6 +158,13 @@ The editor can use two different scopes for validation.
 | Remove items | Filter the array once. Forget errors and blur flags for the removed IDs. |
 | Submit | Validate every applicable field in every nonblank item, including items with no mounted inputs. |
 
+The collection name binds three operations to the same top-level field.
+Edits and deletions read the latest array from the form, write the new array
+and merge changed error channels into its metadata. Cells and the summary
+use the returned `selectErrors` selector. Keeping this binding in
+`createEditableCollection` prevents editors from accidentally reading one
+field and clearing errors on another. The feature owns the validation rules.
+
 In TanStack Form, `dontValidate: true` skips automatic validation for that
 write. The shared handler checks the edited field when its policy is
 `'validate'`. Fields marked `'editOnly'` still receive server messages and
