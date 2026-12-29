@@ -35,6 +35,7 @@ export type RecoveryOptions<State> = {
   selectErrors: (state: State) => ErrorChannels | undefined;
   entries: readonly CollectionRow[];
   disabled: boolean;
+  prerequisiteRef?: RefObject<HTMLElement | null>;
   pinRow: (id: string) => void;
   bodyRef: RefObject<HTMLTableSectionElement | null>;
 };

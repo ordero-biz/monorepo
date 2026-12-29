@@ -2,10 +2,12 @@
 
 import { useLocalization } from '@ordero/localization/react';
 import { Alert, Card, Typography } from '@ordero/ui';
-import { useStore } from '@tanstack/react-form';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { FormConflictResolver } from '@/lib/components/FormConflictResolver';
+import {
+  FormConflictResolver,
+  useFormRefreshAdapter,
+} from '@/lib/components/FormConflictResolver';
 import { TRANSFER_STATUS } from '@/lib/domain/transfers/constants';
 import type { TransferDetails } from '@/lib/domain/transfers/types';
 import { useRestoreFocus } from '@/lib/hooks/accessibility/useRestoreFocus';
@@ -75,17 +77,18 @@ export const UpdateTransfer = ({
     await syncSavedTransfer(finishedTransfer);
     setBaseline(finishedTransfer);
   };
-  const { form, submit, pendingIntent } = useUpdateTransferForm({
-    transfer: baseline,
-    onUpdated: async (updatedTransfer) => {
-      await syncSavedTransfer(updatedTransfer);
-      form.reset(getTransferFormDefaults(updatedTransfer));
-      setBaseline(updatedTransfer);
-    },
-    onVersionConflict: refreshTransferDetail,
-  });
-  const isPristine = useStore(form.store, (state) => state.isPristine);
-  const sourceChange = useSourceWarehouseChange(form);
+  const { form, submit, pendingIntent, blurredFields, reset } =
+    useUpdateTransferForm({
+      transfer: baseline,
+      onUpdated: async (updatedTransfer) => {
+        await syncSavedTransfer(updatedTransfer);
+        reset(getTransferFormDefaults(updatedTransfer));
+        setBaseline(updatedTransfer);
+      },
+      onVersionConflict: refreshTransferDetail,
+    });
+  const refreshForm = useFormRefreshAdapter({ form, pendingIntent, reset });
+  const sourceChange = useSourceWarehouseChange(form, blurredFields);
   const sourceWarehouseRef = useRestoreFocus<HTMLInputElement>(
     sourceChange.pendingChange !== null
   );
@@ -161,18 +164,7 @@ export const UpdateTransfer = ({
   return (
     <FormConflictResolver.Provider
       baseline={baseline}
-      form={{
-        isPristine,
-        isSubmitting: pendingIntent !== null,
-        getValues: () => form.state.values,
-        reset: (defaults) => form.reset(defaults),
-        setFieldValue: (field, value) => {
-          form.setFieldValue(field, value, {
-            dontRunListeners: true,
-            dontValidate: true,
-          });
-        },
-      }}
+      form={refreshForm}
       latest={transfer}
       onBaselineChange={setBaseline}
       policy={transferConflictPolicy}
@@ -190,6 +182,7 @@ export const UpdateTransfer = ({
           </Alert>
         )}
         <TransferEditorForm
+          blurredFields={blurredFields}
           created={formatAuditEntry({
             formatDateTime,
             timestamp: baseline.createdAt,

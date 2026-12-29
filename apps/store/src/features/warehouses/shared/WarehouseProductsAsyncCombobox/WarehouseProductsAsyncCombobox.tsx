@@ -7,12 +7,11 @@ import {
   type AsyncComboboxLoadOptionsArgs,
   type AsyncComboboxLoadOptionsResult,
 } from '@/lib/components/AsyncCombobox';
+import { getStockItemKey } from '@/lib/domain/warehouses/stockSelection';
 import type { WarehouseProductSelection } from '@/lib/domain/warehouses/types';
 import { warehousesQueryKeys } from '@/lib/query/warehouses/warehousesQueryKeys';
 import type { WarehouseProductsAsyncComboboxProps } from './types';
 
-const getWarehouseProductKey = (stockItem: WarehouseProductSelection) =>
-  `${stockItem.productVariant.id}:${stockItem.unitOfMeasurement.id}`;
 const getWarehouseProductLabel = ({
   productVariant,
 }: WarehouseProductSelection) =>
@@ -56,10 +55,10 @@ export const WarehouseProductsAsyncCombobox = ({
     () => new Set(disabledProductKeys),
     [disabledProductKeys]
   );
-  const currentKey = value ? getWarehouseProductKey(value) : null;
+  const currentKey = value ? getStockItemKey(value) : null;
   const isOptionDisabled = useCallback(
     (stockItem: WarehouseProductSelection) => {
-      const key = getWarehouseProductKey(stockItem);
+      const key = getStockItemKey(stockItem);
       return (
         disabledStockItemKeySet.has(key) ||
         (key !== currentKey && Boolean(pickedProductKeys?.has(key)))
@@ -118,7 +117,7 @@ export const WarehouseProductsAsyncCombobox = ({
       emptyText="No products in stock"
       errorText={errorText}
       getOptionLabel={getWarehouseProductLabel}
-      getOptionValue={getWarehouseProductKey}
+      getOptionValue={getStockItemKey}
       invalid={invalid}
       isOptionDisabled={isOptionDisabled}
       loadErrorText="We couldn't load warehouse stock right now."

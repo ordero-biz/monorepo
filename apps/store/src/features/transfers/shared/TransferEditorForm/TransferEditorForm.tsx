@@ -7,6 +7,7 @@ import type { TransferEditorFormProps } from './types';
 
 export const TransferEditorForm = ({
   form,
+  blurredFields,
   submit,
   pendingIntent,
   estimatedValue,
@@ -42,21 +43,18 @@ export const TransferEditorForm = ({
         sourceWarehouseRef={sourceWarehouseRef}
         updated={updated}
       />
-      <form.Subscribe selector={(state) => state.values.transferEntries}>
-        {(entries) => (
-          <TransferEntries
-            disabled={disabled}
-            entries={entries}
-            form={form}
-            onTransfer={() => {
-              if (!submitDisabled) {
-                return submit('transfer');
-              }
-            }}
-            pendingIntent={pendingIntent}
-          />
-        )}
-      </form.Subscribe>
+      <TransferEntries
+        sourceWarehouseRef={sourceWarehouseRef}
+        disabled={disabled}
+        blurredFields={blurredFields}
+        form={form}
+        onTransfer={() => {
+          if (!submitDisabled) {
+            return submit('transfer');
+          }
+        }}
+        pendingIntent={pendingIntent}
+      />
       {children}
     </form>
   );

@@ -185,13 +185,17 @@ In `apps/store`, use the shared hooks in `src/lib/hooks/` instead of duplicating
 #### Large editable collections
 
 For a measured bottleneck, use [EditableCollection](../apps/store/src/lib/components/EditableCollection)
-in Store. Supply, Surplus and Loss register one array field per editor. Each feature
+in Store. Supply, Surplus, Loss and Warehouse Transfer register one array field per editor. Each feature
 owns its columns, validation rules, blank-row predicate, totals, payload and
 conflict policy. See [SupplyEntries](../apps/store/src/features/supplies/shared/SupplyEditorForm/SupplyEntries.tsx)
 and [SurplusEntries](../apps/store/src/features/surpluses/shared/SurplusEditorForm/SurplusEntries.tsx).
 [LossEntries](../apps/store/src/features/losses/shared/LossEditorForm/LossEntries.tsx)
-shares one set of selected product and unit keys across
-all stock pickers. Rebuild this set only when the stock selection or row structure changes.
+and [TransferEntries](../apps/store/src/features/transfers/shared/TransferEditorForm/TransferEntries.tsx)
+use [stock selection helpers](../apps/store/src/lib/domain/warehouses/stockSelection.ts)
+to build one set of selected product and unit keys for all pickers. Rebuild the set
+when the stock selection or row structure changes. All four editors enable the shared
+[row virtualization](data-tables.md#row-virtualization) above 30 rows.
+Collection binding works independently of virtualization.
 
 - **Columns.** Follow [column ownership](data-tables.md#column-ownership).
   Keep business calculations in feature utilities and select their results in cells.
@@ -206,7 +210,7 @@ all stock pickers. Rebuild this set only when the stock selection or row structu
   in the feature validator and `'editOnly'` for the remaining keys, such as
   comments. Register `validateEntries` on the array. Use
   `editEntry` for targeted changes and `removeEntries` for deletion by ID.
-  Loss records the IDs present at each submission with `blurredFields.actions.recordSubmission(rows)` so an earlier attempt cannot reveal a newly added row's untouched errors.
+  Loss and Transfer record the IDs present at each submission with `blurredFields.actions.recordSubmission(rows)` so an earlier attempt cannot reveal a newly added row's untouched errors.
   See [validation scopes](form-concepts.md#editing-and-validating-a-collection).
 - **Subscriptions.** Bind `createCollectionCells` once in the feature's
   `columns.tsx`. Subscribe the table to row identity and the label source with
@@ -220,7 +224,7 @@ all stock pickers. Rebuild this set only when the stock selection or row structu
 - **Server errors.** The collection factory binds feature field names and aliases.
   Its pure `mapCollectionFieldErrors` utility maps positions through the [submitted ID snapshot](form-concepts.md#what-happens-after-the-server-rejects-a-submission).
   Ignore unmapped positions. Map aliases to the configured editable fields.
-  For Loss, both product and unit IDs target the stock picker. Treat an
+  For Loss and Transfer, both product and unit IDs target the stock picker. Treat an
   unknown property on a mapped product as a row notice.
 - **Recovery.** `getCollectionErrorSummary` derives structured notices and the
   first invalid row in current table order. `CollectionErrorSummary` formats the

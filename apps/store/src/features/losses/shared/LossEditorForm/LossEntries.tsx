@@ -8,13 +8,13 @@ import {
   compareCollectionRows,
   useEditableCollectionTable,
 } from '@/lib/components/EditableCollection';
+import { getPickedStockItemKeys } from '@/lib/domain/warehouses/stockSelection';
 import { getColumns, StockContext } from './columns';
 import { LossActions } from './LossActions';
 import type { LossEntriesProps, LossTableRow as ProductRow } from './types';
 import {
   createEmptyLossEntry,
   getLossEntriesCount,
-  getStockItemKey,
   hasOnlyBlankLossEntry,
   isBlankLossEntry,
 } from './utils/entries';
@@ -62,11 +62,7 @@ export const LossEntries = ({
     () => ({
       warehouseId,
       entries,
-      pickedKeys: new Set(
-        entries.flatMap(({ stockItem }) =>
-          stockItem ? [getStockItemKey(stockItem)] : []
-        )
-      ),
+      pickedKeys: getPickedStockItemKeys(entries),
     }),
     [entries, warehouseId]
   );

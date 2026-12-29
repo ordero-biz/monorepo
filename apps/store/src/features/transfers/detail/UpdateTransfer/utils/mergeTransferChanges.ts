@@ -3,6 +3,7 @@ import {
   mergeAddedFormEntries,
 } from '@/lib/components/FormConflictResolver';
 import type { TransferDetails } from '@/lib/domain/transfers/types';
+import { getStockItemKey } from '@/lib/domain/warehouses/stockSelection';
 import { areFormValuesEqual } from '@/lib/utils/form/comparison/areFormValuesEqual';
 import {
   type FormMergeChoices,
@@ -75,9 +76,7 @@ const mergeAddedEntries = (
   });
 
 const getStockKey = (entry: TransferFormValues['transferEntries'][number]) =>
-  entry.stockItem
-    ? `${entry.stockItem.productVariant.id}:${entry.stockItem.unitOfMeasurement.id}`
-    : null;
+  entry.stockItem ? getStockItemKey(entry.stockItem) : null;
 
 const withLatestAvailable = (
   values: TransferFormValues,

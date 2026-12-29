@@ -1,6 +1,7 @@
 import { createEditableCollection } from '@/lib/components/EditableCollection';
+import { hasStockItemChanged } from '@/lib/domain/warehouses/stockSelection';
 import { validateLossEntryField } from '../validations';
-import { getStockItemKey, isBlankLossEntry } from './entries';
+import { isBlankLossEntry } from './entries';
 
 export const {
   selectErrors,
@@ -19,8 +20,7 @@ export const {
   // A quantity rejection applies to one product and unit, independent of its label or stock snapshot.
   invalidateDependentError: (previous, next, field) =>
     field === 'quantity' &&
-    (previous.stockItem && getStockItemKey(previous.stockItem)) !==
-      (next.stockItem && getStockItemKey(next.stockItem)),
+    hasStockItemChanged(previous.stockItem, next.stockItem),
   mapField: (field) =>
     field.replace(/^(productVariant|unitOfMeasurement)Id$/, 'stockItem'),
   isBlank: isBlankLossEntry,
