@@ -2,6 +2,10 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { getCategories, updateCategory } from '@/lib/client/api/categories';
 import { categoriesQueryKeys } from '@/lib/query/categories/categoriesQueryKeys';
+import {
+  productGroupsQueryKeys,
+  productVariantsQueryKeys,
+} from '@/lib/query/products/productsQueryKeys';
 import { prepareStoreSetup } from '@/test/prepareSetup';
 import { UpdateCategoryDialog } from './UpdateCategoryDialog';
 
@@ -96,7 +100,38 @@ describe('UpdateCategoryDialog', () => {
     expect(invalidateQueriesSpy).toHaveBeenCalledWith({
       queryKey: categoriesQueryKeys.children(1),
     });
+    expect(invalidateQueriesSpy).not.toHaveBeenCalledWith({
+      queryKey: productGroupsQueryKeys.list,
+    });
+    expect(invalidateQueriesSpy).not.toHaveBeenCalledWith({
+      queryKey: productVariantsQueryKeys.list,
+    });
     expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it('invalidates product and variant list caches when the parent changes', async () => {
+    const user = userEvent.setup();
+    updateCategoryMock.mockResolvedValue({
+      ok: true,
+      data: { ...category, parentCategory: null },
+    });
+    const { queryClient } = setup();
+    const invalidateQueriesSpy = vi.spyOn(queryClient, 'invalidateQueries');
+
+    await user.click(screen.getByRole('combobox', { name: 'Parent category' }));
+    await user.click(
+      await screen.findByRole('option', { name: 'No parent category' })
+    );
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() =>
+      expect(invalidateQueriesSpy).toHaveBeenCalledWith({
+        queryKey: productGroupsQueryKeys.list,
+      })
+    );
+    expect(invalidateQueriesSpy).toHaveBeenCalledWith({
+      queryKey: productVariantsQueryKeys.list,
+    });
   });
 
   it('does not send normalized values that match the initial category', async () => {

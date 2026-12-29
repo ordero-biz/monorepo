@@ -21,15 +21,15 @@ const { setup } = prepareStoreSetup({
 });
 
 describe('ActivateWarehouseDialogTrigger', () => {
-  it('opens a confirmation dialog before publishing', async () => {
+  it('opens a confirmation dialog before activating', async () => {
     const user = userEvent.setup();
 
     setup();
 
-    await user.click(screen.getByRole('button', { name: 'Publish' }));
+    await user.click(screen.getByRole('button', { name: 'Activate' }));
 
     expect(
-      screen.getByRole('dialog', { name: 'Publish warehouse' })
+      screen.getByRole('dialog', { name: 'Activate warehouse' })
     ).toBeVisible();
   });
 });

@@ -1,6 +1,10 @@
 import type { AttributeDropdown } from '@/lib/domain/attributes/types';
 import { PRODUCT_STATUS } from '@/lib/domain/products/constants';
 import {
+  validateProductCategory,
+  validateProductName,
+} from '../../../shared/validations';
+import {
   DEFAULT_MAX_GENERATED_PRODUCT_VARIANTS,
   PRODUCT_GENERATION_MODE,
 } from '../constants';
@@ -10,9 +14,7 @@ import type {
 } from '../types';
 import {
   validateProductAttributes,
-  validateProductCategory,
   validateProductConfiguration,
-  validateProductName,
   validateProductStatus,
   validateProductTemplate,
   validateProductVariants,
@@ -58,6 +60,18 @@ describe('validateProductName', () => {
 });
 
 describe('validateProductCategory', () => {
+  it('rejects draft categories and accepts active categories', () => {
+    expect(
+      validateProductCategory({
+        value: { id: 2, name: 'Tea', status: 'DRAFT' },
+      })
+    ).toBe('Activate this category before using it for a product');
+    expect(
+      validateProductCategory({
+        value: { id: 2, name: 'Tea', status: 'ACTIVE' },
+      })
+    ).toBeUndefined();
+  });
   it('requires a category', () => {
     expect(validateProductCategory({ value: null })).toBe(
       'Category is required'
@@ -133,6 +147,54 @@ describe('validateProductTemplate', () => {
         attributeValues: 'Select at least one attribute value.',
       },
     });
+  });
+
+  it('rejects several values of one attribute only in single-product mode', () => {
+    const value = {
+      ...getProductGenerationValues(),
+      attributes: [
+        {
+          ...colorAttribute,
+          attributeValues: [11, 12].map((id) => ({
+            id,
+            name: `Value ${id}`,
+            sortOrder: 0,
+            status: 'ACTIVE' as const,
+            createdAt: '2026-07-14T17:54:42.035Z',
+          })),
+        },
+      ],
+      attributeValues: { '7': ['11', '12'] },
+    };
+    const args = {
+      maxGeneratedProductVariants: DEFAULT_MAX_GENERATED_PRODUCT_VARIANTS,
+      value,
+    };
+
+    expect(
+      validateProductTemplate({
+        ...args,
+        generationMode: PRODUCT_GENERATION_MODE.one,
+      })
+    ).toEqual({
+      fields: {
+        attributeValues:
+          'A single variant can have only one value per attribute. Remove the extra values or choose Multiple variants.',
+      },
+    });
+    expect(
+      validateProductTemplate({
+        ...args,
+        generationMode: PRODUCT_GENERATION_MODE.many,
+      })
+    ).toBeUndefined();
+    expect(
+      validateProductTemplate({
+        ...args,
+        generationMode: PRODUCT_GENERATION_MODE.one,
+        value: { ...value, attributeValues: { '7': ['11'] } },
+      })
+    ).toBeUndefined();
   });
 });
 
@@ -406,6 +468,55 @@ describe('validateProductVariants', () => {
 });
 
 describe('validateProductConfiguration', () => {
+  it.each([
+    'one',
+    'many',
+  ] as const)('rejects active variants of a draft product in %s mode, including later rows', (generationMode) => {
+    const variants = Array.from({ length: 25 }, (_, index) => ({
+      attributeValueIds: [index + 1],
+      barcode: `barcode-${index}`,
+      description: '',
+      name: `Variant ${index}`,
+      sku: `sku-${index}`,
+      status: index === 24 ? PRODUCT_STATUS.ACTIVE : PRODUCT_STATUS.DRAFT,
+    }));
+    expect(
+      validateProductConfiguration({
+        generationMode,
+        value: getProductVariantsCreationValues(variants),
+      })
+    ).toEqual({
+      fields: {
+        'productVariants[24].status':
+          'Variants can be active only when the product is active',
+      },
+    });
+  });
+
+  it.each([
+    [PRODUCT_STATUS.DRAFT, PRODUCT_STATUS.DRAFT],
+    [PRODUCT_STATUS.ACTIVE, PRODUCT_STATUS.DRAFT],
+    [PRODUCT_STATUS.ACTIVE, PRODUCT_STATUS.ACTIVE],
+  ])('allows an active product with variant statuses %s and %s', (first, second) => {
+    const variants = [first, second].map((status, index) => ({
+      attributeValueIds: [index + 1],
+      barcode: `barcode-${index}`,
+      description: '',
+      name: `Variant ${index}`,
+      sku: `sku-${index}`,
+      status,
+    }));
+    expect(
+      validateProductConfiguration({
+        generationMode: PRODUCT_GENERATION_MODE.many,
+        value: {
+          ...getProductVariantsCreationValues(variants),
+          status: PRODUCT_STATUS.ACTIVE,
+        },
+      })
+    ).toBeUndefined();
+  });
+
   it('validates common product details without mounted fields', () => {
     expect(
       validateProductConfiguration({
@@ -431,6 +542,7 @@ describe('validateProductConfiguration', () => {
         name: 'Product name is required',
         category: 'Category is required',
         status: 'Product status must be Draft or Active',
+        'productVariants[0].status': 'Product status must be Draft or Active',
       },
     });
   });

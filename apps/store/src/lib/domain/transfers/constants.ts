@@ -1,0 +1,17 @@
+export const TRANSFER_SOURCE_WAREHOUSE_SEARCH_PARAM = 'sourceWarehouseId';
+
+export const TRANSFER_STATUS = {
+  DRAFT: 'DRAFT',
+  IN_TRANSIT: 'IN_TRANSIT',
+  REJECTED: 'REJECTED',
+  COMPLETED: 'COMPLETED',
+  RETURNED: 'RETURNED',
+} as const;
+
+export const TRANSFER_STATUS_LABELS = {
+  [TRANSFER_STATUS.DRAFT]: 'Draft',
+  [TRANSFER_STATUS.IN_TRANSIT]: 'In transit',
+  [TRANSFER_STATUS.REJECTED]: 'Returning',
+  [TRANSFER_STATUS.COMPLETED]: 'Completed',
+  [TRANSFER_STATUS.RETURNED]: 'Returned',
+} as const;

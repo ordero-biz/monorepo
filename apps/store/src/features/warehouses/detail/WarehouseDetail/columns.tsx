@@ -1,11 +1,12 @@
 import {
+  Copy,
   DataTableCell,
   type DataTableColumnDef,
   DataTableColumnHeader,
-  Typography,
 } from '@ordero/ui';
+import { CurrencyValue } from '@/lib/components/CurrencyValue';
+import { ProductExtendedTableCell } from '@/lib/components/TableCell';
 import type { WarehouseStockItem } from '@/lib/domain/warehouses/types';
-import { formatMoney } from '@/lib/utils/formatMoney';
 
 export const columns: DataTableColumnDef<WarehouseStockItem>[] = [
   {
@@ -14,18 +15,10 @@ export const columns: DataTableColumnDef<WarehouseStockItem>[] = [
       <DataTableColumnHeader column={column} title="Product" />
     ),
     cell: ({ row }) => (
-      <DataTableCell>
-        <div className="flex flex-col gap-[var(--space-0-5)]">
-          <Typography variant="body2">
-            {row.original.productVariant.name}
-          </Typography>
-          {row.original.productVariant.sku ? (
-            <Typography color="text-secondary" variant="body2">
-              {row.original.productVariant.sku}
-            </Typography>
-          ) : null}
-        </div>
-      </DataTableCell>
+      <ProductExtendedTableCell
+        name={row.original.productVariant.name}
+        sku={row.original.productVariant.sku}
+      />
     ),
   },
   {
@@ -35,7 +28,15 @@ export const columns: DataTableColumnDef<WarehouseStockItem>[] = [
     ),
     cell: ({ row }) => (
       <DataTableCell>
-        {row.original.productVariant.barcode || '-'}
+        <Copy.Root>
+          <span>{row.original.productVariant.barcode}</span>
+          <Copy.Button
+            copyLabel="Copy barcode"
+            onClick={(event) => event.stopPropagation()}
+            size="xs"
+            value={row.original.productVariant.barcode}
+          />
+        </Copy.Root>
       </DataTableCell>
     ),
   },
@@ -74,7 +75,7 @@ export const columns: DataTableColumnDef<WarehouseStockItem>[] = [
     cell: ({ row }) => (
       <DataTableCell>
         <span className="tabular-nums">
-          {formatMoney(row.original.totalPrice)}
+          <CurrencyValue currency="USD" value={row.original.totalPrice} />
         </span>
       </DataTableCell>
     ),

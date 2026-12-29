@@ -33,6 +33,38 @@ vi.mock('@/lib/client/api/supplies', async () => ({
   createSupply: mocks.createSupply,
 }));
 
+vi.mock('@/features/warehouses/shared/WarehousesAsyncCombobox', () => ({
+  WarehousesAsyncCombobox: ({
+    value,
+    onValueChange,
+    label,
+    errorText,
+  }: {
+    value: SupplyWarehouseSelection | null;
+    onValueChange: (value: SupplyWarehouseSelection | null) => void;
+    label: string;
+    errorText?: string;
+  }) => (
+    <>
+      <select
+        aria-label={label}
+        value={value?.id ?? ''}
+        onChange={(event) =>
+          onValueChange(
+            event.currentTarget.value
+              ? { id: 4, name: 'Main Warehouse', status: 'ACTIVE' }
+              : null
+          )
+        }
+      >
+        <option value="">Select</option>
+        <option value="4">Main Warehouse</option>
+      </select>
+      {errorText ? <span role="alert">{errorText}</span> : null}
+    </>
+  ),
+}));
+
 vi.mock('../../shared/SupplyEditorForm/selectors', async () => {
   return {
     ...(await vi.importActual<
@@ -67,35 +99,15 @@ vi.mock('../../shared/SupplyEditorForm/selectors', async () => {
         {errorText ? <span role="alert">{errorText}</span> : null}
       </>
     ),
-    WarehousesAsyncCombobox: ({
-      value,
-      onValueChange,
-      label,
-      errorText,
-    }: {
-      value: SupplyWarehouseSelection | null;
-      onValueChange: (value: SupplyWarehouseSelection | null) => void;
-      label: string;
-      errorText?: string;
-    }) => (
-      <>
-        <select
-          aria-label={label}
-          value={value?.id ?? ''}
-          onChange={(event) =>
-            onValueChange(
-              event.currentTarget.value
-                ? { id: 4, name: 'Main Warehouse', status: 'ACTIVE' }
-                : null
-            )
-          }
-        >
-          <option value="">Select</option>
-          <option value="4">Main Warehouse</option>
-        </select>
-        {errorText ? <span role="alert">{errorText}</span> : null}
-      </>
-    ),
+  };
+});
+
+vi.mock(
+  '@/features/products/shared/ProductVariantsAsyncCombobox',
+  async () => ({
+    ...(await vi.importActual<
+      typeof import('@/features/products/shared/ProductVariantsAsyncCombobox')
+    >('@/features/products/shared/ProductVariantsAsyncCombobox')),
     ProductVariantsAsyncCombobox: ({
       'aria-label': ariaLabel,
       value,
@@ -128,6 +140,17 @@ vi.mock('../../shared/SupplyEditorForm/selectors', async () => {
         {errorText ? <span role="alert">{errorText}</span> : null}
       </>
     ),
+  })
+);
+
+vi.mock(
+  '@/features/units-of-measurement/shared/UnitsOfMeasurementAsyncCombobox',
+  async () => ({
+    ...(await vi.importActual<
+      typeof import('@/features/units-of-measurement/shared/UnitsOfMeasurementAsyncCombobox')
+    >(
+      '@/features/units-of-measurement/shared/UnitsOfMeasurementAsyncCombobox'
+    )),
     UnitsOfMeasurementAsyncCombobox: ({
       'aria-label': ariaLabel,
       value,
@@ -160,8 +183,8 @@ vi.mock('../../shared/SupplyEditorForm/selectors', async () => {
         {errorText ? <span role="alert">{errorText}</span> : null}
       </>
     ),
-  };
-});
+  })
+);
 
 const createSupplyMock = vi.mocked(createSupply);
 
@@ -209,37 +232,17 @@ const savedSupply: SupplyDetails = {
 const { setup } = prepareStoreSetup({ component: CreateSupply });
 
 const fillMetadata = async (user: ReturnType<typeof userEvent.setup>) => {
-  await user.selectOptions(
-    screen.getByRole('combobox', { name: 'Supplier' }),
-    '3'
-  );
-  await user.selectOptions(
-    screen.getByRole('combobox', { name: 'Warehouse' }),
-    '4'
-  );
-  await user.type(
-    screen.getByRole('textbox', { name: /Supply number/ }),
-    ' SUP-001 '
-  );
+  await user.selectOptions(screen.getByLabelText('Supplier'), '3');
+  await user.selectOptions(screen.getByLabelText('Warehouse'), '4');
+  await user.click(screen.getByLabelText(/Supply number/));
+  await user.paste(' SUP-001 ');
 };
 
 const addCompleteEntry = async (user: ReturnType<typeof userEvent.setup>) => {
-  await user.selectOptions(
-    screen.getByRole('combobox', { name: 'Product for row 1' }),
-    '11'
-  );
-  await user.selectOptions(
-    screen.getByRole('combobox', { name: 'Unit for row 1' }),
-    '2'
-  );
-  await user.type(
-    screen.getByRole('spinbutton', { name: 'Quantity for row 1' }),
-    '20'
-  );
-  await user.type(
-    screen.getByRole('spinbutton', { name: 'Unit price for row 1' }),
-    '28'
-  );
+  await user.selectOptions(screen.getByLabelText('Product for row 1'), '11');
+  await user.selectOptions(screen.getByLabelText('Unit for row 1'), '2');
+  await user.type(screen.getByLabelText('Quantity for row 1'), '20');
+  await user.type(screen.getByLabelText('Unit price for row 1'), '28');
 };
 
 describe('CreateSupply', () => {
@@ -294,10 +297,10 @@ describe('CreateSupply', () => {
     await fillMetadata(user);
     const product = screen.getByRole('combobox', { name: 'Product for row 1' });
     const unit = screen.getByRole('combobox', { name: 'Unit for row 1' });
-    const quantity = screen.getByRole('spinbutton', {
+    const quantity = screen.getByRole('textbox', {
       name: 'Quantity for row 1',
     });
-    const unitPrice = screen.getByRole('spinbutton', {
+    const unitPrice = screen.getByRole('textbox', {
       name: 'Unit price for row 1',
     });
 
@@ -312,7 +315,7 @@ describe('CreateSupply', () => {
 
     await user.type(quantity, '0');
     expect(quantity).toHaveAccessibleDescription(
-      'Quantity must be a whole number greater than 0'
+      'Quantity must be greater than 0'
     );
     expect(screen.queryByText('Select a product')).not.toBeInTheDocument();
     expect(screen.queryByText('Select a unit')).not.toBeInTheDocument();
@@ -339,12 +342,12 @@ describe('CreateSupply', () => {
     expect(screen.getByText('Quantity is required')).toBeVisible();
     expect(screen.getByText('Unit price is required')).toBeVisible();
 
-    const quantity = screen.getByRole('spinbutton', {
+    const quantity = screen.getByRole('textbox', {
       name: 'Quantity for row 1',
     });
     await user.type(quantity, '0');
     expect(quantity).toHaveAccessibleDescription(
-      'Quantity must be a whole number greater than 0'
+      'Quantity must be greater than 0'
     );
     await user.clear(quantity);
     await user.type(quantity, '2');
@@ -370,8 +373,8 @@ describe('CreateSupply', () => {
     await user.click(
       screen.getByRole('button', { name: '+ Add another product' })
     );
-    const comment = screen.getByRole('textbox', { name: 'Comment for row 2' });
-    await user.type(comment, 'Incomplete extra row');
+    const comment = screen.getByLabelText('Comment for row 2');
+    await user.type(comment, 'A');
     await user.click(screen.getByRole('button', { name: 'Finalize supply' }));
     await user.click(
       within(screen.getByRole('dialog', { name: 'Finalize supply' })).getByRole(
@@ -381,7 +384,7 @@ describe('CreateSupply', () => {
     );
 
     expect(
-      screen.getByRole('spinbutton', { name: 'Quantity for row 2' })
+      screen.getByRole('textbox', { name: 'Quantity for row 2' })
     ).toHaveAccessibleDescription('Quantity is required');
     expect(screen.getByText('Select a product')).toBeVisible();
     expect(createSupplyMock).not.toHaveBeenCalled();
@@ -389,7 +392,7 @@ describe('CreateSupply', () => {
     await user.clear(comment);
     expect(screen.queryByText('Quantity is required')).not.toBeInTheDocument();
     expect(screen.queryByText('Select a product')).not.toBeInTheDocument();
-    await user.type(comment, 'Another note');
+    await user.type(comment, 'B');
     expect(screen.queryByText('Quantity is required')).not.toBeInTheDocument();
     expect(screen.queryByText('Select a product')).not.toBeInTheDocument();
     await user.clear(comment);
@@ -503,6 +506,35 @@ describe('CreateSupply', () => {
     expect(
       screen.queryByText('Unit price is required')
     ).not.toBeInTheDocument();
+  });
+
+  it('keeps the row total and action bar in sync when editing a complete row', async () => {
+    const user = userEvent.setup();
+    setup();
+    await addCompleteEntry(user);
+    await user.click(
+      screen.getByRole('button', { name: '+ Add another product' })
+    );
+    const table = within(screen.getByRole('table', { name: 'Supply entries' }));
+    const actions = screen.getByRole('complementary', {
+      name: 'Supply creation actions',
+    });
+    const quantity = table.getByLabelText('Quantity for row 1');
+    const price = table.getByLabelText('Unit price for row 1');
+
+    expect(table.getByText('$560.00')).toBeVisible();
+    expect(actions).toHaveTextContent('1 product · Total $560.00');
+
+    await user.clear(quantity);
+    expect(actions).toHaveTextContent('0 products · Total $0.00');
+    await user.type(quantity, '3');
+    expect(table.getByText('$84.00')).toBeVisible();
+    expect(actions).toHaveTextContent('1 product · Total $84.00');
+
+    await user.clear(price);
+    await user.type(price, '0');
+    expect(actions).toHaveTextContent('1 product · Total $0.00');
+    expect(table.getByLabelText('Quantity for row 2')).toHaveValue('');
   });
 
   it('disables deletion of the only blank row and enables it once the row has data', async () => {
@@ -626,14 +658,12 @@ describe('CreateSupply', () => {
       screen.queryByRole('combobox', { name: 'Product for row 2' })
     ).not.toBeInTheDocument();
     expect(addProduct).toBeEnabled();
-    expect(
-      screen.getByRole('img', { name: 'Product image unavailable' })
-    ).toBeVisible();
+    expect(screen.getByText('JR')).toBeVisible();
     expect(
       screen.getByRole('checkbox', { name: 'Select Jasmine Rice 5kg' })
     ).toBeVisible();
     expect(
-      screen.getByRole('spinbutton', { name: 'Quantity for row 1' })
+      screen.getByRole('textbox', { name: 'Quantity for row 1' })
     ).not.toHaveAttribute('readonly');
     await user.selectOptions(
       screen.getByRole('combobox', { name: 'Product for row 1' }),
@@ -707,7 +737,8 @@ describe('CreateSupply', () => {
     const invalidateQueriesSpy = vi.spyOn(queryClient, 'invalidateQueries');
     await fillMetadata(user);
 
-    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+    await user.click(screen.getByRole('textbox', { name: 'Supply number' }));
+    await user.keyboard('{Enter}');
 
     await waitFor(() => {
       expect(createSupplyMock).toHaveBeenCalledWith({
@@ -911,5 +942,181 @@ describe('CreateSupply', () => {
     expect(await screen.findByText('Supply number is required')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Save draft' })).toBeEnabled();
     expect(createSupplyMock).not.toHaveBeenCalled();
+  });
+  it('keeps errors on the surviving product after deleting two selected rows', async () => {
+    const user = userEvent.setup();
+    setup();
+    await fillMetadata(user);
+    for (const index of [1, 2]) {
+      await user.selectOptions(
+        screen.getByLabelText(`Product for row ${index}`),
+        '11'
+      );
+      await user.click(
+        screen.getByRole('button', { name: '+ Add another product' })
+      );
+    }
+    await user.type(screen.getByLabelText('Comment for row 3'), 'Keep');
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+    expect(screen.getAllByText('Quantity is required')).toHaveLength(3);
+    for (const checkbox of screen.getAllByRole('checkbox', {
+      name: 'Select Jasmine Rice 5kg',
+    })) {
+      await user.click(checkbox);
+    }
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    expect(screen.getByLabelText('Comment for row 1')).toHaveValue('Keep');
+    expect(
+      screen.getByLabelText('Quantity for row 1')
+    ).toHaveAccessibleDescription('Quantity is required');
+    expect(screen.getAllByText('Quantity is required')).toHaveLength(1);
+    await user.clear(screen.getByLabelText('Comment for row 1'));
+    expect(screen.queryByText('Quantity is required')).not.toBeInTheDocument();
+    expect(createSupplyMock).not.toHaveBeenCalled();
+  });
+
+  it('maps server errors past a blank entry and clears only the corrected field', async () => {
+    const user = userEvent.setup();
+    createSupplyMock.mockResolvedValueOnce({
+      ok: false,
+      error: {
+        status: 400,
+        message: 'Review products',
+        fieldErrors: {
+          'supplyEntries[0].quantity': 'Quantity rejected',
+          'supplyEntries.0.unitPrice': 'Price rejected',
+        },
+      },
+    });
+    setup();
+    await fillMetadata(user);
+    await user.selectOptions(screen.getByLabelText('Product for row 1'), '11');
+    await user.click(
+      screen.getByRole('button', { name: '+ Add another product' })
+    );
+    await user.selectOptions(screen.getByLabelText('Product for row 1'), '');
+    await user.selectOptions(screen.getByLabelText('Product for row 2'), '11');
+    await user.selectOptions(screen.getByLabelText('Unit for row 2'), '2');
+    const quantity = screen.getByLabelText('Quantity for row 2');
+    const price = screen.getByLabelText('Unit price for row 2');
+    await user.type(quantity, '2');
+    await user.type(price, '3');
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+    expect(await screen.findByText('Review products')).toBeVisible();
+    await waitFor(() => expect(quantity).toHaveFocus());
+    expect(
+      screen.getByText('1 product needs attention. First error in row 2.')
+    ).toBeVisible();
+    expect(quantity).toHaveAccessibleDescription('Quantity rejected');
+    expect(price).toHaveAccessibleDescription('Price rejected');
+    await user.type(quantity, '1');
+    expect(screen.queryByText('Quantity rejected')).not.toBeInTheDocument();
+    expect(price).toHaveAccessibleDescription('Price rejected');
+  });
+
+  it('focuses collection and row notices without offering a dead field link', async () => {
+    const user = userEvent.setup();
+    createSupplyMock.mockResolvedValueOnce({
+      ok: false,
+      error: {
+        status: 400,
+        message: 'Review products',
+        fieldErrors: {
+          supplyEntries: 'Review the product list',
+          'supplyEntries.0': 'Duplicate product',
+          'supplyEntries[0].rule.code': 'Selection unavailable',
+        },
+      },
+    });
+    setup();
+    await fillMetadata(user);
+    await addCompleteEntry(user);
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+    const notice = await screen.findByText('Review the product list');
+    const details = screen.getByRole('region', { name: 'Product notices' });
+    await waitFor(() => expect(details).toHaveFocus());
+    expect(details).toHaveAttribute('tabindex', '0');
+    expect(details).toContainElement(notice);
+    const announcement = within(details).getByRole('status');
+    expect(announcement).toHaveTextContent(/^3 product notices\.$/);
+    expect(
+      screen.getByRole('complementary', { name: 'Supply creation actions' })
+    ).toContainElement(notice);
+    expect(screen.getByText('Row 1: Duplicate product')).toBeVisible();
+    expect(screen.getByText('Row 1: Selection unavailable')).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: 'Go to first product error' })
+    ).toBeNull();
+    await user.type(screen.getByLabelText('Quantity for row 1'), '1');
+    expect(screen.queryByText('Row 1: Duplicate product')).toBeNull();
+    expect(screen.queryByText('Row 1: Selection unavailable')).toBeNull();
+    expect(notice).toBeVisible();
+    expect(announcement).toHaveTextContent(/^1 product notice\.$/);
+  });
+
+  it('prioritizes editable errors and keeps other notices with their product after removal', async () => {
+    const user = userEvent.setup();
+    createSupplyMock.mockResolvedValueOnce({
+      ok: false,
+      error: {
+        status: 400,
+        message: 'Review products',
+        fieldErrors: {
+          'supplyEntries[0].rule': 'Check product',
+          'supplyEntries.1': 'Check availability',
+          'supplyEntries[1].unitPrice': 'Price rejected',
+        },
+      },
+    });
+    setup();
+    await fillMetadata(user);
+    await addCompleteEntry(user);
+    await user.click(
+      screen.getByRole('button', { name: '+ Add another product' })
+    );
+    await user.selectOptions(screen.getByLabelText('Product for row 2'), '11');
+    await user.selectOptions(screen.getByLabelText('Unit for row 2'), '2');
+    await user.type(screen.getByLabelText('Quantity for row 2'), '2');
+    const price = screen.getByLabelText('Unit price for row 2');
+    await user.type(price, '3');
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+    await waitFor(() => expect(price).toHaveFocus());
+    expect(screen.getByText('Row 1: Check product')).toBeVisible();
+    expect(screen.getByText('Row 2: Check availability')).toBeVisible();
+    const details = screen.getByRole('region', { name: 'Product notices' });
+    expect(within(details).getByRole('status')).toHaveTextContent(
+      /^2 product notices\. First editable error in row 2\.$/
+    );
+    await user.click(
+      screen.getAllByRole('checkbox', { name: 'Select Jasmine Rice 5kg' })[0]
+    );
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    expect(screen.queryByText('Row 1: Check product')).toBeNull();
+    expect(screen.getByText('Row 1: Check availability')).toBeVisible();
+    expect(within(details).getByRole('status')).toHaveTextContent(
+      /^1 product notice\. First editable error in row 1\.$/
+    );
+    await user.click(
+      screen.getByRole('button', { name: 'Go to first product error' })
+    );
+    await waitFor(() =>
+      expect(screen.getByLabelText('Unit price for row 1')).toHaveFocus()
+    );
+  });
+
+  it('keeps a newly appended row quiet after a rejected draft', async () => {
+    const user = userEvent.setup();
+    setup();
+    await user.selectOptions(screen.getByLabelText('Product for row 1'), '11');
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+    await user.click(
+      screen.getByRole('button', { name: '+ Add another product' })
+    );
+    await user.type(screen.getByLabelText('Comment for row 2'), 'new');
+    expect(screen.getAllByText('Quantity is required')).toHaveLength(1);
+    expect(screen.getByLabelText('Quantity for row 2')).not.toHaveAttribute(
+      'aria-invalid',
+      'true'
+    );
   });
 });

@@ -7,6 +7,7 @@ import type { SupplyEditorFormProps } from './types';
 
 export const SupplyEditorForm = ({
   form,
+  blurredFields,
   pendingIntent,
   submit,
 }: SupplyEditorFormProps) => {
@@ -28,22 +29,15 @@ export const SupplyEditorForm = ({
     >
       <SupplyInformation disabled={pendingIntent !== null} form={form} />
 
-      <form.Subscribe selector={(state) => state.values.supplyEntries}>
-        {(entries) => (
-          <SupplyEntries
-            disabled={pendingIntent !== null}
-            entries={entries}
-            form={form}
-            onFinalize={() => {
-              if (!submitDisabled) return submit('finalize');
-            }}
-            onSaveDraft={() => {
-              if (!submitDisabled) return submit('draft');
-            }}
-            pendingIntent={pendingIntent}
-          />
-        )}
-      </form.Subscribe>
+      <SupplyEntries
+        disabled={pendingIntent !== null}
+        blurredFields={blurredFields}
+        form={form}
+        onFinalize={() => {
+          if (!submitDisabled) return submit('finalize');
+        }}
+        pendingIntent={pendingIntent}
+      />
     </form>
   );
 };

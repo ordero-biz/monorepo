@@ -1,48 +1,42 @@
 import {
+  Copy,
   DataTableCell,
   type DataTableColumnDef,
   DataTableColumnHeader,
-  Typography,
 } from '@ordero/ui';
-import { Package } from 'lucide-react';
+import { CurrencyValue } from '@/lib/components/CurrencyValue';
+import { ProductExtendedTableCell } from '@/lib/components/TableCell';
 import type { SupplyEntry } from '@/lib/domain/supplies/types';
-import { formatMoney } from '@/lib/utils/formatMoney';
 
 export const columns: DataTableColumnDef<SupplyEntry>[] = [
-  {
-    id: 'image',
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Image" />
-    ),
-    cell: () => (
-      <DataTableCell>
-        <div
-          aria-label="Product image unavailable"
-          className="flex size-[var(--space-5)] items-center justify-center rounded-[var(--radius)] bg-[var(--background-neutral)] text-[var(--text-secondary)]"
-          role="img"
-        >
-          <Package aria-hidden="true" className="size-[var(--space-3)]" />
-        </div>
-      </DataTableCell>
-    ),
-  },
   {
     id: 'product',
     header: ({ column }) => (
       <DataTableColumnHeader column={column} title="Product" />
     ),
     cell: ({ row }) => (
+      <ProductExtendedTableCell
+        name={row.original.productVariant.name}
+        sku={row.original.productVariant.sku}
+      />
+    ),
+  },
+  {
+    id: 'barcode',
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} title="Barcode" />
+    ),
+    cell: ({ row }) => (
       <DataTableCell>
-        <div className="flex flex-col gap-[var(--space-0-5)]">
-          <Typography variant="body2">
-            {row.original.productVariant.name}
-          </Typography>
-          {row.original.productVariant.sku ? (
-            <Typography color="text-secondary" variant="body2">
-              {row.original.productVariant.sku}
-            </Typography>
-          ) : null}
-        </div>
+        <Copy.Root>
+          <span>{row.original.productVariant.barcode}</span>
+          <Copy.Button
+            copyLabel="Copy barcode"
+            onClick={(event) => event.stopPropagation()}
+            size="xs"
+            value={row.original.productVariant.barcode}
+          />
+        </Copy.Root>
       </DataTableCell>
     ),
   },
@@ -73,7 +67,9 @@ export const columns: DataTableColumnDef<SupplyEntry>[] = [
       <DataTableColumnHeader column={column} title="Unit price" />
     ),
     cell: ({ row }) => (
-      <DataTableCell>{formatMoney(row.original.unitPrice)}</DataTableCell>
+      <DataTableCell>
+        <CurrencyValue currency="USD" value={row.original.unitPrice} />
+      </DataTableCell>
     ),
   },
   {
@@ -83,7 +79,10 @@ export const columns: DataTableColumnDef<SupplyEntry>[] = [
     ),
     cell: ({ row }) => (
       <DataTableCell>
-        {formatMoney(row.original.quantity * row.original.unitPrice)}
+        <CurrencyValue
+          currency="USD"
+          value={row.original.quantity * row.original.unitPrice}
+        />
       </DataTableCell>
     ),
   },

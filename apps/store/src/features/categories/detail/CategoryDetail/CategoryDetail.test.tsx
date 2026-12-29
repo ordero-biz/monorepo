@@ -5,20 +5,20 @@ import {
   getCategory,
   updateCategory,
 } from '@/lib/client/api/categories';
-import { clientRoutes } from '@/lib/client/routes';
+import { clientRoutes, getCategoryDetailRoute } from '@/lib/client/routes';
 import { CATEGORY_STATUS } from '@/lib/domain/categories/constants';
 import type { Category } from '@/lib/domain/categories/types';
 import { prepareStoreSetup } from '@/test/prepareSetup';
 import { CategoryDetail } from './CategoryDetail';
 
-const routerPushMock = vi.fn();
+const routerReplaceMock = vi.fn();
 
 vi.mock('next/navigation', async () => ({
   ...(await vi.importActual<typeof import('next/navigation')>(
     'next/navigation'
   )),
   useRouter: () => ({
-    push: routerPushMock,
+    replace: routerReplaceMock,
   }),
 }));
 
@@ -62,10 +62,14 @@ const { setup } = prepareStoreSetup({
 });
 
 describe('CategoryDetail', () => {
+  afterEach(() => {
+    window.history.replaceState(null, '', '/');
+  });
+
   beforeEach(() => {
     deleteCategoriesMock.mockReset();
     getCategoryMock.mockReset();
-    routerPushMock.mockReset();
+    routerReplaceMock.mockReset();
     updateCategoryMock.mockReset();
   });
 
@@ -152,7 +156,7 @@ describe('CategoryDetail', () => {
     await waitFor(() => expect(getCategoryMock).toHaveBeenCalledTimes(2));
   });
 
-  it('refreshes the category once after publishing', async () => {
+  it('refreshes the category once after activation', async () => {
     getCategoryMock
       .mockResolvedValueOnce({ ok: true, data: category })
       .mockResolvedValue({
@@ -170,20 +174,20 @@ describe('CategoryDetail', () => {
 
     setup();
 
-    await user.click(await screen.findByRole('button', { name: 'Publish' }));
+    await user.click(await screen.findByRole('button', { name: 'Activate' }));
 
     const confirmationDialog = await screen.findByRole('dialog', {
-      name: 'Publish category',
+      name: 'Activate category',
     });
     expect(confirmationDialog).toBeVisible();
     expect(
       screen.getByText(
-        'Are you sure you want to publish this category? Once active, it will be fully functional, available for products, and tracked in analytics.'
+        'Are you sure you want to activate this category? Once active, it will be fully functional, available for products, and tracked in analytics.'
       )
     ).toBeVisible();
 
     const confirmButton = within(confirmationDialog).getByRole('button', {
-      name: 'Publish',
+      name: 'Activate',
     });
 
     await user.click(confirmButton);
@@ -195,16 +199,17 @@ describe('CategoryDetail', () => {
       })
     );
     expect(
-      await screen.findByText('Category Sneakers was published')
+      await screen.findByText('Category Sneakers was activated')
     ).toBeVisible();
     expect(await screen.findByText('Active')).toBeVisible();
     expect(
-      screen.queryByRole('dialog', { name: 'Publish category' })
+      screen.queryByRole('dialog', { name: 'Activate category' })
     ).not.toBeInTheDocument();
     expect(getCategoryMock).toHaveBeenCalledTimes(2);
   });
 
-  it('deletes the category and navigates to the category list', async () => {
+  it('deletes the category and replaces its history entry with the category list', async () => {
+    window.history.replaceState(null, '', getCategoryDetailRoute(2));
     getCategoryMock.mockResolvedValue({ ok: true, data: category });
     deleteCategoriesMock.mockResolvedValue({
       ok: true,
@@ -231,11 +236,13 @@ describe('CategoryDetail', () => {
       categoryIds: [2],
     });
     await waitFor(() =>
-      expect(routerPushMock).toHaveBeenCalledWith(clientRoutes.categories)
+      expect(routerReplaceMock).toHaveBeenCalledExactlyOnceWith(
+        clientRoutes.categories
+      )
     );
   });
 
-  it('keeps delete available while hiding publish and edit when category status is active', async () => {
+  it('keeps delete available while hiding activate and edit when category status is active', async () => {
     getCategoryMock.mockResolvedValue({
       ok: true,
       data: {
@@ -251,7 +258,7 @@ describe('CategoryDetail', () => {
     ).toBeVisible();
     expect(screen.getByText('Active')).toBeVisible();
     expect(
-      screen.queryByRole('button', { name: 'Publish' })
+      screen.queryByRole('button', { name: 'Activate' })
     ).not.toBeInTheDocument();
 
     const user = userEvent.setup();

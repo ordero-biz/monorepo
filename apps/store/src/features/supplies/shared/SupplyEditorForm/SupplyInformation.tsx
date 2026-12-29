@@ -1,7 +1,9 @@
 import { Card, Textarea, TextField } from '@ordero/ui';
-import { useStore } from '@tanstack/react-form';
+import { useSelector } from '@tanstack/react-store';
+// Direct path: the warehouses barrel pulls in WarehouseDetail, which imports supplies.
+import { WarehousesAsyncCombobox } from '@/features/warehouses/shared/WarehousesAsyncCombobox';
 import { getFieldSubmitChangeErrorText } from '@/lib/utils/form/error/field';
-import { SuppliersAsyncCombobox, WarehousesAsyncCombobox } from './selectors';
+import { SuppliersAsyncCombobox } from './selectors';
 import type { SupplyInformationProps } from './types';
 import {
   validateSupplyNumber,
@@ -13,7 +15,7 @@ export const SupplyInformation = ({
   disabled,
   form,
 }: SupplyInformationProps) => {
-  const submissionAttempts = useStore(
+  const submissionAttempts = useSelector(
     form.store,
     (state) => state.submissionAttempts
   );
@@ -24,7 +26,10 @@ export const SupplyInformation = ({
         <Card.Title>Supply information</Card.Title>
       </Card.Header>
       <Card.Content>
-        <div className="grid gap-[var(--space-2)] sm:grid-cols-2">
+        <div
+          data-entry-information=""
+          className="grid gap-[var(--space-2)] sm:grid-cols-2"
+        >
           <form.Field
             name="supplier"
             validators={{

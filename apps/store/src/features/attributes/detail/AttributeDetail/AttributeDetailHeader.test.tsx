@@ -5,12 +5,12 @@ import {
   getAttribute,
   updateAttribute,
 } from '@/lib/client/api/attributes';
-import { clientRoutes } from '@/lib/client/routes';
+import { clientRoutes, getAttributeDetailRoute } from '@/lib/client/routes';
 import { prepareStoreSetup } from '@/test/prepareSetup';
 import { AttributeDetailHeader } from './AttributeDetailHeader';
 
 const mocks = vi.hoisted(() => ({
-  push: vi.fn(),
+  replace: vi.fn(),
 }));
 
 vi.mock('next/navigation', async () => ({
@@ -18,7 +18,7 @@ vi.mock('next/navigation', async () => ({
     'next/navigation'
   )),
   useRouter: () => ({
-    push: mocks.push,
+    replace: mocks.replace,
   }),
 }));
 
@@ -43,10 +43,14 @@ const { setup } = prepareStoreSetup({
 });
 
 describe('AttributeDetailHeader', () => {
+  afterEach(() => {
+    window.history.replaceState(null, '', '/');
+  });
+
   beforeEach(() => {
     deleteAttributesMock.mockReset();
     getAttributeMock.mockReset();
-    mocks.push.mockReset();
+    mocks.replace.mockReset();
     updateAttributeMock.mockReset();
   });
 
@@ -83,14 +87,14 @@ describe('AttributeDetailHeader', () => {
       'page'
     );
     expect(screen.getByText('Draft')).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Publish' })).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Add Value' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Activate' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Add value' })).toBeVisible();
     expect(
       screen.getByRole('button', { name: 'Actions for Color' })
     ).toBeVisible();
   });
 
-  it('opens the publish dialog for draft attributes', async () => {
+  it('opens the activate dialog for draft attributes', async () => {
     getAttributeMock.mockResolvedValue({
       ok: true,
       data: {
@@ -105,14 +109,14 @@ describe('AttributeDetailHeader', () => {
 
     setup();
 
-    await user.click(await screen.findByRole('button', { name: 'Publish' }));
+    await user.click(await screen.findByRole('button', { name: 'Activate' }));
 
     expect(
-      screen.getByRole('dialog', { name: 'Publish attribute' })
+      screen.getByRole('dialog', { name: 'Activate attribute' })
     ).toBeVisible();
   });
 
-  it('refreshes the attribute once after publishing', async () => {
+  it('refreshes the attribute once after activation', async () => {
     const draftAttribute = {
       id: 7,
       name: 'Color',
@@ -143,11 +147,11 @@ describe('AttributeDetailHeader', () => {
 
     setup();
 
-    await user.click(await screen.findByRole('button', { name: 'Publish' }));
+    await user.click(await screen.findByRole('button', { name: 'Activate' }));
     await user.click(
       within(
-        screen.getByRole('dialog', { name: 'Publish attribute' })
-      ).getByRole('button', { name: 'Publish' })
+        screen.getByRole('dialog', { name: 'Activate attribute' })
+      ).getByRole('button', { name: 'Activate' })
     );
 
     expect(updateAttributeMock).toHaveBeenCalledWith({
@@ -156,7 +160,7 @@ describe('AttributeDetailHeader', () => {
     });
     await waitFor(() =>
       expect(
-        screen.queryByRole('button', { name: 'Publish' })
+        screen.queryByRole('button', { name: 'Activate' })
       ).not.toBeInTheDocument()
     );
     expect(screen.getByText('Active')).toBeVisible();
@@ -193,7 +197,8 @@ describe('AttributeDetailHeader', () => {
     ).toBeVisible();
   });
 
-  it('deletes the attribute and returns to the attributes list', async () => {
+  it('deletes the attribute and replaces its history entry with the attributes list', async () => {
+    window.history.replaceState(null, '', getAttributeDetailRoute(7));
     getAttributeMock.mockResolvedValue({
       ok: true,
       data: {
@@ -228,7 +233,9 @@ describe('AttributeDetailHeader', () => {
       attributeIds: [7],
     });
     await waitFor(() =>
-      expect(mocks.push).toHaveBeenCalledWith(clientRoutes.attributes)
+      expect(mocks.replace).toHaveBeenCalledExactlyOnceWith(
+        clientRoutes.attributes
+      )
     );
   });
 
@@ -256,7 +263,7 @@ describe('AttributeDetailHeader', () => {
       screen.queryByRole('menuitem', { name: 'Edit attribute name' })
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: 'Publish' })
+      screen.queryByRole('button', { name: 'Activate' })
     ).not.toBeInTheDocument();
     expect(
       await screen.findByRole('menuitem', { name: 'Delete attribute' })
@@ -278,7 +285,7 @@ describe('AttributeDetailHeader', () => {
 
     setup();
 
-    await user.click(await screen.findByRole('button', { name: 'Add Value' }));
+    await user.click(await screen.findByRole('button', { name: 'Add value' }));
 
     expect(
       screen.getByRole('dialog', { name: 'Add attribute values' })

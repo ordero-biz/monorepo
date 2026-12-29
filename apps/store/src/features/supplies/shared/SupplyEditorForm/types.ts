@@ -1,32 +1,25 @@
-import type { ProductVariant } from '@/lib/domain/products/types';
+import type { ReactNode } from 'react';
+import type { CollectionBlurStore } from '@/lib/components/EditableCollection';
+import type { ProductVariantSelection } from '@/lib/domain/products/types';
 import type { Supplier } from '@/lib/domain/suppliers/types';
-import type { UnitOfMeasurement } from '@/lib/domain/units-of-measurement/types';
-import type { Warehouse } from '@/lib/domain/warehouses/types';
+import type { UnitOfMeasurementSelection } from '@/lib/domain/units-of-measurement/types';
+import type { WarehouseSelection } from '@/lib/domain/warehouses/types';
 import type { useSubmitSupplyForm } from './hooks/useSubmitSupplyForm';
 
 export type SupplySupplierSelection = Pick<Supplier, 'id' | 'name' | 'status'>;
 
-export type SupplyWarehouseSelection = Pick<
-  Warehouse,
-  'id' | 'name' | 'status'
->;
+export type SupplyWarehouseSelection = WarehouseSelection;
 
-export type SupplyProductVariantFormValue = Pick<
-  ProductVariant,
-  'id' | 'name' | 'sku'
->;
+export type SupplyProductVariantFormValue = ProductVariantSelection;
 
-export type SupplyUnitOfMeasurementSelection = Pick<
-  UnitOfMeasurement,
-  'id' | 'name' | 'symbol' | 'status'
->;
+export type SupplyUnitOfMeasurementSelection = UnitOfMeasurementSelection;
 
 export type SupplyEntryFormValues = {
   clientId: string;
   productVariant: SupplyProductVariantFormValue | null;
   unitOfMeasurement: SupplyUnitOfMeasurementSelection | null;
-  quantity: string;
-  unitPrice: string;
+  quantity: number | undefined;
+  unitPrice: number | undefined;
   comment: string;
 };
 
@@ -46,16 +39,16 @@ export type SupplyInformationProps = {
 
 export type SupplyEntriesProps = {
   disabled: boolean;
-  entries: SupplyEntryFormValues[];
+  blurredFields: CollectionBlurStore;
   form: ReturnType<typeof useSubmitSupplyForm>['form'];
   pendingIntent: SupplySubmitIntent | null;
-  onSaveDraft: () => void;
   onFinalize: () => void;
 };
 
 export type SupplySubmitIntent = 'draft' | 'finalize';
 
 export type SupplyActionsProps = {
+  errorSummary?: ReactNode;
   count: number;
   deleteDisabled?: boolean;
   selectedCount: number;
@@ -63,12 +56,17 @@ export type SupplyActionsProps = {
   onDeleteSelected: () => void;
   total: number;
   pendingIntent: SupplySubmitIntent | null;
-  onSaveDraft: () => void;
   onFinalize: () => void;
 };
 
 export type SupplyEditorFormProps = {
+  blurredFields: CollectionBlurStore;
   form: ReturnType<typeof useSubmitSupplyForm>['form'];
   submit: ReturnType<typeof useSubmitSupplyForm>['submit'];
   pendingIntent: SupplySubmitIntent | null;
 };
+
+export type SupplyTableRow = Pick<
+  SupplyEntryFormValues,
+  'clientId' | 'productVariant'
+>;

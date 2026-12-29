@@ -3,8 +3,10 @@ import { useToastManager } from '@ordero/ui';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { updateUnitOfMeasurement } from '@/lib/client/api/units-of-measurement';
 import { UNIT_OF_MEASUREMENT_STATUS } from '@/lib/domain/units-of-measurement/constants';
+import type { UnitOfMeasurement } from '@/lib/domain/units-of-measurement/types';
 import { unitsOfMeasurementQueryKeys } from '@/lib/query/units-of-measurement/unitsOfMeasurementQueryKeys';
 import { getApiErrorMessage } from '@/lib/utils/apiError';
+import { assertActivationConfirmed } from '@/lib/utils/assertActivationConfirmed';
 
 type UseActivateUnitOfMeasurementArgs = {
   onActivated: () => Promise<void> | void;
@@ -19,16 +21,21 @@ export const useActivateUnitOfMeasurement = ({
 }: UseActivateUnitOfMeasurementArgs) => {
   const { add: addToast } = useToastManager();
   const queryClient = useQueryClient();
-  const activateUnitOfMeasurementMutation = useMutation<void, ApiError>({
+  const activateUnitOfMeasurementMutation = useMutation<
+    UnitOfMeasurement,
+    ApiError
+  >({
     mutationFn: async () => {
       const result = await updateUnitOfMeasurement({
         status: UNIT_OF_MEASUREMENT_STATUS.ACTIVE,
         unitOfMeasurementId,
       });
 
-      if (!result.ok) {
-        throw result.error;
-      }
+      return assertActivationConfirmed({
+        activeStatus: UNIT_OF_MEASUREMENT_STATUS.ACTIVE,
+        entityLabel: 'unit of measurement',
+        result,
+      });
     },
     onError: (error) => {
       addToast({ description: getApiErrorMessage(error), type: 'error' });

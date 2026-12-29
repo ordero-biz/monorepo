@@ -164,6 +164,11 @@ const FormConflictForm = <TField extends string>({
                                     value={choice}
                                   >
                                     {options[choice].label}
+                                    {conflict.choiceDetails?.[choice] && (
+                                      <span className="block">
+                                        {conflict.choiceDetails[choice]}
+                                      </span>
+                                    )}
                                   </Radio>
                                   {options[choice].content}
                                 </div>

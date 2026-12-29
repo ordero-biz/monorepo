@@ -3,10 +3,10 @@ import {
   type DataTableColumnDef,
   DataTableColumnHeader,
 } from '@ordero/ui';
-import Link from 'next/link';
 import { getSupplyDetailRoute } from '@/lib/client/routes';
+import { CurrencyValue } from '@/lib/components/CurrencyValue';
+import { TableLink } from '@/lib/components/TableCell';
 import { formatDate } from '@/lib/utils/formatDate';
-import { formatMoney } from '@/lib/utils/formatMoney';
 import type { CreateSupplyColumnsArgs, SupplyTableRow } from './types';
 
 export const createSupplyColumns = <T extends SupplyTableRow>({
@@ -20,12 +20,9 @@ export const createSupplyColumns = <T extends SupplyTableRow>({
     ),
     cell: ({ row }) => (
       <DataTableCell>
-        <Link
-          className="rounded-[var(--radius-sm)] font-600 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
-          href={getSupplyDetailRoute(row.original.id)}
-        >
+        <TableLink href={getSupplyDetailRoute(row.original.id)}>
           {row.original.supplyNumber}
-        </Link>
+        </TableLink>
       </DataTableCell>
     ),
   },
@@ -60,7 +57,7 @@ export const createSupplyColumns = <T extends SupplyTableRow>({
     cell: ({ row }) => (
       <DataTableCell>
         <span className="tabular-nums">
-          {formatMoney(row.original.totalPrice)}
+          <CurrencyValue currency="USD" value={row.original.totalPrice} />
         </span>
       </DataTableCell>
     ),

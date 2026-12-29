@@ -45,11 +45,33 @@ describe('Combobox', () => {
     });
     await user.click(screen.getByRole('combobox', { name: 'Choice' }));
     expect(await screen.findByText('Fetching records')).toBeVisible();
-    rerender({ loading: false });
-    expect(await screen.findByText('No matches')).toBeVisible();
-    rerender({ options: [first], loadingMore: true });
+    expect(screen.queryByText('No matches')).not.toBeInTheDocument();
+    const listbox = screen.getByRole('listbox');
+    const popup = listbox.parentElement;
+    expect(popup).not.toBeNull();
+    expect(
+      popup?.querySelectorAll('[data-slot="combobox-skeleton-row"]')
+    ).toHaveLength(8);
+    rerender({ options: [first], loading: true });
     expect(screen.getByRole('option', { name: 'First' })).toBeVisible();
     expect(screen.getByText('Fetching records')).toBeVisible();
+    expect(
+      popup?.querySelectorAll('[data-slot="combobox-skeleton-row"]')
+    ).toHaveLength(8);
+    await user.type(screen.getByRole('combobox', { name: 'Choice' }), 'zzz');
+    expect(screen.queryByText('No matches')).not.toBeInTheDocument();
+    expect(
+      popup?.querySelectorAll('[data-slot="combobox-skeleton-row"]')
+    ).toHaveLength(8);
+    await user.clear(screen.getByRole('combobox', { name: 'Choice' }));
+    rerender({ options: [], loading: false });
+    expect(await screen.findByText('No matches')).toBeVisible();
+    rerender({ options: [first], loading: false, loadingMore: true });
+    expect(screen.getByRole('option', { name: 'First' })).toBeVisible();
+    expect(screen.getByText('Fetching records')).toBeVisible();
+    expect(
+      popup?.querySelectorAll('[data-slot="combobox-skeleton-row"]')
+    ).toHaveLength(2);
     rerender({ loadingMore: false, listErrorText: 'Cannot load records' });
     expect(screen.getByText('Cannot load records')).toBeVisible();
     expect(screen.queryByRole('option')).not.toBeInTheDocument();

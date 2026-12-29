@@ -19,15 +19,15 @@ const { setup } = prepareStoreSetup({
 });
 
 describe('ActivateCategoryDialogTrigger', () => {
-  it('opens a confirmation dialog before publishing', async () => {
+  it('opens a confirmation dialog before activating', async () => {
     const user = userEvent.setup();
 
     setup();
 
-    await user.click(screen.getByRole('button', { name: 'Publish' }));
+    await user.click(screen.getByRole('button', { name: 'Activate' }));
 
     expect(
-      screen.getByRole('dialog', { name: 'Publish category' })
+      screen.getByRole('dialog', { name: 'Activate category' })
     ).toBeVisible();
   });
 });

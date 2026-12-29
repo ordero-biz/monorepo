@@ -112,17 +112,18 @@ const chipVariants = cva(
       {
         color: 'primary',
         variant: 'soft',
-        class: 'bg-[var(--color-primary-16)] text-[var(--primary-dark)]',
+        class: 'bg-[var(--color-primary-16)] text-swap-darker-lighter-primary',
       },
       {
         color: 'secondary',
         variant: 'soft',
-        class: 'bg-[var(--color-secondary-16)] text-[var(--secondary-dark)]',
+        class:
+          'bg-[var(--color-secondary-16)] text-swap-darker-lighter-secondary',
       },
       {
         color: 'info',
         variant: 'soft',
-        class: 'bg-[var(--color-info-16)] text-[var(--info-dark)]',
+        class: 'bg-[var(--color-info-16)] text-swap-darker-lighter-info',
       },
       {
         color: 'success',
@@ -137,7 +138,7 @@ const chipVariants = cva(
       {
         color: 'error',
         variant: 'soft',
-        class: 'bg-[var(--color-error-16)] text-[var(--error-dark)]',
+        class: 'bg-[var(--color-error-16)] text-swap-darker-lighter-error',
       },
       {
         disabled: true,
@@ -168,7 +169,7 @@ const chipVariants = cva(
 );
 
 const labelContainerVariants = cva(
-  'mr-[-2px] inline-flex shrink-0 items-center',
+  'inline-flex shrink-0 items-center',
   {
     variants: {
       size: {
@@ -258,7 +259,7 @@ export const Chip = ({
             deleteAriaLabel ? undefined : `${removeTextId} ${labelId}`
           }
           className={cn(
-            'cursor-pointer shrink-0 opacity-50 enabled:hover:opacity-90 transition-opacity items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-default',
+            "relative cursor-pointer shrink-0 opacity-50 enabled:hover:opacity-90 transition-opacity items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-default before:absolute before:-inset-1 before:content-['']",
             closeIconClassName
           )}
           onClick={onDelete}

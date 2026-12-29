@@ -28,6 +28,7 @@ describe('useProductGroupsQuery', () => {
           id: 1,
           name: 'Canvas Tote',
           description: 'Reusable bag',
+          status: 'ACTIVE' as const,
           createdAt: '2026-07-01T10:54:34.839Z',
           category: {
             id: 2,
@@ -52,7 +53,10 @@ describe('useProductGroupsQuery', () => {
     rerender();
 
     expect(getProductGroupsMock).toHaveBeenCalledTimes(1);
-    expect(getProductGroupsMock).toHaveBeenCalledWith(paginationInput);
+    expect(getProductGroupsMock).toHaveBeenCalledWith(
+      paginationInput,
+      undefined
+    );
   });
 
   it('exposes a normalized request error without retrying', async () => {

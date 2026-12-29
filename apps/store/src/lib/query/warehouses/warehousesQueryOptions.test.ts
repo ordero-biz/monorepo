@@ -1,11 +1,17 @@
 import { QueryClient } from '@tanstack/react-query';
-import { WAREHOUSE_STATUS } from '@/lib/domain/warehouses/constants';
+import {
+  WAREHOUSE_STATUS,
+  WAREHOUSE_TRANSFER_SUMMARY_STATUSES,
+} from '@/lib/domain/warehouses/constants';
 import { suppliesQueryKeys } from '../supplies/suppliesQueryKeys';
+import { transfersQueryKeys } from '../transfers/transfersQueryKeys';
 import {
   warehouseQueryOptions,
   warehouseStockQueryOptions,
   warehouseSuppliesQueryOptions,
   warehousesListQueryOptions,
+  warehouseTransfersQueryOptions,
+  warehouseTransfersSummaryQueryOptions,
 } from './warehousesQueryOptions';
 
 const createQueryClient = () =>
@@ -193,6 +199,112 @@ describe('warehouseSuppliesQueryOptions', () => {
         warehouseSuppliesQueryOptions({
           warehouseId: 7,
           fetchWarehouseSupplies: async () => ({ ok: false, error }),
+        })
+      )
+    ).rejects.toEqual(error);
+  });
+});
+
+describe('warehouseTransfersQueryOptions', () => {
+  it('isolates warehouses and pages while sharing transfer-list invalidation', async () => {
+    const client = createQueryClient();
+    const data = {
+      content: [],
+      page: { number: 0, size: 10, totalElements: 0, totalPages: 0 },
+    };
+    const fetchWarehouseTransfers = vi.fn(async () => ({
+      ok: true as const,
+      data,
+    }));
+    const input = { page: 1, size: 10 };
+    const options = warehouseTransfersQueryOptions({
+      warehouseId: 7,
+      input,
+      fetchWarehouseTransfers,
+    });
+    await expect(client.fetchQuery(options)).resolves.toEqual(data);
+    expect(fetchWarehouseTransfers).toHaveBeenCalledExactlyOnceWith(
+      7,
+      input,
+      undefined
+    );
+    expect(
+      client.getQueryData(transfersQueryKeys.warehouseListPage('7', input))
+    ).toEqual(data);
+    expect(
+      client.getQueryData(transfersQueryKeys.warehouseListPage(8, input))
+    ).toBeUndefined();
+    await client.invalidateQueries({ queryKey: transfersQueryKeys.list });
+    expect(client.getQueryState(options.queryKey)?.isInvalidated).toBe(true);
+  });
+
+  it('throws normalized backend errors', async () => {
+    const error = { status: 503, message: 'Transfers unavailable.' };
+    await expect(
+      createQueryClient().fetchQuery(
+        warehouseTransfersQueryOptions({
+          warehouseId: 7,
+          fetchWarehouseTransfers: async () => ({ ok: false, error }),
+        })
+      )
+    ).rejects.toEqual(error);
+  });
+});
+
+describe('warehouseTransfersSummaryQueryOptions', () => {
+  it('isolates warehouses and status filters while sharing transfer-list invalidation', async () => {
+    const client = createQueryClient();
+    const data = {
+      incoming: [{ status: 'IN_TRANSIT' as const, count: 2 }],
+      outgoing: [{ status: 'DRAFT' as const, count: 1 }],
+    };
+    const fetchWarehouseTransfersSummary = vi.fn(async () => ({
+      ok: true as const,
+      data,
+    }));
+    const options = warehouseTransfersSummaryQueryOptions({
+      warehouseId: 7,
+      statuses: WAREHOUSE_TRANSFER_SUMMARY_STATUSES,
+      fetchWarehouseTransfersSummary,
+    });
+
+    await expect(client.fetchQuery(options)).resolves.toEqual(data);
+    expect(fetchWarehouseTransfersSummary).toHaveBeenCalledExactlyOnceWith(
+      7,
+      WAREHOUSE_TRANSFER_SUMMARY_STATUSES
+    );
+    expect(
+      client.getQueryData(
+        transfersQueryKeys.warehouseSummary(
+          '7',
+          WAREHOUSE_TRANSFER_SUMMARY_STATUSES
+        )
+      )
+    ).toEqual(data);
+    expect(
+      client.getQueryData(
+        transfersQueryKeys.warehouseSummary(
+          8,
+          WAREHOUSE_TRANSFER_SUMMARY_STATUSES
+        )
+      )
+    ).toBeUndefined();
+    expect(
+      client.getQueryData(transfersQueryKeys.warehouseSummary(7, ['DRAFT']))
+    ).toBeUndefined();
+
+    await client.invalidateQueries({ queryKey: transfersQueryKeys.list });
+    expect(client.getQueryState(options.queryKey)?.isInvalidated).toBe(true);
+  });
+
+  it('throws normalized backend errors', async () => {
+    const error = { status: 503, message: 'Transfers summary unavailable.' };
+    await expect(
+      createQueryClient().fetchQuery(
+        warehouseTransfersSummaryQueryOptions({
+          warehouseId: 7,
+          statuses: WAREHOUSE_TRANSFER_SUMMARY_STATUSES,
+          fetchWarehouseTransfersSummary: async () => ({ ok: false, error }),
         })
       )
     ).rejects.toEqual(error);

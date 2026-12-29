@@ -1,6 +1,10 @@
 import { act, renderHook } from '@testing-library/react';
 import type { PageMetadata } from '@/lib/server/types';
-import { useTablePagination } from './useTablePagination';
+import { PAGE_SIZE_OPTIONS } from '@/lib/utils/url';
+import {
+  useControlledTablePagination,
+  useTablePagination,
+} from './useTablePagination';
 
 const navigationMocks = vi.hoisted(() => ({
   pathname: '/products/categories',
@@ -48,6 +52,7 @@ describe('useTablePagination', () => {
     expect(result.current.count).toBe(42);
     expect(result.current.page).toBe(1);
     expect(result.current.rowsPerPage).toBe(10);
+    expect(result.current.rowsPerPageOptions).toBe(PAGE_SIZE_OPTIONS);
     expect(navigationMocks.replace).not.toHaveBeenCalled();
   });
 
@@ -185,5 +190,59 @@ describe('useTablePagination', () => {
 
     expect(result.current.page).toBe(1);
     expect(navigationMocks.replace).not.toHaveBeenCalled();
+  });
+});
+
+describe('useControlledTablePagination', () => {
+  it('replaces an out-of-range page through the supplied controller', () => {
+    const setPagination = vi.fn();
+
+    renderHook(() =>
+      useControlledTablePagination({
+        pageMetadata: {
+          size: 10,
+          number: 4,
+          totalElements: 15,
+          totalPages: 2,
+        },
+        pagination: { page: 5, setPagination, size: 10 },
+      })
+    );
+
+    expect(setPagination).toHaveBeenCalledExactlyOnceWith({
+      page: 2,
+      replace: true,
+      size: 10,
+    });
+  });
+
+  it('skips out-of-range page correction while placeholder data is shown', () => {
+    const setPagination = vi.fn();
+
+    const { result, rerender } = renderHook(
+      ({ isPlaceholderData }: { isPlaceholderData: boolean }) =>
+        useControlledTablePagination({
+          isPlaceholderData,
+          pageMetadata: {
+            size: 10,
+            number: 1,
+            totalElements: 1,
+            totalPages: 1,
+          },
+          pagination: { page: 2, setPagination, size: 10 },
+        }),
+      { initialProps: { isPlaceholderData: true } }
+    );
+
+    expect(result.current.count).toBe(1);
+    expect(setPagination).not.toHaveBeenCalled();
+
+    rerender({ isPlaceholderData: false });
+
+    expect(setPagination).toHaveBeenCalledExactlyOnceWith({
+      page: 1,
+      replace: true,
+      size: 10,
+    });
   });
 });

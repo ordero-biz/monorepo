@@ -350,6 +350,62 @@ describe('SupplyDetail', () => {
     ).toHaveValue('UNSAVED-INVOICE');
   });
 
+  it('refreshes after a save conflict and retries with the reviewed version', async () => {
+    const latest = { ...supply, supplyNumber: 'SERVER-UPDATE', version: 2 };
+    getSupplyMock
+      .mockResolvedValueOnce({ ok: true, data: supply })
+      .mockResolvedValue({ ok: true, data: latest });
+    updateSupplyMock
+      .mockResolvedValueOnce({
+        ok: false,
+        error: { status: 409, message: 'Supply was changed by another user.' },
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        data: { ...latest, comment: 'UNSAVED-COMMENT', version: 3 },
+      });
+    const user = userEvent.setup();
+    const { queryClient } = setup();
+    const invalidateQueries = vi.spyOn(queryClient, 'invalidateQueries');
+
+    await user.type(
+      await screen.findByRole('textbox', { name: 'Comment' }),
+      'UNSAVED-COMMENT'
+    );
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+
+    const notice = await screen.findByRole('dialog', {
+      name: 'Supply changed',
+    });
+    expect(invalidateQueries).toHaveBeenCalledExactlyOnceWith({
+      queryKey: suppliesQueryKeys.detail(9),
+      exact: true,
+    });
+    await user.click(
+      within(notice).getByRole('button', { name: 'Review updates' })
+    );
+    await user.click(screen.getByRole('button', { name: 'Apply changes' }));
+    expect(screen.getByRole('textbox', { name: 'Comment' })).toHaveValue(
+      'UNSAVED-COMMENT'
+    );
+    expect(screen.getByRole('textbox', { name: 'Supply number' })).toHaveValue(
+      'SERVER-UPDATE'
+    );
+    expect(updateSupplyMock).toHaveBeenCalledExactlyOnceWith({
+      supplyId: 9,
+      expectedVersion: 1,
+      comment: 'UNSAVED-COMMENT',
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+    expect(await screen.findByText('Supply draft saved.')).toBeVisible();
+    expect(updateSupplyMock).toHaveBeenNthCalledWith(2, {
+      supplyId: 9,
+      expectedVersion: 2,
+      comment: 'UNSAVED-COMMENT',
+    });
+  });
+
   it('announces each newer version in a dismissible dialog and lets the user review it again', async () => {
     getSupplyMock.mockResolvedValue({ ok: true, data: supply });
     const user = userEvent.setup();
@@ -571,26 +627,36 @@ describe('SupplyDetail', () => {
     expect(updateSupplyMock).not.toHaveBeenCalled();
   });
 
-  it.each([
-    'local',
-    'server',
-  ] as const)('resolves conflicts using the %s choice while retaining unrelated edits', async (choice) => {
+  const reviewSupplyChanges = async (
+    user: ReturnType<typeof userEvent.setup>
+  ) => {
+    await user.click(
+      within(
+        await screen.findByRole('dialog', { name: 'Supply changed' })
+      ).getByRole('button', { name: 'Review updates' })
+    );
+    return within(
+      await screen.findByRole('dialog', { name: 'Review updates' })
+    );
+  };
+
+  const openConflictReview = async () => {
     getSupplyMock.mockResolvedValue({ ok: true, data: supply });
     const user = userEvent.setup();
     const { queryClient } = setup();
-    await user.type(
-      await screen.findByRole('textbox', { name: 'Comment' }),
-      'My comment'
-    );
-    await user.type(
+    // Seed the dirty fields in one change each. The interaction under test starts at refresh.
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Comment' }), {
+      target: { value: 'My comment' },
+    });
+    fireEvent.change(
       screen.getByRole('textbox', { name: 'Supplier invoice number' }),
-      'My invoice'
+      {
+        target: { value: 'My invoice' },
+      }
     );
-    await user.clear(screen.getByRole('textbox', { name: 'Supply number' }));
-    await user.type(
-      screen.getByRole('textbox', { name: 'Supply number' }),
-      'MY-NUMBER'
-    );
+    fireEvent.change(screen.getByRole('textbox', { name: 'Supply number' }), {
+      target: { value: 'MY-NUMBER' },
+    });
     const latest = {
       ...supply,
       comment: 'Saved comment',
@@ -601,17 +667,17 @@ describe('SupplyDetail', () => {
     await act(() =>
       queryClient.invalidateQueries({ queryKey: suppliesQueryKeys.detail(9) })
     );
-    await user.click(
-      within(
-        await screen.findByRole('dialog', { name: 'Supply changed' })
-      ).getByRole('button', { name: 'Review updates' })
-    );
+    const review = await reviewSupplyChanges(user);
+    return { user, latest, review };
+  };
 
-    await user.click(screen.getByRole('button', { name: 'Apply changes' }));
+  it('reopens conflict review after cancelling an incomplete resolution', async () => {
+    const { user, review } = await openConflictReview();
+    await user.click(review.getByRole('button', { name: 'Apply changes' }));
     expect(
-      await screen.findAllByText('Choose which value to keep.')
+      await review.findAllByText('Choose which value to keep.')
     ).toHaveLength(2);
-    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    await user.click(review.getByRole('button', { name: 'Cancel' }));
     expect(screen.getByRole('textbox', { name: 'Comment' })).toHaveValue(
       'My comment'
     );
@@ -619,8 +685,29 @@ describe('SupplyDetail', () => {
     expect(
       screen.queryByRole('dialog', { name: 'Supply changed' })
     ).not.toBeInTheDocument();
+    const reopened = within(
+      await screen.findByRole('dialog', { name: 'Review updates' })
+    );
     await user.click(
-      within(screen.getByRole('radiogroup', { name: 'Comment' })).getByRole(
+      within(reopened.getByRole('radiogroup', { name: 'Comment' })).getByRole(
+        'radio',
+        { name: 'Keep my changes: My comment' }
+      )
+    );
+    await user.click(reopened.getByRole('button', { name: 'Apply changes' }));
+    expect(
+      reopened.getByRole('radiogroup', { name: 'Supply number' })
+    ).toHaveAccessibleDescription('Choose which value to keep.');
+    expect(updateSupplyMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    'local',
+    'server',
+  ] as const)('resolves conflicts using the %s choice while retaining unrelated edits', async (choice) => {
+    const { user, latest, review } = await openConflictReview();
+    await user.click(
+      within(review.getByRole('radiogroup', { name: 'Comment' })).getByRole(
         'radio',
         {
           name:
@@ -630,16 +717,12 @@ describe('SupplyDetail', () => {
         }
       )
     );
-    await user.click(screen.getByRole('button', { name: 'Apply changes' }));
-    expect(
-      screen.getByRole('radiogroup', { name: 'Supply number' })
-    ).toHaveAccessibleDescription('Choose which value to keep.');
     await user.click(
       within(
-        screen.getByRole('radiogroup', { name: 'Supply number' })
+        review.getByRole('radiogroup', { name: 'Supply number' })
       ).getByRole('radio', { name: 'Use saved value: SAVED-NUMBER' })
     );
-    await user.click(screen.getByRole('button', { name: 'Apply changes' }));
+    await user.click(review.getByRole('button', { name: 'Apply changes' }));
 
     const expectedComment = choice === 'local' ? 'My comment' : 'Saved comment';
     expect(screen.getByRole('textbox', { name: 'Comment' })).toHaveValue(
@@ -771,10 +854,10 @@ describe('SupplyDetail', () => {
       'My invoice'
     );
     await user.clear(
-      screen.getByRole('spinbutton', { name: 'Quantity for row 1' })
+      screen.getByRole('textbox', { name: 'Quantity for row 1' })
     );
     await user.type(
-      screen.getByRole('spinbutton', { name: 'Quantity for row 1' }),
+      screen.getByRole('textbox', { name: 'Quantity for row 1' }),
       '3'
     );
     const latest = {
@@ -811,8 +894,8 @@ describe('SupplyDetail', () => {
     await user.click(screen.getByRole('button', { name: 'Apply changes' }));
 
     expect(
-      screen.getByRole('spinbutton', { name: 'Quantity for row 1' })
-    ).toHaveValue(3);
+      screen.getByRole('textbox', { name: 'Quantity for row 1' })
+    ).toHaveValue('3');
     expect(
       screen.getByRole('textbox', { name: 'Supplier invoice number' })
     ).toHaveValue('My invoice');
@@ -858,7 +941,6 @@ describe('SupplyDetail', () => {
     for (const input of [
       ...screen.getAllByRole('textbox'),
       ...screen.getAllByRole('combobox'),
-      ...screen.getAllByRole('spinbutton'),
     ]) {
       expect(input).toBeDisabled();
     }
@@ -933,16 +1015,22 @@ describe('SupplyDetail', () => {
     getSupplyMock.mockResolvedValue({ ok: true, data: supply });
     const user = userEvent.setup();
     const { queryClient } = setup();
+    const applyUpdates = async () => {
+      const review = await reviewSupplyChanges(user);
+      await user.click(review.getByRole('button', { name: 'Apply changes' }));
+    };
     await user.click(
       await screen.findByRole('button', { name: '+ Add another product' })
     );
     await user.type(
-      screen.getByRole('spinbutton', { name: 'Quantity for row 2' }),
+      screen.getByRole('textbox', { name: 'Quantity for row 2' }),
       '7'
     );
-    await user.type(
+    fireEvent.change(
       screen.getByRole('textbox', { name: 'Comment for row 2' }),
-      'My unfinished row'
+      {
+        target: { value: 'My unfinished row' },
+      }
     );
     const latest = {
       ...supply,
@@ -967,29 +1055,24 @@ describe('SupplyDetail', () => {
       queryClient.invalidateQueries({ queryKey: suppliesQueryKeys.detail(9) })
     );
 
-    await user.click(
-      within(
-        await screen.findByRole('dialog', { name: 'Supply changed' })
-      ).getByRole('button', { name: 'Review updates' })
-    );
-    await user.click(screen.getByRole('button', { name: 'Apply changes' }));
+    await applyUpdates();
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(
       screen.getByRole('combobox', { name: 'Product for row 1' })
     ).toHaveValue('Rice');
     expect(
-      screen.getByRole('spinbutton', { name: 'Quantity for row 1' })
-    ).toHaveValue(4);
+      screen.getByRole('textbox', { name: 'Quantity for row 1' })
+    ).toHaveValue('4');
     expect(
       screen.getByRole('combobox', { name: 'Product for row 2' })
     ).toHaveValue('Beans');
     expect(
-      screen.getByRole('spinbutton', { name: 'Quantity for row 2' })
-    ).toHaveValue(6);
+      screen.getByRole('textbox', { name: 'Quantity for row 2' })
+    ).toHaveValue('6');
     expect(
-      screen.getByRole('spinbutton', { name: 'Quantity for row 3' })
-    ).toHaveValue(7);
+      screen.getByRole('textbox', { name: 'Quantity for row 3' })
+    ).toHaveValue('7');
     expect(
       screen.getByRole('textbox', { name: 'Comment for row 3' })
     ).toHaveValue('My unfinished row');
@@ -1005,23 +1088,18 @@ describe('SupplyDetail', () => {
     await act(() =>
       queryClient.invalidateQueries({ queryKey: suppliesQueryKeys.detail(9) })
     );
-    await user.click(
-      within(
-        await screen.findByRole('dialog', { name: 'Supply changed' })
-      ).getByRole('button', { name: 'Review updates' })
-    );
-    await user.click(screen.getByRole('button', { name: 'Apply changes' }));
+    await applyUpdates();
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(
       screen.getByRole('combobox', { name: 'Product for row 1' })
     ).toHaveValue('Beans');
     expect(
-      screen.getByRole('spinbutton', { name: 'Quantity for row 1' })
-    ).toHaveValue(8);
+      screen.getByRole('textbox', { name: 'Quantity for row 1' })
+    ).toHaveValue('8');
     expect(
-      screen.getByRole('spinbutton', { name: 'Quantity for row 2' })
-    ).toHaveValue(7);
+      screen.getByRole('textbox', { name: 'Quantity for row 2' })
+    ).toHaveValue('7');
     expect(
       screen.getByRole('textbox', { name: 'Comment for row 2' })
     ).toHaveValue('My unfinished row');
@@ -1095,5 +1173,32 @@ describe('SupplyDetail', () => {
       expectedVersion: 3,
       comment: 'Next edit',
     });
+  });
+
+  it.each([
+    403, 404,
+  ])('hides the cached supply when a background refresh returns %i', async (status) => {
+    getSupplyMock.mockResolvedValueOnce({ ok: true, data: supply });
+    const { queryClient } = setup();
+
+    expect(
+      await screen.findByRole('textbox', { name: 'Supply number' })
+    ).toHaveValue('SUP-009');
+
+    getSupplyMock.mockResolvedValueOnce({
+      ok: false,
+      error: { status, message: 'Unavailable' },
+    });
+
+    await act(() =>
+      queryClient.invalidateQueries({ queryKey: suppliesQueryKeys.detail(9) })
+    );
+
+    expect(
+      await screen.findByText("We couldn't load this supply right now.")
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('textbox', { name: 'Supply number' })
+    ).not.toBeInTheDocument();
   });
 });

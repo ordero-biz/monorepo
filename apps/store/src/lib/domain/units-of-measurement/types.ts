@@ -10,3 +10,8 @@ export type UnitOfMeasurement = {
   symbol?: string | null;
   comment?: string | null;
 };
+
+export type UnitOfMeasurementSelection = Pick<
+  UnitOfMeasurement,
+  'id' | 'name' | 'symbol' | 'status'
+>;

@@ -138,7 +138,7 @@ describe('mergeSupplyChanges', () => {
 
   it('preserves local product edits when only supply metadata changed remotely', () => {
     const current = getSupplyFormDefaults(baseline);
-    current.supplyEntries[0].quantity = '3';
+    current.supplyEntries[0].quantity = 3;
     const merged = mergeSupplyChanges({
       baseline,
       current,
@@ -146,7 +146,7 @@ describe('mergeSupplyChanges', () => {
     });
 
     expect(merged.conflicts).toEqual([]);
-    expect(merged.values.supplyEntries[0].quantity).toBe('3');
+    expect(merged.values.supplyEntries[0].quantity).toBe(3);
     expect(merged.values.supplyNumber).toBe('SERVER-NUMBER');
   });
 
@@ -163,13 +163,13 @@ describe('mergeSupplyChanges', () => {
     const merged = mergeSupplyChanges({ baseline, current, latest });
 
     expect(merged.conflicts).toEqual([]);
-    expect(merged.values.supplyEntries[0].quantity).toBe('4');
+    expect(merged.values.supplyEntries[0].quantity).toBe(4);
     expect(merged.values.comment).toBe('My comment');
   });
 
   it('requires choosing a complete product list when both lists changed', () => {
     const current = getSupplyFormDefaults(baseline);
-    current.supplyEntries[0].quantity = '3';
+    current.supplyEntries[0].quantity = 3;
     const latest = {
       ...baseline,
       supplyEntries: [{ ...baseline.supplyEntries[0], id: 20, unitPrice: 6 }],
@@ -201,11 +201,11 @@ describe('mergeSupplyChanges', () => {
 
   it('appends unsaved rows after refreshed products when existing rows are unchanged', () => {
     const current = getSupplyFormDefaults(baseline);
-    current.supplyEntries[0].unitPrice = '5.00';
+    current.supplyEntries[0].unitPrice = 5;
     const addedEntry = {
       ...current.supplyEntries[0],
       clientId: 'new-0',
-      quantity: '3',
+      quantity: 3,
     };
     current.supplyEntries.push(addedEntry);
     const latest = {
@@ -360,7 +360,7 @@ describe('mergeSupplyChanges', () => {
     };
     const current = getSupplyFormDefaults(initial);
     if (change === 'edited') {
-      current.supplyEntries[0].quantity = '3';
+      current.supplyEntries[0].quantity = 3;
     } else if (change === 'deleted') {
       current.supplyEntries.shift();
     } else {
@@ -398,9 +398,9 @@ describe('mergeSupplyChanges', () => {
     expect(merged.changedFields).toContain('supplyEntries');
   });
 
-  it('does not create conflicts for equivalent numeric and text formatting', () => {
+  it('does not create conflicts for unchanged numeric values and trimmed text', () => {
     const current = getSupplyFormDefaults(baseline);
-    current.supplyEntries[0].unitPrice = '5.00';
+    current.supplyEntries[0].unitPrice = 5;
     current.supplyNumber = ' SUP-9 ';
     const latest = {
       ...baseline,

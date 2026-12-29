@@ -91,7 +91,7 @@ describe('CreateAttributeDialog', () => {
     ).toBeVisible();
     expect(
       within(dialog).getByText(
-        'Fully functional. Can be assigned to products and tracked in analytics. Name cannot be edited after publishing, values remain editable'
+        'Fully functional. Can be assigned to products and tracked in analytics. Name cannot be edited after activation, values remain editable'
       )
     ).toBeVisible();
     expect(
@@ -117,7 +117,7 @@ describe('CreateAttributeDialog', () => {
       )
     ).not.toBeInTheDocument();
     expect(
-      within(dialog).getByRole('button', { name: 'Publish' })
+      within(dialog).getByRole('button', { name: 'Activate' })
     ).toBeVisible();
 
     await user.click(valueStatus);

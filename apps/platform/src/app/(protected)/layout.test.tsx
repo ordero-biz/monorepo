@@ -1,8 +1,13 @@
+import { ThemeModeProvider } from '@ordero/ui';
 import { render, screen } from '@testing-library/react';
 import ProtectedLayout from './layout';
 
 const { requireAuthenticatedRouteMock } = vi.hoisted(() => ({
   requireAuthenticatedRouteMock: vi.fn<() => Promise<void>>(),
+}));
+
+vi.mock('next/headers', () => ({
+  cookies: async () => ({ get: () => undefined }),
 }));
 
 vi.mock('@/lib/server/authPageGuard', () => ({
@@ -24,7 +29,9 @@ describe('ProtectedLayout', () => {
   it('checks authentication before rendering the app shell', async () => {
     requireAuthenticatedRouteMock.mockResolvedValue(undefined);
 
-    render(await ProtectedLayout({ children: <div>Protected content</div> }));
+    render(await ProtectedLayout({ children: <div>Protected content</div> }), {
+      wrapper: ThemeModeProvider,
+    });
 
     expect(requireAuthenticatedRouteMock).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('complementary')).toBeVisible();

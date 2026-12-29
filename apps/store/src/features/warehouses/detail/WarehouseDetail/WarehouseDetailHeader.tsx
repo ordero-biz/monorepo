@@ -1,6 +1,8 @@
-import { Menu, PageHeader, Typography } from '@ordero/ui';
+import { Button, Menu, PageHeader, Typography } from '@ordero/ui';
 import { EllipsisVertical, Pencil } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { getAddTransferRoute } from '@/lib/client/routes';
 import { AppBreadcrumbs } from '@/lib/components/AppBreadcrumbs';
 import { WAREHOUSE_STATUS } from '@/lib/domain/warehouses/constants';
 import { warehousesRootBreadcrumb } from '../../shared/breadcrumbs';
@@ -12,6 +14,7 @@ import type { WarehouseDetailHeaderProps } from './types';
 export const WarehouseDetailHeader = ({
   warehouse,
 }: WarehouseDetailHeaderProps) => {
+  const router = useRouter();
   const [isUpdateDialogOpen, setIsUpdateDialogOpen] = useState(false);
   const isWarehouseActive = warehouse.status === WAREHOUSE_STATUS.ACTIVE;
 
@@ -32,9 +35,18 @@ export const WarehouseDetailHeader = ({
         </div>
       </PageHeader.Left>
       <PageHeader.Right>
-        {!isWarehouseActive ? (
+        {isWarehouseActive ? (
+          <Button
+            color="inherit"
+            onClick={() => router.push(getAddTransferRoute(warehouse.id))}
+            type="button"
+            variant="soft"
+          >
+            Create transfer
+          </Button>
+        ) : (
           <ActivateWarehouseDialogTrigger warehouse={warehouse} />
-        ) : null}
+        )}
         <Menu.Root>
           <Menu.Trigger
             aria-label={`Actions for ${warehouse.name}`}

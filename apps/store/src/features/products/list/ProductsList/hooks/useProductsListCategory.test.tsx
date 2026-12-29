@@ -1,0 +1,116 @@
+import { act, renderHook } from '@testing-library/react';
+import { useProductsListCategory } from './useProductsListCategory';
+
+const categoryQueryMocks = vi.hoisted(() => ({
+  data: undefined as { id: number; name: string } | undefined,
+  isError: false,
+}));
+
+vi.mock('@/lib/hooks/categories/useCategoryQuery', () => ({
+  useCategoryQuery: () => categoryQueryMocks,
+}));
+
+describe('useProductsListCategory', () => {
+  const resetPaginationMock = vi.fn();
+
+  beforeEach(() => {
+    resetPaginationMock.mockReset();
+    categoryQueryMocks.data = undefined;
+    categoryQueryMocks.isError = false;
+  });
+
+  it('keeps the selected category name visible while its query loads', () => {
+    const { rerender, result } = renderHook(
+      ({ searchParams }) =>
+        useProductsListCategory({
+          resetPagination: resetPaginationMock,
+          searchParams,
+        }),
+      { initialProps: { searchParams: new URLSearchParams() } }
+    );
+
+    act(() => {
+      result.current.setCategory({ id: 5, name: 'Coffee' });
+    });
+
+    const nextSearchParams = new URLSearchParams();
+    resetPaginationMock.mock.calls[0][0].updateSearchParams(nextSearchParams);
+    expect(nextSearchParams.get('categoryId')).toBe('5');
+
+    rerender({ searchParams: nextSearchParams });
+    expect(result.current.category).toEqual({ id: 5, name: 'Coffee' });
+
+    act(() => {
+      result.current.setCategory(null);
+    });
+
+    const clearedSearchParams = new URLSearchParams(nextSearchParams);
+    resetPaginationMock.mock.calls[1][0].updateSearchParams(
+      clearedSearchParams
+    );
+    expect(clearedSearchParams.get('categoryId')).toBeNull();
+  });
+
+  it('skips updating when selecting the active category', () => {
+    const { result } = renderHook(() =>
+      useProductsListCategory({
+        resetPagination: resetPaginationMock,
+        searchParams: new URLSearchParams('categoryId=5'),
+      })
+    );
+
+    act(() => {
+      result.current.setCategory({ id: 5, name: 'Coffee' });
+    });
+
+    expect(resetPaginationMock).not.toHaveBeenCalled();
+  });
+
+  it('returns a loading label until the category name resolves', () => {
+    const { rerender, result } = renderHook(() =>
+      useProductsListCategory({
+        resetPagination: resetPaginationMock,
+        searchParams: new URLSearchParams('categoryId=9'),
+      })
+    );
+
+    expect(result.current.category).toEqual({ id: 9, name: 'Loading...' });
+
+    categoryQueryMocks.data = { id: 9, name: 'Tea' };
+    rerender();
+    expect(result.current.category).toEqual({ id: 9, name: 'Tea' });
+
+    categoryQueryMocks.data = undefined;
+    categoryQueryMocks.isError = true;
+    rerender();
+    expect(result.current.category).toEqual({
+      id: 9,
+      name: 'Unknown category',
+    });
+  });
+
+  it('shows Unknown category when a locally selected category fails to load', () => {
+    const { rerender, result } = renderHook(
+      ({ searchParams }) =>
+        useProductsListCategory({
+          resetPagination: resetPaginationMock,
+          searchParams,
+        }),
+      { initialProps: { searchParams: new URLSearchParams() } }
+    );
+
+    act(() => {
+      result.current.setCategory({ id: 5, name: 'Coffee' });
+    });
+
+    rerender({ searchParams: new URLSearchParams('categoryId=5') });
+    expect(result.current.category).toEqual({ id: 5, name: 'Coffee' });
+
+    categoryQueryMocks.isError = true;
+    rerender({ searchParams: new URLSearchParams('categoryId=5') });
+    expect(result.current.category).toEqual({
+      id: 5,
+      name: 'Unknown category',
+    });
+  });
+});

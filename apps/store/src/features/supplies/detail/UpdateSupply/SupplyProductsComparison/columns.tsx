@@ -1,5 +1,5 @@
 import type { DataTableColumnDef } from '@ordero/ui';
-import { formatMoney } from '@/lib/utils/formatMoney';
+import { CurrencyValue } from '@/lib/components/CurrencyValue';
 import type { SupplyProductPreviewRow } from './types';
 
 export const columns: DataTableColumnDef<SupplyProductPreviewRow>[] = [
@@ -38,7 +38,7 @@ export const columns: DataTableColumnDef<SupplyProductPreviewRow>[] = [
     meta: { align: 'right', width: 88 },
     cell: ({ row }) => (
       <div className="p-[var(--space-1)] tabular-nums">
-        {row.original.quantity.trim() || 'Not entered'}{' '}
+        {row.original.quantity ?? 'Not entered'}{' '}
         <span className="block text-muted-foreground">
           {row.original.unitOfMeasurement?.name || 'Not selected'}
           {row.original.unitOfMeasurement?.symbol
@@ -53,14 +53,16 @@ export const columns: DataTableColumnDef<SupplyProductPreviewRow>[] = [
     header: () => <div className="p-[var(--space-1)]">Unit price</div>,
     meta: { align: 'right', width: 80 },
     cell: ({ row }) => {
-      const price = row.original.unitPrice.trim();
+      const price = row.original.unitPrice;
       return (
         <div className="p-[var(--space-1)] tabular-nums">
-          {price === ''
-            ? 'Not entered'
-            : Number.isFinite(Number(price))
-              ? formatMoney(Number(price))
-              : price}
+          {price === undefined ? (
+            'Not entered'
+          ) : Number.isFinite(Number(price)) ? (
+            <CurrencyValue currency="USD" value={price} />
+          ) : (
+            price
+          )}
         </div>
       );
     },

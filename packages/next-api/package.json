@@ -27,7 +27,7 @@
     "next": "^16.0.0"
   },
   "devDependencies": {
-    "next": "16.1.6",
+    "next": "16.5.2",
     "typescript": "^5.0.0",
     "vitest": "^4.0.18"
   }

@@ -13,7 +13,7 @@ export const ActivateAttributeDialogTrigger = ({
   return (
     <>
       <Button color="primary" onClick={() => setOpen(true)} type="button">
-        Publish
+        Activate
       </Button>
 
       <ActivateAttributeDialog

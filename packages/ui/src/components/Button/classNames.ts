@@ -49,7 +49,7 @@ export const buttonVariants = cva(
         color: 'inherit',
         variant: 'contained',
         class:
-          'bg-foreground text-background hover:bg-[var(--grey-700)] disabled:border-transparent disabled:bg-grey-20 disabled:text-[var(--text-disabled)]',
+          'bg-foreground text-background hover:bg-[var(--global-inherit-hover)] disabled:border-transparent disabled:bg-grey-20 disabled:text-[var(--text-disabled)]',
       },
       {
         color: 'primary',
@@ -97,7 +97,7 @@ export const buttonVariants = cva(
         color: 'primary',
         variant: 'outlined',
         class:
-          'border-[var(--primary-dark)] text-[var(--primary-dark)] hover:border-[var(--primary-dark)] hover:bg-primary-8 disabled:border-grey-24 disabled:text-[var(--text-disabled)]',
+          'border-[var(--primary-dark)] text-swap-dark-light-primary hover:border-[var(--primary-dark)] hover:bg-primary-8 disabled:border-grey-24 disabled:text-[var(--text-disabled)]',
       },
       {
         color: 'secondary',
@@ -109,25 +109,25 @@ export const buttonVariants = cva(
         color: 'info',
         variant: 'outlined',
         class:
-          'border-[var(--info-dark)] text-[var(--info-dark)] hover:border-[var(--info-dark)] hover:bg-info-8 disabled:border-grey-24 disabled:text-[var(--text-disabled)]',
+          'border-[var(--info-dark)] text-swap-dark-light-info hover:border-[var(--info-dark)] hover:bg-info-8 disabled:border-grey-24 disabled:text-[var(--text-disabled)]',
       },
       {
         color: 'success',
         variant: 'outlined',
         class:
-          'border-[var(--success-darker)] text-[var(--success-darker)] hover:border-[var(--success-darker)] hover:bg-success-8 disabled:border-grey-24 disabled:text-[var(--text-disabled)]',
+          'border-[var(--success-darker)] text-swap-darker-lighter-success hover:border-[var(--success-darker)] hover:bg-success-8 disabled:border-grey-24 disabled:text-[var(--text-disabled)]',
       },
       {
         color: 'warning',
         variant: 'outlined',
         class:
-          'border-[var(--warning-darker)] text-[var(--warning-darker)] hover:border-[var(--warning-darker)] hover:bg-warning-8 disabled:border-grey-24 disabled:text-[var(--text-disabled)]',
+          'border-[var(--warning-darker)] text-swap-darker-lighter-warning hover:border-[var(--warning-darker)] hover:bg-warning-8 disabled:border-grey-24 disabled:text-[var(--text-disabled)]',
       },
       {
         color: 'error',
         variant: 'outlined',
         class:
-          'border-[var(--error-dark)] text-[var(--error-dark)] hover:border-[var(--error-dark)] hover:bg-error-8 disabled:border-grey-24 disabled:text-[var(--text-disabled)]',
+          'border-[var(--error-dark)] text-swap-dark-light-error hover:border-[var(--error-dark)] hover:bg-error-8 disabled:border-grey-24 disabled:text-[var(--text-disabled)]',
       },
       {
         color: 'inherit',
@@ -139,7 +139,7 @@ export const buttonVariants = cva(
         color: 'primary',
         variant: 'text',
         class:
-          'text-[var(--primary-dark)] hover:bg-primary-8 disabled:text-[var(--text-disabled)]',
+          'text-swap-dark-light-primary hover:bg-primary-8 disabled:text-[var(--text-disabled)]',
       },
       {
         color: 'secondary',
@@ -151,25 +151,25 @@ export const buttonVariants = cva(
         color: 'info',
         variant: 'text',
         class:
-          'text-[var(--info-dark)] hover:bg-info-8 disabled:text-[var(--text-disabled)]',
+          'text-swap-dark-light-info hover:bg-info-8 disabled:text-[var(--text-disabled)]',
       },
       {
         color: 'success',
         variant: 'text',
         class:
-          'text-[var(--success-darker)] hover:bg-success-8 disabled:text-[var(--text-disabled)]',
+          'text-swap-darker-lighter-success hover:bg-success-8 disabled:text-[var(--text-disabled)]',
       },
       {
         color: 'warning',
         variant: 'text',
         class:
-          'text-[var(--warning-darker)] hover:bg-warning-8 disabled:text-[var(--text-disabled)]',
+          'text-swap-darker-lighter-warning hover:bg-warning-8 disabled:text-[var(--text-disabled)]',
       },
       {
         color: 'error',
         variant: 'text',
         class:
-          'text-[var(--error-dark)] hover:bg-error-8 disabled:text-[var(--text-disabled)]',
+          'text-swap-dark-light-error hover:bg-error-8 disabled:text-[var(--text-disabled)]',
       },
       {
         color: 'inherit',
@@ -181,37 +181,37 @@ export const buttonVariants = cva(
         color: 'primary',
         variant: 'soft',
         class:
-          'bg-primary-8 text-[var(--primary-dark)] hover:bg-primary-16 disabled:bg-grey-20 disabled:text-[var(--text-disabled)]',
+          'bg-primary-8 text-swap-dark-light-primary hover:bg-primary-16 disabled:bg-grey-20 disabled:text-[var(--text-disabled)]',
       },
       {
         color: 'secondary',
         variant: 'soft',
         class:
-          'bg-secondary-8 text-[var(--secondary-dark)] hover:bg-secondary-16 disabled:bg-grey-20 disabled:text-[var(--text-disabled)]',
+          'bg-secondary-8 text-swap-dark-light-secondary hover:bg-secondary-16 disabled:bg-grey-20 disabled:text-[var(--text-disabled)]',
       },
       {
         color: 'info',
         variant: 'soft',
         class:
-          'bg-info-8 text-[var(--info-dark)] hover:bg-info-16 disabled:bg-grey-20 disabled:text-[var(--text-disabled)]',
+          'bg-info-8 text-swap-dark-light-info hover:bg-info-16 disabled:bg-grey-20 disabled:text-[var(--text-disabled)]',
       },
       {
         color: 'success',
         variant: 'soft',
         class:
-          'bg-success-8 text-[var(--success-darker)] hover:bg-success-16 disabled:bg-grey-20 disabled:text-[var(--text-disabled)]',
+          'bg-success-8 text-swap-darker-lighter-success hover:bg-success-16 disabled:bg-grey-20 disabled:text-[var(--text-disabled)]',
       },
       {
         color: 'warning',
         variant: 'soft',
         class:
-          'bg-warning-8 text-[var(--warning-darker)] hover:bg-warning-16 disabled:bg-grey-20 disabled:text-[var(--text-disabled)]',
+          'bg-warning-8 text-swap-darker-lighter-warning hover:bg-warning-16 disabled:bg-grey-20 disabled:text-[var(--text-disabled)]',
       },
       {
         color: 'error',
         variant: 'soft',
         class:
-          'bg-error-8 text-[var(--error-dark)] hover:bg-error-16 disabled:bg-grey-20 disabled:text-[var(--text-disabled)]',
+          'bg-error-8 text-swap-dark-light-error hover:bg-error-16 disabled:bg-grey-20 disabled:text-[var(--text-disabled)]',
       },
     ],
     defaultVariants: {

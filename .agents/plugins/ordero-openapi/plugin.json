@@ -1,0 +1,6 @@
+{
+  "name": "ordero-openapi",
+  "displayName": "Ordero OpenAPI",
+  "version": "1.0.0",
+  "description": "Live OpenAPI / Swagger inspection tools for the Ordero backend service."
+}

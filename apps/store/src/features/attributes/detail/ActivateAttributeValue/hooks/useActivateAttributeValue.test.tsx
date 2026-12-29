@@ -92,7 +92,7 @@ describe('useActivateAttributeValue', () => {
       queryKey: attributesQueryKeys.values(7),
     });
     expect(addToastMock).toHaveBeenCalledWith({
-      description: 'Attribute value Blue was published',
+      description: 'Attribute value Blue was activated',
       type: 'success',
     });
     expect(result.current.isActivating).toBe(false);
@@ -115,7 +115,7 @@ describe('useActivateAttributeValue', () => {
 
     await waitFor(() =>
       expect(addToastMock).toHaveBeenCalledWith({
-        description: 'Publish the attribute first to publish its values',
+        description: 'Activate the attribute first to activate its values',
         type: 'error',
       })
     );

@@ -1,6 +1,7 @@
 'use client';
 
 import { useSupplyQuery } from '@/lib/hooks/supplies/useSupplyQuery';
+import { isTerminalQueryError } from '@/lib/utils/isTerminalQueryError';
 import { Button, Card, Typography } from '@/ui/index';
 import { UpdateSupply } from '../UpdateSupply';
 import type { SupplyDetailProps } from './types';
@@ -20,7 +21,10 @@ export const SupplyDetail = ({ supplyId }: SupplyDetailProps) => {
     );
   }
 
-  if (supplyQuery.isError && !supplyQuery.data) {
+  if (
+    supplyQuery.isError &&
+    (!supplyQuery.data || isTerminalQueryError(supplyQuery.error))
+  ) {
     return (
       <Card.Root variant="filled">
         <Card.Content>

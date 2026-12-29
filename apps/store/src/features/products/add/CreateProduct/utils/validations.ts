@@ -3,6 +3,13 @@ import { PRODUCT_STATUS } from '@/lib/domain/products/constants';
 import type { ProductStatus } from '@/lib/domain/products/types';
 import { getValidationMessage } from '@/lib/utils/form/validation/message';
 import type { ValidationArgs } from '@/lib/utils/form/validation/types';
+import {
+  productVariantBarcodeSchema,
+  productVariantNameSchema,
+  productVariantSkuSchema,
+  validateProductCategory,
+  validateProductName,
+} from '../../../shared/validations';
 import { PRODUCT_GENERATION_MODE } from '../constants';
 import type {
   CreateProductVariantValues,
@@ -10,17 +17,10 @@ import type {
   ProductGenerationValues,
   ProductVariantsCreationValues,
 } from '../types';
-import { getGeneratedProductsCount } from './productGeneration';
-
-export const productNameSchema = z
-  .string()
-  .trim()
-  .min(1, 'Product name is required');
-
-export const productCategorySchema = z
-  .object({ id: z.number().int().positive(), name: z.string() })
-  .nullable()
-  .refine((value) => value !== null, 'Category is required');
+import {
+  getGeneratedProductsCount,
+  getSelectedAttributeValueGroups,
+} from './productGeneration';
 
 export const productAttributesSchema = z
   .array(z.object({ id: z.number() }))
@@ -30,21 +30,6 @@ export const productVariantAttributeValueIdsSchema = z
   .array(z.number())
   .min(1, 'Select at least one attribute value');
 
-export const productVariantBarcodeSchema = z
-  .string()
-  .trim()
-  .min(1, 'Barcode is required');
-
-export const productVariantNameSchema = z
-  .string()
-  .trim()
-  .min(1, 'Product variant name is required');
-
-export const productVariantSkuSchema = z
-  .string()
-  .trim()
-  .min(1, 'SKU is required');
-
 export const productStatusSchema = z.enum(
   [PRODUCT_STATUS.DRAFT, PRODUCT_STATUS.ACTIVE],
   {
@@ -52,7 +37,12 @@ export const productStatusSchema = z.enum(
   }
 );
 
-type ProductVariantField = 'attributeValueIds' | 'barcode' | 'name' | 'sku';
+type ProductVariantField =
+  | 'attributeValueIds'
+  | 'barcode'
+  | 'name'
+  | 'sku'
+  | 'status';
 
 type ProductVariantTextField = 'barcode' | 'name' | 'sku';
 
@@ -194,25 +184,54 @@ const addProductVariantAttributeValueErrors = ({
   });
 };
 
-export const validateProductName = ({ value }: ValidationArgs<string>) => {
-  return getValidationMessage(productNameSchema, value);
-};
-
-export const validateProductCategory = ({
-  value,
-}: ValidationArgs<ProductGenerationValues['category']>) => {
-  return getValidationMessage(productCategorySchema, value);
-};
-
 export const validateProductStatus = ({
   value,
 }: ValidationArgs<ProductStatus>) =>
   getValidationMessage(productStatusSchema, value);
 
+export const validateProductVariantStatus = ({
+  value,
+  productStatus,
+}: ValidationArgs<ProductStatus> & { productStatus: ProductStatus }) => {
+  const statusError = validateProductStatus({ value });
+  if (statusError) {
+    return statusError;
+  }
+  if (
+    productStatus === PRODUCT_STATUS.DRAFT &&
+    value === PRODUCT_STATUS.ACTIVE
+  ) {
+    return 'Variants can be active only when the product is active';
+  }
+  return undefined;
+};
+
 export const validateProductAttributes = ({
   value,
 }: ValidationArgs<ProductGenerationValues['attributes']>) =>
   getValidationMessage(productAttributesSchema, value);
+
+type ValidateSingleVariantAttributeValuesArgs = ValidationArgs<
+  Pick<ProductGenerationValues, 'attributes' | 'attributeValues'>
+> & {
+  generationMode: ProductGenerationMode;
+};
+
+export const validateSingleVariantAttributeValues = ({
+  generationMode,
+  value,
+}: ValidateSingleVariantAttributeValuesArgs) => {
+  const hasExtraValues =
+    generationMode === PRODUCT_GENERATION_MODE.one &&
+    getSelectedAttributeValueGroups(
+      value.attributes,
+      value.attributeValues
+    ).some((attributeValues) => attributeValues.length > 1);
+
+  return hasExtraValues
+    ? 'A single variant can have only one value per attribute. Remove the extra values or choose Multiple variants.'
+    : undefined;
+};
 
 type ValidateProductTemplateArgs = ValidationArgs<ProductGenerationValues> & {
   generationMode: ProductGenerationMode;
@@ -250,6 +269,15 @@ export const validateProductTemplate = ({
     }
   }
 
+  const singleVariantError = validateSingleVariantAttributeValues({
+    generationMode,
+    value,
+  });
+
+  if (singleVariantError) {
+    errors.attributeValues = singleVariantError;
+  }
+
   return Object.keys(errors).length > 0
     ? {
         fields: errors,
@@ -262,6 +290,15 @@ export const validateProductVariants = ({
   value,
 }: ValidateProductVariantsArgs) => {
   const errors: ProductVariantFieldErrors = {};
+  value.productVariants.forEach((variant, index) => {
+    const error = validateProductVariantStatus({
+      value: variant.status,
+      productStatus: value.status,
+    });
+    if (error) {
+      errors[`productVariants[${index}].status`] = error;
+    }
+  });
   const barcodeDuplicateIndexes = getDuplicateVariantFieldIndexes({
     fieldName: 'barcode',
     productVariants: value.productVariants,

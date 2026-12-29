@@ -1,14 +1,17 @@
 import { dehydrate, HydrationBoundary } from '@tanstack/react-query';
 import { ProductsListView } from '@/features/products';
+import { PRODUCTS_LIST_MODE } from '@/lib/domain/products/constants';
 import {
+  getProductsListFilter,
   getProductsListMode,
-  PRODUCTS_LIST_MODE,
-} from '@/lib/domain/products/constants';
+} from '@/lib/domain/products/url';
+import { categoryQueryOptions } from '@/lib/query/categories/categoriesQueryOptions';
 import {
   productGroupsListQueryOptions,
   productVariantsListQueryOptions,
 } from '@/lib/query/products/productsQueryOptions';
 import { makeQueryClient } from '@/lib/query/queryClient';
+import { getServerCategory } from '@/lib/server/api/categories';
 import {
   getServerProductGroups,
   getServerProductVariants,
@@ -28,17 +31,32 @@ export default async function ProductsPage({
   const resolvedSearchParams = await searchParams;
   const paginationInput = getPaginationSearchInput(resolvedSearchParams);
   const listMode = getProductsListMode(resolvedSearchParams?.listMode);
+  const filter = getProductsListFilter(resolvedSearchParams);
   const queryClient = makeQueryClient();
 
-  if (listMode === PRODUCTS_LIST_MODE.productGroups) {
-    await queryClient.prefetchQuery(
-      productGroupsListQueryOptions(getServerProductGroups, paginationInput)
-    );
-  } else {
-    await queryClient.prefetchQuery(
-      productVariantsListQueryOptions(getServerProductVariants, paginationInput)
-    );
-  }
+  await Promise.all([
+    listMode === PRODUCTS_LIST_MODE.variants
+      ? queryClient.prefetchQuery(
+          productVariantsListQueryOptions(
+            getServerProductVariants,
+            paginationInput,
+            filter
+          )
+        )
+      : queryClient.prefetchQuery(
+          productGroupsListQueryOptions(
+            getServerProductGroups,
+            paginationInput,
+            filter
+          )
+        ),
+    // The applied filter chip shows the category name on the first render.
+    filter?.categoryId
+      ? queryClient.prefetchQuery(
+          categoryQueryOptions(filter.categoryId, getServerCategory)
+        )
+      : undefined,
+  ]);
 
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>

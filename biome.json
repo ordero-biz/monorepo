@@ -38,6 +38,13 @@
     }
   },
   "files": {
-    "includes": ["apps/**", "packages/**", "*.json", "*.yaml", "*.yml"]
+    "includes": [
+      "apps/**",
+      "packages/**",
+      "tools/**",
+      "*.json",
+      "*.yaml",
+      "*.yml"
+    ]
   }
 }

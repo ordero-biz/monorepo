@@ -2,62 +2,64 @@ import { act, renderHook } from '@testing-library/react';
 import { PRODUCTS_LIST_MODE } from '@/lib/domain/products/constants';
 import { useProductsListMode } from './useProductsListMode';
 
-const navigationMocks = vi.hoisted(() => ({
-  pathname: '/products',
-  push: vi.fn(),
-  searchParams: new URLSearchParams(),
-}));
-
-vi.mock('next/navigation', async () => ({
-  ...(await vi.importActual<typeof import('next/navigation')>(
-    'next/navigation'
-  )),
-  usePathname: () => navigationMocks.pathname,
-  useRouter: () => ({
-    push: navigationMocks.push,
-  }),
-  useSearchParams: () => navigationMocks.searchParams,
-}));
-
 describe('useProductsListMode', () => {
   const resetPaginationMock = vi.fn();
 
   beforeEach(() => {
     resetPaginationMock.mockReset();
-    navigationMocks.push.mockReset();
-    navigationMocks.searchParams = new URLSearchParams();
   });
 
-  it('defaults to product variants', () => {
+  it('defaults to variants', () => {
     const { result } = renderHook(() =>
-      useProductsListMode({ resetPagination: resetPaginationMock })
+      useProductsListMode({
+        resetPagination: resetPaginationMock,
+        searchParams: new URLSearchParams(),
+      })
     );
 
-    expect(result.current.listMode).toBe(PRODUCTS_LIST_MODE.productVariants);
+    expect(result.current.listMode).toBe(PRODUCTS_LIST_MODE.variants);
   });
 
   it('uses the list mode from the URL', () => {
-    navigationMocks.searchParams = new URLSearchParams(
-      'listMode=product-groups'
-    );
-
     const { result } = renderHook(() =>
-      useProductsListMode({ resetPagination: resetPaginationMock })
+      useProductsListMode({
+        resetPagination: resetPaginationMock,
+        searchParams: new URLSearchParams('listMode=products'),
+      })
     );
 
-    expect(result.current.listMode).toBe(PRODUCTS_LIST_MODE.productGroups);
+    expect(result.current.listMode).toBe(PRODUCTS_LIST_MODE.products);
   });
 
   it('updates the list mode while resetting pagination', () => {
     const { result } = renderHook(() =>
-      useProductsListMode({ resetPagination: resetPaginationMock })
+      useProductsListMode({
+        resetPagination: resetPaginationMock,
+        searchParams: new URLSearchParams(),
+      })
     );
 
-    act(() => result.current.setListMode(PRODUCTS_LIST_MODE.productGroups));
+    act(() => result.current.setListMode(PRODUCTS_LIST_MODE.products));
 
-    expect(result.current.listMode).toBe(PRODUCTS_LIST_MODE.productGroups);
-    expect(resetPaginationMock).toHaveBeenCalledWith({
+    expect(resetPaginationMock).toHaveBeenCalledExactlyOnceWith({
       updateSearchParams: expect.any(Function),
     });
+
+    const nextSearchParams = new URLSearchParams();
+    resetPaginationMock.mock.calls[0][0].updateSearchParams(nextSearchParams);
+    expect(nextSearchParams.get('listMode')).toBe(PRODUCTS_LIST_MODE.products);
+  });
+
+  it('does not navigate when selecting the active list mode', () => {
+    const { result } = renderHook(() =>
+      useProductsListMode({
+        resetPagination: resetPaginationMock,
+        searchParams: new URLSearchParams('listMode=products'),
+      })
+    );
+
+    act(() => result.current.setListMode(PRODUCTS_LIST_MODE.products));
+
+    expect(resetPaginationMock).not.toHaveBeenCalled();
   });
 });

@@ -2,8 +2,8 @@
 
 import { Card, DataTable, PageHeader, Typography } from '@ordero/ui';
 import { AppBreadcrumbs } from '@/lib/components/AppBreadcrumbs';
+import { CurrencyValue } from '@/lib/components/CurrencyValue';
 import type { SupplyEntry } from '@/lib/domain/supplies/types';
-import { formatMoney } from '@/lib/utils/formatMoney';
 import { suppliesRootBreadcrumb } from '../../shared/breadcrumbs';
 import { SupplyStatusChip } from '../../shared/SupplyStatusChip';
 import { columns } from './columns';
@@ -83,7 +83,7 @@ export const SupplyReadOnly = ({ supply }: SupplyReadOnlyProps) => {
               product: <Typography variant="subtitle1">Total</Typography>,
               total: (
                 <Typography variant="subtitle1">
-                  {formatMoney(supply.totalPrice)}
+                  <CurrencyValue currency="USD" value={supply.totalPrice} />
                 </Typography>
               ),
             }}

@@ -4,14 +4,18 @@ import {
   parseBackendResponseData,
 } from '@ordero/next-api/server';
 import { cookies } from 'next/headers';
-import type { ProductGroup, ProductVariant } from '@/lib/domain/products/types';
+import type {
+  ProductGroup,
+  ProductGroupDetails,
+  ProductsListFilter,
+  ProductVariantListItem,
+} from '@/lib/domain/products/types';
+import { getProductsSearch } from '@/lib/domain/products/url';
 import { BACKEND_PRODUCT_PATHS } from '@/lib/server/api/path';
 import { fetchBackendResponse } from '@/lib/server/fetch';
 import type { PaginatedResponse } from '@/lib/server/types';
-import {
-  getPaginationSearch,
-  type PaginationSearchInput,
-} from '@/lib/utils/url';
+import { tokenizePath } from '@/lib/utils/tokenizePath';
+import type { PaginationSearchInput } from '@/lib/utils/url';
 
 const getServerToken = async () =>
   (await cookies()).get(AUTH_TOKEN_COOKIE_NAME)?.value;
@@ -51,14 +55,25 @@ const fetchProductResource = async <T>(
   };
 };
 
-export const getServerProductVariants = (input?: PaginationSearchInput) =>
-  fetchProductResource<PaginatedResponse<ProductVariant>>(
+export const getServerProductVariants = (
+  input?: PaginationSearchInput,
+  filter?: ProductsListFilter
+) =>
+  fetchProductResource<PaginatedResponse<ProductVariantListItem>>(
     BACKEND_PRODUCT_PATHS.productVariants,
-    getPaginationSearch(input)
+    getProductsSearch(input, filter)
   );
 
-export const getServerProductGroups = (input?: PaginationSearchInput) =>
+export const getServerProductGroups = (
+  input?: PaginationSearchInput,
+  filter?: ProductsListFilter
+) =>
   fetchProductResource<PaginatedResponse<ProductGroup>>(
     BACKEND_PRODUCT_PATHS.productGroups,
-    getPaginationSearch(input)
+    getProductsSearch(input, filter)
+  );
+
+export const getServerProductGroup = (productGroupId: string | number) =>
+  fetchProductResource<ProductGroupDetails>(
+    tokenizePath(BACKEND_PRODUCT_PATHS.productGroup, { id: productGroupId })
   );

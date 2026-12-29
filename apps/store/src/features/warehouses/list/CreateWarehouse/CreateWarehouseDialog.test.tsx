@@ -67,7 +67,7 @@ describe('CreateWarehouseDialog', () => {
     await user.click(within(dialog).getByRole('radio', { name: /^Active\b/ }));
 
     expect(
-      within(dialog).getByRole('button', { name: 'Publish' })
+      within(dialog).getByRole('button', { name: 'Activate' })
     ).toBeVisible();
   });
 
@@ -83,7 +83,7 @@ describe('CreateWarehouseDialog', () => {
     ).toBeVisible();
     expect(
       within(dialog).getByText(
-        'Fully functional. Can be used in supplies and tracked in analytics. Name and status cannot be edited after publishing'
+        'Fully functional. Can be used in supplies and tracked in analytics. Name and status cannot be edited after activation'
       )
     ).toBeVisible();
   });
@@ -122,7 +122,7 @@ describe('CreateWarehouseDialog', () => {
       ' Primary stock location '
     );
     await user.click(within(dialog).getByRole('radio', { name: /^Active\b/ }));
-    await user.click(within(dialog).getByRole('button', { name: 'Publish' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Activate' }));
 
     expect(createWarehouseMock).toHaveBeenCalledWith({
       name: 'Main Warehouse',

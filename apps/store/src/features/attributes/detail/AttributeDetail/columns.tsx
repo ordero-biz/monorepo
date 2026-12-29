@@ -10,14 +10,14 @@ import type { AttributeValue } from '@/lib/domain/attributes/types';
 import { AttributeStatusChip } from '../../shared/AttributeStatusChip';
 
 type GetColumnsArgs = {
-  canPublishAttributeValue: boolean;
+  canActivateAttributeValue: boolean;
   onActivateAttributeValue: (attributeValue: AttributeValue) => void;
   onDeleteAttributeValue: (attributeValue: AttributeValue) => void;
   onUpdateAttributeValue: (attributeValue: AttributeValue) => void;
 };
 
 export const getColumns = ({
-  canPublishAttributeValue,
+  canActivateAttributeValue,
   onActivateAttributeValue,
   onDeleteAttributeValue,
   onUpdateAttributeValue,
@@ -72,7 +72,7 @@ export const getColumns = ({
                       />
                       Edit
                     </Menu.Item>
-                    {canPublishAttributeValue ? (
+                    {canActivateAttributeValue ? (
                       <Menu.Item
                         onClick={() => onActivateAttributeValue(row.original)}
                       >
@@ -80,7 +80,7 @@ export const getColumns = ({
                           aria-hidden="true"
                           className="size-[var(--icon-button-xs-icon)]"
                         />
-                        Publish
+                        Activate
                       </Menu.Item>
                     ) : null}
                   </>

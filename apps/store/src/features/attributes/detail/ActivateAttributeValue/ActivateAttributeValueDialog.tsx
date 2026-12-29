@@ -26,13 +26,13 @@ export const ActivateAttributeValueDialog = ({
         <Dialog.Viewport>
           <Dialog.Popup size="xs">
             <Dialog.Header>
-              <Dialog.Title>Publish attribute value</Dialog.Title>
+              <Dialog.Title>Activate attribute value</Dialog.Title>
             </Dialog.Header>
 
             <Dialog.Content>
               <div className="flex flex-col gap-[var(--space-2)]">
                 <Typography variant="body1">
-                  Are you sure you want to publish this attribute value? Once
+                  Are you sure you want to activate this attribute value? Once
                   active, it will be fully functional and available for
                   products.
                 </Typography>
@@ -55,7 +55,7 @@ export const ActivateAttributeValueDialog = ({
                 onClick={handleActivate}
                 type="button"
               >
-                {isActivating ? 'Publishing...' : 'Publish'}
+                {isActivating ? 'Activating...' : 'Activate'}
               </Button>
             </Dialog.Footer>
           </Dialog.Popup>

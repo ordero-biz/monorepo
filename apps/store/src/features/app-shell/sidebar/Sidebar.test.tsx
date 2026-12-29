@@ -90,6 +90,15 @@ describe('Store sidebar', () => {
       within(sidebar).getByRole('link', { name: 'Supplies' })
     ).toHaveAttribute('href', '/warehouse/supplies');
     expect(
+      within(sidebar).getByRole('link', { name: 'Transfers' })
+    ).toHaveAttribute('href', '/warehouse/transfers');
+    expect(
+      within(sidebar).getByRole('link', { name: 'Surpluses' })
+    ).toHaveAttribute('href', '/warehouse/surpluses');
+    expect(
+      within(sidebar).getByRole('link', { name: 'Losses' })
+    ).toHaveAttribute('href', '/warehouse/losses');
+    expect(
       within(sidebar).getByRole('link', { name: 'Suppliers' })
     ).toHaveAttribute('href', '/warehouse/suppliers');
     expect(
@@ -99,6 +108,9 @@ describe('Store sidebar', () => {
     for (const linkName of [
       'Warehouse',
       'Supplies',
+      'Transfers',
+      'Surpluses',
+      'Losses',
       'Suppliers',
       'Units of measurement',
     ]) {
@@ -128,8 +140,11 @@ describe('Store sidebar', () => {
     ).not.toHaveAttribute('aria-current');
   });
 
-  it('highlights the products link for the products route', () => {
-    mocks.pathname = '/products';
+  it.each([
+    '/products',
+    '/products/add',
+  ])('highlights the Products link on %s', (pathname) => {
+    mocks.pathname = pathname;
 
     setup();
 

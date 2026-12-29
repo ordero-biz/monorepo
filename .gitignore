@@ -4,6 +4,7 @@ node_modules
 .pnpm-debug.log
 .turbo
 .next
+.next-docs/
 .dist
 .out
 storybook-static
@@ -11,6 +12,7 @@ storybook-static
 .env
 .env.local
 .env.*.local
+certificates/
 .playwright-cli/
 
 # tooling
@@ -28,3 +30,6 @@ playwright-report/
 blob-report/
 playwright/.cache/
 playwright/.auth/
+
+# Claude Code
+.claude/

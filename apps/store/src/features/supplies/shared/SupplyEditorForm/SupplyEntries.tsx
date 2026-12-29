@@ -1,148 +1,159 @@
 'use client';
 
+import { Button, DataTable, Typography } from '@ordero/ui';
+import { useSelector } from '@tanstack/react-store';
+import { useMemo } from 'react';
 import {
-  Button,
-  DataTable,
-  Typography,
-  useDataTableSelection,
-} from '@ordero/ui';
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+  CollectionErrorSummary,
+  compareCollectionRows,
+  useEditableCollectionTable,
+} from '@/lib/components/EditableCollection';
 import { getColumns } from './columns';
 import { SupplyActions } from './SupplyActions';
-import type { SupplyEntriesProps, SupplyEntryFormValues } from './types';
+import type { SupplyTableRow as ProductRow, SupplyEntriesProps } from './types';
 import {
   createEmptySupplyEntry,
   getSupplyTotal,
   hasOnlyBlankSupplyEntry,
-} from './utils';
+} from './utils/entries';
+import {
+  editEntry,
+  removeEntries,
+  selectErrors,
+  validateEntries,
+} from './utils/entryCollection';
 
-const getRowId = (entry: SupplyEntryFormValues) => entry.clientId;
-
-const getRowCheckboxAriaLabel = (entry: SupplyEntryFormValues) =>
+const sameTableRows = compareCollectionRows<ProductRow>(
+  (row) => row.productVariant
+);
+const virtualization = {
+  threshold: 30,
+  estimateRowHeight: (row: ProductRow) => (row.productVariant ? 73 : 65),
+};
+const getRowCheckboxAriaLabel = (entry: ProductRow) =>
   `Select ${entry.productVariant?.name || 'supply entry'}`;
 
 export const SupplyEntries = ({
   disabled,
-  entries,
+  blurredFields,
   form,
-  onSaveDraft,
   onFinalize,
   pendingIntent,
 }: SupplyEntriesProps) => {
-  const nextClientId = useRef(0);
-  const addProductButtonRef = useRef<HTMLButtonElement>(null);
-  const scrollAfterEntryCount = useRef<number | null>(null);
+  const entries: ProductRow[] = useSelector(
+    form.store,
+    (state) => state.values.supplyEntries,
+    { compare: sameTableRows }
+  );
   const lastEntry = entries.at(-1);
-  const { clearSelection, selectedRows, selection } = useDataTableSelection({
-    data: entries,
-    getRowCheckboxAriaLabel,
+  const {
+    bodyRef,
+    errorRecovery,
+    rowVirtualization,
     getRowId,
+    clearSelection,
+    selectedCount,
+    selection,
+    addRowButtonRef: addProductButtonRef,
+    appendRowAndScroll,
+    deleteRow: deleteEntry,
+    deleteSelectedRows,
+  } = useEditableCollectionTable({
+    rows: entries,
+    virtualization,
+    getRowCheckboxAriaLabel,
     selectAllCheckboxAriaLabel: 'Select all supply entries',
+    getRows: () => form.state.values.supplyEntries,
+    isSubmitting: () => form.state.isSubmitting,
+    pushRow: (entry) =>
+      form.pushFieldValue('supplyEntries', entry, {
+        dontValidate: true,
+      }),
+    removeRows: (ids) => removeEntries({ form, ids, blurredFields }),
+    createEmptyRow: createEmptySupplyEntry,
+    hasOnlyBlankRow: hasOnlyBlankSupplyEntry,
   });
-
-  const appendEntry = useCallback(() => {
-    form.pushFieldValue(
-      'supplyEntries',
-      createEmptySupplyEntry(`new-${nextClientId.current++}`)
-    );
-  }, [form]);
-
-  const scheduleScrollAfterAppend = () => {
-    scrollAfterEntryCount.current = entries.length + 1;
-  };
-
-  useEffect(() => {
-    if (scrollAfterEntryCount.current !== entries.length) {
-      return;
-    }
-
-    scrollAfterEntryCount.current = null;
-    addProductButtonRef.current?.scrollIntoView?.({
-      block: 'center',
-      inline: 'nearest',
-    });
-  }, [entries.length]);
-
-  const deleteRows = useCallback(
-    async (clientIds: Set<string>) => {
-      if (
-        form.state.isSubmitting ||
-        hasOnlyBlankSupplyEntry(form.state.values.supplyEntries)
-      ) {
-        return;
-      }
-      const indexes = form.state.values.supplyEntries.flatMap((entry, index) =>
-        clientIds.has(entry.clientId) ? [index] : []
-      );
-      for (const index of indexes.reverse()) {
-        await form.removeFieldValue('supplyEntries', index);
-      }
-      if (form.state.values.supplyEntries.length === 0) {
-        appendEntry();
-      }
-      clearSelection();
-    },
-    [appendEntry, clearSelection, form]
-  );
-
-  const deleteEntry = useCallback(
-    (clientId: string) => deleteRows(new Set([clientId])),
-    [deleteRows]
-  );
 
   const columns = useMemo(
     () =>
       getColumns({
-        form,
+        store: form.store,
+        blurredFields,
+        onEdit: (change) => editEntry(form, change),
         onDeleteEntry: deleteEntry,
       }),
-    [deleteEntry, form]
+    [deleteEntry, form, blurredFields]
   );
 
+  // Keep the summary outside the totals subscription so typing doesn't rerender it.
+  const errorSummary = (
+    <CollectionErrorSummary
+      blurredFields={blurredFields}
+      {...errorRecovery}
+      store={form.store}
+      selectErrors={selectErrors}
+      disabled={disabled}
+      itemLabel="Product"
+    />
+  );
   return (
     <>
+      {/* Validate every row on submit. Individual edits validate just one cell. */}
+      <form.Field
+        name="supplyEntries"
+        validators={{ onChange: validateEntries }}
+      >
+        {() => null}
+      </form.Field>
       <div className="flex flex-col gap-[var(--space-2)]">
         <Typography variant="h6">Supply products</Typography>
         <DataTable
+          bodyRef={bodyRef}
           ariaLabel="Supply entries"
           columns={columns}
+          rowVirtualization={rowVirtualization}
           data={entries}
           emptyMessage="No products in this supply."
+          footer={
+            <div className="flex w-full flex-col">
+              <form.Subscribe selector={(state) => state.isSubmitting}>
+                {(isSubmitting) => (
+                  <Button
+                    disabled={
+                      disabled ||
+                      isSubmitting ||
+                      Boolean(lastEntry && !lastEntry.productVariant)
+                    }
+                    onClick={appendRowAndScroll}
+                    ref={addProductButtonRef}
+                    type="button"
+                    variant="text"
+                  >
+                    + Add another product
+                  </Button>
+                )}
+              </form.Subscribe>
+            </div>
+          }
           getRowId={getRowId}
           selection={selection}
         />
-        <form.Subscribe selector={(state) => state.isSubmitting}>
-          {(isSubmitting) => (
-            <Button
-              disabled={
-                disabled ||
-                isSubmitting ||
-                Boolean(lastEntry && !lastEntry.productVariant)
-              }
-              onClick={() => {
-                scheduleScrollAfterAppend();
-                appendEntry();
-              }}
-              ref={addProductButtonRef}
-              type="button"
-              variant="text"
-            >
-              + Add another product
-            </Button>
-          )}
-        </form.Subscribe>
       </div>
 
-      <SupplyActions
-        {...getSupplyTotal(form.state.values)}
-        deleteDisabled={disabled || hasOnlyBlankSupplyEntry(entries)}
-        onClearSelection={clearSelection}
-        onDeleteSelected={() => deleteRows(new Set(selectedRows.map(getRowId)))}
-        onFinalize={onFinalize}
-        onSaveDraft={onSaveDraft}
-        pendingIntent={pendingIntent}
-        selectedCount={selectedRows.length}
-      />
+      <form.Subscribe selector={(state) => state.values.supplyEntries}>
+        {(currentEntries) => (
+          <SupplyActions
+            errorSummary={errorSummary}
+            {...getSupplyTotal({ supplyEntries: currentEntries })}
+            deleteDisabled={disabled || hasOnlyBlankSupplyEntry(currentEntries)}
+            onClearSelection={clearSelection}
+            onDeleteSelected={deleteSelectedRows}
+            onFinalize={onFinalize}
+            pendingIntent={pendingIntent}
+            selectedCount={selectedCount}
+          />
+        )}
+      </form.Subscribe>
     </>
   );
 };

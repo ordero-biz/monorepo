@@ -49,7 +49,7 @@ export const AttributeDetailValues = ({
   const columns = useMemo(
     () =>
       getColumns({
-        canPublishAttributeValue:
+        canActivateAttributeValue:
           attributeQuery.data?.status === ATTRIBUTE_STATUS.ACTIVE,
         onActivateAttributeValue: setActivatingAttributeValue,
         onDeleteAttributeValue: setDeletingAttributeValue,

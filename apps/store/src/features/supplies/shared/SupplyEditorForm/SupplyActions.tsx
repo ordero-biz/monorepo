@@ -4,19 +4,19 @@ import { Button, ContextualActionBar, Dialog, Typography } from '@ordero/ui';
 import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { BaseLayoutContextualActionBar } from '@/features/app-shell';
+import { CurrencyValue } from '@/lib/components/CurrencyValue';
 import { FormConflictResolver } from '@/lib/components/FormConflictResolver';
-import { formatMoney } from '@/lib/utils/formatMoney';
 import type { SupplyActionsProps } from './types';
 
 export const SupplyActions = ({
   count,
+  errorSummary,
   deleteDisabled = false,
   selectedCount,
   onClearSelection,
   onDeleteSelected,
   total,
   pendingIntent,
-  onSaveDraft,
   onFinalize,
 }: SupplyActionsProps) => {
   const resolver = FormConflictResolver.useContext();
@@ -26,23 +26,46 @@ export const SupplyActions = ({
 
   return (
     <>
-      <div aria-hidden="true" className="h-[var(--space-12)]" />
+      <div
+        aria-hidden="true"
+        className="h-[var(--space-12)] max-sm:h-[calc(2*var(--space-12))]"
+      />
       <BaseLayoutContextualActionBar>
-        {selectedCount > 0 ? (
-          <ContextualActionBar.Root ariaLabel="Supply entry bulk actions">
+        <ContextualActionBar.Root
+          ariaLabel={
+            selectedCount > 0
+              ? 'Supply entry bulk actions'
+              : 'Supply creation actions'
+          }
+        >
+          <div className="min-w-0 grow basis-64">
             <ContextualActionBar.Left>
-              <Typography variant="body2">{selectedCount} selected</Typography>
-              <Button
-                color="inherit"
-                onClick={onClearSelection}
-                size="s"
-                type="button"
-                variant="text"
-              >
-                Clear selection
-              </Button>
+              {selectedCount > 0 ? (
+                <>
+                  <Typography variant="body2">
+                    {selectedCount} selected
+                  </Typography>
+                  <Button
+                    color="inherit"
+                    onClick={onClearSelection}
+                    size="s"
+                    type="button"
+                    variant="text"
+                  >
+                    Clear selection
+                  </Button>
+                </>
+              ) : (
+                <Typography variant="body2">
+                  {count} {count === 1 ? 'product' : 'products'} · Total{' '}
+                  <CurrencyValue currency="USD" value={total} />
+                </Typography>
+              )}
+              {errorSummary}
             </ContextualActionBar.Left>
-            <ContextualActionBar.Right>
+          </div>
+          <ContextualActionBar.Right>
+            {selectedCount > 0 ? (
               <Button
                 color="error"
                 disabled={deleteDisabled}
@@ -54,25 +77,14 @@ export const SupplyActions = ({
               >
                 Delete
               </Button>
-            </ContextualActionBar.Right>
-          </ContextualActionBar.Root>
-        ) : (
-          <ContextualActionBar.Root ariaLabel="Supply creation actions">
-            <ContextualActionBar.Left>
-              <Typography variant="body2">
-                {count} {count === 1 ? 'product' : 'products'} · Total{' '}
-                {formatMoney(total)}
-              </Typography>
-            </ContextualActionBar.Left>
-            <ContextualActionBar.Right>
-              <div className="flex items-center gap-[var(--space-1)]">
+            ) : (
+              <div className="flex flex-wrap items-center gap-[var(--space-1)]">
                 <FormConflictResolver.ReviewButton />
                 <Button
                   color="inherit"
                   disabled={isSubmitting || submitDisabled}
-                  onClick={onSaveDraft}
                   size="m"
-                  type="button"
+                  type="submit"
                   variant="outlined"
                 >
                   {pendingIntent === 'draft' ? 'Saving...' : 'Save draft'}
@@ -89,9 +101,9 @@ export const SupplyActions = ({
                     : 'Finalize supply'}
                 </Button>
               </div>
-            </ContextualActionBar.Right>
-          </ContextualActionBar.Root>
-        )}
+            )}
+          </ContextualActionBar.Right>
+        </ContextualActionBar.Root>
       </BaseLayoutContextualActionBar>
       <Dialog.Root
         onOpenChange={setFinalizeDialogOpen}

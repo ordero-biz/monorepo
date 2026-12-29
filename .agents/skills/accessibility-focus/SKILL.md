@@ -1,13 +1,14 @@
 ---
 name: accessibility-focus
-description: Use when adding or refactoring initial focus, invalid-field focus, or trigger focus restoration in store app editors. Reuse the accessibility hooks and verify their lifecycle instead of adding per-field refs or duplicated focus effects.
+description: Implement or review initial focus, invalid-field priority and trigger focus restoration in Store editors. Reuse the Store focus hooks and preserve their lifecycle.
 ---
 
 # Accessibility Focus
 
-Read [Accessibility Focus Hooks](../../../docs/accessibility-focus.md) for the
-APIs, integration examples, limitations, and test commands. The implementations
-and their tests live in `apps/store/src/lib/hooks/accessibility`.
+The hooks and their tests live in `apps/store/src/lib/hooks/accessibility`. See
+[Accessibility Focus Hooks](../../../docs/accessibility-focus.md) for API details,
+integration examples and test commands. Use [web-accessibility](../web-accessibility/SKILL.md)
+when the change also affects widget semantics, keyboard navigation or focus containment.
 
 ## Choose the owner
 
@@ -36,10 +37,11 @@ and their tests live in `apps/store/src/lib/hooks/accessibility`.
 
 ## Validate the user-visible result
 
-Follow the repo's TS/React and UI testing conventions. Cover the behavior
-affected by the change: initial focus, invalid-field priority, Apply/Cancel
-restoration, or focus preservation during rerenders. Use role/name queries and
-focus assertions; wait for the animation frame when testing initial focus.
-Use browser coverage when CSS visibility, overlays, or portals determine the
-result. Run the focused tests and typecheck, and keep the documentation aligned
-when changing a hook's public behavior.
+In static review, trace when the hook owner, controls and return target are
+mounted. Flag any behavior that depends on browser visibility or portals.
+
+When implementing a change, run focused tests and typecheck. Cover the affected
+behavior with role/name queries and focus assertions. Wait for the animation
+frame when testing initial focus. Use browser coverage when CSS visibility,
+overlays or portals determine the result. Update the hook documentation when its
+public behavior changes.

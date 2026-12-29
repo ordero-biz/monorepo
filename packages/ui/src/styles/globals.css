@@ -5,7 +5,11 @@
 @import './tokens-typography.css';
 @import './component-tokens.css';
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
+  color-scheme: light;
+
   /* shadcn semantic tokens */
   --background: var(--background-default);
   --foreground: var(--text-primary);
@@ -38,6 +42,8 @@
 }
 
 .dark {
+  color-scheme: dark;
+
   --background: var(--background-default);
   --foreground: var(--text-primary);
   --card: var(--background-paper);

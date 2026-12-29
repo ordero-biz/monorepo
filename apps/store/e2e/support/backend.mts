@@ -4,9 +4,19 @@ import {
   type ServerResponse,
 } from 'node:http';
 import type { CreateSupplyData } from '../../src/lib/client/api/supplies/index';
+import type {
+  CreateTransferData,
+  UpdateTransferFieldData,
+} from '../../src/lib/client/api/transfers/index';
 import type { Category } from '../../src/lib/domain/categories/types';
-import type { ProductVariant } from '../../src/lib/domain/products/types';
+import type { LossDetails } from '../../src/lib/domain/losses/types';
+import type {
+  ProductGroupDetails,
+  ProductVariant,
+} from '../../src/lib/domain/products/types';
 import type { SupplyDetails } from '../../src/lib/domain/supplies/types';
+import type { SurplusDetails } from '../../src/lib/domain/surpluses/types';
+import type { TransferDetails } from '../../src/lib/domain/transfers/types';
 import type {
   Warehouse,
   WarehouseStockItem,
@@ -17,9 +27,15 @@ import type {
 // including SSR requests, so tests can run independently and in parallel.
 type Session = {
   categories?: Category[];
+  warehouses?: Warehouse[];
   warehouseStock?: WarehouseStockItem[];
+  warehouseStockById?: Record<number, WarehouseStockItem[]>;
   warehouseSupplies?: WarehouseSupply[];
   saved: SupplyDetails;
+  savedLoss?: LossDetails;
+  savedSurplus?: SurplusDetails;
+  savedTransfer?: TransferDetails;
+  productGroup?: ProductGroupDetails;
   products: ProductVariant[];
   unit: SupplyDetails['supplyEntries'][number]['unitOfMeasurement'];
   readError?: boolean;
@@ -46,6 +62,49 @@ const respond = ({
 const paginate = (content: unknown[]) => ({
   content,
   page: { size: 100, number: 1, totalElements: content.length, totalPages: 1 },
+});
+
+const filterByName = <T extends { name: string }>(
+  items: T[],
+  search: string | null
+) =>
+  items.filter(({ name }) =>
+    name.toLowerCase().includes(search?.toLowerCase() ?? '')
+  );
+
+// The service also matches subcategories; test sessions have no category tree.
+const matchesCategory = (
+  categoryId: string | null,
+  productGroup: ProductGroupDetails | undefined
+) => !categoryId || productGroup?.category?.id === Number(categoryId);
+
+const filterSuppliesByNumber = (
+  supplies: SupplyDetails[],
+  search: string | null
+) => {
+  if (!search) {
+    return supplies;
+  }
+
+  const normalizedSearch = search.toLowerCase();
+
+  return supplies.filter(({ supplierInvoiceNumber, supplyNumber }) =>
+    [supplyNumber, supplierInvoiceNumber].some((number) =>
+      number?.toLowerCase().startsWith(normalizedSearch)
+    )
+  );
+};
+
+// GET /products/variants returns each variant with its product summary and without attribute values.
+const toVariantListItem = (
+  { productVariantAttributeValues: _attributes, ...variant }: ProductVariant,
+  productGroup: ProductGroupDetails | undefined
+) => ({
+  ...variant,
+  product: {
+    id: productGroup?.id ?? variant.id,
+    name: productGroup?.name ?? variant.name,
+  },
 });
 
 const server = createServer(async (request, response) => {
@@ -85,6 +144,18 @@ const server = createServer(async (request, response) => {
           name: 'Supply reviewer',
           email: 'reviewer@example.test',
         },
+      });
+      return;
+    }
+    const categoryPath = /^\/api\/v1\/categories\/(\d+)$/.exec(path);
+    if (categoryPath && request.method === 'GET' && session.categories) {
+      const category = session.categories.find(
+        ({ id }) => id === Number(categoryPath[1])
+      );
+      respond({
+        response,
+        status: category ? 200 : 404,
+        body: category ?? { message: 'Category not found' },
       });
       return;
     }
@@ -133,6 +204,36 @@ const server = createServer(async (request, response) => {
         0
       ),
     };
+    const warehouseId = path.match(/^\/api\/v1\/warehouses\/(\d+)$/)?.[1];
+    if (warehouseId && session.warehouses) {
+      const current = session.warehouses.find(
+        ({ id }) => id === Number(warehouseId)
+      );
+      if (!current) {
+        respond({
+          response,
+          status: 404,
+          body: { message: 'Warehouse not found.' },
+        });
+        return;
+      }
+      if (request.method === 'PATCH') {
+        const { status } = await readJson<Pick<Warehouse, 'status'>>(request);
+        if (current.status !== 'DRAFT' || status !== 'ACTIVE') {
+          respond({
+            response,
+            status: 409,
+            body: { message: 'Only a draft warehouse can be published.' },
+          });
+          return;
+        }
+        current.status = status;
+      }
+      if (request.method === 'GET' || request.method === 'PATCH') {
+        respond({ response, body: current });
+        return;
+      }
+    }
     if (
       request.method === 'GET' &&
       path === `/api/v1/warehouses/${saved.warehouse.id}`
@@ -143,11 +244,19 @@ const server = createServer(async (request, response) => {
       });
       return;
     }
+    const stockWarehouseId = path.match(
+      /^\/api\/v1\/warehouses\/(\d+)\/stock$/
+    )?.[1];
     if (
       request.method === 'GET' &&
-      path === `/api/v1/warehouses/${saved.warehouse.id}/stock`
+      stockWarehouseId &&
+      (session.warehouseStockById?.[Number(stockWarehouseId)] ||
+        Number(stockWarehouseId) === saved.warehouse.id)
     ) {
-      const stock = session.warehouseStock ?? [];
+      const stock =
+        session.warehouseStockById?.[Number(stockWarehouseId)] ??
+        session.warehouseStock ??
+        [];
       const page = Number(url.searchParams.get('page') ?? 0);
       const size = Number(url.searchParams.get('size') ?? 10);
       respond({
@@ -258,11 +367,297 @@ const server = createServer(async (request, response) => {
       respond({ response, body: session.saved });
       return;
     }
+    const savedLoss = session.savedLoss;
+    if (
+      savedLoss &&
+      request.method === 'GET' &&
+      path === `/api/v1/inventory-losses/${savedLoss.id}`
+    ) {
+      respond({ response, body: savedLoss });
+      return;
+    }
+
+    const savedSurplus = session.savedSurplus;
+    if (
+      savedSurplus &&
+      request.method === 'GET' &&
+      path === `/api/v1/inventory-surpluses/${savedSurplus.id}`
+    ) {
+      respond({ response, body: savedSurplus });
+      return;
+    }
+    const savedTransfer = session.savedTransfer;
+    const isTransferDetail =
+      savedTransfer !== undefined &&
+      path === `/api/v1/warehouse-transfers/${savedTransfer.id}`;
+    if (isTransferDetail && request.method === 'GET') {
+      respond({
+        response,
+        status: session.readError ? 503 : 200,
+        body: session.readError
+          ? { message: 'Temporary test outage.' }
+          : savedTransfer,
+      });
+      return;
+    }
+    if (
+      savedTransfer &&
+      ((isTransferDetail && request.method === 'PATCH') ||
+        (path === '/api/v1/warehouse-transfers' && request.method === 'POST'))
+    ) {
+      const input = await readJson<
+        (CreateTransferData | UpdateTransferFieldData) & {
+          expectedVersion?: number;
+        }
+      >(request);
+      if (
+        request.method === 'PATCH' &&
+        (input.expectedVersion !== savedTransfer.version ||
+          savedTransfer.status !== 'DRAFT')
+      ) {
+        respond({
+          response,
+          status: 409,
+          body: { message: 'This transfer was changed by another user.' },
+        });
+        return;
+      }
+      const {
+        expectedVersion: _version,
+        transferEntries,
+        sourceWarehouseId,
+        destinationWarehouseId,
+        ...fields
+      } = input;
+      const findWarehouse = (id?: number) => {
+        if (id === undefined) return undefined;
+        const match = (session.warehouses ?? [warehouse]).find(
+          (candidate) => candidate.id === id
+        );
+        if (!match) throw new Error(`Unknown test warehouse ${id}`);
+        return { id: match.id, name: match.name, status: match.status };
+      };
+      const sourceStock =
+        session.warehouseStockById?.[
+          sourceWarehouseId ?? savedTransfer.sourceWarehouse.id
+        ] ?? [];
+      const entries =
+        transferEntries?.map((entry, index) => {
+          const product = session.products.find(
+            ({ id }) => id === entry.productVariantId
+          );
+          if (!product) {
+            throw new Error(`Unknown test product ${entry.productVariantId}`);
+          }
+          return {
+            id: savedTransfer.version * 100 + index,
+            productVariant: {
+              id: product.id,
+              name: product.name,
+              sku: product.sku,
+              barcode: product.barcode,
+            },
+            unitOfMeasurement: session.unit,
+            quantity: entry.quantity,
+            availableQuantity:
+              sourceStock.find((item) => item.productVariant.id === product.id)
+                ?.quantity ?? null,
+            receivedQuantity: null,
+            comment: entry.comment ?? null,
+          };
+        }) ?? (request.method === 'POST' ? [] : savedTransfer.transferEntries);
+      session.savedTransfer = {
+        ...savedTransfer,
+        ...(request.method === 'POST' ? { comment: null } : {}),
+        ...fields,
+        sourceWarehouse:
+          findWarehouse(sourceWarehouseId) ?? savedTransfer.sourceWarehouse,
+        destinationWarehouse:
+          findWarehouse(destinationWarehouseId) ??
+          savedTransfer.destinationWarehouse,
+        transferEntries: entries,
+        version: request.method === 'POST' ? 1 : savedTransfer.version + 1,
+      };
+      respond({ response, body: session.savedTransfer });
+      return;
+    }
+    const productGroupMatch = path.match(/^\/api\/v1\/products\/(\d+)$/);
+    if (
+      productGroupMatch &&
+      session.productGroup &&
+      String(session.productGroup.id) === productGroupMatch[1]
+    ) {
+      if (request.method === 'GET') {
+        respond({ response, body: session.productGroup });
+        return;
+      }
+      if (request.method === 'PATCH') {
+        const body = await readJson<{
+          description?: string | null;
+          name?: string;
+          status?: ProductGroupDetails['status'];
+        }>(request);
+        session.productGroup = {
+          ...session.productGroup,
+          ...(body.name !== undefined ? { name: body.name } : {}),
+          ...(body.description !== undefined
+            ? { description: body.description ?? '' }
+            : {}),
+          ...(body.status !== undefined ? { status: body.status } : {}),
+        };
+        respond({ response, body: session.productGroup });
+        return;
+      }
+      if (request.method === 'DELETE') {
+        const deletedVariantIds = new Set(
+          (session.productGroup.productVariants ?? []).map(({ id }) => id)
+        );
+        session.productGroup = undefined;
+        session.products = session.products.filter(
+          (item) => !deletedVariantIds.has(item.id)
+        );
+        response.writeHead(200);
+        response.end();
+        return;
+      }
+    }
+    const createVariantsMatch = path.match(
+      /^\/api\/v1\/products\/(\d+)\/variants$/
+    );
+    if (
+      request.method === 'POST' &&
+      createVariantsMatch &&
+      session.productGroup &&
+      String(session.productGroup.id) === createVariantsMatch[1]
+    ) {
+      const inputs =
+        await readJson<
+          {
+            barcode: string;
+            description?: string;
+            name: string;
+            sku: string;
+            status?: ProductVariant['status'];
+          }[]
+        >(request);
+      const existingVariants = session.productGroup.productVariants ?? [];
+      const nextBaseId =
+        existingVariants.reduce((max, item) => Math.max(max, item.id), 200) + 1;
+      const createdVariants: ProductVariant[] = inputs.map((item, index) => ({
+        id: nextBaseId + index,
+        name: item.name,
+        description: item.description ?? '',
+        status: item.status ?? 'DRAFT',
+        sku: item.sku,
+        barcode: item.barcode,
+        createdAt: '2026-07-04T10:00:00.000Z',
+        productVariantAttributeValues: [],
+      }));
+      session.productGroup = {
+        ...session.productGroup,
+        productVariants: [...existingVariants, ...createdVariants],
+      };
+      session.products = [...session.products, ...createdVariants];
+      respond({
+        response,
+        body: createdVariants.map((variant) => ({
+          id: variant.id,
+          sku: variant.sku,
+          barcode: variant.barcode,
+          productVariantAttributeValues: variant.productVariantAttributeValues,
+        })),
+      });
+      return;
+    }
+    const productVariantMatch = path.match(
+      /^\/api\/v1\/products\/variants\/(\d+)$/
+    );
+    if (productVariantMatch && session.productGroup) {
+      const variantId = Number(productVariantMatch[1]);
+      const existingVariants = session.productGroup.productVariants ?? [];
+      const targetIndex = existingVariants.findIndex(
+        (variant) => variant.id === variantId
+      );
+      if (targetIndex === -1) {
+        respond({
+          response,
+          status: 404,
+          body: { message: 'Variant not found.' },
+        });
+        return;
+      }
+      if (request.method === 'PATCH') {
+        const patch = await readJson<{
+          barcode?: string;
+          description?: string | null;
+          name?: string;
+          sku?: string;
+          status?: ProductVariant['status'];
+        }>(request);
+        const current = existingVariants[targetIndex];
+        const updated: ProductVariant = {
+          ...current,
+          ...(patch.name !== undefined ? { name: patch.name } : {}),
+          ...(patch.sku !== undefined ? { sku: patch.sku } : {}),
+          ...(patch.barcode !== undefined ? { barcode: patch.barcode } : {}),
+          ...(patch.description !== undefined
+            ? { description: patch.description ?? '' }
+            : {}),
+          ...(patch.status !== undefined ? { status: patch.status } : {}),
+        };
+        const nextVariants = [...existingVariants];
+        nextVariants[targetIndex] = updated;
+        session.productGroup = {
+          ...session.productGroup,
+          productVariants: nextVariants,
+        };
+        session.products = session.products.map((item) =>
+          item.id === variantId ? updated : item
+        );
+        respond({ response, body: updated });
+        return;
+      }
+      if (request.method === 'DELETE') {
+        session.productGroup = {
+          ...session.productGroup,
+          productVariants: existingVariants.filter(
+            (variant) => variant.id !== variantId
+          ),
+        };
+        session.products = session.products.filter(
+          (item) => item.id !== variantId
+        );
+        response.writeHead(204);
+        response.end();
+        return;
+      }
+    }
     const lists: Record<string, unknown[]> = {
-      '/api/v1/supplies': [saved],
+      '/api/v1/supplies': filterSuppliesByNumber(
+        [saved],
+        url.searchParams.get('search')
+      ),
+      '/api/v1/warehouse-transfers': savedTransfer ? [savedTransfer] : [],
       '/api/v1/suppliers': [saved.supplier],
-      '/api/v1/warehouses': [warehouse],
-      '/api/v1/products/variants': session.products,
+      '/api/v1/warehouses': session.warehouses ?? [warehouse],
+      '/api/v1/products': filterByName(
+        session.productGroup ? [session.productGroup] : [],
+        url.searchParams.get('search')
+      ).filter(() =>
+        matchesCategory(
+          url.searchParams.get('categoryId'),
+          session.productGroup
+        )
+      ),
+      '/api/v1/products/variants': filterByName(
+        matchesCategory(
+          url.searchParams.get('categoryId'),
+          session.productGroup
+        )
+          ? session.products
+          : [],
+        url.searchParams.get('search')
+      ).map((variant) => toVariantListItem(variant, session.productGroup)),
       '/api/v1/units-of-measurement': [session.unit],
     };
     if (request.method === 'GET' && lists[path]) {

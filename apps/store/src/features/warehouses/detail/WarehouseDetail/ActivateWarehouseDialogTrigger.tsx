@@ -18,7 +18,7 @@ export const ActivateWarehouseDialogTrigger = ({
         size="m"
         type="button"
       >
-        Publish
+        Activate
       </Button>
       <ActivateWarehouseDialog
         onOpenChange={setOpen}

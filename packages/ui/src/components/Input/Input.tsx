@@ -4,28 +4,14 @@ import {
   type InputChangeEventDetails,
   Input as InputPrimitive,
 } from '@base-ui/react/input';
-import type { CSSProperties } from 'react';
 import { useEffect, useState } from 'react';
+import {
+  fieldFrameClassNames,
+  fieldHeightClassNames,
+  getFieldStateClassName,
+} from '@/ui/lib/fieldStyles';
 import { cn } from '@/ui/lib/utils';
 import type { InputProps } from './types';
-
-const inputFrameClassNames = {
-  outlined:
-    'relative flex w-full min-w-0 rounded-[var(--textfield-outlined-radius)] bg-background px-[var(--textfield-outlined-px)] shadow-[var(--_input-outline-shadow)] transition-[box-shadow] hover:shadow-[var(--_input-hover-outline-shadow)]',
-  filled:
-    'relative flex w-full min-w-0 rounded-[var(--textfield-filled-radius)] bg-[var(--_input-background)] px-[var(--textfield-filled-pl)] pr-[var(--textfield-filled-pr)] transition-[background-color] hover:bg-[var(--_input-hover-background)]',
-} as const;
-
-const inputFrameSizeClassNames = {
-  outlined: {
-    m: 'h-[var(--textfield-outlined-md-height)]',
-    s: 'h-[var(--textfield-outlined-sm-height)]',
-  },
-  filled: {
-    m: 'h-[var(--textfield-md-height)]',
-    s: 'h-[var(--textfield-sm-height)]',
-  },
-} as const;
 
 const inputContentRowClassNames = {
   outlined: {
@@ -39,7 +25,7 @@ const inputContentRowClassNames = {
 } as const;
 
 const inputClassName =
-  'min-w-0 flex-1 border-0 bg-transparent p-0 text-[length:var(--input-value-size-desktop)] leading-[var(--input-value-line-height-desktop)] font-[var(--input-value-weight)] outline-none placeholder:text-[var(--text-disabled)] disabled:cursor-not-allowed';
+  'min-w-0 flex-1 border-0 bg-transparent p-0 text-[length:var(--input-value-size-desktop)] leading-[var(--input-value-line-height-desktop)] font-[var(--input-value-weight)] outline-none placeholder:text-[var(--text-disabled)] disabled:cursor-not-allowed [&::-webkit-search-cancel-button]:appearance-none';
 
 const adornmentClassName =
   'flex shrink-0 items-center justify-center leading-none text-[length:var(--input-value-size-desktop)] font-[var(--input-value-weight)]';
@@ -53,86 +39,6 @@ const iconSizeClassNames = {
   s: 'size-[18px]',
 } as const;
 
-type InputStyle = CSSProperties & {
-  '--_input-background'?: string;
-  '--_input-hover-background'?: string;
-  '--_input-outline-shadow'?: string;
-  '--_input-hover-outline-shadow'?: string;
-};
-
-const getInputStyle = ({
-  disabled,
-  focused,
-  invalid,
-  variant,
-}: {
-  disabled: boolean;
-  focused: boolean;
-  invalid: boolean;
-  variant: NonNullable<InputProps['variant']>;
-}): InputStyle => {
-  if (variant === 'filled') {
-    if (invalid) {
-      return {
-        '--_input-background': 'var(--color-error-8)',
-        '--_input-hover-background': 'var(--color-error-8)',
-      };
-    }
-
-    if (focused) {
-      return {
-        '--_input-background': 'var(--color-grey-16)',
-        '--_input-hover-background': 'var(--color-grey-16)',
-      };
-    }
-
-    if (disabled) {
-      return {
-        '--_input-background': 'var(--color-grey-8)',
-        '--_input-hover-background': 'var(--color-grey-8)',
-      };
-    }
-
-    return {
-      '--_input-background': 'var(--color-grey-8)',
-      '--_input-hover-background': 'var(--color-grey-16)',
-    };
-  }
-
-  if (disabled) {
-    return {
-      '--_input-outline-shadow': 'inset 0 0 0 1px var(--color-grey-20)',
-      '--_input-hover-outline-shadow': 'inset 0 0 0 1px var(--color-grey-20)',
-    };
-  }
-
-  if (invalid && focused) {
-    return {
-      '--_input-outline-shadow': 'inset 0 0 0 2px var(--destructive)',
-      '--_input-hover-outline-shadow': 'inset 0 0 0 2px var(--destructive)',
-    };
-  }
-
-  if (invalid) {
-    return {
-      '--_input-outline-shadow': 'inset 0 0 0 1px var(--destructive)',
-      '--_input-hover-outline-shadow': 'inset 0 0 0 1px var(--destructive)',
-    };
-  }
-
-  if (focused) {
-    return {
-      '--_input-outline-shadow': 'inset 0 0 0 2px var(--foreground)',
-      '--_input-hover-outline-shadow': 'inset 0 0 0 2px var(--foreground)',
-    };
-  }
-
-  return {
-    '--_input-outline-shadow': 'inset 0 0 0 1px var(--input)',
-    '--_input-hover-outline-shadow': 'inset 0 0 0 1px var(--foreground)',
-  };
-};
-
 const getAdornmentColorClassName = () => 'text-[var(--text-secondary)]';
 
 const getInputTextColorClassName = ({ disabled }: { disabled: boolean }) =>
@@ -142,25 +48,31 @@ export const Input = ({
   'aria-describedby': ariaDescribedBy,
   'aria-label': ariaLabel,
   'aria-labelledby': ariaLabelledBy,
+  autoCapitalize,
   autoComplete,
+  autoCorrect,
   autoFocus,
   defaultValue,
   disabled = false,
   endAdornment,
   endIcon: EndIcon,
+  enterKeyHint,
   focused,
   id,
+  inputMode,
   invalid = false,
   name,
   onBlur,
   onFocus,
   onKeyDown,
+  onPaste,
   onValueChange,
   placeholder,
   readOnly,
   ref,
   required,
   size = 'm',
+  spellCheck,
   startAdornment,
   startIcon: StartIcon,
   type = 'text',
@@ -179,16 +91,16 @@ export const Input = ({
   return (
     <div
       className={cn(
-        inputFrameClassNames[variant],
-        inputFrameSizeClassNames[variant][size]
+        fieldFrameClassNames[variant],
+        fieldHeightClassNames[variant][size],
+        getFieldStateClassName({
+          disabled,
+          active: isFocused,
+          invalid,
+          variant,
+        })
       )}
       data-slot="input"
-      style={getInputStyle({
-        disabled,
-        focused: isFocused,
-        invalid,
-        variant,
-      })}
     >
       <div className={cn(inputContentRowClassNames[variant][size])}>
         {startAdornment || StartIcon ? (
@@ -210,7 +122,9 @@ export const Input = ({
           aria-describedby={ariaDescribedBy}
           aria-label={ariaLabel}
           aria-labelledby={ariaLabelledBy}
+          autoCapitalize={autoCapitalize}
           autoComplete={autoComplete}
+          autoCorrect={autoCorrect}
           autoFocus={autoFocus}
           className={cn(
             inputClassName,
@@ -218,7 +132,9 @@ export const Input = ({
           )}
           defaultValue={defaultValue}
           disabled={disabled}
+          enterKeyHint={enterKeyHint}
           id={id}
+          inputMode={inputMode}
           name={name}
           onBlur={(event) => {
             setFocusedState(false);
@@ -229,6 +145,7 @@ export const Input = ({
             onFocus?.(event);
           }}
           onKeyDown={onKeyDown}
+          onPaste={onPaste}
           onValueChange={(
             nextValue: string,
             details: InputChangeEventDetails
@@ -238,6 +155,7 @@ export const Input = ({
           placeholder={placeholder}
           readOnly={readOnly}
           required={required}
+          spellCheck={spellCheck}
           type={type}
           value={value}
         />

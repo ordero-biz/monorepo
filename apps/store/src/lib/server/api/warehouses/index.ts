@@ -4,17 +4,23 @@ import {
   parseBackendResponseData,
 } from '@ordero/next-api/server';
 import { cookies } from 'next/headers';
+import type { Transfer, TransferStatus } from '@/lib/domain/transfers/types';
+import { WAREHOUSE_TRANSFER_DIRECTION } from '@/lib/domain/warehouses/constants';
 import type {
   Warehouse,
   WarehouseStockItem,
   WarehouseSupply,
+  WarehouseTransferFilter,
+  WarehouseTransferSummary,
 } from '@/lib/domain/warehouses/types';
+import { getWarehouseTransfersSearch } from '@/lib/domain/warehouses/url';
 import { BACKEND_WAREHOUSE_PATHS } from '@/lib/server/api/path';
 import { fetchBackendResponse } from '@/lib/server/fetch';
 import type { PaginatedResponse } from '@/lib/server/types';
 import { tokenizePath } from '@/lib/utils/tokenizePath';
 import {
   getPaginationSearch,
+  getQuerySearch,
   type PaginationSearchInput,
 } from '@/lib/utils/url';
 
@@ -85,4 +91,37 @@ export const getServerWarehouseSupplies = (
       id: warehouseId,
     }),
     getPaginationSearch(input)
+  );
+
+const warehouseTransfersPaths = {
+  [WAREHOUSE_TRANSFER_DIRECTION.incoming]:
+    BACKEND_WAREHOUSE_PATHS.warehouseIncomingTransfers,
+  [WAREHOUSE_TRANSFER_DIRECTION.outgoing]:
+    BACKEND_WAREHOUSE_PATHS.warehouseOutgoingTransfers,
+} as const;
+
+export const getServerWarehouseTransfers = (
+  warehouseId: string | number,
+  input?: PaginationSearchInput,
+  filter?: WarehouseTransferFilter
+) =>
+  fetchWarehouseResource<PaginatedResponse<Transfer>>(
+    tokenizePath(
+      filter
+        ? warehouseTransfersPaths[filter.direction]
+        : BACKEND_WAREHOUSE_PATHS.warehouseTransfers,
+      { id: warehouseId }
+    ),
+    getWarehouseTransfersSearch(input, filter)
+  );
+
+export const getServerWarehouseTransfersSummary = (
+  warehouseId: string | number,
+  statuses: readonly TransferStatus[]
+) =>
+  fetchWarehouseResource<WarehouseTransferSummary>(
+    tokenizePath(BACKEND_WAREHOUSE_PATHS.warehouseTransfersSummary, {
+      id: warehouseId,
+    }),
+    getQuerySearch({ statuses })
   );

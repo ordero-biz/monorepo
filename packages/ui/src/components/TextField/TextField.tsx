@@ -30,29 +30,35 @@ export const TextField = ({
   'aria-describedby': ariaDescribedBy,
   'aria-label': ariaLabel,
   'aria-labelledby': ariaLabelledBy,
+  autoCapitalize,
   autoComplete,
+  autoCorrect,
   autoFocus,
   defaultValue,
   disabled = false,
   endAdornment,
   endIcon,
+  enterKeyHint,
   errorIcon,
   errorText,
   helperIcon,
   helperText,
   id,
+  inputMode,
   invalid = false,
   label,
   name,
   onBlur,
   onFocus,
   onKeyDown,
+  onPaste,
   onValueChange,
   placeholder,
   readOnly,
   ref,
   required,
   size = 'm',
+  spellCheck,
   startAdornment,
   startIcon,
   type = 'text',
@@ -89,14 +95,18 @@ export const TextField = ({
         aria-describedby={describedBy}
         aria-label={ariaLabel}
         aria-labelledby={ariaLabelledBy}
+        autoCapitalize={autoCapitalize}
         autoComplete={autoComplete}
+        autoCorrect={autoCorrect}
         autoFocus={autoFocus}
         defaultValue={defaultValue}
         disabled={disabled}
         endAdornment={endAdornment}
         endIcon={endIcon}
+        enterKeyHint={enterKeyHint}
         focused={focusedState}
         id={id}
+        inputMode={inputMode}
         invalid={invalid}
         name={name}
         onBlur={(event) => {
@@ -108,12 +118,14 @@ export const TextField = ({
           onFocus?.(event);
         }}
         onKeyDown={onKeyDown}
+        onPaste={onPaste}
         onValueChange={onValueChange}
         placeholder={placeholder}
         readOnly={readOnly}
         ref={ref}
         required={required}
         size={size}
+        spellCheck={spellCheck}
         startAdornment={startAdornment}
         startIcon={startIcon}
         type={type}

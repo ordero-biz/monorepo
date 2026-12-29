@@ -1,10 +1,10 @@
-import { screen, within } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { prepareStoreSetup } from '@/test/prepareSetup';
 import { CategoryListHeader } from './CategoryListHeader';
 
 vi.mock('../CreateCategory', () => ({
   CreateCategoryDialogTrigger: () => (
-    <button type="button">Add Category</button>
+    <button type="button">Add category</button>
   ),
 }));
 
@@ -16,14 +16,10 @@ describe('CategoryListHeader', () => {
   it('renders the category title and create action', () => {
     setup();
 
+    expect(screen.getByRole('heading', { name: 'Categories' })).toBeVisible();
     expect(
-      screen.getByRole('heading', { name: 'Category list' })
-    ).toBeVisible();
-    expect(
-      within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getByText(
-        'Categories'
-      )
-    ).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByRole('button', { name: 'Add Category' })).toBeVisible();
+      screen.queryByRole('navigation', { name: 'Breadcrumb' })
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add category' })).toBeVisible();
   });
 });

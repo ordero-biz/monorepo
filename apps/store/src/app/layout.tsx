@@ -1,6 +1,8 @@
+import { ThemeModeScript } from '@ordero/ui';
 import type { Metadata } from 'next';
 import { Barlow, Public_Sans } from 'next/font/google';
 import type { ReactNode } from 'react';
+import { getStoreLocale } from '@/lib/server/localization/server';
 import { AppProviders } from './AppProviders';
 import './globals.css';
 
@@ -23,15 +25,20 @@ export const metadata: Metadata = {
   description: 'Ordero store',
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: ReactNode;
 }>) {
+  const locale = await getStoreLocale();
+
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <ThemeModeScript />
+      </head>
       <body className={`${publicSans.variable} ${barlow.variable} antialiased`}>
-        <AppProviders>{children}</AppProviders>
+        <AppProviders locale={locale}>{children}</AppProviders>
       </body>
     </html>
   );

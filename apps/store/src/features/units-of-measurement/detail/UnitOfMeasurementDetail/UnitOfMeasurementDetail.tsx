@@ -1,9 +1,12 @@
 'use client';
 
 import { Button, Card, Typography } from '@ordero/ui';
-import { useRouter } from 'next/navigation';
-import { clientRoutes } from '@/lib/client/routes';
+import {
+  clientRoutes,
+  getUnitOfMeasurementDetailRoute,
+} from '@/lib/client/routes';
 import { useUnitOfMeasurementQuery } from '@/lib/hooks/units-of-measurement/useUnitOfMeasurementQuery';
+import { useReplaceFromPath } from '@/lib/hooks/useReplaceFromPath';
 import type { UnitOfMeasurementDetailProps } from './types';
 import { UnitOfMeasurementDetailHeader } from './UnitOfMeasurementDetailHeader';
 import { UnitOfMeasurementDetailInfo } from './UnitOfMeasurementDetailInfo';
@@ -11,7 +14,10 @@ import { UnitOfMeasurementDetailInfo } from './UnitOfMeasurementDetailInfo';
 export const UnitOfMeasurementDetail = ({
   unitOfMeasurementId,
 }: UnitOfMeasurementDetailProps) => {
-  const router = useRouter();
+  const replaceDeletedDetail = useReplaceFromPath(
+    getUnitOfMeasurementDetailRoute(unitOfMeasurementId),
+    clientRoutes.unitsOfMeasurement
+  );
   const unitOfMeasurementQuery = useUnitOfMeasurementQuery(unitOfMeasurementId);
 
   if (unitOfMeasurementQuery.isPending) {
@@ -53,9 +59,7 @@ export const UnitOfMeasurementDetail = ({
   return (
     <div className="flex flex-col gap-[var(--space-2)]">
       <UnitOfMeasurementDetailHeader
-        onDeleted={() => {
-          router.push(clientRoutes.unitsOfMeasurement);
-        }}
+        onDeleted={replaceDeletedDetail}
         unitOfMeasurement={unitOfMeasurementQuery.data}
       />
       <UnitOfMeasurementDetailInfo

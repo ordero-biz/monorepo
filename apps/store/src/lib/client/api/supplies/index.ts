@@ -2,16 +2,15 @@
 
 import { apiFetch } from '@ordero/api-client';
 import type {
+  SuppliesListFilter,
   Supply,
   SupplyDetails,
   SupplyStatus,
 } from '@/lib/domain/supplies/types';
+import { getSuppliesSearch } from '@/lib/domain/supplies/url';
 import type { PaginatedResponse } from '@/lib/server/types';
 import { tokenizePath } from '@/lib/utils/tokenizePath';
-import {
-  getPaginationSearch,
-  type PaginationSearchInput,
-} from '@/lib/utils/url';
+import type { PaginationSearchInput } from '@/lib/utils/url';
 import { CLIENT_BACKEND_PATHS } from '../path';
 
 type SuppliesListResponse = PaginatedResponse<Supply>;
@@ -41,11 +40,16 @@ export type UpdateSupplyData = UpdateSupplyFieldData & {
   expectedVersion: number;
 };
 
-export const getSuppliesPath = (input?: PaginationSearchInput) =>
-  `${CLIENT_BACKEND_PATHS.supplies}?${getPaginationSearch(input)}`;
+export const getSuppliesPath = (
+  input?: PaginationSearchInput,
+  filter?: SuppliesListFilter
+) => `${CLIENT_BACKEND_PATHS.supplies}?${getSuppliesSearch(input, filter)}`;
 
-export const getSupplies = (input?: PaginationSearchInput) =>
-  apiFetch<SuppliesListResponse>(getSuppliesPath(input), {
+export const getSupplies = (
+  input?: PaginationSearchInput,
+  filter?: SuppliesListFilter
+) =>
+  apiFetch<SuppliesListResponse>(getSuppliesPath(input, filter), {
     method: 'GET',
   });
 

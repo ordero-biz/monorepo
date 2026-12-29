@@ -1,5 +1,10 @@
 # Agent Instructions
 
+## Next.js framework decisions
+
+- Before implementing or reviewing Next.js APIs, routing, rendering, caching or configuration, confirm the target app's Next.js version and read the relevant official documentation. Follow the [version-matched lookup and upgrade procedure](.agents/skills/nextjs-rendering/references/next-docs.md), including for APIs absent from project skills.
+- Apply the [rendering skill](.agents/skills/nextjs-rendering/SKILL.md) for project conventions.
+
 ## Quote Style for New Code
 
 - When creating new files or adding new code, use single quotes wherever possible.
@@ -20,3 +25,7 @@
 - Keep Next.js server/BFF helpers in `@ordero/next-api`.
 - Keep app-domain schemas, app routes, and feature request helpers app-owned unless multiple apps truly need them.
 - Browser code must not import server-only packages such as `@ordero/next-api`.
+
+## Backend API Contract
+
+- Inspect the live backend Swagger/OpenAPI spec through the repo's `ordero-openapi` MCP server (`search_endpoints`, `list_endpoints`, `get_endpoint`, `get_schema`, `refresh_spec`) before implementing or checking backend API calls, DTOs, query parameters, or route paths.

@@ -8,26 +8,13 @@ import { Checkbox } from '@/ui/components/Checkbox';
 import { FieldHelperText } from '@/ui/components/FieldHelperText';
 import { FieldLabel } from '@/ui/components/FieldLabel';
 import { dropdownSurfaceClassName } from '@/ui/components/Select';
+import {
+  fieldFrameClassNames,
+  fieldHeightClassNames,
+  getFieldStateClassName,
+} from '@/ui/lib/fieldStyles';
 import { cn } from '@/ui/lib/utils';
 import type { SelectProps } from './types';
-
-const triggerClassNames = {
-  outlined:
-    'relative flex w-full min-w-0 cursor-pointer items-center justify-between rounded-[var(--textfield-outlined-radius)] bg-background px-[var(--textfield-outlined-px)] transition-[box-shadow] disabled:cursor-not-allowed',
-  filled:
-    'relative flex w-full min-w-0 cursor-pointer items-center justify-between rounded-[var(--textfield-filled-radius)] px-[var(--textfield-filled-pl)] pr-[var(--textfield-filled-pr)] transition-[background-color] disabled:cursor-not-allowed',
-} as const;
-
-const triggerSizeClassNames = {
-  outlined: {
-    m: 'h-[var(--textfield-outlined-md-height)]',
-    s: 'h-[var(--textfield-outlined-sm-height)]',
-  },
-  filled: {
-    m: 'h-[var(--textfield-md-height)]',
-    s: 'h-[var(--textfield-sm-height)]',
-  },
-} as const;
 
 const rootWidthClassNames = {
   content: 'inline-flex w-fit min-w-[inherit] max-w-full flex-col',
@@ -59,15 +46,15 @@ const iconClassName =
   'ml-[var(--textfield-select-arrow-mr)] flex shrink-0 items-center justify-center text-[var(--text-secondary)] transition-transform data-[popup-open]:rotate-180 [&_svg]:size-[var(--textfield-select-arrow-icon)]';
 
 const popupClassName = cn(
-  'overflow-hidden rounded-[var(--radius)] border border-[var(--color-grey-16)] bg-[var(--white-main)] p-[var(--menu-list-p)] shadow-[var(--dropdown-x1)_var(--dropdown-y1)_var(--dropdown-blur1)_var(--dropdown-spread1)_var(--color-grey-16),var(--dropdown-x2)_var(--dropdown-y2)_var(--dropdown-blur2)_var(--dropdown-spread2)_var(--color-grey-20)]',
+  'flex max-h-[min(var(--available-height),320px)] flex-col overflow-hidden rounded-[var(--radius)] border border-[var(--color-grey-16)] bg-popover p-[var(--menu-list-p)] shadow-[var(--dropdown-x1)_var(--dropdown-y1)_var(--dropdown-blur1)_var(--dropdown-spread1)_var(--color-grey-16),var(--dropdown-x2)_var(--dropdown-y2)_var(--dropdown-blur2)_var(--dropdown-spread2)_var(--color-grey-20)]',
   dropdownSurfaceClassName
 );
 
 const listClassName =
-  'flex flex-col gap-[var(--menu-list-spacing)] rounded-[calc(var(--radius)-4px)]';
+  'flex min-h-0 flex-1 flex-col gap-[var(--menu-list-spacing)] overflow-y-auto rounded-[calc(var(--radius)-4px)]';
 
 const itemClassName =
-  'group/select-item flex h-[36px] w-full cursor-pointer items-center rounded-[var(--radius)] text-left outline-none transition-[background-color,color] data-[highlighted]:bg-[var(--color-grey-8)] data-[selected]:bg-[var(--color-grey-16)]';
+  'group/select-item flex min-h-[36px] w-full shrink-0 cursor-pointer items-center rounded-[var(--radius)] text-left outline-none transition-[background-color,color] data-[highlighted]:bg-[var(--color-grey-8)] data-[selected]:bg-[var(--color-grey-16)]';
 
 const itemPaddingClassNames = {
   outlined: 'px-[10px]',
@@ -89,52 +76,6 @@ const iconSizeClassNames = {
   m: 'size-[20px]',
   s: 'size-[18px]',
 } as const;
-
-const getSelectStateClassName = ({
-  active,
-  disabled,
-  invalid,
-  variant,
-}: {
-  active: boolean;
-  disabled: boolean;
-  invalid: boolean;
-  variant: NonNullable<SelectProps['variant']>;
-}) => {
-  if (variant === 'filled') {
-    if (invalid) {
-      return 'bg-[var(--color-error-8)] hover:bg-[var(--color-error-8)]';
-    }
-
-    if (active) {
-      return 'bg-[var(--color-grey-16)] hover:bg-[var(--color-grey-16)]';
-    }
-
-    if (disabled) {
-      return 'bg-[var(--color-grey-8)] hover:bg-[var(--color-grey-8)]';
-    }
-
-    return 'bg-[var(--color-grey-8)] hover:bg-[var(--color-grey-16)]';
-  }
-
-  if (disabled) {
-    return 'shadow-[inset_0_0_0_1px_var(--color-grey-20)] hover:shadow-[inset_0_0_0_1px_var(--color-grey-20)]';
-  }
-
-  if (invalid && active) {
-    return 'shadow-[inset_0_0_0_2px_var(--destructive)] hover:shadow-[inset_0_0_0_2px_var(--destructive)]';
-  }
-
-  if (invalid) {
-    return 'shadow-[inset_0_0_0_1px_var(--destructive)] hover:shadow-[inset_0_0_0_1px_var(--destructive)]';
-  }
-
-  if (active) {
-    return 'shadow-[inset_0_0_0_2px_var(--foreground)] hover:shadow-[inset_0_0_0_2px_var(--foreground)]';
-  }
-
-  return 'shadow-[inset_0_0_0_1px_var(--input)] hover:shadow-[inset_0_0_0_1px_var(--foreground)]';
-};
 
 const getTextColorClassName = ({ disabled }: { disabled: boolean }) =>
   disabled ? 'text-[var(--text-disabled)]' : 'text-foreground';
@@ -162,9 +103,7 @@ const renderSelectedText = ({
     return (
       <>
         {firstLabel}
-        {additionalValues.length > 0
-          ? ` (+${additionalValues.length} more)`
-          : null}
+        {additionalValues.length > 0 && ` (+${additionalValues.length} more)`}
       </>
     );
   }
@@ -210,6 +149,7 @@ export const Select = (props: SelectProps) => {
   const multiple = props.multiple ?? false;
   const generatedLabelId = useId();
   const supportTextId = useId();
+  const optionId = useId();
   const [focused, setFocused] = useState(false);
   const [open, setOpen] = useState(defaultOpen ?? false);
   const hasErrorText = Boolean(invalid && errorText);
@@ -241,10 +181,11 @@ export const Select = (props: SelectProps) => {
         aria-label={ariaLabel}
         aria-labelledby={labelledBy}
         className={cn(
-          triggerClassNames[variant],
-          triggerSizeClassNames[variant][size],
+          fieldFrameClassNames[variant],
+          'cursor-pointer items-center justify-between disabled:cursor-not-allowed',
+          fieldHeightClassNames[variant][size],
           triggerWidthClassNames[width],
-          getSelectStateClassName({
+          getFieldStateClassName({
             active: isActive,
             disabled,
             invalid,
@@ -268,7 +209,7 @@ export const Select = (props: SelectProps) => {
         >
           {(selectedValue: string | string[] | null) => (
             <>
-              {startAdornment || StartIcon ? (
+              {Boolean(startAdornment || StartIcon) && (
                 <span
                   className={cn(
                     adornmentClassName,
@@ -277,13 +218,13 @@ export const Select = (props: SelectProps) => {
                   )}
                 >
                   {startAdornment}
-                  {StartIcon ? (
+                  {StartIcon && (
                     <StartIcon
                       className={cn('shrink-0', iconSizeClassNames[size])}
                     />
-                  ) : null}
+                  )}
                 </span>
-              ) : null}
+              )}
               <span
                 className={cn(
                   valueTextWidthClassNames[width],
@@ -315,22 +256,40 @@ export const Select = (props: SelectProps) => {
           className="z-50 min-w-[var(--anchor-width)]"
           sideOffset={4}
         >
-          <SelectPrimitive.Popup className={popupClassName}>
+          <SelectPrimitive.Popup
+            className={cn(
+              popupClassName,
+              options.some((option) => option.description) &&
+                'w-[var(--anchor-width)]'
+            )}
+          >
             <SelectPrimitive.List className={listClassName}>
-              {options.map((option) => (
+              {options.map((option, index) => (
                 <SelectPrimitive.Item
+                  aria-describedby={
+                    option.description
+                      ? `${optionId}-${index}-description`
+                      : undefined
+                  }
+                  aria-labelledby={
+                    option.description
+                      ? `${optionId}-${index}-label`
+                      : undefined
+                  }
                   className={cn(
                     itemClassName,
+                    option.description && 'h-auto py-[var(--menu-item-py)]',
                     multiple
                       ? itemWithCheckboxPaddingClassNames[variant]
                       : itemPaddingClassNames[variant],
-                    option.disabled ? 'cursor-not-allowed opacity-50' : ''
+                    option.disabled && 'cursor-not-allowed',
+                    option.disabled && !option.description && 'opacity-50'
                   )}
                   disabled={option.disabled}
                   key={option.value}
                   value={option.value}
                 >
-                  {multiple ? (
+                  {multiple && (
                     <SelectPrimitive.ItemIndicator
                       className={itemIndicatorClassName}
                       keepMounted={true}
@@ -347,10 +306,30 @@ export const Select = (props: SelectProps) => {
                         </span>
                       )}
                     />
-                  ) : null}
-                  <SelectPrimitive.ItemText className={itemTextClassName}>
-                    {option.label}
-                  </SelectPrimitive.ItemText>
+                  )}
+                  {option.description ? (
+                    <span className="flex min-w-0 flex-1 flex-col gap-[var(--space-0-5)]">
+                      <SelectPrimitive.ItemText
+                        className={cn(
+                          itemTextClassName,
+                          option.disabled && 'text-[var(--text-disabled)]'
+                        )}
+                        id={`${optionId}-${index}-label`}
+                      >
+                        {option.label}
+                      </SelectPrimitive.ItemText>
+                      <span
+                        className="whitespace-normal break-words text-[length:var(--caption-size-desktop)] leading-[var(--caption-line-height-desktop)] font-[var(--caption-weight)] text-muted-foreground"
+                        id={`${optionId}-${index}-description`}
+                      >
+                        {option.description}
+                      </span>
+                    </span>
+                  ) : (
+                    <SelectPrimitive.ItemText className={itemTextClassName}>
+                      {option.label}
+                    </SelectPrimitive.ItemText>
+                  )}
                 </SelectPrimitive.Item>
               ))}
             </SelectPrimitive.List>
@@ -409,7 +388,7 @@ export const Select = (props: SelectProps) => {
       disabled={disabled}
       invalid={invalid}
     >
-      {label ? (
+      {Boolean(label) && (
         <FieldLabel
           active={isActive}
           disabled={disabled}
@@ -420,9 +399,9 @@ export const Select = (props: SelectProps) => {
         >
           {label}
         </FieldLabel>
-      ) : null}
+      )}
       {selectRoot}
-      {hasErrorText ? (
+      {hasErrorText && (
         <FieldHelperText
           as="field-error"
           icon={errorIcon}
@@ -432,8 +411,8 @@ export const Select = (props: SelectProps) => {
         >
           {errorText}
         </FieldHelperText>
-      ) : null}
-      {hasHelperText && !hasErrorText ? (
+      )}
+      {hasHelperText && !hasErrorText && (
         <FieldHelperText
           as="field-description"
           icon={helperIcon}
@@ -441,7 +420,7 @@ export const Select = (props: SelectProps) => {
         >
           {helperText}
         </FieldHelperText>
-      ) : null}
+      )}
     </Field.Root>
   );
 };

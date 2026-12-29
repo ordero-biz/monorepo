@@ -3,8 +3,8 @@
 import type { TablePaginationProps } from '@ordero/ui';
 import { useEffect } from 'react';
 import type { PageMetadata } from '@/lib/server/types';
-import type { PaginationSearchInput } from '@/lib/utils/url';
-import { usePaginationSearchParams } from './usePaginationSearchParams';
+import { PAGE_SIZE_OPTIONS, type PaginationSearchInput } from '@/lib/utils/url';
+import { useListSearchParams } from './useListSearchParams';
 
 type UseTablePaginationArgs = {
   pageMetadata?: PageMetadata;
@@ -13,6 +13,7 @@ type UseTablePaginationArgs = {
 
 type SetTablePaginationArgs = {
   page: number;
+  replace?: boolean;
   size: number;
 };
 
@@ -24,12 +25,22 @@ export type TablePaginationController = {
 
 type UseTablePaginationResult = Pick<
   TablePaginationProps,
-  'count' | 'onPageChange' | 'onRowsPerPageChange' | 'page' | 'rowsPerPage'
+  | 'count'
+  | 'onPageChange'
+  | 'onRowsPerPageChange'
+  | 'page'
+  | 'rowsPerPage'
+  | 'rowsPerPageOptions'
 >;
 
 type GetTablePaginationArgs = {
   pageMetadata?: PageMetadata;
   pagination: TablePaginationController;
+};
+
+type UseControlledTablePaginationArgs = GetTablePaginationArgs & {
+  /** Skip out-of-range page correction while previous query data is displayed. */
+  isPlaceholderData?: boolean;
 };
 
 export const getTablePagination = ({
@@ -51,16 +62,13 @@ export const getTablePagination = ({
   },
   page: Math.max(0, pagination.page - 1),
   rowsPerPage: pagination.size,
+  rowsPerPageOptions: PAGE_SIZE_OPTIONS,
 });
 
-export const useTablePagination = ({
+const useTablePageCorrection = ({
   pageMetadata,
-  paginationInput,
-}: UseTablePaginationArgs): UseTablePaginationResult => {
-  const { page, setPagination, size } = usePaginationSearchParams({
-    paginationInput,
-  });
-
+  pagination: { page, setPagination, size },
+}: GetTablePaginationArgs) => {
   useEffect(() => {
     // A navigation can update the URL before the matching response arrives.
     if (
@@ -77,13 +85,31 @@ export const useTablePagination = ({
       setPagination({ page: lastPage, replace: true, size });
     }
   }, [page, pageMetadata, setPagination, size]);
+};
 
-  return getTablePagination({
+export const useControlledTablePagination = ({
+  isPlaceholderData = false,
+  pageMetadata,
+  pagination,
+}: UseControlledTablePaginationArgs): UseTablePaginationResult => {
+  useTablePageCorrection({
+    pageMetadata: isPlaceholderData ? undefined : pageMetadata,
+    pagination,
+  });
+
+  return getTablePagination({ pageMetadata, pagination });
+};
+
+export const useTablePagination = ({
+  pageMetadata,
+  paginationInput,
+}: UseTablePaginationArgs): UseTablePaginationResult => {
+  const { page, setPagination, size } = useListSearchParams({
+    paginationInput,
+  });
+
+  return useControlledTablePagination({
     pageMetadata,
-    pagination: {
-      page,
-      setPagination,
-      size,
-    },
+    pagination: { page, setPagination, size },
   });
 };

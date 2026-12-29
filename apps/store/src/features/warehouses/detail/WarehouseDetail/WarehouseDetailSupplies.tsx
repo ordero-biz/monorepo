@@ -26,32 +26,39 @@ export const WarehouseDetailSupplies = ({
     />
   );
 
-  if (suppliesQuery.isPending || suppliesQuery.isError) {
+  if (suppliesQuery.isPending) {
     return (
-      <Card.Root>
+      <Card.Root variant="filled">
         <Card.Content>{header}</Card.Content>
         <Card.Content>
-          {suppliesQuery.isPending ? (
-            <Typography color="text-secondary" variant="body2">
-              Loading warehouse supplies...
+          <Typography color="text-secondary" variant="body2">
+            Loading warehouse supplies...
+          </Typography>
+        </Card.Content>
+      </Card.Root>
+    );
+  }
+
+  if (suppliesQuery.isError) {
+    return (
+      <Card.Root variant="filled">
+        <Card.Content>{header}</Card.Content>
+        <Card.Content>
+          <div className="flex flex-col gap-[var(--space-2)]">
+            <Typography variant="body2">
+              We couldn&apos;t load this warehouse&apos;s supplies right now.
             </Typography>
-          ) : (
-            <div className="flex flex-col gap-[var(--space-2)]">
-              <Typography variant="body2">
-                We couldn&apos;t load this warehouse&apos;s supplies right now.
-              </Typography>
-              <div>
-                <Button
-                  color="inherit"
-                  onClick={() => suppliesQuery.refetch()}
-                  size="s"
-                  type="button"
-                >
-                  Retry
-                </Button>
-              </div>
+            <div>
+              <Button
+                color="inherit"
+                onClick={() => suppliesQuery.refetch()}
+                size="s"
+                type="button"
+              >
+                Retry
+              </Button>
             </div>
-          )}
+          </div>
         </Card.Content>
       </Card.Root>
     );

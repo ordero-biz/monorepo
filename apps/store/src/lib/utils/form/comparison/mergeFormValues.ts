@@ -10,6 +10,7 @@ export type FormMergeConflict<TField extends string> = {
   localValue: string;
   serverValue: string;
   helperText?: string;
+  choiceDetails?: Record<FormMergeChoice, string>;
 };
 
 export type FormMergeUpdate<TField extends string> = {

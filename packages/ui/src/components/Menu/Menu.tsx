@@ -25,13 +25,13 @@ const menuItemVariants = cva(
   {
     variants: {
       color: {
-        error: 'text-[var(--error-dark)]',
-        info: 'text-[var(--info-dark)]',
+        error: 'text-swap-dark-light-error',
+        info: 'text-swap-dark-light-info',
         inherit: 'text-foreground',
-        primary: 'text-[var(--primary-dark)]',
+        primary: 'text-swap-dark-light-primary',
         secondary: 'text-[var(--secondary-main)]',
-        success: 'text-[var(--success-darker)]',
-        warning: 'text-[var(--warning-darker)]',
+        success: 'text-swap-darker-lighter-success',
+        warning: 'text-swap-darker-lighter-warning',
       },
     },
     defaultVariants: {

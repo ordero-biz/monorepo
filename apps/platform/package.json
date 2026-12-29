@@ -4,7 +4,9 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:https": "next dev --experimental-https",
     "dev:remote": "dotenv -e .env.remote -- pnpm run dev",
+    "dev:remote:https": "dotenv -e .env.remote -- pnpm run dev:https",
     "build": "next build",
     "start": "next start",
     "lint": "biome check",
@@ -24,10 +26,10 @@
     "@ordero/api-types": "workspace:*",
     "@ordero/next-api": "workspace:*",
     "@ordero/ui": "workspace:*",
-    "@tanstack/react-form": "^1.29.1",
+    "@tanstack/react-form": "^1.33.6",
     "@tanstack/react-query": "^5.100.9",
     "lucide-react": "^0.541.0",
-    "next": "16.1.6",
+    "next": "16.5.2",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "zod": "^4.3.6"

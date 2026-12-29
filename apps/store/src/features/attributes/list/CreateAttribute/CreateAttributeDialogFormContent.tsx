@@ -119,7 +119,7 @@ export const CreateAttributeDialogFormContent = ({
                       <Typography color="text-secondary" variant="caption">
                         Fully functional. Can be assigned to products and
                         tracked in analytics. Name cannot be edited after
-                        publishing, values remain editable
+                        activation, values remain editable
                       </Typography>
                     </div>
                   </Radio>
@@ -141,10 +141,10 @@ export const CreateAttributeDialogFormContent = ({
               {isSubmitting
                 ? status === ATTRIBUTE_STATUS.DRAFT
                   ? 'Saving...'
-                  : 'Publishing...'
+                  : 'Activating...'
                 : status === ATTRIBUTE_STATUS.DRAFT
                   ? 'Save draft'
-                  : 'Publish'}
+                  : 'Activate'}
             </Button>
           </Dialog.Footer>
         )}

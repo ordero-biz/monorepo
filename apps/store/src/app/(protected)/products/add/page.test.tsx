@@ -1,62 +1,33 @@
-import { render, screen } from '@testing-library/react';
-import {
-  PRODUCT_CREATION_MODE,
-  type ProductCreationMode,
-} from '@/lib/domain/products/constants';
+import { screen, within } from '@testing-library/react';
+import { prepareStoreSetup } from '@/test/prepareSetup';
 import AddProductPage from './page';
 
-const createProductWorkflowMock = vi.hoisted(() => vi.fn());
-
-vi.mock('@/features/products', async () => ({
-  ...(await vi.importActual<typeof import('@/features/products')>(
-    '@/features/products'
+vi.mock('next/navigation', async () => ({
+  ...(await vi.importActual<typeof import('next/navigation')>(
+    'next/navigation'
   )),
-  CreateProductWorkflow: ({
-    creationMode,
-  }: {
-    creationMode: ProductCreationMode;
-  }) => {
-    createProductWorkflowMock(creationMode);
-
-    return (
-      <h1>
-        {creationMode === PRODUCT_CREATION_MODE.single ? 'Single' : 'Multiple'}
-        {' product template'}
-      </h1>
-    );
-  },
+  useRouter: () => ({ push: vi.fn() }),
 }));
 
+const { setup } = prepareStoreSetup({ component: AddProductPage });
+
 describe('AddProductPage', () => {
-  beforeEach(() => {
-    createProductWorkflowMock.mockReset();
-  });
-
-  it('renders the single-product workflow by default', async () => {
-    render(await AddProductPage());
+  it('opens product setup with Single variant selected', () => {
+    setup();
 
     expect(
-      screen.getByRole('heading', { name: 'Single product template' })
+      screen.getByRole('heading', { name: 'Create product' })
     ).toBeVisible();
-    expect(createProductWorkflowMock).toHaveBeenCalledWith(
-      PRODUCT_CREATION_MODE.single
+    const breadcrumbs = within(
+      screen.getByRole('navigation', { name: 'Breadcrumb' })
     );
-  });
-
-  it('renders the multiple-product workflow from the URL', async () => {
-    render(
-      await AddProductPage({
-        searchParams: Promise.resolve({
-          creationMode: PRODUCT_CREATION_MODE.multiple,
-        }),
-      })
+    expect(breadcrumbs.getByRole('link', { name: 'Products' })).toHaveAttribute(
+      'href',
+      '/products'
     );
-
     expect(
-      screen.getByRole('heading', { name: 'Multiple product template' })
-    ).toBeVisible();
-    expect(createProductWorkflowMock).toHaveBeenCalledWith(
-      PRODUCT_CREATION_MODE.multiple
-    );
+      breadcrumbs.getByText('Product setup · Step 1 of 2')
+    ).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('radio', { name: 'Single variant' })).toBeChecked();
   });
 });

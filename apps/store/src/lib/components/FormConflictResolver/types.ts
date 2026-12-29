@@ -1,3 +1,4 @@
+import type { DataTableColumnDef } from '@ordero/ui';
 import type { ReactNode } from 'react';
 import type {
   FormMergeChoice,
@@ -7,6 +8,7 @@ import type {
   FormMergeUpdate,
   FormMergeValues,
 } from '@/lib/utils/form/comparison/mergeFormValues';
+import type { IdentifiableFormEntry } from './utils/mergeAddedEntries';
 
 export type FormRefreshAdapter<TValues extends object> = {
   isPristine: boolean;
@@ -35,13 +37,15 @@ export type FormFieldPresentation = {
   options?: Record<FormMergeChoice, FormConflictOption>;
 };
 
-export type FormFieldRenderer<TValue> = {
+export type FormFieldRenderer<TValue, TValues extends object = object> = {
   renderUpdate?: (
     values: FormMergeValues<TValue> & { merged: TValue }
   ) => ReactNode;
   renderChoice?: (args: {
     value: TValue;
     otherValue: TValue;
+    values: TValues;
+    otherValues: TValues;
     choice: FormMergeChoice;
   }) => FormConflictOption;
 };
@@ -61,7 +65,8 @@ export type FormConflictPolicy<TRecord, TValues extends object> = {
   // Features render typed values; the resolver keeps selection and validation.
   fieldRenderers?: {
     [TField in Extract<keyof TValues, string>]?: FormFieldRenderer<
-      TValues[TField]
+      TValues[TField],
+      TValues
     >;
   };
   readOnly?: {
@@ -115,4 +120,37 @@ export type FormConflictFormProps<TField extends string> = Pick<
 
 export type FormConflictFormValues = {
   choices: (FormMergeChoice | undefined)[];
+};
+
+export type FormEntryPreviewRow<TEntry extends IdentifiableFormEntry> =
+  TEntry & {
+    source?: 'Saved version' | 'Your added row · kept';
+    different: boolean;
+    highlighted: boolean;
+  };
+
+export type FormEntriesTableProps<TEntry extends IdentifiableFormEntry> = {
+  label: string;
+  entries: TEntry[];
+  addedEntries?: TEntry[];
+  comparedEntries?: TEntry[];
+  columns: DataTableColumnDef<FormEntryPreviewRow<TEntry>>[];
+  isBlankEntry: (entry: TEntry) => boolean;
+  normalizeEntry: (entry: TEntry) => unknown;
+};
+
+export type FormEntriesComparisonProps<TEntry extends IdentifiableFormEntry> =
+  FormMergeValues<TEntry[]> & {
+    merged: TEntry[];
+    columns: DataTableColumnDef<FormEntryPreviewRow<TEntry>>[];
+    isBlankEntry: (entry: TEntry) => boolean;
+    normalizeEntry: (entry: TEntry) => unknown;
+  };
+
+export type CreateFormEntriesRendererArgs<
+  TEntry extends IdentifiableFormEntry,
+> = {
+  columns: DataTableColumnDef<FormEntryPreviewRow<TEntry>>[];
+  isBlankEntry: (entry: TEntry) => boolean;
+  normalizeEntry: (entry: TEntry) => unknown;
 };

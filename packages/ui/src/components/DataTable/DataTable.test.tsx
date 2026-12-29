@@ -84,6 +84,71 @@ describe('DataTable', () => {
     },
   });
 
+  it('exposes the table body without virtualization', () => {
+    const bodyRef = { current: null };
+    setup({ bodyRef });
+    expect(bodyRef.current).toBe(
+      screen.getByRole('table').querySelector('tbody')
+    );
+  });
+
+  it('renders all current rows if virtualization still references removed rows', () => {
+    setup({
+      rowVirtualization: {
+        measureRow: null,
+        rows: [
+          { index: 0, spacerHeightBefore: 0 },
+          { index: 9, spacerHeightBefore: 400 },
+        ],
+      },
+    });
+    expect(screen.getByText('INV-001')).toBeVisible();
+    expect(screen.getByText('INV-002')).toBeVisible();
+    expect(screen.getByRole('table')).not.toHaveAttribute('aria-rowcount');
+  });
+
+  it('exposes the table body, logical positions and offscreen selection with virtualization', async () => {
+    const user = userEvent.setup();
+    const onRowSelectionChange = vi.fn();
+    const bodyRef = { current: null };
+    const measureRow = vi.fn();
+    setup({
+      bodyRef,
+      data: [...data, { ...data[0], id: 'INV-003' }],
+      getRowId: (row) => row.id,
+      selection: {
+        selectAllCheckboxAriaLabel: 'Select all invoices',
+        onRowSelectionChange,
+      },
+      rowVirtualization: {
+        measureRow,
+        rows: [
+          { index: 0, spacerHeightBefore: 0 },
+          { index: 2, spacerHeightBefore: 60 },
+        ],
+      },
+    });
+    expect(screen.getByRole('table')).toHaveAttribute('aria-rowcount', '4');
+    expect(bodyRef.current).toBe(
+      screen.getByRole('table').querySelector('tbody')
+    );
+    expect(measureRow).toHaveBeenCalledWith(
+      screen.getByRole('row', { name: /INV-003/ })
+    );
+    expect(screen.getByRole('row', { name: /INV-003/ })).toHaveAttribute(
+      'aria-rowindex',
+      '4'
+    );
+    expect(screen.queryByText('INV-002')).not.toBeInTheDocument();
+    await user.click(
+      screen.getByRole('checkbox', { name: 'Select all invoices' })
+    );
+    expect(onRowSelectionChange).toHaveBeenCalledWith({
+      'INV-001': true,
+      'INV-002': true,
+      'INV-003': true,
+    });
+  });
   it('expands details with the keyboard and preserves edits when kept mounted', async () => {
     const user = userEvent.setup();
     setup({

@@ -4,15 +4,17 @@ import {
   parseBackendResponseData,
 } from '@ordero/next-api/server';
 import { cookies } from 'next/headers';
-import type { Supply, SupplyDetails } from '@/lib/domain/supplies/types';
+import type {
+  SuppliesListFilter,
+  Supply,
+  SupplyDetails,
+} from '@/lib/domain/supplies/types';
+import { getSuppliesSearch } from '@/lib/domain/supplies/url';
 import { BACKEND_SUPPLY_PATHS } from '@/lib/server/api/path';
 import { fetchBackendResponse } from '@/lib/server/fetch';
 import type { PaginatedResponse } from '@/lib/server/types';
 import { tokenizePath } from '@/lib/utils/tokenizePath';
-import {
-  getPaginationSearch,
-  type PaginationSearchInput,
-} from '@/lib/utils/url';
+import type { PaginationSearchInput } from '@/lib/utils/url';
 
 const fetchSupplyResource = async <T>(
   path: string,
@@ -49,10 +51,13 @@ const fetchSupplyResource = async <T>(
   };
 };
 
-export const getServerSupplies = (input?: PaginationSearchInput) =>
+export const getServerSupplies = (
+  input?: PaginationSearchInput,
+  filter?: SuppliesListFilter
+) =>
   fetchSupplyResource<PaginatedResponse<Supply>>(
     BACKEND_SUPPLY_PATHS.supplies,
-    getPaginationSearch(input)
+    getSuppliesSearch(input, filter)
   );
 
 export const getServerSupply = (supplyId: string | number) =>
