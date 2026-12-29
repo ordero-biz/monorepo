@@ -279,6 +279,26 @@ describe('Product category selection', () => {
     expect(updateCategory).not.toHaveBeenCalled();
   });
 
+  it('explains and disables confirmation when the latest status is unsupported', async () => {
+    const user = userEvent.setup();
+    vi.mocked(getCategory).mockResolvedValue({
+      ok: true,
+      data: {
+        ...draft,
+        status: 'ARCHIVED' as typeof draft.status,
+      },
+    });
+    const { onValueChange } = setup();
+    const dialog = await openReview(user);
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      'This category cannot be activated or selected here.'
+    );
+    expect(
+      within(dialog).getByRole('button', { name: 'Activate and select' })
+    ).toBeDisabled();
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
   it('prevents duplicate confirmation and closing during activation', async () => {
     const user = userEvent.setup();
     let finish!: (value: Awaited<ReturnType<typeof updateCategory>>) => void;

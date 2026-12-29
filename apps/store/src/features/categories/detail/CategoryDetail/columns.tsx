@@ -31,12 +31,11 @@ export const columns: DataTableColumnDef<Category>[] = [
   },
   {
     accessorKey: 'status',
-    cell: ({ row }) =>
-      row.original.status ? (
-        <DataTableCell>
-          <CategoryStatusChip status={row.original.status} />
-        </DataTableCell>
-      ) : null,
+    cell: ({ row }) => (
+      <DataTableCell>
+        <CategoryStatusChip status={row.original.status} />
+      </DataTableCell>
+    ),
     header: ({ column }) => (
       <DataTableColumnHeader column={column} title="Status" />
     ),

@@ -65,12 +65,13 @@ export const useProductsListCategory = ({
     return 'Loading...';
   };
 
-  const categoryStatus = categoryQuery.isError
-    ? undefined
-    : (categoryQuery.data?.status ??
-      (selectedCategory && selectedCategory.id === categoryId
+  const categoryStatus =
+    categoryQuery.data?.status ??
+    (categoryQuery.isError
+      ? undefined
+      : selectedCategory && selectedCategory.id === categoryId
         ? selectedCategory.status
-        : undefined));
+        : undefined);
 
   return {
     category:

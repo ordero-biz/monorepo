@@ -244,6 +244,28 @@ it('blocks selection if the value has been removed', async () => {
   expect(onValueChange).not.toHaveBeenCalled();
 });
 
+it('explains and disables confirmation when the latest value status is unsupported', async () => {
+  const user = userEvent.setup();
+  vi.mocked(getAttributeValues).mockResolvedValue({
+    ok: true,
+    data: [
+      {
+        ...draft,
+        status: 'ARCHIVED' as typeof draft.status,
+      },
+    ],
+  });
+  const { onValueChange } = setup();
+  const dialog = await openReview(user);
+  expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+    'This value cannot be activated or selected here.'
+  );
+  expect(
+    within(dialog).getByRole('button', { name: 'Activate and select' })
+  ).toBeDisabled();
+  expect(onValueChange).not.toHaveBeenCalled();
+});
+
 it.each([
   'parent',
   'values',

@@ -127,4 +127,29 @@ describe('useProductsListCategory', () => {
       name: 'Unknown category',
     });
   });
+
+  it('keeps cached name and status when a background refetch fails', () => {
+    categoryQueryMocks.data = { id: 9, name: 'Tea', status: 'DRAFT' };
+
+    const { rerender, result } = renderHook(() =>
+      useProductsListCategory({
+        resetPagination: resetPaginationMock,
+        searchParams: new URLSearchParams('categoryId=9'),
+      })
+    );
+
+    expect(result.current.category).toEqual({
+      id: 9,
+      name: 'Tea',
+      status: 'DRAFT',
+    });
+
+    categoryQueryMocks.isError = true;
+    rerender();
+    expect(result.current.category).toEqual({
+      id: 9,
+      name: 'Tea',
+      status: 'DRAFT',
+    });
+  });
 });
