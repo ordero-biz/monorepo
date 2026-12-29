@@ -912,6 +912,32 @@ describe('UpdateSurplus', () => {
     );
   });
 
+  it('shows a draft status explanation that disappears once finalized', async () => {
+    const completedSurplus = {
+      ...savedSurplus,
+      status: SURPLUS_STATUS.COMPLETED,
+      version: 2,
+    };
+    updateSurplusMock.mockResolvedValue({ ok: true, data: completedSurplus });
+    const user = userEvent.setup();
+    setup();
+
+    expect(screen.getByRole('note')).toHaveTextContent(
+      'Draft. Stock has not been added to the warehouse yet. You can edit all details or delete this draft until you finalize it.'
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Finalize surplus' }));
+    await user.click(
+      within(
+        screen.getByRole('dialog', { name: 'Finalize surplus' })
+      ).getByRole('button', { name: 'Finalize surplus' })
+    );
+
+    await waitFor(() =>
+      expect(screen.queryByRole('note')).not.toBeInTheDocument()
+    );
+  });
+
   it('invalidates only the detail query when an update conflicts', async () => {
     updateSurplusMock.mockResolvedValue({
       ok: false,

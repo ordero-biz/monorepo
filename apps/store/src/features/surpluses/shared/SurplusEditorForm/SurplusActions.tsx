@@ -118,8 +118,9 @@ export const SurplusActions = ({
                   </Typography>
                   <Typography variant="body1">
                     <strong>
-                      This action cannot be undone. The surplus will no longer
-                      be editable.
+                      This action cannot be undone. The products will be added
+                      to the warehouse stock and the surplus will no longer be
+                      editable.
                     </strong>
                   </Typography>
                 </div>
