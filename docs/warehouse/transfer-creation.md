@@ -45,7 +45,7 @@ and each entry's sent and received quantities with their difference.
 | Situation | Behavior |
 | --- | --- |
 | Active warehouse | Preselected as the source. |
-| Draft warehouse | Opens the **Publish warehouse?** review. Publishing selects it; Cancel leaves the source empty and returns focus to From warehouse. |
+| Draft warehouse | Opens the **Activate warehouse?** review. Activating selects it; Cancel leaves the source empty and returns focus to From warehouse. |
 | Warehouse cannot be loaded | Shows a **Choose a source warehouse** notice and leaves the source empty for manual selection. |
 
 The breadcrumb always shows **Transfers / New transfer**. Changing the source
@@ -56,11 +56,11 @@ in the form does not rewrite the URL.
 | Field | Rule |
 | --- | --- |
 | Name | Required, trimmed, at most 100 characters. |
-| From warehouse | Required. Choosing a Draft warehouse opens the publish review before it can be selected. |
-| To warehouse | Required. The source warehouse is disabled in its options; a destination equal to the source is rejected. Draft warehouses go through the same publish review. |
+| From warehouse | Required. Choosing a Draft warehouse opens the activation review before it can be selected. |
+| To warehouse | Required. The source warehouse is disabled in its options; a destination equal to the source is rejected. Draft warehouses go through the same activation review. |
 | Comment | Optional note for the receiving warehouse. |
 
-Publishing from the review is permanent and changes the shared warehouse
+Activating from the review is permanent and changes the shared warehouse
 record, even if the transfer is abandoned. It follows the same principle as
 [catalog entity activation](../product/catalog-lifecycle.md).
 
@@ -444,7 +444,7 @@ findings from usability testing.
 - [Create transfer browser test](../../apps/store/e2e/CreateTransfer.spec.ts)
   and [Transfer refresh browser test](../../apps/store/e2e/TransferRefresh.spec.ts)
   cover the warehouse detail entry point, unavailable sources, draft
-  publishing, background refresh, external start locking, and conflict
+  activation, background refresh, external start locking, and conflict
   resolution.
 - [Warehouse detail](warehouse-detail.md) describes the page that launches
   this workflow.

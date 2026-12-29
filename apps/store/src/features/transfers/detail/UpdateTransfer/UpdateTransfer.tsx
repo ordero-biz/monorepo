@@ -183,10 +183,12 @@ export const UpdateTransfer = ({
           referenceTime={referenceTime}
           transfer={baseline}
         />
-        <Alert severity="neutral">
-          <strong>Draft.</strong> Nothing has left the warehouse yet. You can
-          change everything until you press Transfer.
-        </Alert>
+        {transfer.status === TRANSFER_STATUS.DRAFT && (
+          <Alert severity="neutral">
+            <strong>Draft.</strong> Nothing has left the warehouse yet. You can
+            change everything until you press Transfer.
+          </Alert>
+        )}
         <TransferEditorForm
           created={formatAuditEntry({
             formatDateTime,

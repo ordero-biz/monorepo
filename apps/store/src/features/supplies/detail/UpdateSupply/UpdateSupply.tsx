@@ -101,10 +101,12 @@ export const UpdateSupply = ({ supply }: UpdateSupplyProps) => {
             </div>
           </PageHeader.Left>
         </PageHeader.Root>
-        <Alert severity="neutral">
-          <strong>Draft.</strong> Stock has not been added to the warehouse yet.
-          You can edit all details until you finalize this supply.
-        </Alert>
+        {supply.status === SUPPLY_STATUS.DRAFT && (
+          <Alert severity="neutral">
+            <strong>Draft.</strong> Stock has not been added to the warehouse
+            yet. You can edit all details until you finalize this supply.
+          </Alert>
+        )}
         <SupplyEditorForm
           blurredFields={blurredFields}
           form={form}

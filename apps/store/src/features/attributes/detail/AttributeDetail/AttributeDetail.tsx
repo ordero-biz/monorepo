@@ -13,7 +13,8 @@ export const AttributeDetail = ({ attributeId }: AttributeDetailProps) => {
   return (
     <div className="flex flex-col gap-[var(--space-2)]">
       <AttributeDetailHeader attributeId={attributeId} />
-      {attributeQuery.data?.status === ATTRIBUTE_STATUS.DRAFT && (
+      {!attributeQuery.isError &&
+        attributeQuery.data?.status === ATTRIBUTE_STATUS.DRAFT && (
         <Alert severity="neutral">
           <strong>Draft.</strong> This attribute cannot be assigned to products,
           and its values cannot be activated until you activate the attribute.

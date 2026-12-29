@@ -95,10 +95,13 @@ export const UpdateSurplus = ({ surplus, onDeleted }: UpdateSurplusProps) => {
           onDeleted={onDeleted}
           surplus={baseline}
         />
-        <Alert severity="neutral">
-          <strong>Draft.</strong> Stock has not been added to the warehouse yet.
-          You can edit all details or delete this draft until you finalize it.
-        </Alert>
+        {surplus.status === SURPLUS_STATUS.DRAFT && (
+          <Alert severity="neutral">
+            <strong>Draft.</strong> Stock has not been added to the warehouse
+            yet. You can edit all details or delete this draft until you
+            finalize it.
+          </Alert>
+        )}
         <SurplusEditorForm
           blurredFields={blurredFields}
           form={form}

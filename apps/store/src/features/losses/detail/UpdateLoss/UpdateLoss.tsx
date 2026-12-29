@@ -100,11 +100,13 @@ export const UpdateLoss = ({ loss, onDeleted }: UpdateLossProps) => {
           onDeleteDialogOpenChange={setIsDeleteDialogOpen}
           onDeleted={onDeleted}
         />
-        <Alert severity="neutral">
-          <strong>Draft.</strong> Stock has not been written off from the
-          warehouse yet. You can edit all details or delete this draft until you
-          finalize it.
-        </Alert>
+        {loss.status === LOSS_STATUS.DRAFT && (
+          <Alert severity="neutral">
+            <strong>Draft.</strong> Stock has not been written off from the
+            warehouse yet. You can edit all details or delete this draft until
+            you finalize it.
+          </Alert>
+        )}
         <LossEditorForm
           blurredFields={blurredFields}
           form={form}

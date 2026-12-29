@@ -1,6 +1,7 @@
-import { screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import { getAttribute } from '@/lib/client/api/attributes';
 import { ATTRIBUTE_STATUS } from '@/lib/domain/attributes/constants';
+import { attributesQueryKeys } from '@/lib/query/attributes/attributesQueryKeys';
 import { prepareStoreSetup } from '@/test/prepareSetup';
 import { AttributeDetail } from './AttributeDetail';
 
@@ -76,5 +77,40 @@ describe('AttributeDetail', () => {
     expect(screen.getByText('Attribute values 7')).toBeVisible();
     await vi.waitFor(() => expect(getAttributeMock).toHaveBeenCalledOnce());
     expect(screen.queryByRole('note')).not.toBeInTheDocument();
+  });
+
+  it('hides the draft status banner when refetching the attribute fails', async () => {
+    getAttributeMock
+      .mockResolvedValueOnce({
+        ok: true,
+        data: {
+          id: 7,
+          name: 'Color',
+          sortOrder: 1,
+          status: ATTRIBUTE_STATUS.DRAFT,
+          createdAt: '2026-07-01T10:00:00Z',
+        },
+      })
+      .mockResolvedValueOnce({
+        ok: false,
+        error: {
+          code: 'SERVER_ERROR',
+          message: 'Failed to load attribute',
+        },
+      });
+
+    const { queryClient } = setup();
+
+    expect(await screen.findByRole('note')).toBeVisible();
+
+    await act(() =>
+      queryClient.invalidateQueries({
+        queryKey: attributesQueryKeys.detail('7'),
+      })
+    );
+
+    await vi.waitFor(() =>
+      expect(screen.queryByRole('note')).not.toBeInTheDocument()
+    );
   });
 });
