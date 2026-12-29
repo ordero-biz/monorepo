@@ -101,6 +101,7 @@ describe('ProductsListView', () => {
             category: {
               id: 3,
               name: 'Footwear',
+              status: 'ACTIVE',
               createdAt: '2026-07-01T07:20:30.291Z',
             },
           },
@@ -206,6 +207,7 @@ describe('ProductsListView', () => {
       id: 4,
       name: 'Grains',
       sortOrder: 10,
+      status: 'ACTIVE' as const,
     };
     getProductVariantsMock.mockResolvedValue(emptyPage);
     getProductGroupsMock.mockResolvedValue(emptyPage);

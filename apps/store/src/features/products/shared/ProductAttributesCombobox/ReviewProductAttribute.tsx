@@ -137,12 +137,6 @@ export const ReviewProductAttribute = ({
               statuses stay unchanged.
             </Alert>
           </div>
-          {currentAttribute && !currentAttribute.status && !queryError ? (
-            <Alert role="alert" severity="warning">
-              Attribute status is unavailable. Check its full details before
-              continuing.
-            </Alert>
-          ) : null}
           <Typography variant="body2">
             <a
               className="inline-flex items-center gap-[var(--space-0-5)] text-primary underline"

@@ -143,14 +143,6 @@ export const ReviewProductCategory = ({
               product creation.
             </Alert>
           </div>
-          {currentCategory &&
-          !currentCategory.status &&
-          !categoryQuery.isError ? (
-            <Alert role="alert" severity="warning">
-              Category status is unavailable. Check its full details before
-              continuing.
-            </Alert>
-          ) : null}
           <Typography variant="body2">
             <a
               className="inline-flex items-center gap-[var(--space-0-5)] text-primary underline"

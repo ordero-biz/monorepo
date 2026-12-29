@@ -20,10 +20,12 @@ describe('submitCreateCategory', () => {
       id: 3,
       name: 'Sneakers',
       sortOrder: 15,
+      status: 'ACTIVE' as const,
       createdAt: '2026-07-01T11:22:53.562Z',
       parentCategory: {
         id: 1,
         name: 'Shoes',
+        status: 'ACTIVE' as const,
         createdAt: '2026-07-01T10:54:34.839Z',
       },
     };
@@ -35,7 +37,7 @@ describe('submitCreateCategory', () => {
     await expect(
       submitCreateCategory({
         name: '  Sneakers  ',
-        parentCategory: { id: 1, name: 'Shoes' },
+        parentCategory: { id: 1, name: 'Shoes', status: 'ACTIVE' },
         status: 'ACTIVE',
       })
     ).resolves.toEqual({
@@ -65,7 +67,7 @@ describe('submitCreateCategory', () => {
     await expect(
       submitCreateCategory({
         name: 'Sneakers',
-        parentCategory: { id: 1, name: 'Shoes' },
+        parentCategory: { id: 1, name: 'Shoes', status: 'ACTIVE' },
         status: 'DRAFT',
       })
     ).resolves.toEqual({
@@ -84,6 +86,7 @@ describe('submitCreateCategory', () => {
       id: 3,
       name: 'Sneakers',
       sortOrder: 15,
+      status: 'DRAFT' as const,
       createdAt: '2026-07-01T11:22:53.562Z',
     };
     createCategoryMock.mockResolvedValue({

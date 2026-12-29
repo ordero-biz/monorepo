@@ -45,6 +45,7 @@ describe('CategoriesAsyncCombobox', () => {
             id: 1,
             name: 'Shoes',
             sortOrder: 10,
+            status: 'ACTIVE',
           },
         ],
         page: {
@@ -73,7 +74,7 @@ describe('CategoriesAsyncCombobox', () => {
       sort: ['name,asc'],
     });
     expect(mocks.onValueChange).toHaveBeenLastCalledWith(
-      { id: 1, name: 'Shoes', status: undefined },
+      { id: 1, name: 'Shoes', status: 'ACTIVE' },
       expect.any(Object)
     );
   });

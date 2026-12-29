@@ -1,3 +1,4 @@
+import type { CategoryStatus } from '../categories/types';
 import type { PRODUCT_STATUS } from './constants';
 
 export type ProductStatus =
@@ -11,6 +12,7 @@ export type ProductsListFilter = {
 export type ProductCategory = {
   id: number;
   name: string;
+  status: CategoryStatus;
   createdAt: string;
 };
 
