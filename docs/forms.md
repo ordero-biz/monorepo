@@ -185,10 +185,13 @@ In `apps/store`, use the shared hooks in `src/lib/hooks/` instead of duplicating
 #### Large editable collections
 
 For a measured bottleneck, use [EditableCollection](../apps/store/src/lib/components/EditableCollection)
-in Store. Supply and Surplus register one array field per editor. Each feature
+in Store. Supply, Surplus and Loss register one array field per editor. Each feature
 owns its columns, validation rules, blank-row predicate, totals, payload and
 conflict policy. See [SupplyEntries](../apps/store/src/features/supplies/shared/SupplyEditorForm/SupplyEntries.tsx)
 and [SurplusEntries](../apps/store/src/features/surpluses/shared/SurplusEditorForm/SurplusEntries.tsx).
+[LossEntries](../apps/store/src/features/losses/shared/LossEditorForm/LossEntries.tsx)
+shares one set of selected product and unit keys across
+all stock pickers. Rebuild this set only when the stock selection or row structure changes.
 
 - **Columns.** Follow [column ownership](data-tables.md#column-ownership).
   Keep business calculations in feature utilities and select their results in cells.
@@ -199,6 +202,7 @@ and [SurplusEntries](../apps/store/src/features/surpluses/shared/SurplusEditorFo
   in the feature validator and `'editOnly'` for the remaining keys, such as
   comments. Register `validateEntries` on the array. Use
   `editEntry` for targeted changes and `removeEntries` for deletion by ID.
+  Loss records the IDs present at each submission with `blurredFields.actions.recordSubmission(rows)` so an earlier attempt cannot reveal a newly added row's untouched errors.
   See [validation scopes](form-concepts.md#editing-and-validating-a-collection).
 - **Subscriptions.** Bind `createCollectionCells` once in the feature's
   `columns.tsx`. Subscribe the table to row identity and the label source with
@@ -211,16 +215,18 @@ and [SurplusEntries](../apps/store/src/features/surpluses/shared/SurplusEditorFo
   pass the feature's threshold and row height estimate. See the [current cutoff](data-tables.md#current-usage).
 - **Server errors.** The collection factory binds feature field names and aliases.
   Its pure `mapCollectionFieldErrors` utility maps positions through the [submitted ID snapshot](form-concepts.md#what-happens-after-the-server-rejects-a-submission).
-  Ignore unmapped positions. Only product, unit, quantity, price and comment
-  have editable targets. Treat an unknown property on a mapped product as a row notice.
+  Ignore unmapped positions. Map aliases to the configured editable fields.
+  For Loss, both product and unit IDs target the stock picker. Treat an
+  unknown property on a mapped product as a row notice.
 - **Recovery.** `getCollectionErrorSummary` derives structured notices and the
   first invalid row in current table order. `CollectionErrorSummary` formats the
   messages. `useCollectionErrorRecovery` coordinates focus and offscreen row mounting.
   Pass the table hook's `bodyRef` to the table and spread its
   `errorRecovery` props onto [CollectionErrorSummary](form-concepts.md#error-summaries-and-focus-recovery).
+  Pass the same `blurredFields` store to the summary and the cells.
   Mark the header with `data-entry-information`. Keep the summary outside the
   totals subscription and provide the form store, error selector and item label.
-- **Draft refresh.** When either editor accepts a revision or saves successfully,
+- **Draft refresh.** When an editor accepts a revision or saves successfully,
   use the form hook’s `reset` to install the accepted values and clear
   blur history and field metadata, even when IDs are reused. Replay merged differences without listeners
   or validation so local edits stay dirty against the accepted revision. Preserve
@@ -460,7 +466,7 @@ the editor. Mount a separate editor instance for each record identity, not each
 revision, so review state cannot carry over to another record and unsaved edits
 survive background updates.
 
-Store's Supply, Surplus, and Warehouse Transfer draft hooks use
+Store's Supply, Surplus, Loss, and Warehouse Transfer draft hooks use
 [`isApiConflict(result)`](../apps/store/src/lib/utils/apiError.ts) to detect a
 failed save with HTTP `409` and await the workflow's `onVersionConflict`
 callback. The workflow invalidates the exact detail query for the edited

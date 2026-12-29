@@ -58,6 +58,15 @@ for confirmation because those stock lines belong to the original warehouse.
 Confirm to remove all product rows and start with an empty row. Select
 **Cancel** to keep the original warehouse and rows.
 
+### Working with long product lists
+
+Create and edit use the same product table. Above 30 rows, including the
+empty row, the editor renders a window of rows as you scroll. Browser Find
+and screen readers can miss products outside that window. Scroll or use Tab
+and Shift+Tab to move through the rows. Your edits and selections stay with
+each product. **Select all loss entries** includes offscreen rows. Check the
+selected count before deleting.
+
 ### Save or finalize
 
 - **Save draft** saves the loss as **Draft**. A warehouse and loss number are
@@ -70,10 +79,18 @@ Confirm to remove all product rows and start with an empty row. Select
 
 After either action succeeds, Store opens the saved loss's detail page. If a save
 fails, Store keeps your entries and shows an error. Correct any highlighted
-fields and retry. For a stock error, check the warehouse's current stock
-before retrying.
+fields and retry. The editor focuses the first invalid header field or product
+input. Use **Go to first product error** in the bottom bar to return to a
+rejected product, even if you have scrolled away. New rows added after an
+attempt show quantity errors when you leave the quantity input or submit again.
+
+For a stock error, check the warehouse's current stock before retrying.
+Changing the product or unit clears the previous stock line's quantity error
+and checks the same quantity against the new availability. Unrelated field
+errors remain.
 
 - [Creation workflow](../../apps/store/src/features/losses/add/CreateLoss/CreateLoss.tsx) and [behavior tests](../../apps/store/src/features/losses/add/CreateLoss/CreateLoss.test.tsx)
+- [Long-list keyboard, validation and draft refresh tests](../../apps/store/e2e/LossVirtual.spec.ts)
 
 ## Loss detail
 

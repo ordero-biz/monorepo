@@ -4,10 +4,12 @@ import userEvent from '@testing-library/user-event';
 import { expect, it } from 'vitest';
 import { CollectionErrorSummary } from './CollectionErrorSummary';
 import { useEditableCollectionTable } from './hooks/useEditableCollectionTable';
+import { createCollectionBlurStore } from './utils/collectionBlur';
 import { createEntryErrors } from './utils/collectionErrors';
 
 it('remounting the summary preserves selection focus until another submission', async () => {
   const user = userEvent.setup();
+  const blurredFields = createCollectionBlurStore();
   const errors = createEntryErrors();
   errors.cells.set('a.note', 'Required');
   const store = createStore({ isSubmitting: false, submissionAttempts: 1 });
@@ -37,6 +39,7 @@ it('remounting the summary preserves selection focus until another submission', 
           </tbody>
         </table>
         <CollectionErrorSummary
+          blurredFields={blurredFields}
           key={selected ? 'bulk' : 'normal'}
           {...errorRecovery}
           store={store}

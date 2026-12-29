@@ -10,7 +10,7 @@ type Form = {
   errors: ErrorChannels;
 };
 
-const setup = () => {
+const setup = (dependent = false) => {
   const form: Form = {
     state: { isSubmitting: false },
     rows: [
@@ -27,6 +27,7 @@ const setup = () => {
   );
   const collection = createEditableCollection<Form, Row, 'limit' | 'amount'>({
     name: 'items',
+    revalidateOnChange: dependent ? { limit: ['amount'] } : undefined,
     fields: { limit: 'validate', amount: 'validate', note: 'editOnly' },
     isBlank: (row) => !row.limit && !row.amount && !row.note,
     validate,
@@ -84,6 +85,28 @@ describe('editable collection', () => {
     editEntry(form, { index: 0, clientId: 'a', field: 'amount', value: 13 });
     expect(entryMessage(form.errors, 'a.amount')).toBe('Over limit');
     editEntry(form, { index: 0, clientId: 'a', field: 'amount', value: 12 });
+    expect(entryMessage(form.errors, 'a.amount')).toBeUndefined();
+  });
+
+  it('updates dependent validation without dismissing a server error on an untouched field', () => {
+    const { form, editEntry, mapFieldErrors } = setup(true);
+    const changeLimit = (value: number) =>
+      editEntry(form, { index: 0, clientId: 'a', field: 'limit', value });
+    changeLimit(3);
+    expect(entryMessage(form.errors, 'a.amount')).toBe('Over limit');
+    changeLimit(10);
+    expect(entryMessage(form.errors, 'a.amount')).toBeUndefined();
+    form.errors.onSubmit = mapFieldErrors({
+      fieldErrors: { 'items[0].amount': 'Rejected amount' },
+      submittedEntryIds: ['a', 'b'],
+      currentEntries: form.rows,
+    }).items;
+    changeLimit(4);
+    expect(entryMessage(form.errors, 'a.amount')).toBe('Rejected amount');
+    expect(entryMessage({ onChange: form.errors.onChange }, 'a.amount')).toBe(
+      'Over limit'
+    );
+    editEntry(form, { index: 0, clientId: 'a', field: 'amount', value: 2 });
     expect(entryMessage(form.errors, 'a.amount')).toBeUndefined();
   });
 
@@ -148,7 +171,7 @@ describe('editable collection', () => {
     expect(entryMessage(form.errors, 'a.note')).toBe('Fix note');
     removeEntries({ form, ids: new Set(['a']), blurredFields });
     expect(form.rows.map((row) => row.clientId)).toEqual(['b']);
-    expect(blurredFields.get()).toEqual(new Set(['b.amount']));
+    expect(blurredFields.get().blurred).toEqual(new Set(['b.amount']));
     const errors = form.errors.onSubmit;
     expect(isEntryErrors(errors) && errors.rows.size).toBe(0);
     expect(entryMessage(form.errors, 'a.note')).toBeUndefined();

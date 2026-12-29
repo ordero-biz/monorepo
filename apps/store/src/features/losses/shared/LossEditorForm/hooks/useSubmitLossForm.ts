@@ -3,10 +3,11 @@
 import { useToastManager } from '@ordero/ui';
 import { useForm } from '@tanstack/react-form';
 import { useState } from 'react';
+import { createCollectionBlurStore } from '@/lib/components/EditableCollection';
 import { LOSS_STATUS } from '@/lib/domain/losses/constants';
 import type { LossSubmitIntent, UseSubmitLossFormArgs } from '../types';
 import { isBlankLossEntry } from '../utils/entries';
-import { mapLossFieldErrors } from '../utils/mapLossFieldErrors';
+import { mapLossFieldErrors } from '../utils/entryCollection';
 
 const defaultSubmitMeta: { intent: LossSubmitIntent } = { intent: 'draft' };
 
@@ -20,6 +21,7 @@ export const useSubmitLossForm = ({
   const [pendingIntent, setPendingIntent] = useState<LossSubmitIntent | null>(
     null
   );
+  const [blurredFields] = useState(createCollectionBlurStore);
   const form = useForm({
     defaultValues,
     // Run all field validators even when change validation has already failed.
@@ -83,6 +85,7 @@ export const useSubmitLossForm = ({
       return;
     }
 
+    blurredFields.actions.recordSubmission(form.state.values.lossEntries);
     setPendingIntent(intent);
     try {
       await form.handleSubmit({ intent });
@@ -91,5 +94,9 @@ export const useSubmitLossForm = ({
     }
   };
 
-  return { form, submit, pendingIntent };
+  const reset = (defaults: typeof defaultValues) => {
+    blurredFields.actions.reset();
+    form.reset(defaults);
+  };
+  return { form, submit, pendingIntent, blurredFields, reset };
 };

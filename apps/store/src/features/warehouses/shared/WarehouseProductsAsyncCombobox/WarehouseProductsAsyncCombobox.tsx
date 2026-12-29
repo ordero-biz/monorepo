@@ -40,6 +40,7 @@ export const WarehouseProductsAsyncCombobox = ({
   'aria-label': ariaLabel,
   disabled,
   disabledProductKeys,
+  pickedProductKeys,
   errorText,
   invalid,
   name,
@@ -55,10 +56,16 @@ export const WarehouseProductsAsyncCombobox = ({
     () => new Set(disabledProductKeys),
     [disabledProductKeys]
   );
+  const currentKey = value ? getWarehouseProductKey(value) : null;
   const isOptionDisabled = useCallback(
-    (stockItem: WarehouseProductSelection) =>
-      disabledStockItemKeySet.has(getWarehouseProductKey(stockItem)),
-    [disabledStockItemKeySet]
+    (stockItem: WarehouseProductSelection) => {
+      const key = getWarehouseProductKey(stockItem);
+      return (
+        disabledStockItemKeySet.has(key) ||
+        (key !== currentKey && Boolean(pickedProductKeys?.has(key)))
+      );
+    },
+    [currentKey, disabledStockItemKeySet, pickedProductKeys]
   );
 
   const loadStockOptions = useCallback(

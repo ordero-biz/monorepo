@@ -1,6 +1,6 @@
 # Editable line items
 
-Start in `apps/store/src/features/supplies/shared/SupplyEditorForm`. Compare `SurplusEditorForm` for unit cost and `TransferEditorForm` for a coupled stock selection. See [data tables](../../../../docs/data-tables.md) for shared rendering behavior.
+Start in `apps/store/src/features/supplies/shared/SupplyEditorForm`. Compare `SurplusEditorForm` for unit cost and `LossEditorForm` for a collection with stock-dependent quantity validation. See [data tables](../../../../docs/data-tables.md) for shared rendering behavior.
 
 ## Preserve row identity
 
@@ -11,8 +11,8 @@ Start in `apps/store/src/features/supplies/shared/SupplyEditorForm`. Compare `Su
 
 ## Large collection exception
 
-For a measured large-table bottleneck, see [Supply and Surplus collection ownership](../../../../docs/forms.md#large-editable-collections).
-Use `apps/store/src/lib/components/EditableCollection`. Keep column definitions and validators inside each feature. Import the public API from `@/lib/components/EditableCollection`. Bind `createCollectionCells` at module scope. In `createEditableCollection`, assign every key except `clientId` a `validate` or `editOnly` policy. Preserve feature-specific dependent checks and server errors on untouched cells. Use one registered array field, targeted changes, full submit validation and `removeRows(ids)`.
+For a measured large-table bottleneck, see [collection ownership](../../../../docs/forms.md#large-editable-collections).
+Use `apps/store/src/lib/components/EditableCollection`. Keep column definitions and validators inside each feature. Import the public API from `@/lib/components/EditableCollection`. Bind `createCollectionCells` at module scope. In `createEditableCollection`, assign every key except `clientId` a `validate` or `editOnly` policy. Declare dependent client checks with `revalidateOnChange` and preserve server errors on untouched cells unless `invalidateDependentError` identifies a changed dependency such as a different stock line. Record submitted row IDs before validation when a dependency can expose errors on fresh rows. Use the same visibility store for cells and the summary. Use one registered array field, targeted changes, full submit validation and `removeRows(ids)`.
 Bind feature aliases in the collection factory. Keep server path mapping and error aggregation in separate pure utilities. Return structured notices for the summary component to format. Keep DOM focus and row mounting in the recovery hook.
 Preserve blur and error state across unmounts, prune deleted IDs, and keep server messages separate from client errors. Clear blur history when resetting to an accepted revision, including when IDs are reused. Replay merged edits after the reset so they remain dirty.
 Decide [whether to virtualize](../../../../docs/form-performance.md#when-to-virtualize) separately from field ownership. Keep full rendering unless measured DOM costs justify virtualization. If complete DOM access is required, retain full rendering or provide an accessible full view.

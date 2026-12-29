@@ -1,9 +1,11 @@
 'use client';
 
-import { useStore } from '@tanstack/react-form';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { FormConflictResolver } from '@/lib/components/FormConflictResolver';
+import {
+  FormConflictResolver,
+  useFormRefreshAdapter,
+} from '@/lib/components/FormConflictResolver';
 import { LOSS_STATUS } from '@/lib/domain/losses/constants';
 import type { LossDetails } from '@/lib/domain/losses/types';
 import { useRestoreFocus } from '@/lib/hooks/accessibility/useRestoreFocus';
@@ -27,44 +29,47 @@ export const UpdateLoss = ({ loss, onDeleted }: UpdateLossProps) => {
   // The PATCH baseline and expected version must advance together, only after
   // a successful save or an accepted refresh of the editor.
   const [baseline, setBaseline] = useState(loss);
-  const { form, submit, pendingIntent } = useUpdateLossForm({
-    loss: baseline,
-    onUpdated: async (updatedLoss) => {
-      await queryClient.cancelQueries({
-        queryKey: lossesQueryKeys.detail(updatedLoss.id),
-      });
-      queryClient.setQueryData<LossDetails>(
-        lossesQueryKeys.detail(updatedLoss.id),
-        (cachedLoss) =>
-          cachedLoss && cachedLoss.version > updatedLoss.version
-            ? cachedLoss
-            : updatedLoss
-      );
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: lossesQueryKeys.list }),
-        updatedLoss.status === LOSS_STATUS.COMPLETED
-          ? Promise.all([
-              queryClient.invalidateQueries({
-                queryKey: warehousesQueryKeys.stock(updatedLoss.warehouse.id),
-              }),
-              queryClient.invalidateQueries({
-                queryKey: warehousesQueryKeys.detail(updatedLoss.warehouse.id),
-              }),
-            ])
-          : undefined,
-      ]);
-      form.reset(getLossFormDefaults(updatedLoss));
-      setBaseline(updatedLoss);
-    },
-    onVersionConflict: () =>
-      queryClient.invalidateQueries({
-        queryKey: lossesQueryKeys.detail(loss.id),
-        exact: true,
-      }),
-  });
-  const isPristine = useStore(form.store, (state) => state.isPristine);
+  const { form, submit, pendingIntent, blurredFields, reset } =
+    useUpdateLossForm({
+      loss: baseline,
+      onUpdated: async (updatedLoss) => {
+        await queryClient.cancelQueries({
+          queryKey: lossesQueryKeys.detail(updatedLoss.id),
+        });
+        queryClient.setQueryData<LossDetails>(
+          lossesQueryKeys.detail(updatedLoss.id),
+          (cachedLoss) =>
+            cachedLoss && cachedLoss.version > updatedLoss.version
+              ? cachedLoss
+              : updatedLoss
+        );
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: lossesQueryKeys.list }),
+          updatedLoss.status === LOSS_STATUS.COMPLETED
+            ? Promise.all([
+                queryClient.invalidateQueries({
+                  queryKey: warehousesQueryKeys.stock(updatedLoss.warehouse.id),
+                }),
+                queryClient.invalidateQueries({
+                  queryKey: warehousesQueryKeys.detail(
+                    updatedLoss.warehouse.id
+                  ),
+                }),
+              ])
+            : undefined,
+        ]);
+        reset(getLossFormDefaults(updatedLoss));
+        setBaseline(updatedLoss);
+      },
+      onVersionConflict: () =>
+        queryClient.invalidateQueries({
+          queryKey: lossesQueryKeys.detail(loss.id),
+          exact: true,
+        }),
+    });
+  const refreshForm = useFormRefreshAdapter({ form, pendingIntent, reset });
 
-  const warehouseChange = useWarehouseChange(form);
+  const warehouseChange = useWarehouseChange(form, blurredFields);
   const warehouseRef = useRestoreFocus<HTMLInputElement>(
     warehouseChange.pendingChange !== null
   );
@@ -81,18 +86,7 @@ export const UpdateLoss = ({ loss, onDeleted }: UpdateLossProps) => {
   return (
     <FormConflictResolver.Provider
       baseline={baseline}
-      form={{
-        isPristine,
-        isSubmitting: pendingIntent !== null,
-        getValues: () => form.state.values,
-        reset: (defaults) => form.reset(defaults),
-        setFieldValue: (field, value) => {
-          form.setFieldValue(field, value, {
-            dontRunListeners: true,
-            dontValidate: true,
-          });
-        },
-      }}
+      form={refreshForm}
       latest={loss}
       onBaselineChange={setBaseline}
       policy={lossConflictPolicy}
@@ -106,6 +100,7 @@ export const UpdateLoss = ({ loss, onDeleted }: UpdateLossProps) => {
           onDeleted={onDeleted}
         />
         <LossEditorForm
+          blurredFields={blurredFields}
           form={form}
           onWarehouseChange={warehouseChange.requestChange}
           pendingIntent={pendingIntent}

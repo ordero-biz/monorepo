@@ -23,6 +23,8 @@ export const createEditableCollection = <
 >({
   name,
   fields,
+  revalidateOnChange,
+  invalidateDependentError,
   mapField,
   validate,
   isBlank,
@@ -36,6 +38,12 @@ export const createEditableCollection = <
   fields: {
     [Key in EditableKey<Entry>]: Key extends Field ? 'validate' : 'editOnly';
   };
+  revalidateOnChange?: Partial<Record<EditableKey<Entry>, readonly Field[]>>;
+  invalidateDependentError?: (
+    previous: Entry,
+    next: Entry,
+    dependent: Field
+  ) => boolean;
   mapField: (field: string) => string;
   validate: (args: { value: Entry; field: Field }) => string | undefined;
   isBlank: (entry: Entry) => boolean;
@@ -90,7 +98,7 @@ export const createEditableCollection = <
       readEntries(form).filter((entry) => !ids.has(entry.clientId))
     );
     const keys = Array.from(ids).flatMap(rowKeys);
-    blurredFields.actions.forget(keys);
+    blurredFields.actions.forget(keys, ids);
     patchErrors({ form, keys, changedIds: [...ids] });
   };
 
@@ -119,6 +127,20 @@ export const createEditableCollection = <
       changedIds: [clientId],
       message,
     });
+    // Keep server errors unless the feature identifies a change of subject.
+    for (const dependent of revalidateOnChange?.[field] ?? []) {
+      patchErrors({
+        form,
+        keys: [`${clientId}.${dependent}`],
+        changedIds: [],
+        message: validate({ value: entry, field: dependent }),
+        clientOnly: !invalidateDependentError?.(
+          entries[index],
+          entry,
+          dependent
+        ),
+      });
+    }
   };
 
   return { validateEntries, mapFieldErrors, removeEntries, editEntry };

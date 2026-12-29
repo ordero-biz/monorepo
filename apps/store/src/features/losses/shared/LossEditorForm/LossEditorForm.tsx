@@ -7,6 +7,7 @@ import type { LossEditorFormProps } from './types';
 
 export const LossEditorForm = ({
   form,
+  blurredFields,
   pendingIntent,
   submit,
   submitDisabled = false,
@@ -37,19 +38,15 @@ export const LossEditorForm = ({
         warehouseRef={warehouseRef}
       />
 
-      <form.Subscribe selector={(state) => state.values.lossEntries}>
-        {(entries) => (
-          <LossEntries
-            disabled={pendingIntent !== null}
-            entries={entries}
-            form={form}
-            onComplete={() => {
-              if (canSubmit) return submit('complete');
-            }}
-            pendingIntent={pendingIntent}
-          />
-        )}
-      </form.Subscribe>
+      <LossEntries
+        blurredFields={blurredFields}
+        disabled={pendingIntent !== null}
+        form={form}
+        onComplete={() => {
+          if (canSubmit) return submit('complete');
+        }}
+        pendingIntent={pendingIntent}
+      />
 
       {children}
     </form>

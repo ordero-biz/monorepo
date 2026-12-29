@@ -14,6 +14,7 @@ const invalidControl =
 
 export const useCollectionErrorRecovery = <State extends EditorState>({
   handledAttempt,
+  blurredFields,
   store,
   selectErrors,
   entries,
@@ -24,16 +25,20 @@ export const useCollectionErrorRecovery = <State extends EditorState>({
   const summary = useRef<HTMLElement>(null);
   const attempts = useSelector(store, (state) => state.submissionAttempts);
   const submitting = useSelector(store, (state) => state.isSubmitting);
+  const interaction = useSelector(blurredFields, (state) =>
+    state.submittedIds ? state : undefined
+  );
   const client = useSelector(store, (state) => selectErrors(state)?.onChange);
   const server = useSelector(store, (state) => selectErrors(state)?.onSubmit);
   const { count, first, rowNumber, notices } = useMemo(
     () =>
       getCollectionErrorSummary({
         entries,
+        interaction,
         onChange: client,
         onSubmit: server,
       }),
-    [entries, client, server]
+    [entries, client, server, interaction]
   );
   const hasNotices = notices.length > 0;
   const frame = useRef<number>(0);

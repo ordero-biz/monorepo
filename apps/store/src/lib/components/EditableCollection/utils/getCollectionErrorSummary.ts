@@ -1,18 +1,25 @@
 import type { CollectionRow, ErrorChannels } from '../types';
+import { type CollectionInteraction, canRevealCell } from './collectionBlur';
 import { isEntryErrors } from './collectionErrors';
 
 type Notice = { rowNumber?: number; message: string };
 
 export const getCollectionErrorSummary = ({
   entries,
+  interaction,
   onChange,
   onSubmit,
-}: ErrorChannels & { entries: readonly CollectionRow[] }) => {
+}: ErrorChannels & {
+  entries: readonly CollectionRow[];
+  interaction?: CollectionInteraction;
+}) => {
   const invalidIds = new Set<string>();
   for (const errors of [onChange, onSubmit]) {
     if (!isEntryErrors(errors)) continue;
     for (const key of errors.cells.keys()) {
-      invalidIds.add(key.slice(0, key.lastIndexOf('.')));
+      const id = key.slice(0, key.lastIndexOf('.'));
+      if (!interaction || canRevealCell(interaction, id, key))
+        invalidIds.add(id);
     }
   }
 

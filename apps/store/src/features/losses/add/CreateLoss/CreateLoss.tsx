@@ -20,7 +20,7 @@ import { useCreateLossForm } from './hooks/useCreateLossForm';
 export const CreateLoss = () => {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { form, submit, pendingIntent } = useCreateLossForm({
+  const { form, submit, pendingIntent, blurredFields } = useCreateLossForm({
     onCreated: async (loss) => {
       queryClient.setQueryData(lossesQueryKeys.detail(loss.id), loss);
       await Promise.all([
@@ -41,7 +41,7 @@ export const CreateLoss = () => {
     },
   });
 
-  const warehouseChange = useWarehouseChange(form);
+  const warehouseChange = useWarehouseChange(form, blurredFields);
   // The change dialog has no trigger, so return focus to the selector when it closes.
   const warehouseRef = useRestoreFocus<HTMLInputElement>(
     warehouseChange.pendingChange !== null
@@ -67,6 +67,7 @@ export const CreateLoss = () => {
       </PageHeader.Root>
 
       <LossEditorForm
+        blurredFields={blurredFields}
         form={form}
         onWarehouseChange={warehouseChange.requestChange}
         pendingIntent={pendingIntent}

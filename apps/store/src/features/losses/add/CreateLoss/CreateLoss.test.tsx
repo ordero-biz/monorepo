@@ -173,12 +173,56 @@ describe('CreateLoss', () => {
     expect(getQuantity(1)).toHaveAccessibleDescription('Only 120 available');
   });
 
-  it('confirms before a warehouse change removes picked products', async () => {
+  it('checks the existing quantity against a replacement stock line and can use all available', async () => {
+    const user = userEvent.setup();
+    setup();
+    await fillLoss(user);
+    await user.clear(getQuantity(1));
+    await user.type(getQuantity(1), '95');
+    await user.tab();
+    await pickOption(user, getProduct(1), /Sunflower Oil/);
+    expect(getQuantity(1)).toHaveAccessibleDescription('Only 80 available');
+    const useAll = screen.getByRole('button', {
+      name: 'Use all available for row 1',
+    });
+    await user.click(useAll);
+    expect(getQuantity(1)).toHaveValue('80');
+    expect(getQuantity(1)).not.toHaveAttribute('aria-invalid', 'true');
+    expect(useAll).toBeDisabled();
+  });
+
+  it('keeps the current product available and disables it for other rows', async () => {
+    const user = userEvent.setup();
+    setup();
+    await fillLoss(user);
+    await user.click(getProduct(1));
+    expect(
+      await screen.findByRole('option', { name: /Jasmine Rice/ })
+    ).not.toHaveAttribute('aria-disabled', 'true');
+    await user.keyboard('{Escape}');
+    await user.click(
+      screen.getByRole('button', { name: /Add another product/ })
+    );
+    await user.click(getProduct(2));
+    expect(
+      await screen.findByRole('option', { name: /Jasmine Rice/ })
+    ).toHaveAttribute('aria-disabled', 'true');
+    expect(
+      screen.getByRole('option', { name: /Sunflower Oil/ })
+    ).not.toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('preserves the picked product and validation error when cancelling a warehouse change', async () => {
     const user = userEvent.setup();
     setup();
     await pickOption(user, getWarehouse(), /Main Warehouse/);
     await pickOption(user, getProduct(1), /Jasmine Rice 5kg/);
 
+    await user.type(getQuantity(1), '121');
+    await user.tab();
+    await user.click(
+      screen.getByRole('button', { name: /Add another product/ })
+    );
     await pickOption(user, getWarehouse(), /North Hub/);
     const dialog = await screen.findByRole('dialog', {
       name: 'Change warehouse?',
@@ -190,14 +234,36 @@ describe('CreateLoss', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     expect(getWarehouse()).toHaveValue('Main Warehouse');
     expect(getProduct(1)).toHaveValue('Jasmine Rice 5kg · GR-1042');
+    expect(getQuantity(1)).toHaveAccessibleDescription('Only 120 available');
     await waitFor(() => expect(getWarehouse()).toHaveFocus());
+  });
 
+  it('replaces all entries and clears their errors and blur history on confirmed warehouse change', async () => {
+    const user = userEvent.setup();
+    setup();
+    await pickOption(user, getWarehouse(), /Main Warehouse/);
+    await pickOption(user, getProduct(1), /Jasmine Rice/);
+    await user.type(getQuantity(1), '121');
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+    await waitFor(() =>
+      expect(getQuantity(1)).toHaveAccessibleDescription('Only 120 available')
+    );
+    await user.click(
+      screen.getByRole('button', { name: /Add another product/ })
+    );
     await pickOption(user, getWarehouse(), /North Hub/);
     await user.click(
       await screen.findByRole('button', { name: 'Change and remove products' })
     );
     expect(getWarehouse()).toHaveValue('North Hub');
     expect(getProduct(1)).toHaveValue('');
+    expect(
+      screen.queryByLabelText('Quantity for row 2')
+    ).not.toBeInTheDocument();
+    expect(getQuantity(1)).toHaveValue('');
+    expect(getQuantity(1)).not.toHaveAttribute('aria-invalid', 'true');
+    await pickOption(user, getProduct(1), /Penne Pasta/);
+    expect(getQuantity(1)).not.toHaveAttribute('aria-invalid', 'true');
   });
 
   it('creates a draft, refreshes losses, and opens its detail page', async () => {
@@ -274,6 +340,7 @@ describe('CreateLoss', () => {
 
     await user.click(screen.getByRole('button', { name: 'Save draft' }));
 
+    await waitFor(() => expect(getWarehouse()).toHaveFocus());
     expect(getWarehouse()).toHaveAccessibleDescription('Select a warehouse');
     expect(
       screen.getByRole('textbox', { name: /Loss number/ })
@@ -304,25 +371,113 @@ describe('CreateLoss', () => {
     expect(createLossMock).not.toHaveBeenCalled();
   });
 
-  it('keeps the form and maps backend row errors after a failed save', async () => {
+  it.each([
+    'blur',
+    'submit',
+  ])('keeps a new quantity and the summary quiet after a prior attempt until %s', async (trigger) => {
+    const user = userEvent.setup();
+    setup();
+    await pickOption(user, getWarehouse(), /Main Warehouse/);
+    await pickOption(user, getProduct(1), /Jasmine Rice/);
+    const save = screen.getByRole('button', { name: 'Save draft' });
+    await user.click(save);
+    await waitFor(() =>
+      expect(getQuantity(1)).toHaveAccessibleDescription('Quantity is required')
+    );
+    await user.type(getQuantity(1), '2');
+    await user.click(
+      screen.getByRole('button', { name: /Add another product/ })
+    );
+    await pickOption(user, getProduct(2), /Sunflower Oil/);
+    const goToError = { name: 'Go to first product error' };
+    expect(getQuantity(2)).not.toHaveAttribute('aria-invalid', 'true');
+    expect(screen.queryByRole('button', goToError)).not.toBeInTheDocument();
+    if (trigger === 'blur') {
+      await user.click(getQuantity(2));
+      await user.tab();
+    } else {
+      await user.click(save);
+    }
+    expect(getQuantity(2)).toHaveAccessibleDescription('Quantity is required');
+    expect(screen.getByRole('button', goToError)).toBeVisible();
+    expect(createLossMock).not.toHaveBeenCalled();
+  });
+
+  it('clears the server quantity rejection when only the unit changes', async () => {
+    const user = userEvent.setup();
+    const rice = stockByWarehouse[mainWarehouse.id][0];
+    getWarehouseStockMock.mockResolvedValue({
+      ok: true,
+      data: {
+        content: [
+          rice,
+          {
+            ...rice,
+            unitOfMeasurement: { ...bag, id: 5, name: 'Box', symbol: 'box' },
+          },
+        ],
+        page: { number: 0, size: 100, totalElements: 2, totalPages: 1 },
+      },
+    });
+    createLossMock.mockResolvedValue({
+      ok: false,
+      error: {
+        status: 409,
+        message: 'Insufficient stock',
+        fieldErrors: { 'lossEntries[0].quantity': 'Not enough bags' },
+      },
+    });
+    setup();
+    await pickOption(user, getWarehouse(), /Main Warehouse/);
+    await user.type(
+      screen.getByRole('textbox', { name: /Loss number/ }),
+      'L-1'
+    );
+    await pickOption(user, getProduct(1), /Bag/);
+    await user.type(getQuantity(1), '12');
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+    await waitFor(() => expect(getQuantity(1)).toHaveFocus());
+    expect(getQuantity(1)).toHaveAccessibleDescription('Not enough bags');
+    await pickOption(user, getProduct(1), /Box/);
+    expect(getQuantity(1)).toHaveValue('12');
+    expect(getQuantity(1)).not.toHaveAttribute('aria-invalid', 'true');
+    expect(
+      screen.queryByRole('button', { name: 'Go to first product error' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('replaces the old stock rejection with current availability and keeps unrelated errors', async () => {
     const user = userEvent.setup();
     createLossMock.mockResolvedValue({
       ok: false,
       error: {
         status: 409,
         message: 'The warehouse has insufficient stock.',
-        fieldErrors: { 'lossEntries[0].quantity': 'Not enough stock' },
+        fieldErrors: {
+          'lossEntries[0].quantity': 'Not enough stock',
+          'lossEntries[0].comment': 'Invalid comment',
+        },
       },
     });
     setup();
     await fillLoss(user);
-
+    await user.clear(getQuantity(1));
+    await user.type(getQuantity(1), '95');
     await user.click(screen.getByRole('button', { name: 'Save draft' }));
 
     expect(
       await screen.findByText('The warehouse has insufficient stock.')
     ).toBeVisible();
     expect(getQuantity(1)).toHaveAccessibleDescription('Not enough stock');
+    await waitFor(() => expect(getQuantity(1)).toHaveFocus());
+    await pickOption(user, getProduct(1), /Sunflower Oil/);
+    expect(getQuantity(1)).toHaveAccessibleDescription('Only 80 available');
+    expect(
+      screen.getByLabelText('Comment for row 1')
+    ).toHaveAccessibleDescription('Invalid comment');
+    await user.clear(getQuantity(1));
+    await user.type(getQuantity(1), '4');
+    expect(getQuantity(1)).not.toHaveAttribute('aria-invalid', 'true');
     expect(mocks.replace).not.toHaveBeenCalled();
   });
 });
