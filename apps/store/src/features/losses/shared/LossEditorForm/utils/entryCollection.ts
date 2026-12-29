@@ -1,24 +1,14 @@
 import { createEditableCollection } from '@/lib/components/EditableCollection';
-import type { LossEntriesProps, LossEntryFormValues } from '../types';
-import {
-  type LossEntryValidatedField,
-  validateLossEntryField,
-} from '../validations';
+import { validateLossEntryField } from '../validations';
 import { getStockItemKey, isBlankLossEntry } from './entries';
 
-type Form = LossEntriesProps['form'];
-export const selectErrors = (state: Form['state']) =>
-  state.fieldMeta.lossEntries?.errorMap;
 export const {
+  selectErrors,
   editEntry,
   removeEntries,
   validateEntries,
   mapFieldErrors: mapLossFieldErrors,
-} = createEditableCollection<
-  Form,
-  LossEntryFormValues,
-  LossEntryValidatedField
->({
+} = createEditableCollection({
   name: 'lossEntries',
   fields: {
     stockItem: 'validate',
@@ -36,13 +26,4 @@ export const {
   isBlank: isBlankLossEntry,
   validate: validateLossEntryField,
   mapHeader: (path) => (path === 'warehouseId' ? 'warehouse' : path),
-  readEntries: (form) => form.state.values.lossEntries,
-  writeEntries: (form, entries) =>
-    form.setFieldValue('lossEntries', entries, { dontValidate: true }),
-  readErrors: (form) => form.getFieldMeta('lossEntries')?.errorMap,
-  writeErrors: (form, errorMap) =>
-    form.setFieldMeta('lossEntries', (prev) => ({
-      ...prev,
-      errorMap: { ...prev.errorMap, ...errorMap },
-    })),
 });

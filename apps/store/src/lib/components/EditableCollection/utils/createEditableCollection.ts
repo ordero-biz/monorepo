@@ -1,9 +1,5 @@
-import type {
-  CollectionEdit,
-  CollectionRow,
-  EditableKey,
-  ErrorChannels,
-} from '../types';
+import type { AnyFieldLikeMetaBase } from '@tanstack/react-form';
+import type { CollectionEdit, CollectionRow, EditableKey } from '../types';
 import type { CollectionBlurStore } from './collectionBlur';
 import {
   createEntryErrors,
@@ -15,9 +11,23 @@ import {
   mapCollectionFieldErrors,
 } from './mapCollectionFieldErrors';
 
+type CollectionForm<Name extends string, Entry> = {
+  state: { isSubmitting: boolean; values: Record<Name, Entry[]> };
+  setFieldValue: (
+    name: Name,
+    value: Entry[],
+    options: { dontValidate: true }
+  ) => void;
+  getFieldMeta: (name: Name) => AnyFieldLikeMetaBase | undefined;
+  setFieldMeta: (
+    name: Name,
+    update: (previous: AnyFieldLikeMetaBase) => AnyFieldLikeMetaBase
+  ) => void;
+};
+
 // Bind the editor’s own typed TanStack field and validators once. No per-cell fields are registered.
 export const createEditableCollection = <
-  Form extends { state: { isSubmitting: boolean } },
+  Name extends string,
   Entry extends CollectionRow,
   Field extends EditableKey<Entry>,
 >({
@@ -29,12 +39,8 @@ export const createEditableCollection = <
   validate,
   isBlank,
   mapHeader,
-  readEntries,
-  writeEntries,
-  readErrors,
-  writeErrors,
 }: {
-  name: string;
+  name: Name;
   fields: {
     [Key in EditableKey<Entry>]: Key extends Field ? 'validate' : 'editOnly';
   };
@@ -48,17 +54,29 @@ export const createEditableCollection = <
   validate: (args: { value: Entry; field: Field }) => string | undefined;
   isBlank: (entry: Entry) => boolean;
   mapHeader: (path: string) => string;
-  readEntries: (form: Form) => Entry[];
-  writeEntries: (form: Form, entries: Entry[]) => void;
-  readErrors: (form: Form) => ErrorChannels | undefined;
-  writeErrors: (form: Form, errors: ErrorChannels) => void;
 }) => {
+  type Form = CollectionForm<Name, Entry>;
+  const selectErrors = (state: {
+    fieldMeta: Partial<Record<Name, Pick<AnyFieldLikeMetaBase, 'errorMap'>>>;
+  }) => state.fieldMeta[name]?.errorMap;
+  const readEntries = (form: Form) => form.state.values[name];
+  const writeEntries = (form: Form, entries: Entry[]) =>
+    form.setFieldValue(name, entries, { dontValidate: true });
+
   const patchErrors = ({
     form,
     ...change
   }: Omit<Parameters<typeof updateErrors>[0], 'current'> & { form: Form }) => {
-    const next = updateErrors({ current: readErrors(form), ...change });
-    if (next) writeErrors(form, next);
+    const next = updateErrors({
+      current: form.getFieldMeta(name)?.errorMap,
+      ...change,
+    });
+    if (next) {
+      form.setFieldMeta(name, (prev) => ({
+        ...prev,
+        errorMap: { ...prev.errorMap, ...next },
+      }));
+    }
   };
   // All editable keys participate in error mapping and cleanup, even without a client validator.
   const editableFields = Object.keys(fields) as EditableKey<Entry>[];
@@ -143,5 +161,11 @@ export const createEditableCollection = <
     }
   };
 
-  return { validateEntries, mapFieldErrors, removeEntries, editEntry };
+  return {
+    selectErrors,
+    validateEntries,
+    mapFieldErrors,
+    removeEntries,
+    editEntry,
+  };
 };
