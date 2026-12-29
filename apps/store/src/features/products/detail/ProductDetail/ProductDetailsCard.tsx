@@ -39,14 +39,14 @@ export const ProductDetailsCard = ({
           <div className="flex min-h-[var(--button-sm-height)] min-w-0 flex-wrap items-center gap-[var(--space-1-5)]">
             <Card.Title id={`${id}-title`}>Product details</Card.Title>
             <ProductStatusChip status={product.status} />
-            {variantCount !== undefined ? (
+            {variantCount !== undefined && (
               <Typography color="text-secondary" variant="body2">
                 {variantCount} {variantCount === 1 ? 'variant' : 'variants'}
               </Typography>
-            ) : null}
+            )}
           </div>
 
-          {isDraft ? (
+          {isDraft && (
             <div className="flex min-h-[var(--button-sm-height)] flex-wrap items-center gap-[var(--space-1)]">
               {isEditing ? (
                 <Typography color="text-secondary" variant="body2">
@@ -105,17 +105,17 @@ export const ProductDetailsCard = ({
                 </>
               )}
             </div>
-          ) : null}
+          )}
         </Card.Header>
 
         <Card.Content>
           <div className="flex flex-col gap-[var(--space-2)]">
-            {isDraft && !isEditing ? (
-              <Alert severity="neutral" variant="soft">
+            {isDraft && !isEditing && (
+              <Alert severity="neutral">
                 <strong>Draft.</strong> This product cannot be supplied or sold,
                 and its variants must remain Draft until you activate it.
               </Alert>
-            ) : null}
+            )}
 
             {isEditing ? (
               <div id={`${id}-editor`}>
