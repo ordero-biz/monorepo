@@ -1,4 +1,4 @@
-import { Button, Dialog, TextField } from '@ordero/ui';
+import { Alert, Button, Dialog, TextField } from '@ordero/ui';
 import { useStore } from '@tanstack/react-form';
 import { getFieldSubmitChangeErrorText } from '@/lib/utils/form/error/field';
 import { validateUnitOfMeasurementName } from '../../shared/validations';
@@ -17,7 +17,12 @@ export const UpdateUnitOfMeasurementDialogFormContent = ({
     <>
       <Dialog.Content>
         <div className="flex flex-col gap-[var(--space-2)]">
-          {!isUnitOfMeasurementActive ? (
+          {isUnitOfMeasurementActive ? (
+            <Alert severity="neutral">
+              <strong>Active unit.</strong> The name can no longer be changed,
+              but you can still update the symbol and comment.
+            </Alert>
+          ) : (
             <form.Field
               name="name"
               validators={{
@@ -46,7 +51,7 @@ export const UpdateUnitOfMeasurementDialogFormContent = ({
                 );
               }}
             </form.Field>
-          ) : null}
+          )}
 
           <form.Field name="symbol">
             {(field) => {

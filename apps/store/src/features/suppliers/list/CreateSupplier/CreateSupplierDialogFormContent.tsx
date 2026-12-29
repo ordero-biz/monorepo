@@ -99,7 +99,7 @@ export const CreateSupplierDialogFormContent = ({
                       <Typography color="text-secondary" variant="caption">
                         Fully functional. Can be used in supplies and tracked in
                         analytics. Name and status cannot be edited after
-                        publishing
+                        activation
                       </Typography>
                     </div>
                   </Radio>
@@ -215,10 +215,10 @@ export const CreateSupplierDialogFormContent = ({
               {isSubmitting
                 ? status === SUPPLIER_STATUS.DRAFT
                   ? 'Saving...'
-                  : 'Publishing...'
+                  : 'Activating...'
                 : status === SUPPLIER_STATUS.DRAFT
                   ? 'Save draft'
-                  : 'Publish'}
+                  : 'Activate'}
             </Button>
           )}
         </form.Subscribe>

@@ -45,7 +45,7 @@ export const useActivateSupplier = ({
         }),
       ]);
       addToast({
-        description: `Supplier ${supplierName} was published`,
+        description: `Supplier ${supplierName} was activated`,
         type: 'success',
       });
       await onActivated();
