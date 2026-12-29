@@ -10,6 +10,7 @@ import type { TransferActionsProps } from './types';
 
 export const TransferActions = ({
   deleteDisabled,
+  errorSummary,
   selectedCount,
   onClearSelection,
   onDeleteSelected,
@@ -38,6 +39,7 @@ export const TransferActions = ({
               >
                 Clear selection
               </Button>
+              {errorSummary}
             </ContextualActionBar.Left>
             <ContextualActionBar.Right>
               <Button
@@ -55,7 +57,7 @@ export const TransferActions = ({
           </ContextualActionBar.Root>
         ) : (
           <ContextualActionBar.Root ariaLabel="Transfer creation actions">
-            <ContextualActionBar.Left>{null}</ContextualActionBar.Left>
+            <ContextualActionBar.Left>{errorSummary}</ContextualActionBar.Left>
             <ContextualActionBar.Right>
               <div className="flex items-center gap-[var(--space-1)]">
                 <FormConflictResolver.ReviewButton />

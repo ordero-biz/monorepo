@@ -123,8 +123,8 @@ happen just after deletion, before the caller recalculates the rows to render.
 
 ### Current usage
 
-The create and edit forms for Supply, Surplus and Loss use document scrolling and
-measured heights above 30 rows, including blank placeholders. Test adding
+The create and edit forms for Supply, Surplus, Loss and Transfer use document
+scrolling and measured heights above 30 rows, including blank placeholders. Test adding
 the 31st row and removing it again. Keep the server and initial client range
 identical, then read the restored scroll position when the hook attaches.
 Browser Find and assistive technology can only access mounted rows.

@@ -10,7 +10,7 @@ import type { EditorState, RecoveryOptions } from '../types';
 import { getCollectionErrorSummary } from '../utils/getCollectionErrorSummary';
 
 const invalidControl =
-  'input[aria-invalid="true"],textarea[aria-invalid="true"],select[aria-invalid="true"]';
+  ':is(input,textarea,select)[aria-invalid="true"]:not(:disabled,[aria-disabled="true"])';
 
 export const useCollectionErrorRecovery = <State extends EditorState>({
   handledAttempt,
@@ -19,6 +19,7 @@ export const useCollectionErrorRecovery = <State extends EditorState>({
   selectErrors,
   entries,
   disabled,
+  prerequisiteRef,
   pinRow,
   bodyRef,
 }: RecoveryOptions<State>) => {
@@ -48,10 +49,8 @@ export const useCollectionErrorRecovery = <State extends EditorState>({
       if (!editor) return;
       cancelAnimationFrame(frame.current);
       const header = includeHeader
-        ? editor
-            .querySelector('[data-entry-information]')
-            ?.querySelector<HTMLElement>(invalidControl)
-        : undefined;
+        ? editor.querySelector('[data-entry-information]')
+        : null;
       if (!header && !first && !hasNotices) return;
       const findRow = () => {
         const index = entries.findIndex((entry) => entry.clientId === first);
@@ -61,14 +60,21 @@ export const useCollectionErrorRecovery = <State extends EditorState>({
           : body?.rows[index];
       };
       // Only request a window change for a control that isn't mounted yet.
-      if (!header && first && !findRow()) pinRow(first);
+      if (first && !findRow()) pinRow(first);
       // Focus once after the row mounts and the dialog releases focus.
       const focus = () => {
+        // Comboboxes may still be disabled during the submit layout effect.
+        // Check eligibility after they have applied the new pending state.
+        const prerequisite = first ? prerequisiteRef?.current : null;
         const control =
-          header ??
+          header?.querySelector<HTMLElement>(invalidControl) ??
+          (prerequisite?.matches(':disabled,[aria-disabled="true"]')
+            ? null
+            : prerequisite) ??
           (first
             ? findRow()?.querySelector<HTMLElement>(invalidControl)
             : null);
+        if (!control && !first && !hasNotices) return;
         control?.focus({ preventScroll: true });
         if (control && document.activeElement === control) {
           control.scrollIntoView?.({ block: 'center', inline: 'nearest' });
@@ -78,7 +84,7 @@ export const useCollectionErrorRecovery = <State extends EditorState>({
       };
       frame.current = requestAnimationFrame(focus);
     },
-    [first, entries, pinRow, bodyRef, hasNotices]
+    [first, entries, pinRow, bodyRef, hasNotices, prerequisiteRef]
   );
   useEffect(() => () => cancelAnimationFrame(frame.current), []);
   useLayoutEffect(() => {

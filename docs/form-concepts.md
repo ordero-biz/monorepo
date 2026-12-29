@@ -436,14 +436,20 @@ A virtualized table renders only a subset of its rows. Searching the page
 for the first invalid input could skip row 120 entirely. Use form state to
 choose the row, then use the page to find the control inside it.
 
-1. After the submit attempt finishes and controls are enabled, check for
-   an invalid input in the current form's header. It takes priority.
-2. Otherwise, resolve the first invalid item's ID to its current index.
+1. On submission, give the first enabled invalid input in the form header
+   priority over row errors.
+   Explicit row navigation skips unrelated header errors. If a required
+   selection disables the row picker, pass its prerequisite control as
+   `prerequisiteRef` until the picker is enabled. For example, Transfer
+   directs the user to the source warehouse first.
+2. Resolve the first invalid item's ID to its current index.
    If the row is missing, ask the virtualizer to **pin** it. Pinning adds
    that row to the rendered set even outside the visible range.
-3. On the next animation frame, look inside that row for the first input
+3. On the next animation frame, look inside that row for the first enabled input
    marked `aria-invalid="true"`. This gives React a chance to mount the row
-   and a closing confirmation dialog a chance to release focus.
+   and a closing confirmation dialog a chance to release focus. Check
+   whether header and row controls are enabled in that frame, since a
+   combobox can still be disabled during the submit layout effect.
 4. Focus the control with `preventScroll: true`, then scroll it into view
    once. If the control is missing, cannot receive focus, or only notices
    remain, focus the summary instead.

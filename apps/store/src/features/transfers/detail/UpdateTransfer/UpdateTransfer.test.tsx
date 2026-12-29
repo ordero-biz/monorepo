@@ -129,6 +129,52 @@ describe('UpdateTransfer', () => {
     expect(screen.getByText('1')).toBeVisible();
   });
 
+  it('keeps a rejected quantity on the surviving row after deleting the preceding product', async () => {
+    const user = userEvent.setup();
+    const first = transfer.transferEntries[0];
+    setup({
+      transfer: {
+        ...transfer,
+        transferEntries: [
+          first,
+          {
+            ...first,
+            id: first.id + 1,
+            productVariant: { ...first.productVariant, id: 12, name: 'Oil' },
+          },
+        ],
+      },
+    });
+    updateTransferMock.mockResolvedValueOnce({
+      ok: false,
+      error: {
+        status: 400,
+        message: 'Validation failed.',
+        fieldErrors: { 'transferEntries.1.quantity': 'Check oil stock' },
+      },
+    });
+    await user.type(screen.getByLabelText('Comment for row 2'), 'Check');
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+    await waitFor(() =>
+      expect(screen.getByLabelText('Quantity for row 2')).toHaveFocus()
+    );
+    await user.click(screen.getByRole('checkbox', { name: 'Select Rice' }));
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    const quantity = screen.getByLabelText('Quantity for row 1');
+    expect(quantity).toHaveAccessibleDescription('Check oil stock');
+    expect(screen.getByLabelText('Comment for row 1')).toHaveValue('Check');
+    await user.click(
+      screen.getByRole('button', { name: 'Go to first product error' })
+    );
+    await waitFor(() => expect(quantity).toHaveFocus());
+    await user.clear(quantity);
+    await user.type(quantity, '3');
+    expect(screen.queryByText('Check oil stock')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Go to first product error' })
+    ).not.toBeInTheDocument();
+  });
+
   it('restores the available quantity of saved rows', async () => {
     const user = userEvent.setup();
     setup({

@@ -1,6 +1,6 @@
 # Editable line items
 
-Start in `apps/store/src/features/supplies/shared/SupplyEditorForm`. Compare `SurplusEditorForm` for unit cost and `LossEditorForm` for a collection with stock-dependent quantity validation. See [data tables](../../../../docs/data-tables.md) for shared rendering behavior.
+Start in `apps/store/src/features/supplies/shared/SupplyEditorForm`. Compare `SurplusEditorForm` for unit cost and `LossEditorForm` and `TransferEditorForm` for stock-dependent quantity validation. Use `lib/domain/warehouses/stockSelection.ts` to identify stock lines by variant and unit. Build picked keys once per stock selection or structural change and pass the set to the pickers. See [data tables](../../../../docs/data-tables.md) for shared rendering behavior.
 
 ## Preserve row identity
 
@@ -22,6 +22,6 @@ Use `useEditableCollectionTable` with optional virtualization. Use `appendRowAnd
 
 Define one feature-owned blank-row predicate. A genuinely empty placeholder may be ignored. Partial rows, including a comment or explicit zero, need appropriate validation. When a row becomes blank, clear stale sibling errors for that client ID. Let the chosen intent determine whether zero complete entries are allowed.
 
-Build the submitted row IDs using the exact filter and order of the payload **before** awaiting the request. Match backend bracket or dotted indexes to those IDs. Keep errors keyed by ID for collection fields. Resolve current indexes for indexed fields. Translate wire fields to form paths and ignore removed or unknown IDs. In `TransferEditorForm/utils/mapTransferFieldErrors.ts` both variant and unit ID errors belong to `stockItem`. A blank first row followed by a submitted product must display backend error zero on the second row.
+Build the submitted row IDs using the exact filter and order of the payload **before** awaiting the request. Match backend bracket or dotted indexes to those IDs. Keep errors keyed by ID for collection fields. Resolve current indexes for indexed fields. Translate wire fields to form paths and ignore removed or unknown IDs. In `TransferEditorForm/utils/entryCollection.ts` both variant and unit ID errors belong to `stockItem`. A blank first row followed by a submitted product must display backend error zero on the second row.
 
 Test inserting and deleting, one remaining placeholder, duplicate exclusions, numeric zero, sibling correction, pending locks, selection mode, error mapping after reindexing and submission without UI-only fields. Check the [action bar](../../feature-page-layout/SKILL.md) remains usable on long forms.
