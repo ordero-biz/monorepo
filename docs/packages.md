@@ -22,9 +22,15 @@ multiple apps need the same contract.
 
 ### `@ordero/api-client`
 
-Browser-safe HTTP transport helpers.
+Browser-safe HTTP transport helpers and shared RFC 9457 response/error parsing.
 
-Use this package for generic client request behavior such as `apiFetch<T>()`.
+Use this package for:
+
+- generic client request behavior such as `apiFetch<T>()`
+- environment-agnostic response/error normalization in `@ordero/api-client/error`
+  (`parseResponseBody`, `getApiErrorFromResponse`), reused by `@ordero/next-api`
+  so client and server parse backend errors identically
+
 It must stay safe for Client Components and browser bundles:
 
 - no `next/*` imports
@@ -43,19 +49,19 @@ Next.js server/BFF helpers for route handlers and server-rendered auth checks.
 
 Use this package for:
 
-- backend REST calls from server code
-- backend error normalization
+- backend REST calls from server code (`sendBackendRequest` for raw proxy
+  passthrough, `fetchBackendResponse` for SSR/server callers)
 - filtered backend header forwarding
-- shared backend response body parsing
 - auth cookie helpers
 - token reads from `NextRequest`
 - server-session resolution
 - auth-page guard primitives
 
 This package is server-only. Browser code and Client Components must not import
-it. Apps keep their route handlers under `apps/*/src/app/api/*` and can expose
-thin local server wrappers from `apps/*/src/lib/server/*` when that preserves
-stable app imports.
+it. It re-exports `getApiErrorFromResponse` and `parseBackendResponseData` from
+`@ordero/api-client/error`. Apps keep their route handlers under
+`apps/*/src/app/api/*` and can expose thin local server wrappers from
+`apps/*/src/lib/server/*` when that preserves stable app imports.
 Keep backend endpoint constants in `apps/*/src/lib/server/api/path.ts` so route
 handlers and session helpers do not repeat backend path strings.
 

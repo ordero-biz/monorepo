@@ -1,6 +1,7 @@
 import { useToastManager } from '@ordero/ui';
 import { useForm } from '@tanstack/react-form';
 import type { Category } from '@/lib/domain/categories/types';
+import { splitMountedFormErrors } from '@/lib/utils/form/error/mapApiFormError';
 import { createCategoryDefaultValues } from '../constants';
 import { submitCreateCategory } from '../utils/submitAction';
 import type { CreateCategoryFormValues } from '../utils/validations';
@@ -21,22 +22,20 @@ export const useCreateCategoryForm = ({
       const result = await submitCreateCategory(value);
 
       if (!result.ok) {
+        const { fieldErrors, formError } = splitMountedFormErrors(
+          formApi,
+          result.error
+        );
+
         formApi.setErrorMap({
           onSubmit: {
-            fields: Object.fromEntries(
-              Object.entries(result.error.fieldErrors ?? {}).map(
-                ([field, error]) => [
-                  field === 'parentId' ? 'parentCategory' : field,
-                  error,
-                ]
-              )
-            ),
+            fields: fieldErrors ?? {},
           },
         });
 
-        if (result.error.formError) {
+        if (formError) {
           addToast({
-            description: result.error.formError,
+            description: formError,
             type: 'error',
           });
         }

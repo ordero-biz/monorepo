@@ -20,13 +20,13 @@ Paths are relative to the app's `src`. See [package boundaries](../../../docs/pa
 | Owner | Responsibilities |
 | --- | --- |
 | `@ordero/api-types` | Shared `ApiResult<T>`, `ApiError`, `AuthSession` and token types |
-| `@ordero/api-client` | Browser-safe `apiFetch<T>`, JSON object serialization, no-store transport, response parsing and normalized failures |
-| `@ordero/next-api` | Server-only backend fetch, header filtering, cookie and session helpers |
+| `@ordero/api-client` | Browser-safe `apiFetch<T>`, JSON object serialization, no-store transport, and shared `@ordero/api-client/error` RFC 9457 response/error parsing |
+| `@ordero/next-api` | Server-only backend fetch (`sendBackendRequest`, `fetchBackendResponse`), header filtering, cookie and session helpers |
 | App | Routes, resource constants, request helpers, domain models, wire DTOs, query keys and user-facing errors |
 | Feature | Form values, payload mapping, business decisions, cache and navigation effects |
 
 - In `lib/client/api/<resource>/index.ts` use `apiFetch<T>` with same-origin constants from `lib/client/api/path.ts`. Use `CLIENT_AUTH_PATHS` for app auth and `CLIENT_BACKEND_PATHS` for proxied REST. Store uses `tokenizePath` for encoded IDs and `lib/utils/url.ts` for query serialization. Keep route IDs out of the body unless required there. Check bulk versus single payloads and empty responses.
-- Return `ApiResult<T>`. The generic type does not validate JSON. Preserve `status`, `message`, `code` and `fieldErrors`. In Store resolve known codes through `lib/utils/apiError.ts` and `lib/constants/apiErrorCodes.ts`, falling back to the message. Preserve actionable field errors.
+- Return `ApiResult<T>`. The generic type does not validate JSON. Preserve `status`, `message` (preferring RFC 9457 `detail`), `code`, and raw `details`. Keep form-specific `details` parsing out of `@ordero/next-api` and `@ordero/api-client`. In Store resolve known codes through `lib/utils/apiError.ts` and `lib/constants/apiErrorCodes.ts` (`API_ERROR_CODES` and `API_FIELD_ERROR_CODES`), falling back to `message`, and map form errors via `lib/utils/form/error/mapApiFormError.ts`.
 - Keep Store resource models under `lib/domain/<resource>`. Keep different wire shapes near their helper, map at the boundary and keep `lib` independent of feature form types. A type-only import such as `PaginatedResponse` from `lib/server/types.ts` introduces no runtime dependency.
 - For cookies, sessions, guards, server fetch and proxy changes use [auth and BFF](references/auth-bff.md).
 

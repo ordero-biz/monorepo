@@ -1,5 +1,28 @@
 import { createCategory } from '@/lib/client/api/categories';
+import { API_ERROR_CODES } from '@/lib/constants/apiErrorCodes';
+import {
+  type ApiErrorCodeMapping,
+  mapApiFormError,
+} from '@/lib/utils/form/error/mapApiFormError';
 import type { CreateCategoryFormValues } from './validations';
+
+type CreateCategoryFieldName = keyof CreateCategoryFormValues;
+
+const CREATE_CATEGORY_FIELD_NAME_MAP: Record<string, CreateCategoryFieldName> =
+  {
+    parentId: 'parentCategory',
+  };
+
+const CREATE_CATEGORY_CODE_MAP: Partial<
+  Record<string, ApiErrorCodeMapping<CreateCategoryFieldName>>
+> = {
+  [API_ERROR_CODES.CATEGORY_NAME_ALREADY_EXISTS]: 'name',
+  [API_ERROR_CODES.ACTIVE_CATEGORY_REQUIRES_ACTIVE_PARENT]: 'status',
+  [API_ERROR_CODES.CATEGORY_NOT_FOUND]: {
+    field: 'parentCategory',
+    message: 'Selected parent category no longer exists',
+  },
+};
 
 const normalizeCreateCategoryFormData = (data: CreateCategoryFormValues) => {
   const parentId = data.parentCategory?.id;
@@ -18,10 +41,10 @@ export const submitCreateCategory = async (value: CreateCategoryFormValues) => {
   if (!result.ok) {
     return {
       ok: false,
-      error: {
-        fieldErrors: result.error.fieldErrors,
-        formError: result.error.message,
-      },
+      error: mapApiFormError<CreateCategoryFieldName>(result.error, {
+        fieldNameMap: CREATE_CATEGORY_FIELD_NAME_MAP,
+        codeMap: CREATE_CATEGORY_CODE_MAP,
+      }),
     } as const;
   }
 
