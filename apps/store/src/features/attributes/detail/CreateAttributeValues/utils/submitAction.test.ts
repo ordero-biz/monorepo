@@ -74,10 +74,11 @@ describe('submitCreateAttributeValues', () => {
     createAttributeValuesMock.mockResolvedValue({
       ok: false,
       error: {
-        status: 422,
-        message: 'Attribute values could not be added.',
-        fieldErrors: {
-          'attributeValues[0].name': 'Attribute value already exists.',
+        status: 409,
+        code: 'ATTRIBUTE_VALUE_NAME_ALREADY_EXISTS',
+        message: 'Attribute values with this names already exist.',
+        details: {
+          names: 'Green',
         },
       },
     });
@@ -100,9 +101,9 @@ describe('submitCreateAttributeValues', () => {
       ok: false,
       error: {
         fieldErrors: {
-          'attributeValues[0].value': 'Attribute value already exists.',
+          'attributeValues[0].value':
+            'An attribute value with this name already exists',
         },
-        formError: 'Attribute values could not be added.',
       },
     });
   });
