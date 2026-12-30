@@ -852,26 +852,16 @@ describe('SurplusDetail', () => {
     expect(updateSurplusMock).not.toHaveBeenCalled();
   });
 
-  it.each([
-    'local',
-    'server',
-  ] as const)('resolves conflicts using the %s choice while retaining unrelated edits', async (choice) => {
+  const openConflictingSurplus = async () => {
     getSurplusMock.mockResolvedValue({ ok: true, data: surplus });
     const user = userEvent.setup();
     const { queryClient } = setup();
-    await user.type(
-      await screen.findByRole('textbox', { name: 'Comment' }),
-      'My comment'
-    );
-    await user.type(
-      screen.getByRole('textbox', { name: 'Comment for row 1' }),
-      'My row note'
-    );
+    await user.click(await screen.findByRole('textbox', { name: 'Comment' }));
+    await user.paste('My comment');
+    await user.click(screen.getByLabelText('Comment for row 1'));
+    await user.paste('My row note');
     await user.clear(screen.getByRole('textbox', { name: 'Surplus number' }));
-    await user.type(
-      screen.getByRole('textbox', { name: 'Surplus number' }),
-      'MY-NUMBER'
-    );
+    await user.paste('MY-NUMBER');
     const latest = {
       ...surplus,
       comment: 'Saved comment',
@@ -888,11 +878,19 @@ describe('SurplusDetail', () => {
       ).getByRole('button', { name: 'Review updates' })
     );
 
-    await user.click(screen.getByRole('button', { name: 'Apply changes' }));
+    const review = within(
+      screen.getByRole('dialog', { name: 'Review updates' })
+    );
+    return { user, review, latest };
+  };
+
+  it('keeps local edits on cancel and requires a choice for each conflict after reopening', async () => {
+    const { user, review } = await openConflictingSurplus();
+    await user.click(review.getByRole('button', { name: 'Apply changes' }));
     expect(
-      await screen.findAllByText('Choose which value to keep.')
+      await review.findAllByText('Choose which value to keep.')
     ).toHaveLength(2);
-    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    await user.click(review.getByRole('button', { name: 'Cancel' }));
     expect(screen.getByRole('textbox', { name: 'Comment' })).toHaveValue(
       'My comment'
     );
@@ -900,8 +898,29 @@ describe('SurplusDetail', () => {
     expect(
       screen.queryByRole('dialog', { name: 'Surplus changed' })
     ).not.toBeInTheDocument();
+    const reopened = within(
+      screen.getByRole('dialog', { name: 'Review updates' })
+    );
     await user.click(
-      within(screen.getByRole('radiogroup', { name: 'Comment' })).getByRole(
+      within(reopened.getByRole('radiogroup', { name: 'Comment' })).getByRole(
+        'radio',
+        { name: 'Keep my changes: My comment' }
+      )
+    );
+    await user.click(reopened.getByRole('button', { name: 'Apply changes' }));
+    expect(
+      reopened.getByRole('radiogroup', { name: 'Surplus number' })
+    ).toHaveAccessibleDescription('Choose which value to keep.');
+    expect(updateSurplusMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    'local',
+    'server',
+  ] as const)('resolves conflicts using the %s choice while retaining unrelated edits', async (choice) => {
+    const { user, review, latest } = await openConflictingSurplus();
+    await user.click(
+      within(review.getByRole('radiogroup', { name: 'Comment' })).getByRole(
         'radio',
         {
           name:
@@ -911,24 +930,20 @@ describe('SurplusDetail', () => {
         }
       )
     );
-    await user.click(screen.getByRole('button', { name: 'Apply changes' }));
-    expect(
-      screen.getByRole('radiogroup', { name: 'Surplus number' })
-    ).toHaveAccessibleDescription('Choose which value to keep.');
     await user.click(
       within(
-        screen.getByRole('radiogroup', { name: 'Surplus number' })
+        review.getByRole('radiogroup', { name: 'Surplus number' })
       ).getByRole('radio', { name: 'Use saved value: SAVED-NUMBER' })
     );
-    await user.click(screen.getByRole('button', { name: 'Apply changes' }));
+    await user.click(review.getByRole('button', { name: 'Apply changes' }));
 
     const expectedComment = choice === 'local' ? 'My comment' : 'Saved comment';
     expect(screen.getByRole('textbox', { name: 'Comment' })).toHaveValue(
       expectedComment
     );
-    expect(
-      screen.getByRole('textbox', { name: 'Comment for row 1' })
-    ).toHaveValue('My row note');
+    expect(screen.getByLabelText('Comment for row 1')).toHaveValue(
+      'My row note'
+    );
     expect(screen.getByRole('textbox', { name: 'Surplus number' })).toHaveValue(
       'SAVED-NUMBER'
     );
@@ -1234,14 +1249,9 @@ describe('SurplusDetail', () => {
     await user.click(
       await screen.findByRole('button', { name: '+ Add another product' })
     );
-    await user.type(
-      screen.getByRole('textbox', { name: 'Quantity for row 2' }),
-      '7'
-    );
-    await user.type(
-      screen.getByRole('textbox', { name: 'Comment for row 2' }),
-      'My unfinished row'
-    );
+    await user.type(screen.getByLabelText('Quantity for row 2'), '7');
+    await user.click(screen.getByLabelText('Comment for row 2'));
+    await user.paste('My unfinished row');
     const latest = {
       ...surplus,
       surplusEntries: [
@@ -1270,27 +1280,21 @@ describe('SurplusDetail', () => {
         await screen.findByRole('dialog', { name: 'Surplus changed' })
       ).getByRole('button', { name: 'Review updates' })
     );
-    await user.click(screen.getByRole('button', { name: 'Apply changes' }));
+    await user.click(
+      within(screen.getByRole('dialog')).getByRole('button', {
+        name: 'Apply changes',
+      })
+    );
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(
-      screen.getByRole('combobox', { name: 'Product for row 1' })
-    ).toHaveValue('Rice');
-    expect(
-      screen.getByRole('textbox', { name: 'Quantity for row 1' })
-    ).toHaveValue('4');
-    expect(
-      screen.getByRole('combobox', { name: 'Product for row 2' })
-    ).toHaveValue('Beans');
-    expect(
-      screen.getByRole('textbox', { name: 'Quantity for row 2' })
-    ).toHaveValue('6');
-    expect(
-      screen.getByRole('textbox', { name: 'Quantity for row 3' })
-    ).toHaveValue('7');
-    expect(
-      screen.getByRole('textbox', { name: 'Comment for row 3' })
-    ).toHaveValue('My unfinished row');
+    expect(screen.getByLabelText('Product for row 1')).toHaveValue('Rice');
+    expect(screen.getByLabelText('Quantity for row 1')).toHaveValue('4');
+    expect(screen.getByLabelText('Product for row 2')).toHaveValue('Beans');
+    expect(screen.getByLabelText('Quantity for row 2')).toHaveValue('6');
+    expect(screen.getByLabelText('Quantity for row 3')).toHaveValue('7');
+    expect(screen.getByLabelText('Comment for row 3')).toHaveValue(
+      'My unfinished row'
+    );
 
     getSurplusMock.mockResolvedValue({
       ok: true,
@@ -1308,23 +1312,21 @@ describe('SurplusDetail', () => {
         await screen.findByRole('dialog', { name: 'Surplus changed' })
       ).getByRole('button', { name: 'Review updates' })
     );
-    await user.click(screen.getByRole('button', { name: 'Apply changes' }));
+    await user.click(
+      within(screen.getByRole('dialog')).getByRole('button', {
+        name: 'Apply changes',
+      })
+    );
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Product for row 1')).toHaveValue('Beans');
+    expect(screen.getByLabelText('Quantity for row 1')).toHaveValue('8');
+    expect(screen.getByLabelText('Quantity for row 2')).toHaveValue('7');
+    expect(screen.getByLabelText('Comment for row 2')).toHaveValue(
+      'My unfinished row'
+    );
     expect(
-      screen.getByRole('combobox', { name: 'Product for row 1' })
-    ).toHaveValue('Beans');
-    expect(
-      screen.getByRole('textbox', { name: 'Quantity for row 1' })
-    ).toHaveValue('8');
-    expect(
-      screen.getByRole('textbox', { name: 'Quantity for row 2' })
-    ).toHaveValue('7');
-    expect(
-      screen.getByRole('textbox', { name: 'Comment for row 2' })
-    ).toHaveValue('My unfinished row');
-    expect(
-      screen.queryByRole('combobox', { name: 'Product for row 3' })
+      screen.queryByLabelText('Product for row 3')
     ).not.toBeInTheDocument();
     expect(updateSurplusMock).not.toHaveBeenCalled();
   });
