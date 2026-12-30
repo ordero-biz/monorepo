@@ -17,7 +17,11 @@ const CREATE_CATEGORY_CODE_MAP: Partial<
   Record<string, ApiErrorCodeMapping<CreateCategoryFieldName>>
 > = {
   [API_ERROR_CODES.CATEGORY_NAME_ALREADY_EXISTS]: 'name',
-  [API_ERROR_CODES.ACTIVE_CATEGORY_REQUIRES_ACTIVE_PARENT]: 'status',
+  [API_ERROR_CODES.ACTIVE_CATEGORY_REQUIRES_ACTIVE_PARENT]: {
+    field: 'status',
+    message:
+      'Activate the parent category first, or save this category as a draft',
+  },
   [API_ERROR_CODES.CATEGORY_NOT_FOUND]: {
     field: 'parentCategory',
     message: 'Selected parent category no longer exists',

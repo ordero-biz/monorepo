@@ -10,6 +10,7 @@ export const API_ERROR_CODES = {
   CATEGORY_NAME_ALREADY_EXISTS: 'CATEGORY_NAME_ALREADY_EXISTS',
   CATEGORY_NOT_FOUND: 'CATEGORY_NOT_FOUND',
   DATA_INTEGRITY_VIOLATION: 'DATA_INTEGRITY_VIOLATION',
+  INVALID_PARENT_CATEGORY: 'INVALID_PARENT_CATEGORY',
   MULTIPLE_ATTRIBUTE_VALUES_FOR_SAME_ATTRIBUTE:
     'MULTIPLE_ATTRIBUTE_VALUES_FOR_SAME_ATTRIBUTE',
   SUPPLIER_MODIFICATION_NOT_ALLOWED: 'SUPPLIER_MODIFICATION_NOT_ALLOWED',
@@ -26,7 +27,7 @@ export const API_ERROR_MESSAGES: Record<ApiErrorCode, string> = {
   [API_ERROR_CODES.ACTIVE_ATTRIBUTE_VALUE_REQUIRES_ACTIVE_ATTRIBUTE]:
     'Activate the attribute first to activate its values',
   [API_ERROR_CODES.ACTIVE_CATEGORY_REQUIRES_ACTIVE_PARENT]:
-    'Activate the parent category first, or save this category as a draft',
+    'Activate the parent category first',
   [API_ERROR_CODES.ATTRIBUTE_MODIFICATION_NOT_ALLOWED]:
     'Active attributes cannot be edited',
   [API_ERROR_CODES.ATTRIBUTE_VALUE_MODIFICATION_NOT_ALLOWED]:
@@ -38,6 +39,8 @@ export const API_ERROR_MESSAGES: Record<ApiErrorCode, string> = {
   [API_ERROR_CODES.CATEGORY_NOT_FOUND]: 'Category does not exist',
   [API_ERROR_CODES.DATA_INTEGRITY_VIOLATION]:
     'The submitted values violate a data constraint. Please review your input and try again.',
+  [API_ERROR_CODES.INVALID_PARENT_CATEGORY]:
+    'A category cannot be assigned to one of its subcategories',
   [API_ERROR_CODES.MULTIPLE_ATTRIBUTE_VALUES_FOR_SAME_ATTRIBUTE]:
     'A variant can have only one value per attribute',
   [API_ERROR_CODES.SUPPLIER_MODIFICATION_NOT_ALLOWED]:

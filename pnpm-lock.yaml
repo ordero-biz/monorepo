@@ -256,9 +256,6 @@ importers:
 
   packages/next-api:
     dependencies:
-      '@ordero/api-client':
-        specifier: workspace:*
-        version: link:../api-client
       '@ordero/api-types':
         specifier: workspace:*
         version: link:../api-types
