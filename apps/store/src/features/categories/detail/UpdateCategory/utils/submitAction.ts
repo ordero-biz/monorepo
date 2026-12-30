@@ -45,7 +45,7 @@ export const submitUpdateCategory = async ({
   if (!result.ok) {
     const isSelfParent =
       submitData.parentId != null &&
-      Number(submitData.parentId) === Number(categoryId);
+      String(submitData.parentId) === String(categoryId);
 
     return {
       ok: false,

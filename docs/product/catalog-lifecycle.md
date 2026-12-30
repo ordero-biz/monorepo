@@ -48,6 +48,9 @@ Confirmed against `POST /api/v1/categories` and `PATCH /api/v1/categories/{id}`:
   non-existent parent fails with `404` (`CATEGORY_NOT_FOUND`). On update,
   `CATEGORY_NOT_FOUND` can indicate either the edited category or the target
   parent no longer exists.
+- **Deleting a parent category:** `DELETE /api/v1/categories` succeeds even
+  when a category has children; child categories are detached (`parentCategory`
+  becomes `null`) rather than deleted or blocking the request.
 - **Name length constraint:** The backend does not currently validate a maximum
   name length before persistence on create or update; values exceeding the
   database column limit fail with `409` (`DATA_INTEGRITY_VIOLATION`) and surface
