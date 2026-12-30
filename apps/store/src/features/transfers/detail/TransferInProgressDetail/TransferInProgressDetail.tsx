@@ -94,7 +94,8 @@ export const TransferInProgressDetail = ({
 
     if (forgotten.length) {
       blurredFields.actions.forget(
-        forgotten.map((id) => `${id}.receivedQuantity`)
+        forgotten.map((id) => `${id}.receivedQuantity`),
+        new Set(forgotten)
       );
     }
     if (

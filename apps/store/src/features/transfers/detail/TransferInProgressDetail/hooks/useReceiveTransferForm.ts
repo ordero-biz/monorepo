@@ -126,6 +126,7 @@ export const useReceiveTransferForm = ({
       return;
     }
 
+    blurredFields.actions.recordSubmission(form.state.values.entries);
     setPendingIntent(intent);
     try {
       await form.handleSubmit({ intent, surplusUnitCosts });

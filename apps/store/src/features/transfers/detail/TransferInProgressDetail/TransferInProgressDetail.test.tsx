@@ -162,6 +162,33 @@ describe.each([
     expect(quantity('Rice sample')).toHaveValue('5');
   });
 
+  it('keeps added and replaced products free of earlier submission errors', async () => {
+    const user = userEvent.setup();
+    const { renderResult } = setup({
+      transfer: { ...initial, transferEntries: [rice] },
+    });
+    const receive = screen.getByRole('button', { name: action });
+    await user.click(receive);
+    await waitFor(() => expect(quantity('Jasmine Rice 5kg')).toHaveFocus());
+
+    renderResult.rerender({
+      transfer: {
+        ...initial,
+        transferEntries: [{ ...sample, id: rice.id }, { ...rice, id: 99 }],
+      },
+    });
+    const required = 'Received quantity is required';
+    expect(screen.queryAllByText(required)).toHaveLength(0);
+    expect(
+      screen.queryByRole('button', { name: 'Go to first product error' })
+    ).not.toBeInTheDocument();
+
+    await user.click(receive);
+    await waitFor(() => expect(quantity('Rice sample')).toHaveFocus());
+    expect(quantity('Rice sample')).toHaveAccessibleDescription(required);
+    expect(quantity('Jasmine Rice 5kg')).toHaveAccessibleDescription(required);
+  });
+
   it('requires a fresh count for a replacement and drops removed errors', async () => {
     const user = userEvent.setup();
     const { renderResult } = setup({ transfer: initial });
