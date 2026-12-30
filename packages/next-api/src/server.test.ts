@@ -14,40 +14,24 @@ import {
 const backendApiUrl = 'https://backend.example.test/base/';
 
 describe('getApiErrorFromResponse', () => {
-  it('prefers backend message fields and keeps only string field errors', async () => {
-    const response = new Response(
+  it('prefers detail, then message, title, status text, and default message', async () => {
+    const messageResponse = new Response(
       JSON.stringify({
         message: 'Validation failed.',
         code: 'INVALID_INPUT',
-        fieldErrors: {
-          email: 'Use a gmail.com email address.',
-          password: 123,
-        },
       }),
       {
         status: 422,
         statusText: 'Unprocessable Entity',
       }
     );
-
-    await expect(getApiErrorFromResponse(response)).resolves.toEqual({
-      status: 422,
-      message: 'Validation failed.',
-      code: 'INVALID_INPUT',
-      fieldErrors: {
-        email: 'Use a gmail.com email address.',
-      },
-    });
-  });
-
-  it('falls back to the error field, status text, and default message', async () => {
-    const errorFieldResponse = new Response(
+    const titleResponse = new Response(
       JSON.stringify({
-        error: 'Backend unavailable.',
+        title: 'Service Unavailable',
       }),
       {
         status: 503,
-        statusText: 'Service Unavailable',
+        statusText: '',
       }
     );
     const statusTextResponse = new Response('plain text body', {
@@ -59,23 +43,99 @@ describe('getApiErrorFromResponse', () => {
       statusText: '',
     });
 
-    await expect(getApiErrorFromResponse(errorFieldResponse)).resolves.toEqual({
+    await expect(getApiErrorFromResponse(messageResponse)).resolves.toEqual({
+      status: 422,
+      message: 'Validation failed.',
+      code: 'INVALID_INPUT',
+    });
+    await expect(getApiErrorFromResponse(titleResponse)).resolves.toEqual({
       status: 503,
-      message: 'Backend unavailable.',
+      message: 'Service Unavailable',
       code: undefined,
-      fieldErrors: undefined,
     });
     await expect(getApiErrorFromResponse(statusTextResponse)).resolves.toEqual({
       status: 502,
       message: 'Bad Gateway',
       code: undefined,
-      fieldErrors: undefined,
     });
     await expect(getApiErrorFromResponse(defaultResponse)).resolves.toEqual({
       status: 500,
       message: 'Request failed with status 500.',
       code: undefined,
-      fieldErrors: undefined,
+    });
+  });
+
+  it('extracts RFC 9457 ProblemDetail detail and raw details without interpreting form fields', async () => {
+    const validationResponse = new Response(
+      JSON.stringify({
+        instance: '/api/v1/categories',
+        status: 400,
+        title: 'Bad Request',
+        code: 'VALIDATION_ERROR',
+        details: {
+          name: { code: 'CATEGORY_NAME_MUST_NOT_BE_BLANK' },
+        },
+      }),
+      {
+        status: 400,
+        statusText: 'Bad Request',
+      }
+    );
+    const conflictResponse = new Response(
+      JSON.stringify({
+        detail: 'Category with this name already exists.',
+        instance: '/api/v1/categories',
+        status: 409,
+        title: 'Conflict',
+        code: 'CATEGORY_NAME_ALREADY_EXISTS',
+        details: {
+          name: 'Coffee & Tea',
+        },
+      }),
+      {
+        status: 409,
+        statusText: 'Conflict',
+      }
+    );
+    const emptyDetailsResponse = new Response(
+      JSON.stringify({
+        detail:
+          "Active category 'Espresso' cannot be assigned to draft parent category 'Filter Coffee'.",
+        instance: '/api/v1/categories',
+        status: 409,
+        title: 'Conflict',
+        code: 'ACTIVE_CATEGORY_REQUIRES_ACTIVE_PARENT',
+        details: {},
+      }),
+      {
+        status: 409,
+        statusText: 'Conflict',
+      }
+    );
+
+    await expect(getApiErrorFromResponse(validationResponse)).resolves.toEqual({
+      status: 400,
+      message: 'Bad Request',
+      code: 'VALIDATION_ERROR',
+      details: {
+        name: { code: 'CATEGORY_NAME_MUST_NOT_BE_BLANK' },
+      },
+    });
+    await expect(getApiErrorFromResponse(conflictResponse)).resolves.toEqual({
+      status: 409,
+      message: 'Category with this name already exists.',
+      code: 'CATEGORY_NAME_ALREADY_EXISTS',
+      details: {
+        name: 'Coffee & Tea',
+      },
+    });
+    await expect(
+      getApiErrorFromResponse(emptyDetailsResponse)
+    ).resolves.toEqual({
+      status: 409,
+      message:
+        "Active category 'Espresso' cannot be assigned to draft parent category 'Filter Coffee'.",
+      code: 'ACTIVE_CATEGORY_REQUIRES_ACTIVE_PARENT',
     });
   });
 });
@@ -247,7 +307,6 @@ describe('backend request helpers', () => {
         status: 401,
         message: 'Token expired.',
         code: 'TOKEN_EXPIRED',
-        fieldErrors: undefined,
       },
     });
   });

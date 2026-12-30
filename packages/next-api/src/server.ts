@@ -1,3 +1,7 @@
+import {
+  getApiErrorFromResponse,
+  parseResponseBody,
+} from '@ordero/api-client/error';
 import type { ApiError, ApiResult, Token } from '@ordero/api-types';
 import type { NextRequest, NextResponse } from 'next/server';
 
@@ -42,13 +46,6 @@ export type BackendRequestResult =
       error: ApiError;
     };
 
-type BackendErrorBody = {
-  message?: unknown;
-  error?: unknown;
-  code?: unknown;
-  fieldErrors?: unknown;
-};
-
 type RequestInitWithDuplex = RequestInit & {
   duplex?: 'half';
 };
@@ -60,9 +57,6 @@ export const FORWARDED_HEADER_NAMES = new Set([
 ]);
 
 export type ForwardedHeadersNames = ReadonlySet<string>;
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 
 export const getForwardHeaders = (
   sourceHeaders: HeadersInit,
@@ -118,72 +112,12 @@ const getBackendUrl = ({
   return url;
 };
 
-const normalizeFieldErrors = (fieldErrors: unknown) => {
-  if (!isRecord(fieldErrors)) {
-    return undefined;
-  }
-
-  return Object.fromEntries(
-    Object.entries(fieldErrors).flatMap(([key, value]) =>
-      typeof value === 'string' ? [[key, value]] : []
-    )
-  );
+export {
+  getApiErrorFromResponse,
+  parseResponseBody as parseBackendResponseData,
 };
 
-const getMessageFromBody = (body: unknown, fallback: string) => {
-  if (!isRecord(body)) {
-    return fallback;
-  }
-
-  const errorBody = body as BackendErrorBody;
-
-  if (typeof errorBody.message === 'string') {
-    return errorBody.message;
-  }
-
-  if (typeof errorBody.error === 'string') {
-    return errorBody.error;
-  }
-
-  return fallback;
-};
-
-export const getApiErrorFromResponse = async (
-  response: Response
-): Promise<ApiError> => {
-  const body = await parseBackendResponseData<unknown>(response);
-  const fallbackMessage =
-    response.statusText || `Request failed with status ${response.status}.`;
-
-  return {
-    status: response.status,
-    message: getMessageFromBody(body, fallbackMessage),
-    code:
-      isRecord(body) && typeof body.code === 'string' ? body.code : undefined,
-    fieldErrors:
-      isRecord(body) && 'fieldErrors' in body
-        ? normalizeFieldErrors(body.fieldErrors)
-        : undefined,
-  };
-};
-
-export const parseBackendResponseData = async <T>(
-  response: Response
-): Promise<T> => {
-  const text = await response.text();
-
-  if (!text) {
-    return undefined as T;
-  }
-
-  try {
-    return JSON.parse(text) as T;
-  } catch {
-    return text as T;
-  }
-};
-
-const sendBackendRequest = async ({
+export const sendBackendRequest = async ({
   path,
   init,
   token,

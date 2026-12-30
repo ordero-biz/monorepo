@@ -127,9 +127,24 @@ Treat client validation and backend/submit errors as separate concerns:
 
 - **Client Errors**: Focused on inline correction guided by the Zod schema.
 - **Submit/Backend Errors**: use the shared helpers from
-  `@/lib/utils/form/error` for common field-message parsing and
+  `@/lib/utils/form/error` for backend error mapping, field-message parsing, and
   submit/change precedence.
+  - Use `mapApiFormError` (`@/lib/utils/form/error/mapApiFormError`) in feature
+    `submitAction.ts` to map normalized RFC 9457 `ApiError` responses
+    (`code` + raw `details`) into `{ fieldErrors, formError }`:
+    - `VALIDATION_ERROR` extracts `{ [wireField]: { code } }` from `details`,
+      maps wire names through `fieldNameMap` (e.g. `parentId` → `parentCategory`),
+      resolves messages via `API_FIELD_ERROR_MESSAGES`, and suppresses a
+      redundant generic toast.
+    - Field-targeted domain conflicts (e.g. `CATEGORY_NAME_ALREADY_EXISTS`,
+      `ACTIVE_CATEGORY_REQUIRES_ACTIVE_PARENT`) map via `codeMap` to the
+      target form field (with optional message override) without a redundant toast.
+    - Unmapped errors (e.g. `DATA_INTEGRITY_VIOLATION`, `5xx`, network errors)
+      resolve through `getApiErrorMessage(error)` into `formError` for the toast.
   - **Field-level errors** must be mapped back to fields using `setErrorMap`.
+    In form hooks, run `splitMountedFormErrors(formApi, result.error)` before
+    `setErrorMap` so any field error targeting an unmounted or unrendered field
+    surfaces as `formError` (toast) instead of failing silently.
   - Use `getFieldSubmitChangeErrorText(meta, submissionAttempts)` when a field needs the standard
     behavior: submit/backend errors win, while change errors are shown only
     after blur or a submit attempt. Subscribe to `submissionAttempts` with
@@ -142,11 +157,6 @@ Treat client validation and backend/submit errors as separate concerns:
     checkbox agreement fields.
   - **Form-level errors** must use the shared toast surface. Persistent inline form-level error elements are discouraged unless explicitly required by the workflow design.
   - **Precedence**: When client and backend errors overlap, show the error message that best explains the current interactive state.
-
-> [!NOTE]
-> We do not yet define a shared backend submit adapter. Keep request-specific
-> backend error mapping in the feature, and use the shared form error helpers
-> only for common display/message behavior.
 
 ---
 

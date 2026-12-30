@@ -1,6 +1,7 @@
 'use client';
 
-import type { ApiError, ApiResult } from '@ordero/api-types';
+import type { ApiResult } from '@ordero/api-types';
+import { getApiErrorFromResponse, parseResponseBody } from './error';
 
 export type ApiFetchOptions = Omit<RequestInit, 'body'> & {
   body?: BodyInit | Record<string, unknown>;
@@ -16,53 +17,6 @@ const isJsonObjectBody = (
   !(body instanceof URLSearchParams) &&
   !(body instanceof ArrayBuffer) &&
   !ArrayBuffer.isView(body);
-
-const getResponseBody = async (response: Response) => {
-  const text = await response.text();
-
-  if (!text) {
-    return undefined;
-  }
-
-  try {
-    return JSON.parse(text) as unknown;
-  } catch {
-    return text;
-  }
-};
-
-const getApiError = async (response: Response): Promise<ApiError> => {
-  const body = await getResponseBody(response);
-  const fieldErrors =
-    body &&
-    typeof body === 'object' &&
-    'fieldErrors' in body &&
-    body.fieldErrors &&
-    typeof body.fieldErrors === 'object' &&
-    !Array.isArray(body.fieldErrors)
-      ? (body.fieldErrors as Record<string, string>)
-      : undefined;
-
-  return {
-    status: response.status,
-    message:
-      body &&
-      typeof body === 'object' &&
-      'message' in body &&
-      typeof body.message === 'string'
-        ? body.message
-        : response.statusText ||
-          `Request failed with status ${response.status}.`,
-    code:
-      body &&
-      typeof body === 'object' &&
-      'code' in body &&
-      typeof body.code === 'string'
-        ? body.code
-        : undefined,
-    fieldErrors,
-  };
-};
 
 export const apiFetch = async <T>(
   path: string,
@@ -102,12 +56,12 @@ export const apiFetch = async <T>(
   if (!response.ok) {
     return {
       ok: false,
-      error: await getApiError(response),
+      error: await getApiErrorFromResponse(response),
     };
   }
 
   return {
     ok: true,
-    data: (await getResponseBody(response)) as T,
+    data: await parseResponseBody<T>(response),
   };
 };

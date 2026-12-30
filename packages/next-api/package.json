@@ -21,6 +21,7 @@
     "format:write": "biome check --write ."
   },
   "dependencies": {
+    "@ordero/api-client": "workspace:*",
     "@ordero/api-types": "workspace:*"
   },
   "peerDependencies": {

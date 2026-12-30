@@ -1,6 +1,6 @@
 # Catalog Entity Lifecycle Rules
 
-Status: accepted for the current implementation. Updated: 2026-11-02.
+Status: accepted for the current implementation. Updated: 2026-12-30.
 
 Categories, attributes, and attribute values have their own Draft / Active
 lifecycle. These rules apply to the catalog entity regardless of whether it is
@@ -21,13 +21,32 @@ does not roll it back.
 
 | Entity | Consequence of activation | Prerequisite or related behavior |
 | --- | --- | --- |
-| Category | The category is no longer editable. | The service decides activation eligibility. The current product selection flow does not infer a parent-category status requirement. |
+| Category | The category is no longer editable. | An Active category cannot have a Draft parent (`ACTIVE_CATEGORY_REQUIRES_ACTIVE_PARENT`). The service remains authoritative for activation eligibility; the product selection flow does not infer a parent-category status requirement client-side. |
 | Attribute | The attribute name is no longer editable. Values can still be added and managed according to their own lifecycle. | Activating the attribute does not activate its existing values. |
 | Attribute value | The value is no longer editable. | Its parent attribute must be Active. Activating one value does not activate sibling values or its parent. |
 
 “Values remain manageable” does not mean an Active value can be renamed. Draft
 values remain editable; Active values retain the restrictions above. An Active
 attribute can therefore contain both Draft and Active values.
+
+## Category business rules
+
+Confirmed against `POST /api/v1/categories`:
+
+- **Required, unique name (case-sensitive):** Category names must not be blank
+  (`VALIDATION_ERROR` / `CATEGORY_NAME_MUST_NOT_BE_BLANK`). Duplicate names are
+  rejected with `409` (`CATEGORY_NAME_ALREADY_EXISTS`); uniqueness checks are
+  case-sensitive (for example, `"Coffee & Tea"` and `"cOFFEE & tEA"` are treated
+  as distinct names by the service).
+- **Parent status prerequisite:** Creating an Active category under a Draft
+  parent is rejected with `409` (`ACTIVE_CATEGORY_REQUIRES_ACTIVE_PARENT`).
+  Activate the parent first or save the child category as a Draft.
+- **Parent existence:** Creating a category with a deleted or non-existent
+  parent fails with `404` (`CATEGORY_NOT_FOUND`).
+- **Name length constraint:** The backend does not currently validate a maximum
+  name length before persistence; values exceeding the database column limit
+  fail with `409` (`DATA_INTEGRITY_VIOLATION`) and surface as a form-level
+  error.
 
 ## Activation contract
 
@@ -61,6 +80,9 @@ These rules reflect the current management and product-creation interfaces,
 reviewed on 2026-11-02. They are accepted product rules, not usability research
 findings or a complete specification of every backend constraint.
 
+- [Category creation submit mapping](../../apps/store/src/features/categories/list/CreateCategory/utils/submitAction.ts)
+  and its [tests](../../apps/store/src/features/categories/list/CreateCategory/utils/submitAction.test.ts)
+  document the confirmed category creation backend error contracts.
 - [Category activation](../../apps/store/src/features/categories/detail/CategoryDetail/ActivateCategoryDialog.tsx)
   and its [tests](../../apps/store/src/features/categories/detail/CategoryDetail/ActivateCategoryDialog.test.tsx)
   document the permanent edit restriction and request outcomes.

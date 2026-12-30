@@ -8,6 +8,7 @@
   "sideEffects": false,
   "exports": {
     ".": "./src/index.ts",
+    "./error": "./src/error.ts",
     "./fetch": "./src/fetch.ts"
   },
   "scripts": {
