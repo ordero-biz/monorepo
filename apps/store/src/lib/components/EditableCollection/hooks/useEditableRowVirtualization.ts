@@ -73,7 +73,7 @@ export const useEditableRowVirtualization = <Row extends CollectionRow>(
       setMargin(body.getBoundingClientRect().top + window.scrollY);
     updateMargin();
     const observer = new ResizeObserver(updateMargin);
-    observer.observe(body.closest('form') ?? body);
+    observer.observe(body.closest('form, [data-entry-editor]') ?? body);
     window.addEventListener('resize', updateMargin);
     const rememberRow = (event: FocusEvent) => {
       if (!(event.target instanceof Element)) return;

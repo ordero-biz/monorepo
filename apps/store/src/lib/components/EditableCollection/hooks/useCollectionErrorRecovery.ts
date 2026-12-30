@@ -45,7 +45,7 @@ export const useCollectionErrorRecovery = <State extends EditorState>({
   const frame = useRef<number>(0);
   const recover = useCallback(
     (includeHeader: boolean) => {
-      const editor = summary.current?.closest('form');
+      const editor = summary.current?.closest('form, [data-entry-editor]');
       if (!editor) return;
       cancelAnimationFrame(frame.current);
       const header = includeHeader

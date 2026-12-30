@@ -1,13 +1,8 @@
 import { useDataTableSelection } from '@ordero/ui';
-import { useRef } from 'react';
 import { useEditableTableRows } from '@/lib/hooks/useEditableTableRows';
 import type { CollectionRow } from '../types';
-import {
-  type RowVirtualizationOptions,
-  useEditableRowVirtualization,
-} from './useEditableRowVirtualization';
-
-const getRowId = (row: CollectionRow) => row.clientId;
+import type { RowVirtualizationOptions } from './useEditableRowVirtualization';
+import { useFixedCollectionTable } from './useFixedCollectionTable';
 
 type Options<Row extends CollectionRow, Entry extends Row> = {
   rows: Row[];
@@ -33,9 +28,8 @@ export const useEditableCollectionTable = <
   selectAllCheckboxAriaLabel,
   ...mutations
 }: Options<Row, Entry>) => {
-  // Keep attempt history here when selection changes the action bar's contents.
-  const handledAttempt = useRef(0);
-  const virtual = useEditableRowVirtualization(rows, virtualization);
+  const table = useFixedCollectionTable({ rows, virtualization });
+  const { getRowId } = table;
   const { clearSelection, selectedRows, selection } = useDataTableSelection({
     data: rows,
     getRowCheckboxAriaLabel,
@@ -52,15 +46,7 @@ export const useEditableCollectionTable = <
     addRowButtonRef,
     appendRowAndScroll,
     deleteRow,
-    bodyRef: virtual.bodyRef,
-    rowVirtualization: virtual.rowVirtualization,
-    errorRecovery: {
-      handledAttempt,
-      entries: rows,
-      bodyRef: virtual.bodyRef,
-      pinRow: virtual.pinRow,
-    },
-    getRowId,
+    ...table,
     clearSelection,
     selection,
     selectedCount: selectedRows.length,
