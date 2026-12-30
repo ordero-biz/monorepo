@@ -22,12 +22,25 @@ export type ApiErrorCodeMapping<TFieldName extends string = string> =
     };
 
 export type MapApiFormErrorOptions<TFieldName extends string = string> = {
-  fieldNameMap?: Record<string, TFieldName>;
+  fieldNameMap?:
+    | Record<string, TFieldName>
+    | ((wireField: string) => TFieldName);
   codeMap?: Partial<Record<string, ApiErrorCodeMapping<TFieldName>>>;
 };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+
+const resolveFieldName = <TFieldName extends string>(
+  wireField: string,
+  fieldNameMap?: MapApiFormErrorOptions<TFieldName>['fieldNameMap']
+): TFieldName => {
+  if (typeof fieldNameMap === 'function') {
+    return fieldNameMap(wireField);
+  }
+
+  return (fieldNameMap?.[wireField] ?? wireField) as TFieldName;
+};
 
 export const mapApiFormError = <TFieldName extends string = string>(
   error: ApiError,
@@ -38,8 +51,7 @@ export const mapApiFormError = <TFieldName extends string = string>(
 
     for (const [wireField, value] of Object.entries(error.details)) {
       if (isRecord(value) && typeof value.code === 'string') {
-        const formField = (options.fieldNameMap?.[wireField] ??
-          wireField) as TFieldName;
+        const formField = resolveFieldName(wireField, options.fieldNameMap);
         fieldErrors[formField] = getApiFieldErrorMessage(value.code);
       }
     }

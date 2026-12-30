@@ -55,6 +55,31 @@ describe('mapApiFormError', () => {
     });
   });
 
+  it('maps wire field names through a fieldNameMap function for indexed paths', () => {
+    expect(
+      mapApiFormError(
+        {
+          status: 400,
+          message: 'Bad Request',
+          code: API_ERROR_CODES.VALIDATION_ERROR,
+          details: {
+            'attributeValues[0].name': {
+              code: API_FIELD_ERROR_CODES.ATTRIBUTE_VALUE_NAME_MUST_NOT_BE_BLANK,
+            },
+          },
+        },
+        {
+          fieldNameMap: (wireField) =>
+            wireField.replace(/^(attributeValues\[\d+\])\.name$/, '$1.value'),
+        }
+      )
+    ).toEqual({
+      fieldErrors: {
+        'attributeValues[0].value': 'Attribute value is required',
+      },
+    });
+  });
+
   it('maps domain conflict codes configured in codeMap to target fields without a redundant toast', () => {
     expect(
       mapApiFormError<'name' | 'status'>(
