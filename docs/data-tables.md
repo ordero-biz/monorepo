@@ -125,7 +125,9 @@ happen just after deletion, before the caller recalculates the rows to render.
 
 The create and edit forms for Supply, Surplus, Loss and Transfer use document
 scrolling and measured heights above 30 rows, including blank placeholders. Test adding
-the 31st row and removing it again. Keep the server and initial client range
+the 31st row and removing it again. Receive Transfer and Receive Return use
+the same cutoff for fixed lists. Verify that a count survives unmounting and
+that submission reveals the first invalid row. Keep the server and initial client range
 identical, then read the restored scroll position when the hook attaches.
 Browser Find and assistive technology can only access mounted rows.
 See [how the hook selects rows to mount](form-concepts.md#virtualizing-table-rows).

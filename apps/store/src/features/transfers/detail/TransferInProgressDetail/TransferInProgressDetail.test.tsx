@@ -116,6 +116,100 @@ const { setup } = prepareStoreSetup({
   props: { transfer, onReceived: vi.fn(), onRejected: vi.fn() },
 });
 
+describe.each([
+  { status: TRANSFER_STATUS.IN_TRANSIT, action: 'Receive' },
+  { status: TRANSFER_STATUS.REJECTED, action: 'Receive return' },
+])('$action background refresh', ({ status, action }) => {
+  const initial = { ...transfer, status };
+  const [rice, sample] = transfer.transferEntries;
+  const quantity = (name: string) =>
+    screen.getByLabelText(`Received quantity of ${name}`);
+
+  it('keeps counts and edits with their products after a reorder', async () => {
+    const user = userEvent.setup();
+    const { renderResult } = setup({ transfer: initial });
+    await user.type(quantity('Jasmine Rice 5kg'), '0');
+    await user.type(quantity('Rice sample'), '3');
+    renderResult.rerender({
+      transfer: { ...initial, transferEntries: [sample, rice] },
+    });
+    expect(quantity('Rice sample')).toHaveValue('3');
+    expect(quantity('Jasmine Rice 5kg')).toHaveValue('0');
+    await user.clear(quantity('Rice sample'));
+    await user.type(quantity('Rice sample'), '5');
+    expect(quantity('Rice sample')).toHaveValue('5');
+    await user.click(
+      screen.getByLabelText('Match sent quantity for Jasmine Rice 5kg')
+    );
+    expect(
+      screen.getByRole('button', { name: 'Match all sent' })
+    ).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: action }));
+    expect(await screen.findByRole('dialog')).toBeVisible();
+    renderResult.rerender({
+      transfer: { ...initial, transferEntries: [rice, sample] },
+    });
+    expect(screen.getByRole('dialog')).toBeVisible();
+    renderResult.rerender({
+      transfer: {
+        ...initial,
+        transferEntries: [rice, { ...sample, quantity: 6 }],
+      },
+    });
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    );
+    expect(quantity('Rice sample')).toHaveValue('5');
+  });
+
+  it('keeps added and replaced products free of earlier submission errors', async () => {
+    const user = userEvent.setup();
+    const { renderResult } = setup({
+      transfer: { ...initial, transferEntries: [rice] },
+    });
+    const receive = screen.getByRole('button', { name: action });
+    await user.click(receive);
+    await waitFor(() => expect(quantity('Jasmine Rice 5kg')).toHaveFocus());
+
+    renderResult.rerender({
+      transfer: {
+        ...initial,
+        transferEntries: [{ ...sample, id: rice.id }, { ...rice, id: 99 }],
+      },
+    });
+    const required = 'Received quantity is required';
+    expect(screen.queryAllByText(required)).toHaveLength(0);
+    expect(
+      screen.queryByRole('button', { name: 'Go to first product error' })
+    ).not.toBeInTheDocument();
+
+    await user.click(receive);
+    await waitFor(() => expect(quantity('Rice sample')).toHaveFocus());
+    expect(quantity('Rice sample')).toHaveAccessibleDescription(required);
+    expect(quantity('Jasmine Rice 5kg')).toHaveAccessibleDescription(required);
+  });
+
+  it('requires a fresh count for a replacement and drops removed errors', async () => {
+    const user = userEvent.setup();
+    const { renderResult } = setup({ transfer: initial });
+    await user.click(screen.getByRole('button', { name: 'Match all sent' }));
+    renderResult.rerender({
+      transfer: { ...initial, transferEntries: [{ ...sample, id: 99 }, rice] },
+    });
+    expect(quantity('Rice sample')).toHaveValue('');
+    await user.click(screen.getByRole('button', { name: action }));
+    await waitFor(() => expect(quantity('Rice sample')).toHaveFocus());
+    renderResult.rerender({
+      transfer: { ...initial, transferEntries: [rice] },
+    });
+    expect(
+      screen.queryByRole('button', { name: 'Go to first product error' })
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: action }));
+    expect(await screen.findByRole('dialog')).toBeVisible();
+  });
+});
+
 describe('TransferInProgressDetail', () => {
   beforeEach(() => {
     acceptTransferMock.mockReset();
@@ -278,6 +372,35 @@ describe('TransferInProgressDetail', () => {
     expect(sampleInput).toHaveValue('5');
     expect(within(sample).getByText('0')).toBeVisible();
     expect(matchSampleButton).toBeDisabled();
+  });
+
+  it('moves to the first missing count and clears remaining errors in one bulk action', async () => {
+    const user = userEvent.setup();
+    setup();
+    const first = screen.getByLabelText(
+      'Received quantity of Jasmine Rice 5kg'
+    );
+    const second = screen.getByLabelText('Received quantity of Rice sample');
+    const all = screen.getByRole('button', { name: 'Match all sent' });
+    await user.click(screen.getByRole('button', { name: 'Receive' }));
+    await waitFor(() => expect(first).toHaveFocus());
+    expect(second).toHaveAccessibleDescription('Received quantity is required');
+    await user.type(first, '0');
+    expect(first).not.toHaveAttribute('aria-invalid', 'true');
+    await user.click(
+      screen.getByRole('button', { name: 'Go to first product error' })
+    );
+    await waitFor(() => expect(second).toHaveFocus());
+    await user.click(all);
+    expect(all).toBeDisabled();
+    expect(second).toHaveValue('5');
+    expect(
+      screen.queryByText('Received quantity is required')
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Go to first product error' })
+    ).not.toBeInTheDocument();
+    expect(acceptTransferMock).not.toHaveBeenCalled();
   });
 
   it('requires a received quantity and clears the error once corrected', async () => {
@@ -1096,6 +1219,24 @@ describe('TransferInProgressDetail for a rejected transfer', () => {
   beforeEach(() => {
     acceptTransferMock.mockReset();
     receiveTransferReturnMock.mockReset();
+  });
+
+  it('blocks an incomplete return and focuses the first uncounted product', async () => {
+    const user = userEvent.setup();
+    setup({ transfer: rejectedTransfer });
+    await user.click(
+      screen.getByRole('button', {
+        name: 'Match sent quantity for Jasmine Rice 5kg',
+      })
+    );
+    await user.click(screen.getByRole('button', { name: 'Receive return' }));
+    const missing = screen.getByLabelText('Received quantity of Rice sample');
+    await waitFor(() => expect(missing).toHaveFocus());
+    expect(missing).toHaveAccessibleDescription(
+      'Received quantity is required'
+    );
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(receiveTransferReturnMock).not.toHaveBeenCalled();
   });
 
   it('shows the rejection details and the route back to the source warehouse', () => {

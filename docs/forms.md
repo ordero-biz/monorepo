@@ -216,7 +216,15 @@ Collection binding works independently of virtualization.
   `columns.tsx`. Subscribe the table to row identity and the label source with
   `compareCollectionRows`. Keep other [subscriptions inside the cells](form-concepts.md#connecting-an-input-to-a-collection-field).
   Read live rows from the form for mutations, totals and serialization.
-- **Table.** Use `useEditableCollectionTable` for selection, append, deletion and
+- **Fixed rows.** Use `useFixedCollectionTable` for a known list with editable
+  cells, such as [transfer receiving](../apps/store/src/features/transfers/detail/TransferInProgressDetail/TransferInProgressDetail.tsx).
+  It provides row identity, the table body ref, error recovery and optional
+  virtualization. Pass structural rows with stable client IDs. Use
+  `data-entry-editor` on the container when the workflow uses explicit actions
+  outside a native form. For bulk edits, replace the array once and validate
+  the complete result. A missing required count must never be treated as a
+  blank placeholder.
+- **Mutable rows.** Use `useEditableCollectionTable` for selection, append, deletion and
   optional virtualization. Use `appendRowAndScroll`, `deleteRow(id)` and
   `deleteSelectedRows()` for row actions. Keep all rows in the table model.
   Omit `virtualization` for full rendering. When [measurements justify it](form-performance.md#when-to-virtualize),

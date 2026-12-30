@@ -27,9 +27,9 @@ describe('getReceiveDiscrepancies', () => {
       getReceiveDiscrepancies(
         [surplus, loss, matching],
         [
-          { entryId: 1, receivedQuantity: 65.5 },
-          { entryId: 2, receivedQuantity: 0 },
-          { entryId: 3, receivedQuantity: 5 },
+          { clientId: '1', receivedQuantity: 65.5 },
+          { clientId: '2', receivedQuantity: 0 },
+          { clientId: '3', receivedQuantity: 5 },
         ]
       )
     ).toEqual({
@@ -42,7 +42,7 @@ describe('getReceiveDiscrepancies', () => {
     expect(
       getReceiveDiscrepancies(
         [createEntry(1, 60)],
-        [{ entryId: 1, receivedQuantity: undefined }]
+        [{ clientId: '1', receivedQuantity: undefined }]
       )
     ).toEqual({ surpluses: [], losses: [] });
   });

@@ -9,6 +9,16 @@ Start in `apps/store/src/features/supplies/shared/SupplyEditorForm`. Compare `Su
 - Hoist static columns or memoize `getColumns` with the form and stable callbacks. For indexed editors, render `form.Field` at the cell boundary. Import `useDataTableSelection` from `@ordero/ui` and `useEditableTableRows` from `@/lib/hooks/useEditableTableRows`. Use `DataTableCell` with `width="full"` for controls that fill the column.
 - Supply `rowsCount`, `getRows`, `isSubmitting`, `pushRow`, `removeRow`, `createEmptyRow`, `hasOnlyBlankRow` and `clearSelection`. Attach `addRowButtonRef` and use `appendRowAndScroll`. Pass IDs to `deleteRow` or a Set to `deleteRows`. The hook resolves current indexes, removes in reverse, restores a placeholder and clears selection. Disable pending controls and guard append and delete in the mutation hook using live submission state, before allocating IDs or scheduling scroll. For a non-table collection see `useScrollAfterAppend`.
 
+## Fixed rows
+
+For a fixed list such as Transfer receiving, use `useFixedCollectionTable` with
+stable client IDs and the shared cell binding. Keep selection and mutations in
+`useEditableCollectionTable` for lists that need them. If the editor uses explicit
+buttons without a native form, mark its container with `data-entry-editor` for
+error recovery. Validate every required row and apply bulk edits in one array
+write. Verify zero, missing values, recovery and the bulk action after a failed
+submission.
+
 ## Large collection exception
 
 For a measured large-table bottleneck, see [collection ownership](../../../../docs/forms.md#large-editable-collections).

@@ -62,8 +62,8 @@ describe('getReceiveTransferEntries', () => {
     expect(
       getReceiveTransferEntries(transfer, {
         entries: [
-          { entryId: 17, receivedQuantity: 1200 },
-          { entryId: 18, receivedQuantity: 4 },
+          { clientId: '17', receivedQuantity: 1200 },
+          { clientId: '18', receivedQuantity: 4 },
         ],
       })
     ).toEqual([
@@ -75,7 +75,7 @@ describe('getReceiveTransferEntries', () => {
   it('matches by entry id and defaults missing entries to zero', () => {
     expect(
       getReceiveTransferEntries(transfer, {
-        entries: [{ entryId: 18, receivedQuantity: 5 }],
+        entries: [{ clientId: '18', receivedQuantity: 5 }],
       })
     ).toEqual([
       { transferEntryId: 17, sentQuantity: 1200, receivedQuantity: 0 },
@@ -89,9 +89,9 @@ describe('getReceiveTransferEntries', () => {
         transfer,
         {
           entries: [
-            { entryId: 18, receivedQuantity: 6 },
-            { entryId: 99, receivedQuantity: 1 },
-            { entryId: 17, receivedQuantity: 1200 },
+            { clientId: '18', receivedQuantity: 6 },
+            { clientId: '99', receivedQuantity: 1 },
+            { clientId: '17', receivedQuantity: 1200 },
           ],
         },
         [{ entryId: 18, surplusUnitCost: 2.5 }]
@@ -112,9 +112,9 @@ describe('getReceivedTransferEntries', () => {
   it('skips unknown entries and entries without a received quantity', () => {
     expect(
       getReceivedTransferEntries(transfer.transferEntries, [
-        { entryId: 17, receivedQuantity: undefined },
-        { entryId: 99, receivedQuantity: 3 },
-        { entryId: 18, receivedQuantity: 0 },
+        { clientId: '17', receivedQuantity: undefined },
+        { clientId: '99', receivedQuantity: 3 },
+        { clientId: '18', receivedQuantity: 0 },
       ])
     ).toEqual([{ entry: transfer.transferEntries[1], receivedQuantity: 0 }]);
   });

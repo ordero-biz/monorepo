@@ -184,7 +184,23 @@ with `PATCH /api/v1/warehouse-transfers/{id}` and optimistic concurrency
 **Updated** (`updatedAt` · `updatedBy`) in a divided footer row of
 **Transfer information**. **In transit** transfers show the route and an entries
 table with editable received quantities. Enter a count for each entry or use
-**Match all sent** to fill the counts from the sent quantities. **Receive**
+**Match all sent** to replace every count with its sent quantity. Enter zero
+when none arrived. An empty count still needs a decision. **Receive** and
+**Receive return** focus the first invalid count and show a shortcut in the
+action bar to return to the first remaining error.
+
+A background refresh keeps each count with its transfer entry ID, even if the
+server returns products in a different order. Added products and replacements
+need a new count. Removed lines drop out of validation. A change to products,
+units or sent quantities closes an open review so the receiver can check the
+updated differences. Reordering alone keeps the review open.
+
+Above 30 products, both receiving flows [virtualize the table](../data-tables.md#current-usage).
+Scrolling preserves counts. Matching, validation and discrepancy review include
+every product, even when its input is unmounted. Browser Find and screen readers
+can only inspect mounted rows.
+
+**Receive**
 opens confirmation when the counts match. When they differ, review losses and
 surpluses and confirm a unit price for each surplus. Losses are
 [valued by the backend](#loss-valuation-on-receipt), and surplus prices are
