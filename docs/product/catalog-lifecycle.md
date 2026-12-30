@@ -31,7 +31,7 @@ attribute can therefore contain both Draft and Active values.
 
 ## Category business rules
 
-Confirmed against `POST /api/v1/categories`:
+Confirmed against `POST /api/v1/categories` and `PATCH /api/v1/categories/{id}`:
 
 - **Required, unique name (case-sensitive):** Category names must not be blank
   (`VALIDATION_ERROR` / `CATEGORY_NAME_MUST_NOT_BE_BLANK`). Duplicate names are
@@ -41,12 +41,17 @@ Confirmed against `POST /api/v1/categories`:
 - **Parent status prerequisite:** Creating an Active category under a Draft
   parent is rejected with `409` (`ACTIVE_CATEGORY_REQUIRES_ACTIVE_PARENT`).
   Activate the parent first or save the child category as a Draft.
-- **Parent existence:** Creating a category with a deleted or non-existent
-  parent fails with `404` (`CATEGORY_NOT_FOUND`).
+- **No self-parenting or hierarchy cycles:** Updating a category's parent to
+  itself or any of its subcategories is rejected with `400`
+  (`INVALID_PARENT_CATEGORY`).
+- **Parent / category existence:** Creating a category with a deleted or
+  non-existent parent fails with `404` (`CATEGORY_NOT_FOUND`). On update,
+  `CATEGORY_NOT_FOUND` can indicate either the edited category or the target
+  parent no longer exists.
 - **Name length constraint:** The backend does not currently validate a maximum
-  name length before persistence; values exceeding the database column limit
-  fail with `409` (`DATA_INTEGRITY_VIOLATION`) and surface as a form-level
-  error.
+  name length before persistence on create or update; values exceeding the
+  database column limit fail with `409` (`DATA_INTEGRITY_VIOLATION`) and surface
+  as a form-level error.
 
 ## Activation contract
 
@@ -81,8 +86,9 @@ reviewed on 2026-11-02. They are accepted product rules, not usability research
 findings or a complete specification of every backend constraint.
 
 - [Category creation submit mapping](../../apps/store/src/features/categories/list/CreateCategory/utils/submitAction.ts)
-  and its [tests](../../apps/store/src/features/categories/list/CreateCategory/utils/submitAction.test.ts)
-  document the confirmed category creation backend error contracts.
+  and [category update submit mapping](../../apps/store/src/features/categories/detail/UpdateCategory/utils/submitAction.ts)
+  (with their tests) document the confirmed category create/update backend error
+  contracts.
 - [Category activation](../../apps/store/src/features/categories/detail/CategoryDetail/ActivateCategoryDialog.tsx)
   and its [tests](../../apps/store/src/features/categories/detail/CategoryDetail/ActivateCategoryDialog.test.tsx)
   document the permanent edit restriction and request outcomes.

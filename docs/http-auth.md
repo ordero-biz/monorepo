@@ -84,8 +84,9 @@ type ApiError = {
 ## Backend Error-Code Mapping
 
 The backend returns RFC 9457 (`ProblemDetail`) error payloads with `status`,
-`title`, `detail`, `instance`, `code`, and optional `details`. Shared error
-normalization (`@ordero/api-client/error`) parses the transport envelope once:
+`title`, `detail`, `instance`, `code`, and optional `details`. Both
+`@ordero/api-client` (client) and `@ordero/next-api` (server) normalize the
+transport envelope consistently without coupling the two packages:
 
 - `message` prefers `detail`, then `message`, `title`, and HTTP `statusText`
 - `code` preserves the machine-readable backend error code
@@ -226,12 +227,11 @@ Caching rules:
 
 - `@ordero/api-types` owns `Token`, generic `AuthSession<TUser = unknown>`,
   `ApiError`, and `ApiResult<T>`.
-- `@ordero/api-client` owns browser-safe `apiFetch<T>()` behavior and the
-  environment-agnostic `@ordero/api-client/error` response/error parser shared
-  with `@ordero/next-api`.
+- `@ordero/api-client` owns browser-safe `apiFetch<T>()` behavior and client
+  RFC 9457 error normalization.
 - `@ordero/next-api` owns server-only backend fetch (`sendBackendRequest`,
-  `fetchBackendResponse`), auth cookie, token, session-resolution, and
-  auth-page guard primitives.
+  `fetchBackendResponse`), server RFC 9457 error normalization, auth cookie,
+  token, session-resolution, and auth-page guard primitives.
 - Apps own domain request helpers, route constants, form payloads, user shapes,
   and feature-specific backend resource types.
 
@@ -475,13 +475,12 @@ Current protected-route behavior:
 ## Error Shape
 
 Client helpers (`@ordero/api-client`) and server helpers (`@ordero/next-api`)
-share `@ordero/api-client/error` (`getApiErrorFromResponse()`) to normalize
-backend RFC 9457 (`ProblemDetail`) failures into `ApiError`.
+normalize backend RFC 9457 (`ProblemDetail`) failures into `ApiError`.
 
 ```mermaid
 flowchart LR
   backendError["Backend error response"]
-  normalize["@ordero/api-client/error<br/>getApiErrorFromResponse()"]
+  normalize["@ordero/api-client getApiError()<br/>or @ordero/next-api getApiErrorFromResponse()"]
   apiError["ApiError<br/>status, message, code?, details?"]
   form["mapApiFormError() + splitMountedFormErrors()<br/>TanStack Form errors & toast"]
   client["Client caller"]

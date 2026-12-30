@@ -20,8 +20,8 @@ Paths are relative to the app's `src`. See [package boundaries](../../../docs/pa
 | Owner | Responsibilities |
 | --- | --- |
 | `@ordero/api-types` | Shared `ApiResult<T>`, `ApiError`, `AuthSession` and token types |
-| `@ordero/api-client` | Browser-safe `apiFetch<T>`, JSON object serialization, no-store transport, and shared `@ordero/api-client/error` RFC 9457 response/error parsing |
-| `@ordero/next-api` | Server-only backend fetch (`sendBackendRequest`, `fetchBackendResponse`), header filtering, cookie and session helpers |
+| `@ordero/api-client` | Browser-safe `apiFetch<T>`, JSON object serialization, no-store transport, and client RFC 9457 response/error parsing |
+| `@ordero/next-api` | Server-only backend fetch (`sendBackendRequest`, `fetchBackendResponse`), server RFC 9457 error parsing, header filtering, cookie and session helpers |
 | App | Routes, resource constants, request helpers, domain models, wire DTOs, query keys and user-facing errors |
 | Feature | Form values, payload mapping, business decisions, cache and navigation effects |
 
