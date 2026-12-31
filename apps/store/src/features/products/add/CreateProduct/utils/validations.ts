@@ -10,7 +10,10 @@ import {
   validateProductCategory,
   validateProductName,
 } from '../../../shared/validations';
-import { PRODUCT_GENERATION_MODE } from '../constants';
+import {
+  PRODUCT_GENERATION_MODE,
+  REQUIRED_VARIANT_ATTRIBUTE_MESSAGE,
+} from '../constants';
 import type {
   CreateProductVariantValues,
   ProductGenerationMode,
@@ -28,7 +31,7 @@ export const productAttributesSchema = z
 
 export const productVariantAttributeValueIdsSchema = z
   .array(z.number())
-  .min(1, 'Select at least one attribute value');
+  .min(1, REQUIRED_VARIANT_ATTRIBUTE_MESSAGE);
 
 export const productStatusSchema = z.enum(
   [PRODUCT_STATUS.DRAFT, PRODUCT_STATUS.ACTIVE],

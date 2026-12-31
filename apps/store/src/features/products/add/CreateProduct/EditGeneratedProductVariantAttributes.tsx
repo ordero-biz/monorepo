@@ -4,7 +4,7 @@ import {
   type ProductVariantAttributesUpdate,
 } from '../../shared/EditProductVariantAttributesDialog';
 import type { EditGeneratedProductVariantAttributesProps } from './types';
-import { editVariant } from './utils/variantCollection';
+import { applyVariantAttributes } from './utils/variantCollection';
 
 export const EditGeneratedProductVariantAttributes = ({
   onAttributesUpdated,
@@ -33,16 +33,10 @@ export const EditGeneratedProductVariantAttributes = ({
     )
       return;
     onAttributesUpdated(variantIndex, updatedAttributes);
-    // Applying a dialog draft must not trigger form validation.
-    editVariant(
+    applyVariantAttributes(
       productVariantsCreationForm,
-      {
-        clientId: String(variantIndex),
-        index: variantIndex,
-        field: 'attributeValueIds',
-        value: nextAttributeValueIds,
-      },
-      'defer'
+      variantIndex,
+      nextAttributeValueIds
     );
   };
 

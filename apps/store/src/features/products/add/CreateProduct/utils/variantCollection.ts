@@ -2,8 +2,10 @@ import {
   type CollectionEdit,
   createEditableCollection,
   type EditableKey,
+  isEntryErrors,
   updateErrors,
 } from '@/lib/components/EditableCollection';
+import { REQUIRED_VARIANT_ATTRIBUTE_MESSAGE } from '../constants';
 import type {
   CreateProductVariantValues,
   ProductVariantsCreationFormApi,
@@ -58,13 +60,47 @@ export const selectVariantErrors = (
 
 export const editVariant = <Key extends EditableKey<ReviewVariant>>(
   form: ProductVariantsCreationFormApi,
-  change: CollectionEdit<ReviewVariant, Key>,
-  validation: 'change' | 'defer' = 'change'
+  change: CollectionEdit<ReviewVariant, Key>
 ) => {
   if (form.state.isSubmitting) return;
   collection.editEntry(form, change);
-  if (validation === 'change' && form.state.submissionAttempts)
-    void form.validate('change');
+  if (form.state.submissionAttempts) void form.validate('change');
+};
+
+export const applyVariantAttributes = (
+  form: ProductVariantsCreationFormApi,
+  index: number,
+  value: ReviewVariant['attributeValueIds']
+) => {
+  const variant = form.state.values.productVariants[index];
+  if (form.state.isSubmitting || !variant) return;
+  const { clientId } = variant;
+  collection.editEntry(form, {
+    clientId,
+    index,
+    field: 'attributeValueIds',
+    value,
+  });
+
+  // Apply defers cross-row validation. Only the required error is known to be resolved.
+  if (!value.length) return;
+  const key = `${clientId}.attributeValueIds`;
+  const current = form.getFieldMeta('productVariants')?.errorMap.onDynamic;
+  if (
+    !isEntryErrors(current) ||
+    current.cells.get(key) !== REQUIRED_VARIANT_ATTRIBUTE_MESSAGE
+  )
+    return;
+  const next = updateErrors({
+    current: { onChange: current },
+    keys: [key],
+    changedIds: [],
+  });
+  if (next)
+    form.setFieldMeta('productVariants', (meta) => ({
+      ...meta,
+      errorMap: { ...meta.errorMap, onDynamic: next.onChange },
+    }));
 };
 
 export const clearVariantStatusErrors = (

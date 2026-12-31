@@ -10,6 +10,9 @@ export const PRODUCT_GENERATION_MODE = {
   many: 'many',
 } as const;
 
+export const REQUIRED_VARIANT_ATTRIBUTE_MESSAGE =
+  'Select at least one attribute value';
+
 export const DEFAULT_MAX_GENERATED_PRODUCT_VARIANTS = 500;
 
 export const productStatusDescriptions = {

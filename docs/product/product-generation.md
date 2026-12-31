@@ -366,7 +366,9 @@ and errors. Each variant keeps its generation index as a local ID because order
 is fixed and every editable identifier can change. The ID stays out of requests.
 The product validator checks the entire configuration on submit and during
 correction, including duplicate values and product status. Applying an attribute
-draft defers validation until the next validation pass.
+draft with a nonempty selection immediately clears that variant’s missing-value
+error. The summary and focus target update without running validation. Duplicate
+checks and their existing errors wait for the next validation pass.
 
 The table renders every variant through 30 rows. Above 30 it uses the
 [shared virtualizer](../data-tables.md#row-virtualization) with document scrolling.

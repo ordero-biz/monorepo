@@ -418,6 +418,38 @@ it('applies attribute drafts without running validation, including after a faile
   ).not.toBeInTheDocument();
 });
 
+it('moves recovery past a corrected required attribute without revalidating other variants', async () => {
+  const user = userEvent.setup();
+  setup();
+  await user.click(screen.getByRole('button', { name: 'Create product' }));
+  const required = 'Select at least one attribute value';
+  expect(await screen.findByText(required)).toBeVisible();
+  await user.click(
+    screen.getByRole('button', { name: 'Add attributes for Coffee' })
+  );
+  await user.click(screen.getByRole('combobox', { name: 'Color' }));
+  await user.click(screen.getByRole('option', { name: 'Red' }));
+  validateConfiguration.mockClear();
+  await user.click(screen.getByRole('button', { name: 'Apply changes' }));
+
+  expect(validateConfiguration).not.toHaveBeenCalled();
+  expect(screen.queryByText(required)).not.toBeInTheDocument();
+  expect(
+    screen.getByRole('group', { name: 'Attributes for Coffee' })
+  ).toHaveAttribute('aria-invalid', 'false');
+  expect(
+    screen.getByText('1 variant needs attention. First error in row 2.')
+  ).toBeVisible();
+  expect(screen.getByText('SKU is required')).toBeVisible();
+  expect(screen.getByText('Barcode is required')).toBeVisible();
+  await user.click(
+    screen.getByRole('button', { name: 'Go to first variant error' })
+  );
+  await waitFor(() =>
+    expect(screen.getByLabelText('SKU for variant 2')).toHaveFocus()
+  );
+});
+
 const largeVariants: CreateProductVariantValues[] = Array.from(
   { length: 41 },
   (_, index) => ({

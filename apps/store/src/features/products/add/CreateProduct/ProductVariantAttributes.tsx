@@ -3,6 +3,7 @@ import { useSelector } from '@tanstack/react-store';
 import { Pencil, Plus } from 'lucide-react';
 import { useId } from 'react';
 import { entryMessage } from '@/lib/components/EditableCollection';
+import { REQUIRED_VARIANT_ATTRIBUTE_MESSAGE } from './constants';
 import type { ProductVariantAttributesProps } from './types';
 import { getProductVariantAttributeValues } from './utils/productGeneration';
 import { variantControlId } from './utils/productVariantErrors';
@@ -35,7 +36,7 @@ export const ProductVariantAttributes = ({
   const errorText =
     validationErrorText ??
     (requireAttributeValueIds && attributeValueIds.length === 0
-      ? 'Select at least one attribute value'
+      ? REQUIRED_VARIANT_ATTRIBUTE_MESSAGE
       : undefined);
   const selectedAttributeValues = getProductVariantAttributeValues(
     attributes,
