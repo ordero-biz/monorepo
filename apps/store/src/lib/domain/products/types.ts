@@ -1,3 +1,4 @@
+import type { UnitOfMeasurement } from '@/lib/domain/units-of-measurement/types';
 import type {
   AttributeStatus,
   AttributeValueStatus,
@@ -61,6 +62,7 @@ export type ProductVariant = {
   status: ProductStatus;
   sku: string;
   barcode: string;
+  unitOfMeasurement: UnitOfMeasurement;
   createdAt: string;
   productVariantAttributeValues: ProductVariantAttributeValueLink[];
 };

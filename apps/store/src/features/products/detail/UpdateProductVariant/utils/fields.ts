@@ -11,4 +11,10 @@ export const getProductVariantDefaultValues = (
   description: variant.description ?? '',
   name: variant.name,
   sku: variant.sku,
+  unitOfMeasurement: {
+    id: variant.unitOfMeasurement.id,
+    name: variant.unitOfMeasurement.name,
+    symbol: variant.unitOfMeasurement.symbol,
+    status: variant.unitOfMeasurement.status,
+  },
 });

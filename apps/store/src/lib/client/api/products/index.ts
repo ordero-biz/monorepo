@@ -10,6 +10,7 @@ import type {
   ProductVariantListItem,
 } from '@/lib/domain/products/types';
 import { getProductsSearch } from '@/lib/domain/products/url';
+import type { UnitOfMeasurement } from '@/lib/domain/units-of-measurement/types';
 import type { PaginatedResponse } from '@/lib/server/types';
 import { tokenizePath } from '@/lib/utils/tokenizePath';
 import type { PaginationSearchInput } from '@/lib/utils/url';
@@ -36,6 +37,7 @@ export type UpdateProductVariantFieldData = {
   name?: string;
   sku?: string;
   status?: ProductStatus;
+  unitOfMeasurementId?: number;
 };
 
 export type UpdateProductVariantData = UpdateProductVariantFieldData & {
@@ -49,6 +51,7 @@ export type CreateProductVariantItemInput = {
   name: string;
   sku: string;
   status: ProductStatus;
+  unitOfMeasurementId: number;
 };
 
 export type CreateProductVariantsData = {
@@ -61,6 +64,7 @@ export type CreateProductVariantResponse = {
   id: number;
   productVariantAttributeValues: { id: number }[];
   sku: string;
+  unitOfMeasurement: UnitOfMeasurement;
 };
 
 type CreateProductGroupInput = {
@@ -75,6 +79,7 @@ type CreateProductGroupInput = {
     name: string;
     sku: string;
     status: ProductStatus;
+    unitOfMeasurementId: number;
   }[];
 };
 

@@ -7,12 +7,19 @@ import {
   updateProductVariant,
 } from '@/lib/client/api/products';
 import {
+  getUnitOfMeasurement,
+  getUnitsOfMeasurement,
+  updateUnitOfMeasurement,
+} from '@/lib/client/api/units-of-measurement';
+import {
   ATTRIBUTE_STATUS,
   ATTRIBUTE_VALUE_STATUS,
 } from '@/lib/domain/attributes/constants';
 import type { AttributeDropdown } from '@/lib/domain/attributes/types';
 import { PRODUCT_STATUS } from '@/lib/domain/products/constants';
 import type { ProductGroupDetails } from '@/lib/domain/products/types';
+import { UNIT_OF_MEASUREMENT_STATUS } from '@/lib/domain/units-of-measurement/constants';
+import type { UnitOfMeasurement } from '@/lib/domain/units-of-measurement/types';
 import { prepareStoreSetup } from '@/test/prepareSetup';
 import { ProductVariantsSection } from './ProductVariantsSection';
 import type { ProductVariantsSectionProps } from './types';
@@ -43,6 +50,36 @@ vi.mock('@/lib/client/api/products', async () => ({
   updateProductVariant: vi.fn(),
 }));
 
+vi.mock('@/lib/client/api/units-of-measurement', async () => ({
+  ...(await vi.importActual<
+    typeof import('@/lib/client/api/units-of-measurement')
+  >('@/lib/client/api/units-of-measurement')),
+  getUnitsOfMeasurement: vi.fn(),
+  getUnitOfMeasurement: vi.fn(),
+  updateUnitOfMeasurement: vi.fn(),
+}));
+
+const pieceUnit: UnitOfMeasurement = {
+  id: 3,
+  name: 'Piece',
+  symbol: 'pc',
+  status: UNIT_OF_MEASUREMENT_STATUS.ACTIVE,
+};
+
+const kilogramUnit: UnitOfMeasurement = {
+  id: 4,
+  name: 'Kilogram',
+  symbol: 'kg',
+  status: UNIT_OF_MEASUREMENT_STATUS.ACTIVE,
+};
+
+const draftKilogramUnit: UnitOfMeasurement = {
+  id: 4,
+  name: 'Kilogram',
+  symbol: 'kg',
+  status: UNIT_OF_MEASUREMENT_STATUS.DRAFT,
+};
+
 const createProductFixture = (
   overrides: Partial<ProductGroupDetails> = {}
 ): ProductGroupDetails => ({
@@ -65,6 +102,7 @@ const createProductFixture = (
       status: PRODUCT_STATUS.ACTIVE,
       sku: 'TEE-NVY-S',
       barcode: '5060891240007',
+      unitOfMeasurement: pieceUnit,
       createdAt: '2026-07-03T07:20:30.291Z',
       productVariantAttributeValues: [],
     },
@@ -75,6 +113,7 @@ const createProductFixture = (
       status: PRODUCT_STATUS.DRAFT,
       sku: 'TEE-OLV-M',
       barcode: '5060891240014',
+      unitOfMeasurement: pieceUnit,
       createdAt: '2026-07-03T07:20:30.291Z',
       productVariantAttributeValues: [],
     },
@@ -101,6 +140,9 @@ describe('ProductVariantsSection mutations', () => {
     vi.mocked(updateProductVariant).mockReset();
     vi.mocked(createProductVariants).mockReset();
     vi.mocked(deleteProductVariant).mockReset();
+    vi.mocked(getUnitsOfMeasurement).mockReset();
+    vi.mocked(getUnitOfMeasurement).mockReset();
+    vi.mocked(updateUnitOfMeasurement).mockReset();
   });
 
   afterEach(() => {
@@ -137,6 +179,7 @@ describe('ProductVariantsSection mutations', () => {
         status: PRODUCT_STATUS.DRAFT,
         sku: 'TEE-OLV-M',
         barcode: '5060891240014',
+        unitOfMeasurement: pieceUnit,
         createdAt: '2026-07-03T07:20:30.291Z',
         productVariantAttributeValues: [],
       },
@@ -203,6 +246,7 @@ describe('ProductVariantsSection mutations', () => {
         status: PRODUCT_STATUS.ACTIVE,
         sku: 'TEE-OLV-M',
         barcode: '5060891240014',
+        unitOfMeasurement: pieceUnit,
         createdAt: '2026-07-03T07:20:30.291Z',
         productVariantAttributeValues: [],
       },
@@ -243,6 +287,7 @@ describe('ProductVariantsSection mutations', () => {
         status: PRODUCT_STATUS.DRAFT,
         sku: 'TEE-OLV-M',
         barcode: '5060891240014',
+        unitOfMeasurement: pieceUnit,
         createdAt: '2026-07-03T07:20:30.291Z',
         productVariantAttributeValues: [],
       },
@@ -305,6 +350,7 @@ describe('ProductVariantsSection mutations', () => {
           id: 205,
           sku: 'TEE-BLK-L',
           barcode: '5060891240099',
+          unitOfMeasurement: pieceUnit,
           productVariantAttributeValues: [],
         },
       ],
@@ -331,6 +377,7 @@ describe('ProductVariantsSection mutations', () => {
             name: 'Black L',
             sku: 'TEE-BLK-L',
             status: PRODUCT_STATUS.DRAFT,
+            unitOfMeasurementId: pieceUnit.id,
           },
         ],
       });
@@ -356,6 +403,7 @@ describe('ProductVariantsSection mutations', () => {
           status: PRODUCT_STATUS.DRAFT,
           sku: 'TEE-NVY-S',
           barcode: '5060891240007',
+          unitOfMeasurement: pieceUnit,
           createdAt: '2026-07-03T07:20:30.291Z',
           productVariantAttributeValues: [],
         },
@@ -366,6 +414,7 @@ describe('ProductVariantsSection mutations', () => {
           status: PRODUCT_STATUS.DRAFT,
           sku: 'TEE-OLV-M',
           barcode: '5060891240014',
+          unitOfMeasurement: pieceUnit,
           createdAt: '2026-07-03T07:20:30.291Z',
           productVariantAttributeValues: [],
         },
@@ -406,6 +455,7 @@ describe('ProductVariantsSection mutations', () => {
           id: 205,
           sku: 'TEE-BLK-L',
           barcode: '5060891240099',
+          unitOfMeasurement: pieceUnit,
           productVariantAttributeValues: [],
         },
       ],
@@ -483,6 +533,7 @@ describe('ProductVariantsSection mutations', () => {
           id: 205,
           sku: 'TEE-BLK-L',
           barcode: '5060891240099',
+          unitOfMeasurement: pieceUnit,
           productVariantAttributeValues: [],
         },
       ],
@@ -627,6 +678,7 @@ describe('ProductVariantsSection mutations', () => {
         status: PRODUCT_STATUS.DRAFT,
         sku: 'TEE-OLV-M',
         barcode: '5060891240014',
+        unitOfMeasurement: pieceUnit,
         createdAt: '2026-07-03T07:20:30.291Z',
         productVariantAttributeValues: [],
       },
@@ -740,6 +792,7 @@ describe('ProductVariantsSection mutations', () => {
             id: 206,
             sku: 'TEE-BLK-XL',
             barcode: '5060891240105',
+            unitOfMeasurement: pieceUnit,
             productVariantAttributeValues: [],
           },
         ],
@@ -838,6 +891,7 @@ describe('ProductVariantsSection mutations', () => {
             name: 'Black XL',
             sku: 'TEE-BLK-XL',
             status: PRODUCT_STATUS.DRAFT,
+            unitOfMeasurementId: pieceUnit.id,
           },
         ],
       });
@@ -948,5 +1002,255 @@ describe('ProductVariantsSection mutations', () => {
     expect(await screen.findByText('Variant activation failed.')).toBeVisible();
     expect(dialog).toBeVisible();
     expect(invalidateQueriesSpy).not.toHaveBeenCalled();
+  });
+
+  it('reviews and activates a Draft unit inside the nested Add variant dialog without closing it', async () => {
+    const user = userEvent.setup();
+    vi.mocked(getUnitsOfMeasurement).mockResolvedValue({
+      ok: true,
+      data: {
+        content: [pieceUnit, draftKilogramUnit],
+        page: { number: 1, size: 100, totalElements: 2, totalPages: 1 },
+      },
+    });
+    vi.mocked(getUnitOfMeasurement).mockResolvedValue({
+      ok: true,
+      data: draftKilogramUnit,
+    });
+    vi.mocked(updateUnitOfMeasurement).mockResolvedValue({
+      ok: true,
+      data: kilogramUnit,
+    });
+    vi.mocked(createProductVariants).mockResolvedValue({
+      ok: true,
+      data: [
+        {
+          id: 207,
+          sku: 'TEE-KG-1',
+          barcode: '5060891240112',
+          unitOfMeasurement: kilogramUnit,
+          productVariantAttributeValues: [],
+        },
+      ],
+    });
+
+    setup();
+
+    await user.click(screen.getByRole('button', { name: 'Add variant' }));
+    const createDialog = await screen.findByRole('dialog', {
+      name: 'Add variant',
+    });
+    const unitInput = within(createDialog).getByRole('combobox', {
+      name: 'Unit of measurement',
+    });
+    expect(unitInput).toHaveValue('Piece (pc)');
+
+    await user.click(unitInput);
+    await user.click(await screen.findByRole('option', { name: /Kilogram/ }));
+
+    const reviewDialog = await screen.findByRole('dialog', {
+      name: 'Activate unit of measurement?',
+    });
+    expect(reviewDialog).toBeVisible();
+    expect(createDialog).toBeVisible();
+
+    await user.keyboard('{Escape}');
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('dialog', { name: 'Activate unit of measurement?' })
+      ).not.toBeInTheDocument()
+    );
+    expect(createDialog).toBeVisible();
+    expect(unitInput).toHaveValue('Piece (pc)');
+    await waitFor(() => expect(unitInput).toHaveFocus());
+    expect(updateUnitOfMeasurement).not.toHaveBeenCalled();
+
+    await user.click(unitInput);
+    await user.click(await screen.findByRole('option', { name: /Kilogram/ }));
+
+    const secondReviewDialog = await screen.findByRole('dialog', {
+      name: 'Activate unit of measurement?',
+    });
+    const activateButton = within(secondReviewDialog).getByRole('button', {
+      name: 'Activate and select',
+    });
+    await waitFor(() => expect(activateButton).toBeEnabled());
+    await user.click(activateButton);
+
+    await waitFor(() =>
+      expect(updateUnitOfMeasurement).toHaveBeenCalledWith({
+        unitOfMeasurementId: kilogramUnit.id,
+        status: UNIT_OF_MEASUREMENT_STATUS.ACTIVE,
+      })
+    );
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('dialog', { name: 'Activate unit of measurement?' })
+      ).not.toBeInTheDocument()
+    );
+    expect(createDialog).toBeVisible();
+    expect(unitInput).toHaveValue('Kilogram (kg)');
+
+    await user.type(within(createDialog).getByLabelText(/Variant name/i), 'Kg');
+    await user.type(within(createDialog).getByLabelText(/SKU/i), 'TEE-KG-1');
+    await user.type(
+      within(createDialog).getByLabelText(/Barcode/i),
+      '5060891240112'
+    );
+    await user.click(
+      within(createDialog).getByRole('button', { name: 'Create variant' })
+    );
+
+    await waitFor(() => {
+      expect(createProductVariants).toHaveBeenCalledWith({
+        productGroupId: 42,
+        variants: [
+          {
+            barcode: '5060891240112',
+            name: 'Kg',
+            sku: 'TEE-KG-1',
+            status: PRODUCT_STATUS.DRAFT,
+            unitOfMeasurementId: kilogramUnit.id,
+          },
+        ],
+      });
+    });
+  });
+
+  it('requires choosing a unit when existing variants have mixed units', async () => {
+    const user = userEvent.setup();
+    vi.mocked(getUnitsOfMeasurement).mockResolvedValue({
+      ok: true,
+      data: {
+        content: [pieceUnit, kilogramUnit],
+        page: { number: 1, size: 100, totalElements: 2, totalPages: 1 },
+      },
+    });
+    vi.mocked(createProductVariants).mockResolvedValue({
+      ok: true,
+      data: [
+        {
+          id: 208,
+          sku: 'TEE-MIX-1',
+          barcode: '5060891240129',
+          unitOfMeasurement: kilogramUnit,
+          productVariantAttributeValues: [],
+        },
+      ],
+    });
+
+    const baseProduct = createProductFixture();
+    const [activeVariant, draftVariant] = baseProduct.productVariants ?? [];
+    if (!activeVariant || !draftVariant) {
+      throw new Error('Expected initial product variants');
+    }
+
+    setup({
+      product: createProductFixture({
+        productVariants: [
+          activeVariant,
+          {
+            ...draftVariant,
+            unitOfMeasurement: kilogramUnit,
+          },
+        ],
+      }),
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Add variant' }));
+    const createDialog = await screen.findByRole('dialog', {
+      name: 'Add variant',
+    });
+    const unitInput = within(createDialog).getByRole('combobox', {
+      name: 'Unit of measurement',
+    });
+    expect(unitInput).toHaveValue('');
+
+    await user.type(
+      within(createDialog).getByLabelText(/Variant name/i),
+      'Mixed'
+    );
+    await user.type(within(createDialog).getByLabelText(/SKU/i), 'TEE-MIX-1');
+    await user.type(
+      within(createDialog).getByLabelText(/Barcode/i),
+      '5060891240129'
+    );
+    await user.click(
+      within(createDialog).getByRole('button', { name: 'Create variant' })
+    );
+
+    expect(
+      await within(createDialog).findByText('Unit of measurement is required')
+    ).toBeVisible();
+    expect(createProductVariants).not.toHaveBeenCalled();
+
+    await user.click(unitInput);
+    await user.click(
+      await screen.findByRole('option', { name: 'Kilogram (kg)' })
+    );
+    await user.click(
+      within(createDialog).getByRole('button', { name: 'Create variant' })
+    );
+
+    await waitFor(() => {
+      expect(createProductVariants).toHaveBeenCalledWith({
+        productGroupId: 42,
+        variants: [
+          {
+            barcode: '5060891240129',
+            name: 'Mixed',
+            sku: 'TEE-MIX-1',
+            status: PRODUCT_STATUS.DRAFT,
+            unitOfMeasurementId: kilogramUnit.id,
+          },
+        ],
+      });
+    });
+  });
+
+  it('updates a Draft variant unit of measurement from the inline edit form', async () => {
+    const user = userEvent.setup();
+    vi.mocked(getUnitsOfMeasurement).mockResolvedValue({
+      ok: true,
+      data: {
+        content: [pieceUnit, kilogramUnit],
+        page: { number: 1, size: 100, totalElements: 2, totalPages: 1 },
+      },
+    });
+    vi.mocked(updateProductVariant).mockResolvedValue({
+      ok: true,
+      data: {
+        id: 102,
+        name: 'Classic Cotton Tee Olive M',
+        description: 'Olive medium description',
+        status: PRODUCT_STATUS.DRAFT,
+        sku: 'TEE-OLV-M',
+        barcode: '5060891240014',
+        unitOfMeasurement: kilogramUnit,
+        createdAt: '2026-07-03T07:20:30.291Z',
+        productVariantAttributeValues: [],
+      },
+    });
+
+    setup();
+
+    await user.click(screen.getByRole('button', { name: 'Edit' }));
+    const unitInput = screen.getByRole('combobox', {
+      name: 'Unit of measurement',
+    });
+    expect(unitInput).toHaveValue('Piece (pc)');
+
+    await user.click(unitInput);
+    await user.click(
+      await screen.findByRole('option', { name: 'Kilogram (kg)' })
+    );
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    await waitFor(() => {
+      expect(updateProductVariant).toHaveBeenCalledWith({
+        productVariantId: 102,
+        unitOfMeasurementId: kilogramUnit.id,
+      });
+    });
   });
 });

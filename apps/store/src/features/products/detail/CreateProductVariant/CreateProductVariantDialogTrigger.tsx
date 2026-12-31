@@ -5,6 +5,7 @@ import { CreateProductVariantDialog } from './CreateProductVariantDialog';
 import type { CreateProductVariantDialogTriggerProps } from './types';
 
 export const CreateProductVariantDialogTrigger = ({
+  defaultUnitOfMeasurement,
   onCreated,
   productId,
 }: CreateProductVariantDialogTriggerProps) => {
@@ -24,6 +25,7 @@ export const CreateProductVariantDialogTrigger = ({
       </Button>
 
       <CreateProductVariantDialog
+        defaultUnitOfMeasurement={defaultUnitOfMeasurement}
         onCreated={onCreated}
         onOpenChange={setOpen}
         open={open}

@@ -1,5 +1,6 @@
 import type { AttributeDropdown } from '@/lib/domain/attributes/types';
 import { PRODUCT_STATUS } from '@/lib/domain/products/constants';
+import type { UnitOfMeasurementSelection } from '@/lib/domain/units-of-measurement/types';
 import { PRODUCT_GENERATION_MODE } from '../constants';
 import type {
   CreateProductVariantValues,
@@ -18,6 +19,7 @@ type GetGeneratedProductVariantsArgs = {
   attributes: AttributeDropdown[];
   description: string;
   productName: string;
+  unitOfMeasurement: UnitOfMeasurementSelection | null;
 };
 
 export const getAttributeValueSelections = (
@@ -100,10 +102,12 @@ export const getGeneratedSingleProductVariant = ({
   attributeValues,
   description,
   productName,
+  unitOfMeasurement,
 }: {
   attributeValues: GeneratedProductAttributeValue[];
   description: string;
   productName: string;
+  unitOfMeasurement: UnitOfMeasurementSelection | null;
 }): CreateProductVariantValues => ({
   attributeValueIds: attributeValues.map((attributeValue) => attributeValue.id),
   barcode: '',
@@ -111,6 +115,7 @@ export const getGeneratedSingleProductVariant = ({
   name: getGeneratedProductName(productName, attributeValues),
   sku: '',
   status: PRODUCT_STATUS.DRAFT,
+  unitOfMeasurement,
 });
 
 export const getGeneratedProductVariants = ({
@@ -118,6 +123,7 @@ export const getGeneratedProductVariants = ({
   attributes,
   description,
   productName,
+  unitOfMeasurement,
 }: GetGeneratedProductVariantsArgs): CreateProductVariantValues[] => {
   const selectedAttributeValueGroups = getSelectedAttributeValueGroups(
     attributes,
@@ -146,6 +152,7 @@ export const getGeneratedProductVariants = ({
       attributeValues,
       description,
       productName,
+      unitOfMeasurement,
     })
   );
 };
@@ -164,6 +171,7 @@ export const getProductVariantsGeneratedArgs = ({
           attributes: value.attributes,
           description: value.description,
           productName: value.name,
+          unitOfMeasurement: value.unitOfMeasurement,
         })
       : [
           getGeneratedSingleProductVariant({
@@ -173,6 +181,7 @@ export const getProductVariantsGeneratedArgs = ({
             ),
             description: value.description,
             productName: value.name,
+            unitOfMeasurement: value.unitOfMeasurement,
           }),
         ];
 

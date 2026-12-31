@@ -73,6 +73,12 @@ describe('useActivateProductVariant', () => {
         status: PRODUCT_STATUS.ACTIVE,
         sku: 'TEE-OLV-M',
         barcode: '5060891240014',
+        unitOfMeasurement: {
+          id: 3,
+          name: 'Piece',
+          symbol: 'pc',
+          status: 'ACTIVE',
+        },
         createdAt: '2026-07-03T07:20:30.291Z',
         productVariantAttributeValues: [],
       },

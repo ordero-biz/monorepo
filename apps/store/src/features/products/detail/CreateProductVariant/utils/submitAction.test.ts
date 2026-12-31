@@ -2,6 +2,13 @@ import { createProductVariants } from '@/lib/client/api/products';
 import { PRODUCT_STATUS } from '@/lib/domain/products/constants';
 import { submitCreateProductVariant } from './submitAction';
 
+const pieceUnit = {
+  id: 3,
+  name: 'Piece',
+  symbol: 'pc',
+  status: 'ACTIVE' as const,
+};
+
 vi.mock('@/lib/client/api/products', () => ({
   createProductVariants: vi.fn(),
 }));
@@ -19,6 +26,7 @@ describe('submitCreateProductVariant', () => {
           id: 201,
           sku: 'TEE-BLK-L',
           barcode: '5060891240099',
+          unitOfMeasurement: pieceUnit,
           productVariantAttributeValues: [],
         },
       ],
@@ -32,6 +40,7 @@ describe('submitCreateProductVariant', () => {
         description: '   ',
         name: ' Black L ',
         sku: ' TEE-BLK-L ',
+        unitOfMeasurement: pieceUnit,
       },
     });
 
@@ -41,6 +50,7 @@ describe('submitCreateProductVariant', () => {
         id: 201,
         sku: 'TEE-BLK-L',
         barcode: '5060891240099',
+        unitOfMeasurement: pieceUnit,
         productVariantAttributeValues: [],
       },
     });
@@ -52,6 +62,7 @@ describe('submitCreateProductVariant', () => {
           name: 'Black L',
           sku: 'TEE-BLK-L',
           status: PRODUCT_STATUS.DRAFT,
+          unitOfMeasurementId: pieceUnit.id,
         },
       ],
     });
@@ -65,6 +76,7 @@ describe('submitCreateProductVariant', () => {
           id: 202,
           sku: 'TEE-BLK-L',
           barcode: '5060891240099',
+          unitOfMeasurement: pieceUnit,
           productVariantAttributeValues: [],
         },
       ],
@@ -78,6 +90,7 @@ describe('submitCreateProductVariant', () => {
         description: '  Heavyweight cotton  ',
         name: 'Black L',
         sku: 'TEE-BLK-L',
+        unitOfMeasurement: pieceUnit,
       },
     });
 
@@ -91,6 +104,7 @@ describe('submitCreateProductVariant', () => {
           name: 'Black L',
           sku: 'TEE-BLK-L',
           status: PRODUCT_STATUS.DRAFT,
+          unitOfMeasurementId: pieceUnit.id,
         },
       ],
     });
@@ -119,6 +133,7 @@ describe('submitCreateProductVariant', () => {
           description: 'Desc',
           name: 'Black L',
           sku: 'TEE-BLK-L',
+          unitOfMeasurement: pieceUnit,
         },
       })
     ).resolves.toEqual({

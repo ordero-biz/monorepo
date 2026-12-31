@@ -50,6 +50,12 @@ describe('ProductVariantsAsyncCombobox', () => {
       product: { id: 1, name: 'Jasmine Rice' },
       sku,
       status: 'ACTIVE' as const,
+      unitOfMeasurement: {
+        id: 3,
+        name: 'Piece',
+        symbol: 'pc',
+        status: 'ACTIVE' as const,
+      },
     };
     getProductVariantsMock.mockResolvedValue({
       ok: true,
@@ -125,6 +131,12 @@ describe('ProductVariantsAsyncCombobox', () => {
             product: { id: 1, name: 'Jasmine Rice' },
             sku: 'RICE-DRAFT',
             status: 'DRAFT',
+            unitOfMeasurement: {
+              id: 3,
+              name: 'Piece',
+              symbol: 'pc',
+              status: 'ACTIVE',
+            },
           },
           {
             barcode: '222',
@@ -135,6 +147,12 @@ describe('ProductVariantsAsyncCombobox', () => {
             product: { id: 1, name: 'Jasmine Rice' },
             sku: 'RICE-ACTIVE',
             status: 'ACTIVE',
+            unitOfMeasurement: {
+              id: 3,
+              name: 'Piece',
+              symbol: 'pc',
+              status: 'ACTIVE',
+            },
           },
         ],
         page: {

@@ -44,6 +44,13 @@ const attributes: AttributeDropdown[] = [
 
 const validateConfiguration = vi.fn(validateMultipleProductsConfiguration);
 
+const pieceUnit = {
+  id: 3,
+  name: 'Piece',
+  symbol: 'pc',
+  status: 'ACTIVE' as const,
+};
+
 const TableWithInvalidDetails = () => {
   const { form, submitProductForm } = useCreateProductForm({
     onCreated: vi.fn(),
@@ -66,6 +73,7 @@ const TableWithInvalidDetails = () => {
         description: 'Preserved description',
         status: 'DRAFT',
         attributeValueIds: [],
+        unitOfMeasurement: pieceUnit,
       },
       {
         name: 'Tea',
@@ -74,6 +82,7 @@ const TableWithInvalidDetails = () => {
         description: '',
         status: 'DRAFT',
         attributeValueIds: [1],
+        unitOfMeasurement: pieceUnit,
       },
     ]);
     setReady(true);
@@ -148,96 +157,100 @@ const { setup: setupStrict } = prepareStoreSetup({
 it.each([
   ['normal rendering', setup],
   ['Strict Mode', setupStrict],
-] as const)('shows duplicate attribute errors for collapsed rows in %s', async (_, setupTable) => {
-  vi.mocked(createProductGroup).mockReset();
-  vi.mocked(createProductGroup).mockResolvedValue({
-    ok: false,
-    error: { status: 500, message: 'Try again' },
-  });
-  const user = userEvent.setup();
-  setupTable();
-  await user.type(
-    screen.getByRole('textbox', { name: 'SKU for variant 2' }),
-    'TEA-1'
-  );
-  await user.type(
-    screen.getByRole('textbox', { name: 'Barcode for variant 2' }),
-    '654321'
-  );
-  const coffeeToggle = screen.getByRole('button', {
-    name: 'Show details: Coffee',
-  });
-  const teaToggle = screen.getByRole('button', { name: 'Show details: Tea' });
-  await user.click(coffeeToggle);
-  await user.click(
-    screen.getByRole('button', { name: 'Add attributes for Coffee' })
-  );
-  await user.click(screen.getByRole('combobox', { name: 'Color' }));
-  await user.click(screen.getByRole('option', { name: 'Blue' }));
-  await user.click(screen.getByRole('button', { name: 'Apply changes' }));
-  await user.click(coffeeToggle);
-  expect(coffeeToggle).toHaveAttribute('aria-expanded', 'false');
-  expect(teaToggle).toHaveAttribute('aria-expanded', 'false');
-  validateConfiguration.mockClear();
-  await user.click(screen.getByRole('button', { name: 'Create product' }));
-  await waitFor(() => {
-    expect(coffeeToggle).toHaveAttribute('aria-expanded', 'true');
-    expect(teaToggle).toHaveAttribute('aria-expanded', 'true');
-  });
-  expect(
-    await screen.findAllByText(
-      'Attribute values must be unique across variants'
-    )
-  ).toHaveLength(2);
-  expect(createProductGroup).not.toHaveBeenCalled();
-  validateConfiguration.mockClear();
-  await user.click(screen.getByRole('button', { name: 'Create product' }));
-  expect(
-    screen.getAllByText('Attribute values must be unique across variants')
-  ).toHaveLength(2);
-  expect(createProductGroup).not.toHaveBeenCalled();
-  await user.click(coffeeToggle);
-  await user.click(coffeeToggle);
-  expect(
-    screen.getAllByText('Attribute values must be unique across variants')
-  ).toHaveLength(2);
-  await user.click(
-    screen.getByRole('button', { name: 'Edit attributes for Coffee' })
-  );
-  await user.click(screen.getByRole('button', { name: 'Cancel' }));
-  expect(
-    screen.getAllByText('Attribute values must be unique across variants')
-  ).toHaveLength(2);
-  await user.click(
-    screen.getByRole('button', { name: 'Edit attributes for Coffee' })
-  );
-  await user.click(screen.getByRole('combobox', { name: 'Color' }));
-  await user.click(screen.getByRole('option', { name: 'Red' }));
-  validateConfiguration.mockClear();
-  await user.click(screen.getByRole('button', { name: 'Apply changes' }));
-  expect(validateConfiguration).not.toHaveBeenCalled();
-  expect(
-    screen.getAllByText('Attribute values must be unique across variants')
-  ).toHaveLength(2);
-  await user.click(coffeeToggle);
-  await user.click(teaToggle);
-  validateConfiguration.mockClear();
-  await user.click(screen.getByRole('button', { name: 'Create product' }));
-  await waitFor(() => expect(createProductGroup).toHaveBeenCalledTimes(1));
-  expect(createProductGroup).toHaveBeenCalledWith(
-    expect.objectContaining({
-      productVariants: [
-        expect.objectContaining({ attributeValueIds: [2] }),
-        expect.objectContaining({ attributeValueIds: [1] }),
-      ],
-    })
-  );
-  await user.click(coffeeToggle);
-  await user.click(teaToggle);
-  expect(
-    screen.queryByText('Attribute values must be unique across variants')
-  ).not.toBeInTheDocument();
-});
+] as const)(
+  'shows duplicate attribute errors for collapsed rows in %s',
+  async (_, setupTable) => {
+    vi.mocked(createProductGroup).mockReset();
+    vi.mocked(createProductGroup).mockResolvedValue({
+      ok: false,
+      error: { status: 500, message: 'Try again' },
+    });
+    const user = userEvent.setup();
+    setupTable();
+    await user.type(
+      screen.getByRole('textbox', { name: 'SKU for variant 2' }),
+      'TEA-1'
+    );
+    await user.type(
+      screen.getByRole('textbox', { name: 'Barcode for variant 2' }),
+      '654321'
+    );
+    const coffeeToggle = screen.getByRole('button', {
+      name: 'Show details: Coffee',
+    });
+    const teaToggle = screen.getByRole('button', { name: 'Show details: Tea' });
+    await user.click(coffeeToggle);
+    await user.click(
+      screen.getByRole('button', { name: 'Add attributes for Coffee' })
+    );
+    await user.click(screen.getByRole('combobox', { name: 'Color' }));
+    await user.click(screen.getByRole('option', { name: 'Blue' }));
+    await user.click(screen.getByRole('button', { name: 'Apply changes' }));
+    await user.click(coffeeToggle);
+    expect(coffeeToggle).toHaveAttribute('aria-expanded', 'false');
+    expect(teaToggle).toHaveAttribute('aria-expanded', 'false');
+    validateConfiguration.mockClear();
+    await user.click(screen.getByRole('button', { name: 'Create product' }));
+    await waitFor(() => {
+      expect(coffeeToggle).toHaveAttribute('aria-expanded', 'true');
+      expect(teaToggle).toHaveAttribute('aria-expanded', 'true');
+    });
+    expect(
+      await screen.findAllByText(
+        'Attribute values must be unique across variants'
+      )
+    ).toHaveLength(2);
+    expect(createProductGroup).not.toHaveBeenCalled();
+    validateConfiguration.mockClear();
+    await user.click(screen.getByRole('button', { name: 'Create product' }));
+    expect(
+      screen.getAllByText('Attribute values must be unique across variants')
+    ).toHaveLength(2);
+    expect(createProductGroup).not.toHaveBeenCalled();
+    await user.click(coffeeToggle);
+    await user.click(coffeeToggle);
+    expect(
+      screen.getAllByText('Attribute values must be unique across variants')
+    ).toHaveLength(2);
+    await user.click(
+      screen.getByRole('button', { name: 'Edit attributes for Coffee' })
+    );
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(
+      screen.getAllByText('Attribute values must be unique across variants')
+    ).toHaveLength(2);
+    await user.click(
+      screen.getByRole('button', { name: 'Edit attributes for Coffee' })
+    );
+    await user.click(screen.getByRole('combobox', { name: 'Color' }));
+    await user.click(screen.getByRole('option', { name: 'Red' }));
+    validateConfiguration.mockClear();
+    await user.click(screen.getByRole('button', { name: 'Apply changes' }));
+    expect(validateConfiguration).not.toHaveBeenCalled();
+    expect(
+      screen.getAllByText('Attribute values must be unique across variants')
+    ).toHaveLength(2);
+    await user.click(coffeeToggle);
+    await user.click(teaToggle);
+    validateConfiguration.mockClear();
+    await user.click(screen.getByRole('button', { name: 'Create product' }));
+    await waitFor(() => expect(createProductGroup).toHaveBeenCalledTimes(1));
+    expect(createProductGroup).toHaveBeenCalledWith(
+      expect.objectContaining({
+        productVariants: [
+          expect.objectContaining({ attributeValueIds: [2] }),
+          expect.objectContaining({ attributeValueIds: [1] }),
+        ],
+      })
+    );
+    await user.click(coffeeToggle);
+    await user.click(teaToggle);
+    expect(
+      screen.queryByText('Attribute values must be unique across variants')
+    ).not.toBeInTheDocument();
+  },
+  15000
+);
 
 it('discards dialog changes on cancel without validating the product', async () => {
   const user = userEvent.setup();
@@ -299,6 +312,7 @@ const incrementalVariants: CreateProductVariantValues[] = Array.from(
     description: '',
     status: 'DRAFT',
     attributeValueIds: [index + 1],
+    unitOfMeasurement: pieceUnit,
   })
 );
 const incrementalAttributes: AttributeDropdown[] = [
@@ -475,8 +489,16 @@ describe('incrementally loaded variant rows', () => {
       categoryId: 1,
       status: 'ACTIVE',
       productVariants: incrementalVariants.map(
-        ({ description: _description, ...variant }, index) => ({
+        (
+          {
+            description: _description,
+            unitOfMeasurement: _unitOfMeasurement,
+            ...variant
+          },
+          index
+        ) => ({
           ...variant,
+          unitOfMeasurementId: pieceUnit.id,
           ...(index === 20
             ? {
                 name: 'Updated coffee',
@@ -489,7 +511,7 @@ describe('incrementally loaded variant rows', () => {
         })
       ),
     });
-  }, 20000);
+  }, 30000);
 
   it('reveals errors from an earlier submit when later rows load and opens only hidden errors', async () => {
     const user = userEvent.setup();

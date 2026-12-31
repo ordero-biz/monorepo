@@ -22,6 +22,7 @@ does not roll it back.
 | Entity | Consequence of activation | Prerequisite or related behavior |
 | --- | --- | --- |
 | Category | The category is no longer editable. | An Active category cannot have a Draft parent (`ACTIVE_CATEGORY_REQUIRES_ACTIVE_PARENT`). The service remains authoritative for activation eligibility; the product selection flow does not infer a parent-category status requirement client-side. |
+| Unit of measurement | The unit name is no longer editable. Symbol and comment remain editable. | Activation is permanent across the catalog. |
 | Attribute | The attribute name is no longer editable. Values can still be added and managed according to their own lifecycle. | Activating the attribute does not activate its existing values. |
 | Attribute value | The value is no longer editable. | Its parent attribute must be Active. Activating one value does not activate sibling values or its parent. |
 

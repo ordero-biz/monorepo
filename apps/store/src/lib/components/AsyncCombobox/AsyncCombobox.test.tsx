@@ -1,5 +1,6 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { Profiler } from 'react';
 import { prepareStoreSetup } from '@/test/prepareSetup';
 import { AsyncCombobox } from './AsyncCombobox';
 import type { AsyncComboboxProps } from './types';
@@ -234,5 +235,80 @@ describe('AsyncCombobox', () => {
       [selected, { id: 2, name: 'Other' }],
       expect.any(Object)
     );
+  });
+
+  it('does not re-render an unopened instance when the shared query cache updates, and shows cached options on open', async () => {
+    const onClosedRender = vi.fn();
+    const ClosedSibling = () => (
+      <Profiler id="closed-combobox" onRender={onClosedRender}>
+        <AsyncCombobox<Option>
+          getOptionLabel={(option) => option.name}
+          getOptionValue={(option) => String(option.id)}
+          label="Supplier"
+          loadOptions={loadOptions}
+          queryKey={queryKey}
+        />
+      </Profiler>
+    );
+    const { setup: setupSibling } = prepareStoreSetup({
+      component: ClosedSibling,
+      props: {},
+    });
+    const user = userEvent.setup();
+    const { queryClient } = setupSibling();
+    const initialRenders = onClosedRender.mock.calls.length;
+
+    await act(async () => {
+      queryClient.setQueryData([...queryKey, { pageSize: 25 }], {
+        pages: [{ options: [selected] }],
+        pageParams: [1],
+      });
+    });
+
+    expect(onClosedRender).toHaveBeenCalledTimes(initialRenders);
+
+    await user.click(screen.getByRole('combobox', { name: 'Supplier' }));
+    expect(
+      await screen.findByRole('option', { name: 'Saved supplier' })
+    ).toBeVisible();
+    expect(loadOptions).not.toHaveBeenCalled();
+  });
+
+  it('scopes load failures to the open combobox without marking a closed sibling invalid', async () => {
+    loadOptions.mockRejectedValue(new Error('offline'));
+    const SiblingComboboxes = () => (
+      <>
+        <AsyncCombobox<Option>
+          getOptionLabel={(option) => option.name}
+          getOptionValue={(option) => String(option.id)}
+          label="First supplier"
+          loadOptions={loadOptions}
+          queryKey={queryKey}
+        />
+        <AsyncCombobox<Option>
+          getOptionLabel={(option) => option.name}
+          getOptionValue={(option) => String(option.id)}
+          label="Second supplier"
+          loadOptions={loadOptions}
+          queryKey={queryKey}
+        />
+      </>
+    );
+    const { setup: setupSiblings } = prepareStoreSetup({
+      component: SiblingComboboxes,
+      props: {},
+    });
+    const user = userEvent.setup();
+    setupSiblings();
+
+    const first = screen.getByRole('combobox', { name: 'First supplier' });
+    const second = screen.getByRole('combobox', { name: 'Second supplier' });
+
+    await user.click(first);
+    expect(
+      await screen.findByText("We couldn't load options right now.")
+    ).toBeVisible();
+    expect(first).toHaveAttribute('aria-invalid', 'true');
+    expect(second).not.toHaveAttribute('aria-invalid', 'true');
   });
 });

@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ComponentProps } from 'react';
 import type { CategoriesAsyncCombobox } from '@/features/categories';
+import type { UnitsOfMeasurementAsyncCombobox } from '@/features/units-of-measurement';
 import {
   getAttribute,
   getAttributesDropdown,
@@ -12,6 +13,7 @@ import { createProductGroup } from '@/lib/client/api/products';
 import { clientRoutes } from '@/lib/client/routes';
 import type { AttributeDropdown } from '@/lib/domain/attributes/types';
 import type { CategorySelection } from '@/lib/domain/categories/types';
+import type { UnitOfMeasurementSelection } from '@/lib/domain/units-of-measurement/types';
 import {
   productGroupsQueryKeys,
   productVariantsQueryKeys,
@@ -101,6 +103,52 @@ vi.mock('next/navigation', async () => ({
   useRouter: () => ({ push: mocks.push }),
 }));
 
+const pieceUnit: UnitOfMeasurementSelection = {
+  id: 3,
+  name: 'Piece',
+  symbol: 'pc',
+  status: 'ACTIVE',
+};
+const kilogramUnit: UnitOfMeasurementSelection = {
+  id: 4,
+  name: 'Kilogram',
+  symbol: 'kg',
+  status: 'ACTIVE',
+};
+
+vi.mock('@/features/units-of-measurement', async () => ({
+  ...(await vi.importActual<typeof import('@/features/units-of-measurement')>(
+    '@/features/units-of-measurement'
+  )),
+  UnitsOfMeasurementAsyncCombobox: ({
+    'aria-label': ariaLabel,
+    errorText,
+    invalid,
+    label,
+    onValueChange,
+    value,
+  }: Pick<
+    ComponentProps<typeof UnitsOfMeasurementAsyncCombobox>,
+    'aria-label' | 'errorText' | 'invalid' | 'label' | 'value'
+  > & {
+    onValueChange: (value: UnitOfMeasurementSelection | null) => void;
+  }) => (
+    <>
+      <button
+        aria-invalid={invalid}
+        aria-label={ariaLabel}
+        onClick={() =>
+          onValueChange(value?.id === pieceUnit.id ? kilogramUnit : pieceUnit)
+        }
+        type="button"
+      >
+        {value ? `${value.name} (${value.symbol})` : (label ?? 'Select unit')}
+      </button>
+      {errorText ? <span>{errorText}</span> : null}
+    </>
+  ),
+}));
+
 vi.mock('@/features/categories', async () => ({
   ...(await vi.importActual<typeof import('@/features/categories')>(
     '@/features/categories'
@@ -173,6 +221,9 @@ describe('Product creation', () => {
       'Shirt'
     );
     await user.click(screen.getByRole('button', { name: 'Select category' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Unit of measurement' })
+    );
     await user.click(screen.getByRole('radio', { name: 'Multiple variants' }));
     await addAttribute(user, 'Color');
     await selectValues(user, { attribute: 'Color', values: ['Red'] });
@@ -242,6 +293,9 @@ describe('Product creation', () => {
       'Shirt'
     );
     await user.click(screen.getByRole('button', { name: 'Select category' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Unit of measurement' })
+    );
     await user.click(screen.getByRole('radio', { name: 'Multiple variants' }));
     await addAttribute(user, 'Color');
     await selectValues(user, { attribute: 'Color', values: ['Blue', 'Red'] });
@@ -350,6 +404,9 @@ describe('Product creation', () => {
       'Shirt'
     );
     await user.click(screen.getByRole('button', { name: 'Select category' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Unit of measurement' })
+    );
     await user.click(screen.getByRole('button', { name: 'Review variants' }));
     await user.click(
       await screen.findByRole('button', { name: 'Show details: Shirt' })
@@ -464,6 +521,9 @@ describe('Product creation', () => {
       'Coffee'
     );
     await user.click(screen.getByRole('button', { name: 'Select category' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Unit of measurement' })
+    );
     await user.click(screen.getByRole('radio', { name: /^Active/ }));
     await user.click(screen.getByRole('button', { name: 'Review variants' }));
     expect(screen.getByText('Cannot be edited once created.')).toBeVisible();
@@ -496,6 +556,7 @@ describe('Product creation', () => {
             barcode: '1001',
             status: 'DRAFT',
             attributeValueIds: [],
+            unitOfMeasurementId: pieceUnit.id,
           },
         ],
       })
@@ -510,6 +571,9 @@ describe('Product creation', () => {
       'Coffee'
     );
     await user.click(screen.getByRole('button', { name: 'Select category' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Unit of measurement' })
+    );
     await user.click(screen.getByRole('button', { name: 'Review variants' }));
     expect(
       screen.getByText(
@@ -596,6 +660,9 @@ describe('Product creation', () => {
       'Shirt'
     );
     await user.click(screen.getByRole('button', { name: 'Select category' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Unit of measurement' })
+    );
     await user.click(screen.getByRole('radio', { name: 'Multiple variants' }));
     await addAttribute(user, 'Color');
     await selectValues(user, { attribute: 'Color', values: ['Blue', 'Red'] });
@@ -700,6 +767,7 @@ describe('Product creation', () => {
             barcode: '1001',
             status: 'DRAFT',
             attributeValueIds: [11],
+            unitOfMeasurementId: pieceUnit.id,
           },
           {
             name: 'Shirt Red',
@@ -707,6 +775,7 @@ describe('Product creation', () => {
             barcode: '1002',
             status: 'DRAFT',
             attributeValueIds: [12],
+            unitOfMeasurementId: pieceUnit.id,
           },
         ],
       })
@@ -741,6 +810,9 @@ describe('Product creation', () => {
       'Coffee'
     );
     await user.click(screen.getByRole('button', { name: 'Select category' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Unit of measurement' })
+    );
     await user.click(screen.getByRole('radio', { name: /^Active/ }));
     await user.click(screen.getByRole('button', { name: 'Review variants' }));
     const sku = screen.getByRole('textbox', { name: 'SKU for variant 1' });
@@ -790,6 +862,7 @@ describe('Product creation', () => {
           barcode: '1001',
           status: 'DRAFT',
           attributeValueIds: [],
+          unitOfMeasurementId: pieceUnit.id,
         },
       ],
     });
@@ -820,6 +893,9 @@ describe('Product creation', () => {
       'Shirt'
     );
     await user.click(screen.getByRole('button', { name: 'Select category' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Unit of measurement' })
+    );
     await user.click(screen.getByRole('button', { name: 'Review variants' }));
     await screen.findByRole('form', { name: 'Product configuration' });
     await user.click(screen.getByRole('button', { name: 'Edit details' }));
@@ -868,6 +944,7 @@ describe('Product creation', () => {
           sku: 'SHIRT-1',
           barcode: '123456',
           attributeValueIds: [],
+          unitOfMeasurementId: pieceUnit.id,
         },
       ],
     });
@@ -895,6 +972,9 @@ describe('Product creation', () => {
       'Shirt'
     );
     await user.click(screen.getByRole('button', { name: 'Select category' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Unit of measurement' })
+    );
     await user.click(screen.getByRole('button', { name: 'Review variants' }));
     await screen.findByRole('form', { name: 'Product configuration' });
     await user.type(
@@ -1002,6 +1082,9 @@ describe('Product creation', () => {
       'Shirt'
     );
     await user.click(screen.getByRole('button', { name: 'Select category' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Unit of measurement' })
+    );
     await user.click(screen.getByRole('radio', { name: 'Multiple variants' }));
     await user.click(screen.getByRole('button', { name: 'Review variants' }));
     expect(
@@ -1093,6 +1176,9 @@ describe('Product creation', () => {
       'Shirt'
     );
     await user.click(screen.getByRole('button', { name: 'Select category' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Unit of measurement' })
+    );
     await user.click(screen.getByRole('radio', { name: 'Multiple variants' }));
     await addAttribute(user, 'Color');
     await selectValues(user, { attribute: 'Color', values: ['Blue', 'Red'] });
@@ -1229,6 +1315,9 @@ describe('Product creation', () => {
       'Shirt'
     );
     await user.click(screen.getByRole('button', { name: 'Select category' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Unit of measurement' })
+    );
     await user.click(screen.getByRole('radio', { name: 'Multiple variants' }));
     await user.click(screen.getByRole('button', { name: 'Review variants' }));
     expect(
@@ -1257,6 +1346,9 @@ describe('Product creation', () => {
       'Shirt'
     );
     await user.click(screen.getByRole('button', { name: 'Select category' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Unit of measurement' })
+    );
     await addAttribute(user, 'Color');
     await user.click(screen.getByRole('radio', { name: 'Multiple variants' }));
     await user.click(screen.getByRole('button', { name: 'Review variants' }));
@@ -1307,6 +1399,9 @@ describe('Product creation', () => {
       'Kilograms coffee'
     );
     await user.click(screen.getByRole('button', { name: 'Select category' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Unit of measurement' })
+    );
     await user.type(
       screen.getByRole('textbox', { name: 'Description' }),
       'Freshly roasted coffee.'
@@ -1376,6 +1471,9 @@ describe('Product creation', () => {
       'Coffee'
     );
     await user.click(screen.getByRole('button', { name: 'Select category' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Unit of measurement' })
+    );
     await user.click(screen.getByRole('button', { name: 'Review variants' }));
     const product = await screen.findByRole('region', {
       name: 'Product details',
@@ -1455,6 +1553,9 @@ describe('Product creation', () => {
       'Coffee'
     );
     await user.click(screen.getByRole('button', { name: 'Select category' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Unit of measurement' })
+    );
     await user.type(
       screen.getByRole('textbox', { name: 'Description' }),
       'Original description'
@@ -1523,6 +1624,9 @@ describe('Product creation', () => {
       'Coffee'
     );
     await user.click(screen.getByRole('button', { name: 'Select category' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Unit of measurement' })
+    );
     await user.click(screen.getByRole('button', { name: 'Review variants' }));
     await user.type(
       screen.getByRole('textbox', { name: 'SKU for variant 1' }),
@@ -1551,6 +1655,9 @@ describe('Product creation', () => {
       'Coffee'
     );
     await user.click(screen.getByRole('button', { name: 'Select category' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Unit of measurement' })
+    );
     await user.click(screen.getByRole('button', { name: 'Review variants' }));
     const table = screen.getByRole('table', { name: 'Product variants' });
     const toggle = within(table).getByRole('button', {
@@ -1619,4 +1726,110 @@ describe('Product creation', () => {
       within(table).getByRole('textbox', { name: 'Description' })
     ).toBeVisible();
   });
+
+  it('requires a unit of measurement in setup before advancing to review', async () => {
+    const user = userEvent.setup();
+    setup();
+
+    await user.type(
+      screen.getByRole('textbox', { name: 'Product name' }),
+      'Coffee'
+    );
+    await user.click(screen.getByRole('button', { name: 'Select category' }));
+    await user.click(screen.getByRole('button', { name: 'Review variants' }));
+
+    expect(
+      await screen.findByText('Unit of measurement is required')
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('form', { name: 'Product configuration' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('pre-fills generated variants with the setup unit and lets operators override individual variant units', async () => {
+    vi.mocked(createProductGroup).mockResolvedValue({
+      ok: true,
+      data: {
+        id: 10,
+        name: 'Coffee',
+        description: '',
+        status: 'DRAFT',
+        createdAt: '2026-10-25T00:00:00Z',
+        category: {
+          id: 2,
+          name: 'Coffee and tea',
+          status: 'ACTIVE',
+          createdAt: '2026-10-25T00:00:00Z',
+        },
+      },
+    });
+    const user = userEvent.setup();
+    setup();
+
+    await user.type(
+      screen.getByRole('textbox', { name: 'Product name' }),
+      'Coffee'
+    );
+    await user.click(screen.getByRole('button', { name: 'Select category' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Unit of measurement' })
+    );
+    await user.click(screen.getByRole('radio', { name: /Multiple variants/ }));
+    await addAttribute(user, 'Color');
+    await selectValues(user, { attribute: 'Color', values: ['Blue', 'Red'] });
+    await user.click(screen.getByRole('button', { name: 'Review variants' }));
+
+    await screen.findByRole('form', { name: 'Product configuration' });
+    const firstUnit = screen.getByRole('button', {
+      name: 'Unit of measurement for variant 1',
+    });
+    const secondUnit = screen.getByRole('button', {
+      name: 'Unit of measurement for variant 2',
+    });
+    expect(firstUnit).toHaveTextContent('Piece (pc)');
+    expect(secondUnit).toHaveTextContent('Piece (pc)');
+
+    await user.click(secondUnit);
+    expect(firstUnit).toHaveTextContent('Piece (pc)');
+    expect(secondUnit).toHaveTextContent('Kilogram (kg)');
+
+    for (const index of [1, 2]) {
+      await user.type(
+        screen.getByRole('textbox', { name: `SKU for variant ${index}` }),
+        `COFFEE-${index}`
+      );
+      await user.type(
+        screen.getByRole('textbox', { name: `Barcode for variant ${index}` }),
+        `100${index}`
+      );
+    }
+
+    await user.click(screen.getByRole('button', { name: 'Create product' }));
+
+    await waitFor(() =>
+      expect(createProductGroup).toHaveBeenCalledWith({
+        categoryId: 2,
+        name: 'Coffee',
+        status: 'DRAFT',
+        productVariants: [
+          {
+            name: 'Coffee Blue',
+            sku: 'COFFEE-1',
+            barcode: '1001',
+            status: 'DRAFT',
+            attributeValueIds: [11],
+            unitOfMeasurementId: pieceUnit.id,
+          },
+          {
+            name: 'Coffee Red',
+            sku: 'COFFEE-2',
+            barcode: '1002',
+            status: 'DRAFT',
+            attributeValueIds: [12],
+            unitOfMeasurementId: kilogramUnit.id,
+          },
+        ],
+      })
+    );
+  }, 15000);
 });

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import type { AttributeDropdown } from '@/lib/domain/attributes/types';
 import type { CategorySelection } from '@/lib/domain/categories/types';
 import type { ProductStatus } from '@/lib/domain/products/types';
+import type { UnitOfMeasurementSelection } from '@/lib/domain/units-of-measurement/types';
 import type { PRODUCT_GENERATION_MODE } from './constants';
 import type { useCreateProductForm } from './hooks/useCreateProductForm';
 import type { useProductVariantsGenerationForm } from './hooks/useProductVariantsGenerationForm';
@@ -81,6 +82,8 @@ export type ProductVariantDetailsProps = ProductVariantAttributesProps;
 export type ProductVariantNameFieldProps = ProductVariantFieldProps;
 export type ProductVariantSkuFieldProps = ProductVariantFieldProps;
 export type ProductVariantBarcodeFieldProps = ProductVariantFieldProps;
+export type ProductVariantUnitOfMeasurementFieldProps =
+  ProductVariantFieldProps;
 export type ProductVariantStatusFieldProps = ProductVariantFieldProps;
 
 export type GetColumnsArgs = {
@@ -134,6 +137,7 @@ export type ProductGenerationValues = {
   category: CategorySelection | null;
   description: string;
   name: string;
+  unitOfMeasurement: UnitOfMeasurementSelection | null;
 };
 
 export type ProductGenerationFormValues = ProductGenerationValues & {
@@ -152,6 +156,7 @@ export type CreateProductVariantValues = {
   name: string;
   sku: string;
   status: ProductStatus;
+  unitOfMeasurement: UnitOfMeasurementSelection | null;
 };
 
 export type ProductStatusSelectorProps = {
