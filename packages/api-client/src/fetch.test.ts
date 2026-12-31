@@ -118,15 +118,12 @@ describe('apiFetch', () => {
     });
   });
 
-  it('normalizes JSON error responses with message, code, and field errors', async () => {
+  it('normalizes JSON error responses with message and code', async () => {
     vi.mocked(fetch).mockResolvedValue(
       new Response(
         JSON.stringify({
           message: 'Sign-in failed.',
           code: 'INVALID_CREDENTIALS',
-          fieldErrors: {
-            email: 'Use a gmail.com email address.',
-          },
         }),
         {
           status: 422,
@@ -141,19 +138,16 @@ describe('apiFetch', () => {
         status: 422,
         message: 'Sign-in failed.',
         code: 'INVALID_CREDENTIALS',
-        fieldErrors: {
-          email: 'Use a gmail.com email address.',
-        },
       },
     });
   });
 
-  it('ignores invalid fieldErrors shapes in error responses', async () => {
+  it('ignores non-object details shapes in error responses', async () => {
     vi.mocked(fetch).mockResolvedValue(
       new Response(
         JSON.stringify({
           message: 'Validation failed.',
-          fieldErrors: ['email is invalid'],
+          details: ['email is invalid'],
         }),
         {
           status: 400,
@@ -168,7 +162,6 @@ describe('apiFetch', () => {
         status: 400,
         message: 'Validation failed.',
         code: undefined,
-        fieldErrors: undefined,
       },
     });
   });
@@ -194,7 +187,6 @@ describe('apiFetch', () => {
         status: 401,
         message: 'Unauthorized',
         code: 'AUTH_REQUIRED',
-        fieldErrors: undefined,
       },
     });
     await expect(apiFetch('/api/auth/logout')).resolves.toEqual({
@@ -203,7 +195,66 @@ describe('apiFetch', () => {
         status: 500,
         message: 'Request failed with status 500.',
         code: undefined,
-        fieldErrors: undefined,
+      },
+    });
+  });
+
+  it('preserves RFC 9457 detail and raw details from backend error responses', async () => {
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            instance: '/api/v1/categories',
+            status: 400,
+            title: 'Bad Request',
+            code: 'VALIDATION_ERROR',
+            details: {
+              name: { code: 'CATEGORY_NAME_MUST_NOT_BE_BLANK' },
+            },
+          }),
+          {
+            status: 400,
+            statusText: 'Bad Request',
+          }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            detail: 'Category with this name already exists.',
+            title: 'Conflict',
+            code: 'CATEGORY_NAME_ALREADY_EXISTS',
+            details: {
+              name: 'Coffee & Tea',
+            },
+          }),
+          {
+            status: 409,
+            statusText: 'Conflict',
+          }
+        )
+      );
+
+    await expect(apiFetch('/api/backend/api/v1/categories')).resolves.toEqual({
+      ok: false,
+      error: {
+        status: 400,
+        message: 'Bad Request',
+        code: 'VALIDATION_ERROR',
+        details: {
+          name: { code: 'CATEGORY_NAME_MUST_NOT_BE_BLANK' },
+        },
+      },
+    });
+    await expect(apiFetch('/api/backend/api/v1/categories')).resolves.toEqual({
+      ok: false,
+      error: {
+        status: 409,
+        message: 'Category with this name already exists.',
+        code: 'CATEGORY_NAME_ALREADY_EXISTS',
+        details: {
+          name: 'Coffee & Tea',
+        },
       },
     });
   });

@@ -21,7 +21,7 @@ describe('useProductGenerationState', () => {
     act(() => {
       result.current.onProductVariantsGenerated({
         attributes,
-        category: { id: 2, name: 'Footwear' },
+        category: { id: 2, name: 'Footwear', status: 'ACTIVE' },
         description: '',
         name: 'Running Shoes',
         productVariants: [],

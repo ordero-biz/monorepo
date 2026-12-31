@@ -15,6 +15,7 @@ export const FormConflictResolver = {
 
 export { createFormEntriesRenderer, FormEntriesComparison, FormEntriesTable };
 
+export { useFormRefreshAdapter } from './hooks/useFormRefreshAdapter';
 export type {
   CreateFormEntriesRendererArgs,
   FormConflictPolicy,

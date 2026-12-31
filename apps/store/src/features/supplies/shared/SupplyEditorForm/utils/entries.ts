@@ -7,7 +7,6 @@ export const createEmptySupplyEntry = (
 ): SupplyEntryFormValues => ({
   clientId,
   productVariant: null,
-  unitOfMeasurement: null,
   quantity: undefined,
   unitPrice: undefined,
   comment: '',
@@ -15,7 +14,6 @@ export const createEmptySupplyEntry = (
 
 export const isBlankSupplyEntry = (entry: SupplyEntryFormValues) =>
   !entry.productVariant &&
-  !entry.unitOfMeasurement &&
   entry.quantity === undefined &&
   entry.unitPrice === undefined &&
   !entry.comment.trim();
@@ -71,12 +69,6 @@ export const getSupplyFormDefaults = (
             status: entry.unitOfMeasurement.status,
           },
         },
-        unitOfMeasurement: {
-          id: entry.unitOfMeasurement.id,
-          name: entry.unitOfMeasurement.name,
-          symbol: entry.unitOfMeasurement.symbol,
-          status: entry.unitOfMeasurement.status,
-        },
         quantity: entry.quantity,
         unitPrice: entry.unitPrice,
         comment: entry.comment ?? '',
@@ -96,6 +88,13 @@ export const getSupplyEntriesPayload = (
       comment: entry.comment.trim() || null,
     }));
 
+export const getSupplyEntryAmount = (
+  entry: Pick<SupplyEntryFormValues, 'quantity' | 'unitPrice'> | undefined
+) => {
+  const amount = Number(entry?.quantity) * Number(entry?.unitPrice);
+  return Number.isFinite(amount) ? amount : 0;
+};
+
 export const getSupplyTotal = (
   value: Pick<SupplyFormValues, 'supplyEntries'>
 ): { count: number; total: number } => {
@@ -104,8 +103,7 @@ export const getSupplyTotal = (
   return {
     count: completeEntries.length,
     total: completeEntries.reduce(
-      (total, entry) =>
-        total + Number(entry.quantity) * Number(entry.unitPrice),
+      (total, entry) => total + getSupplyEntryAmount(entry),
       0
     ),
   };

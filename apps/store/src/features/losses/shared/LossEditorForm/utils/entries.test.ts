@@ -1,12 +1,12 @@
 import { LOSS_STATUS } from '@/lib/domain/losses/constants';
 import type { LossDetails } from '@/lib/domain/losses/types';
+import { getStockItemKey } from '@/lib/domain/warehouses/stockSelection';
 import type { LossFormValues } from '../types';
 import {
   createEmptyLossEntry,
   getLossEntriesCount,
   getLossEntriesPayload,
   getLossFormDefaults,
-  getStockItemKey,
   getUnitOfMeasurementLabel,
   hasOnlyBlankLossEntry,
   isBlankLossEntry,

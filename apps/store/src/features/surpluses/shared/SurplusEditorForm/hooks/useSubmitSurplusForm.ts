@@ -4,6 +4,7 @@ import type { ApiResult } from '@ordero/api-types';
 import { useToastManager } from '@ordero/ui';
 import { useForm } from '@tanstack/react-form';
 import { useState } from 'react';
+import { createCollectionBlurStore } from '@/lib/components/EditableCollection';
 import { SURPLUS_STATUS } from '@/lib/domain/surpluses/constants';
 import type {
   SurplusDetails,
@@ -11,7 +12,7 @@ import type {
 } from '@/lib/domain/surpluses/types';
 import type { SurplusFormValues, SurplusSubmitIntent } from '../types';
 import { isBlankSurplusEntry } from '../utils/entries';
-import { mapSurplusFieldErrors } from '../utils/mapSurplusFieldErrors';
+import { mapSurplusFieldErrors } from '../utils/entryCollection';
 
 type UseSubmitSurplusFormArgs = {
   defaultValues: SurplusFormValues;
@@ -31,6 +32,7 @@ export const useSubmitSurplusForm = ({
   submitAction,
   onSaved,
 }: UseSubmitSurplusFormArgs) => {
+  const [blurredFields] = useState(createCollectionBlurStore);
   const { add: addToast } = useToastManager();
   const [pendingIntent, setPendingIntent] =
     useState<SurplusSubmitIntent | null>(null);
@@ -45,7 +47,7 @@ export const useSubmitSurplusForm = ({
         value.surplusEntries.every(isBlankSurplusEntry)
       ) {
         addToast({
-          description: 'Add at least one product before completing.',
+          description: 'Add at least one product before finalizing.',
           type: 'error',
         });
         return;
@@ -85,7 +87,7 @@ export const useSubmitSurplusForm = ({
       addToast({
         description:
           status === SURPLUS_STATUS.COMPLETED
-            ? 'Surplus completed. It can no longer be edited.'
+            ? 'Surplus finalized. It can no longer be edited.'
             : draftSuccessMessage,
         type: 'success',
       });
@@ -107,5 +109,9 @@ export const useSubmitSurplusForm = ({
     }
   };
 
-  return { form, submit, pendingIntent };
+  const reset = (defaults: SurplusFormValues) => {
+    blurredFields.actions.reset();
+    form.reset(defaults);
+  };
+  return { form, submit, pendingIntent, blurredFields, reset };
 };

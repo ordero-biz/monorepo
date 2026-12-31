@@ -34,6 +34,7 @@ describe('ProductDetailPage', () => {
         category: {
           id: 2,
           name: 'Apparel',
+          status: 'ACTIVE',
           createdAt: '2026-07-01T07:20:30.291Z',
         },
       },

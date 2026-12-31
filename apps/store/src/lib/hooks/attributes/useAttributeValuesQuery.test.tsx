@@ -30,6 +30,7 @@ describe('attribute values query', () => {
         id: 2,
         name: 'Medium',
         sortOrder: 20,
+        status: 'ACTIVE' as const,
         createdAt: '2026-06-24T20:07:32.467Z',
       },
     ];

@@ -40,9 +40,10 @@ export const columns: DataTableColumnDef<SupplyProductPreviewRow>[] = [
       <div className="p-[var(--space-1)] tabular-nums">
         {row.original.quantity ?? 'Not entered'}{' '}
         <span className="block text-muted-foreground">
-          {row.original.unitOfMeasurement?.name || 'Not selected'}
-          {row.original.unitOfMeasurement?.symbol
-            ? ` (${row.original.unitOfMeasurement.symbol})`
+          {row.original.productVariant?.unitOfMeasurement?.name ||
+            'Not selected'}
+          {row.original.productVariant?.unitOfMeasurement?.symbol
+            ? ` (${row.original.productVariant.unitOfMeasurement.symbol})`
             : ''}
         </span>
       </div>

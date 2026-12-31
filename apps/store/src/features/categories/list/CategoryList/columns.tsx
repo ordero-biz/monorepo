@@ -5,8 +5,8 @@ import {
   Menu,
 } from '@ordero/ui';
 import { EllipsisVertical, Trash2 } from 'lucide-react';
-import Link from 'next/link';
 import { getCategoryDetailRoute } from '@/lib/client/routes';
+import { TableLink } from '@/lib/components/TableCell';
 import type { Category } from '@/lib/domain/categories/types';
 import { formatDate } from '@/lib/utils/formatDate';
 import { CategoryStatusChip } from '../../shared/CategoryStatusChip';
@@ -22,12 +22,12 @@ export const getColumns = ({
     accessorKey: 'name',
     cell: ({ row }) => (
       <DataTableCell>
-        <Link
-          className="w-full font-600 rounded-[var(--radius-sm)] outline-none transition-colors hover:text-[var(--color-text-body)] hover:underline"
+        <TableLink
+          className="w-full"
           href={getCategoryDetailRoute(row.original.id)}
         >
           {row.original.name}
-        </Link>
+        </TableLink>
       </DataTableCell>
     ),
     header: ({ column }) => (
@@ -56,12 +56,13 @@ export const getColumns = ({
     cell: ({ row }) => (
       <DataTableCell>
         {row.original.parentCategory ? (
-          <Link
-            className="w-full rounded-[var(--radius-sm)] outline-none transition-colors hover:text-[var(--color-text-body)] hover:underline"
+          <TableLink
+            className="w-full"
+            emphasis="secondary"
             href={getCategoryDetailRoute(row.original.parentCategory.id)}
           >
             {row.original.parentCategory.name}
-          </Link>
+          </TableLink>
         ) : (
           'None'
         )}

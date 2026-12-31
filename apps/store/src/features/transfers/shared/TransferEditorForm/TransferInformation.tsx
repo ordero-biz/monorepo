@@ -1,5 +1,5 @@
 import { Card, Textarea, TextField, Typography } from '@ordero/ui';
-import { useStore } from '@tanstack/react-form';
+import { useSelector } from '@tanstack/react-store';
 import { getFieldSubmitChangeErrorText } from '@/lib/utils/form/error/field';
 import { TransferValue } from '../TransferValue';
 import { TransferWarehouseCombobox } from './selectors';
@@ -19,12 +19,12 @@ export const TransferInformation = ({
   sourceWarehouseRef,
   updated,
 }: TransferInformationProps) => {
-  const submissionAttempts = useStore(
+  const submissionAttempts = useSelector(
     form.store,
     (state) => state.submissionAttempts
   );
 
-  const sourceWarehouse = useStore(
+  const sourceWarehouse = useSelector(
     form.store,
     (state) => state.values.sourceWarehouse
   );
@@ -43,7 +43,10 @@ export const TransferInformation = ({
         )}
       </Card.Header>
       <Card.Content>
-        <div className="grid gap-[var(--space-2)] md:grid-cols-3">
+        <div
+          data-entry-information=""
+          className="grid gap-[var(--space-2)] md:grid-cols-3"
+        >
           <form.Field
             name="transferNumber"
             validators={{
@@ -140,18 +143,26 @@ export const TransferInformation = ({
           </form.Field>
           <div className="md:col-span-3">
             <form.Field name="comment">
-              {(field) => (
-                <Textarea
-                  disabled={disabled}
-                  label="Comment"
-                  name={field.name}
-                  onBlur={field.handleBlur}
-                  onValueChange={field.handleChange}
-                  resize="none"
-                  rows={2}
-                  value={field.state.value}
-                />
-              )}
+              {(field) => {
+                const errorText = getFieldSubmitChangeErrorText(
+                  field.state.meta,
+                  submissionAttempts
+                );
+                return (
+                  <Textarea
+                    errorText={errorText}
+                    invalid={Boolean(errorText)}
+                    disabled={disabled}
+                    label="Comment"
+                    name={field.name}
+                    onBlur={field.handleBlur}
+                    onValueChange={field.handleChange}
+                    resize="none"
+                    rows={2}
+                    value={field.state.value}
+                  />
+                );
+              }}
             </form.Field>
           </div>
         </div>

@@ -1,5 +1,5 @@
 import { createEmptyLossEntry } from './entries';
-import { mapLossFieldErrors } from './mapLossFieldErrors';
+import { mapLossFieldErrors } from './entryCollection';
 
 describe('mapLossFieldErrors', () => {
   it.each([
@@ -23,8 +23,14 @@ describe('mapLossFieldErrors', () => {
         ],
       })
     ).toEqual({
-      [`lossEntries[1].${formField}`]: 'First submitted row error',
-      [`lossEntries[3].${formField}`]: 'Second submitted row error',
+      lossEntries: {
+        cells: new Map([
+          [`first.${formField}`, 'First submitted row error'],
+          [`second.${formField}`, 'Second submitted row error'],
+        ]),
+        rows: new Map(),
+        collection: [],
+      },
     });
   });
 
@@ -40,7 +46,11 @@ describe('mapLossFieldErrors', () => {
         currentEntries: [createEmptyLossEntry('remaining')],
       })
     ).toEqual({
-      'lossEntries[0].quantity': 'Remaining row error',
+      lossEntries: {
+        cells: new Map([['remaining.quantity', 'Remaining row error']]),
+        rows: new Map(),
+        collection: [],
+      },
     });
   });
 

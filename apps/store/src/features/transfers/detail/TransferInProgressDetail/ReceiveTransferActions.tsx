@@ -5,6 +5,7 @@ import { BaseLayoutContextualActionBar } from '@/features/app-shell';
 import type { ReceiveTransferActionsProps } from './types';
 
 export const ReceiveTransferActions = ({
+  errorSummary,
   matchAllDisabled,
   pendingIntent,
   onMatchAllSent,
@@ -29,6 +30,7 @@ export const ReceiveTransferActions = ({
               Reject
             </Button>
           ) : null}
+          {errorSummary}
         </ContextualActionBar.Left>
         <ContextualActionBar.Right>
           <div className="flex items-center gap-[var(--space-1)]">

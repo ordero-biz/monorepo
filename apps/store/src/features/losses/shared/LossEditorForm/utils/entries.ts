@@ -76,9 +76,6 @@ export const getLossEntriesPayload = (value: LossFormValues): LossEntryData[] =>
 export const getLossEntriesCount = (value: LossFormValues) =>
   value.lossEntries.filter(isCompleteLossEntry).length;
 
-export const getStockItemKey = (stockItem: LossStockItemSelection) =>
-  `${stockItem.productVariant.id}:${stockItem.unitOfMeasurement.id}`;
-
 export const getUnitOfMeasurementLabel = (
   unit: LossStockItemSelection['unitOfMeasurement']
 ) => (unit.symbol ? `${unit.name} (${unit.symbol})` : unit.name);

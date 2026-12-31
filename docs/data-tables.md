@@ -49,6 +49,24 @@ selection. Compute domain comparisons in the feature and pass a cheap flag
 lookup here. Include a visible explanation such as “Different” in a cell;
 row color alone must not convey the meaning.
 
+## Column ownership
+
+Keep column definitions in the feature. Columns choose headers, layout, controls,
+formatting and accessible labels. They may select live values, call a feature
+helper and delegate user actions to the owning hook. Keep business rules out of
+column definitions, including cell renderers, accessors and footers.
+
+Put calculations, rounding, eligibility and validation in pure feature helpers.
+Reuse the same calculation wherever the value appears. Test it independently
+of React. Keep the decision about which rows contribute to a total separate
+from calculating one row's amount.
+
+For example, [Supply columns](../apps/store/src/features/supplies/shared/SupplyEditorForm/columns.tsx)
+subscribe to the result of `getSupplyEntryAmount`. The [Supply utilities](../apps/store/src/features/supplies/shared/SupplyEditorForm/utils/entries.ts)
+use that helper again after filtering for complete entries. An unfinished row
+can preview an amount without contributing to the document total. Surplus
+owns its corresponding cost calculation in [its own utilities](../apps/store/src/features/surpluses/shared/SurplusEditorForm/utils/entries.ts).
+
 ## Editable cells
 
 Use `<DataTableCell width="full">` around form controls so they fill the
@@ -105,7 +123,12 @@ happen just after deletion, before the caller recalculates the rows to render.
 
 ### Current usage
 
-CreateSupply and UpdateSupply use document scrolling and measured heights above 30 products. Test adding the 31st row and removing it again.
+The create and edit forms for Supply, Surplus, Loss and Transfer use document
+scrolling and measured heights above 30 rows, including blank placeholders. Test adding
+the 31st row and removing it again. Receive Transfer and Receive Return use
+the same cutoff for fixed lists. Verify that a count survives unmounting and
+that submission reveals the first invalid row. Keep the server and initial client range
+identical, then read the restored scroll position when the hook attaches.
 Browser Find and assistive technology can only access mounted rows.
 See [how the hook selects rows to mount](form-concepts.md#virtualizing-table-rows).
 Verify Tab traversal, focus restoration, error recovery on unmounted rows, resizing,

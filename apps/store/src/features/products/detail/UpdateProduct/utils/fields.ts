@@ -7,6 +7,7 @@ export const getProductDefaultValues = (
   category: {
     id: product.category.id,
     name: product.category.name,
+    status: product.category.status,
   },
   description: product.description ?? '',
   name: product.name,

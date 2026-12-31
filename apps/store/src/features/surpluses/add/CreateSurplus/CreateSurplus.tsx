@@ -15,7 +15,7 @@ import { useCreateSurplusForm } from './hooks/useCreateSurplusForm';
 export const CreateSurplus = () => {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { form, submit, pendingIntent } = useCreateSurplusForm({
+  const { form, submit, pendingIntent, blurredFields } = useCreateSurplusForm({
     onCreated: async (surplus) => {
       queryClient.setQueryData(surplusesQueryKeys.detail(surplus.id), surplus);
       await Promise.all([
@@ -56,6 +56,7 @@ export const CreateSurplus = () => {
       </PageHeader.Root>
 
       <SurplusEditorForm
+        blurredFields={blurredFields}
         form={form}
         pendingIntent={pendingIntent}
         submit={submit}

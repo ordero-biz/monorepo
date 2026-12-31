@@ -23,6 +23,7 @@ const { setup } = prepareStoreSetup({
       id: 3,
       name: 'Blue',
       sortOrder: 0,
+      status: 'DRAFT',
       createdAt: '2026-06-24T20:07:32.467Z',
     },
     onOpenChange: onOpenChangeMock,

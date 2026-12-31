@@ -77,21 +77,30 @@ type ApiError = {
   status: number;
   message: string;
   code?: string;
-  fieldErrors?: Record<string, string>;
+  details?: Record<string, unknown>;
 };
 ```
 
 ## Backend Error-Code Mapping
 
-Backends may return a stable `ApiError.code` alongside a generic message such
-as `Conflict`. For known, user-actionable codes, each app should keep a single
-app-owned code and message catalog (for example,
-`src/lib/constants/apiErrorCodes.ts`) and resolve it before showing a mutation
-toast or returning a form-level error.
+The backend returns RFC 9457 (`ProblemDetail`) error payloads with `status`,
+`title`, `detail`, `instance`, `code`, and optional `details`. Both
+`@ordero/api-client` (client) and `@ordero/next-api` (server) normalize the
+transport envelope consistently without coupling the two packages:
 
-Keep codes app-owned unless the same backend contract is used by more than one
-app. Preserve `fieldErrors` for field-level form mapping. When a code is unknown
-or has no user-facing mapping, fall back to `ApiError.message`.
+- `message` prefers `detail`, then `message`, `title`, and HTTP `statusText`
+- `code` preserves the machine-readable backend error code
+- `details` preserves non-empty structured backend error context untouched
+
+Keep form-specific error interpretation out of `@ordero/next-api` and
+`@ordero/api-client`. In Store, each app keeps its code and message catalogs in
+`src/lib/constants/apiErrorCodes.ts` (`API_ERROR_CODES` / `API_ERROR_MESSAGES`
+for top-level codes and `API_FIELD_ERROR_CODES` / `API_FIELD_ERROR_MESSAGES`
+for `VALIDATION_ERROR` field codes) and maps `ApiError` into inline field errors
+or toasts via `mapApiFormError` (`src/lib/utils/form/error/mapApiFormError.ts`).
+
+When a code is unknown or has no user-facing mapping, fall back to
+`ApiError.message`.
 
 Server-side session resolution uses a separate internal result shape:
 
@@ -140,7 +149,7 @@ Failure behavior:
 
 - invalid JSON returns `400`
 - backend errors are normalized as `ApiError`
-- backend `fieldErrors` are mapped back into TanStack Form
+- backend validation and field-targeted errors are mapped back into TanStack Form via `mapApiFormError`
 - backend form-level errors are shown through the shared toast surface
 - a missing `token` from the backend returns `502`
 
@@ -218,9 +227,11 @@ Caching rules:
 
 - `@ordero/api-types` owns `Token`, generic `AuthSession<TUser = unknown>`,
   `ApiError`, and `ApiResult<T>`.
-- `@ordero/api-client` owns browser-safe `apiFetch<T>()` behavior.
-- `@ordero/next-api` owns server-only backend fetch, auth cookie, token,
-  session-resolution, and auth-page guard primitives.
+- `@ordero/api-client` owns browser-safe `apiFetch<T>()` behavior and client
+  RFC 9457 error normalization.
+- `@ordero/next-api` owns server-only backend fetch (`sendBackendRequest`,
+  `fetchBackendResponse`), server RFC 9457 error normalization, auth cookie,
+  token, session-resolution, and auth-page guard primitives.
 - Apps own domain request helpers, route constants, form payloads, user shapes,
   and feature-specific backend resource types.
 
@@ -244,7 +255,7 @@ sequenceDiagram
   participant Fetch as apiFetch()
   participant Proxy as /api/backend/[...path]
   participant Cookie as HttpOnly cookie
-  participant Server as fetchBackendResponse()
+  participant Server as sendBackendRequest()
   participant Backend as REST backend
 
   UI->>Helper: getStores() or another request helper
@@ -254,36 +265,39 @@ sequenceDiagram
   alt no token
     Proxy-->>Fetch: 401 Authentication required
   else token exists
-    Proxy->>Server: fetchBackendResponse(path, init with headers/body, search, token)
+    Proxy->>Server: sendBackendRequest(path, init with headers/body, search, token)
     Server->>Backend: Forward filtered headers with Bearer token
     Backend-->>Server: REST response
-    alt backend returns success
-      Server-->>Proxy: raw Response
-      Proxy-->>Fetch: original status, headers, and body
-    else backend returns 401
-      Server-->>Proxy: ApiError 401
+    alt backend returns 401
+      Server-->>Proxy: raw 401 Response
       Proxy->>Cookie: Clear ordero_access_token
-      Proxy-->>Fetch: ApiError 401
-    else backend returns other error
-      Server-->>Proxy: normalized ApiError
-      Proxy-->>Fetch: normalized ApiError
+      Proxy-->>Fetch: raw 401 Response
+    else backend returns any other status (2xx/4xx/5xx)
+      Server-->>Proxy: raw Response
+      Proxy-->>Fetch: original status, headers, and raw body
+    else network failure
+      Server-->>Proxy: normalized 500 ApiError
+      Proxy-->>Fetch: 500 ApiError JSON
     end
   end
-  Fetch-->>Helper: ApiResult
+  Fetch-->>Helper: ApiResult (error parsed once on client)
   Helper-->>UI: domain result
 ```
 
 Forwarding rules:
 
 - supports `GET`, `POST`, `PUT`, `PATCH`, and `DELETE`
-- preserves successful backend response status codes and headers
+- preserves backend response status codes, headers, and raw JSON error bodies
+  (such as RFC 9457 `ProblemDetail`) so `apiFetch()` parses errors once on the
+  client without losing fields in the proxy
 - preserves query string search params
 - forwards only selected headers: `accept`, `content-type`, and `origin`
 - forwards `origin` intentionally because the backend uses it for
   tenant/domain resolution; do not add other browser headers unless they become
   explicit backend contracts
-- route handlers pass request headers through `init.headers`; `fetchBackendResponse()`
-  always filters them through `getForwardHeaders()` before calling the backend
+- route handlers pass request headers through `init.headers`; `sendBackendRequest()`
+  and `fetchBackendResponse()` always filter them through `getForwardHeaders()`
+  before calling the backend
 - do not create alternate forwarding inputs that can bypass the shared
   `FORWARDED_HEADER_NAMES` allow-list
 - forwards bodies for non-`GET` and non-`HEAD` methods
@@ -342,7 +356,8 @@ that can no longer render that entity.
 Backend writes remain uncached. Choose the caller shape based on the UI:
 
 - TanStack Form submit actions call client helpers directly so backend
-  `fieldErrors` can be mapped into form submit errors.
+  `ApiError` (`code` and `details`) can be mapped into form submit errors via
+  `mapApiFormError`.
 - Non-form commands such as logout, delete, archive, publish, or one-click state
   changes should usually wrap the same client helper in `useMutation`.
 - Mutation functions unwrap `ApiResult`: return `data` for `{ ok: true }` and
@@ -459,14 +474,15 @@ Current protected-route behavior:
 
 ## Error Shape
 
-Route handlers and client helpers normalize backend failures into `ApiError`.
+Client helpers (`@ordero/api-client`) and server helpers (`@ordero/next-api`)
+normalize backend RFC 9457 (`ProblemDetail`) failures into `ApiError`.
 
 ```mermaid
 flowchart LR
   backendError["Backend error response"]
-  normalize["@ordero/next-api getApiErrorFromResponse()<br/>or @ordero/api-client getApiError()"]
-  apiError["ApiError<br/>status, message, code?, fieldErrors?"]
-  form["TanStack Form errors"]
+  normalize["@ordero/api-client getApiError()<br/>or @ordero/next-api getApiErrorFromResponse()"]
+  apiError["ApiError<br/>status, message, code?, details?"]
+  form["mapApiFormError() + splitMountedFormErrors()<br/>TanStack Form errors & toast"]
   client["Client caller"]
 
   backendError --> normalize
@@ -475,8 +491,11 @@ flowchart LR
   apiError --> client
 ```
 
-`fieldErrors` are optional and currently shaped as `Record<string, string>`.
-When present, sign-in and sign-up map them into TanStack Form submit errors.
+`details` is optional and shaped as `Record<string, unknown>`, preserving raw
+structured backend context untouched across the transport layer. Form submit
+actions interpret `code` and `details` on the client via `mapApiFormError`, and
+form hooks run `splitMountedFormErrors` before `setErrorMap` so errors targeting
+unmounted or unrendered fields fall back to a toast instead of failing silently.
 
 ## Review Checklist
 
