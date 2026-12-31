@@ -309,7 +309,8 @@ export const DataTable = <TData,>({
   const rows = table.getRowModel().rows;
   // After deletion the virtualizer may still reference rows that no longer exist.
   const activeVirtualization =
-    !rowDetails &&
+    (!rowDetails ||
+      (!rowDetails.keepMounted && rowVirtualization?.resizeRow)) &&
     rowVirtualization?.rows.length &&
     rowVirtualization.rows.every(({ index }) => rows[index] !== undefined)
       ? rowVirtualization
@@ -318,6 +319,39 @@ export const DataTable = <TData,>({
     ? activeVirtualization.rows.map(({ index }) => rows[index])
     : rows;
   const headerCount = table.getHeaderGroups().length;
+  // A virtual item owns both physical rows. Count open details even in skipped ranges.
+  const resizeRow = rowDetails ? activeVirtualization?.resizeRow : undefined;
+  const detailsBefore = useMemo(() => {
+    if (!resizeRow) return;
+    const offsets = [0];
+    for (const row of rows)
+      offsets.push(
+        offsets[offsets.length - 1] + Number(!!expandedRows[row.id])
+      );
+    return offsets;
+  }, [resizeRow, rows, expandedRows]);
+  const bodyRowCount = rows.length + (detailsBefore?.[rows.length] ?? 0);
+  const measureGroup = useMemo(() => {
+    if (!resizeRow) return;
+    return (row: HTMLTableRowElement | null) => {
+      if (!row) return;
+      const index = Number(row.dataset.index);
+      const detail = expandedRows[rows[index].id]
+        ? row.nextElementSibling
+        : null;
+      const observer = new ResizeObserver(() => {
+        if (!row.isConnected) return;
+        resizeRow(
+          index,
+          row.getBoundingClientRect().height +
+            (detail?.getBoundingClientRect().height ?? 0)
+        );
+      });
+      observer.observe(row);
+      if (detail) observer.observe(detail);
+      return () => observer.disconnect();
+    };
+  }, [resizeRow, expandedRows, rows]);
   const footerCells = footerColumns
     ? table.getVisibleLeafColumns().map((column) => ({
         column,
@@ -346,7 +380,7 @@ export const DataTable = <TData,>({
           aria-label={ariaLabel}
           aria-rowcount={
             activeVirtualization
-              ? rows.length + headerCount + Number(hasFooterColumns)
+              ? bodyRowCount + headerCount + Number(hasFooterColumns)
               : undefined
           }
           className="min-w-full w-max border-collapse border-spacing-0"
@@ -402,25 +436,29 @@ export const DataTable = <TData,>({
             {rows.length > 0 ? (
               rowsToRender.map((row, rowIndex) => {
                 const virtualRow = activeVirtualization?.rows[rowIndex];
+                const position = virtualRow
+                  ? headerCount +
+                    virtualRow.index +
+                    1 +
+                    (detailsBefore?.[virtualRow.index] ?? 0)
+                  : undefined;
                 return (
                   <Fragment key={row.id}>
                     {virtualRow && virtualRow.spacerHeightBefore > 0 ? (
                       <tr inert>
                         <td
-                          colSpan={row.getVisibleCells().length}
+                          colSpan={
+                            row.getVisibleCells().length + Number(!!rowDetails)
+                          }
                           className="p-0"
                           style={{ height: virtualRow.spacerHeightBefore }}
                         />
                       </tr>
                     ) : null}
                     <tr
-                      ref={activeVirtualization?.measureRow}
+                      ref={measureGroup ?? activeVirtualization?.measureRow}
                       data-index={virtualRow?.index}
-                      aria-rowindex={
-                        virtualRow
-                          ? headerCount + virtualRow.index + 1
-                          : undefined
-                      }
+                      aria-rowindex={position}
                       className={dataTableRowVariants({
                         tone: getRowTone?.(row.original, row.index),
                       })}
@@ -485,12 +523,19 @@ export const DataTable = <TData,>({
                     </tr>
                     {rowDetails &&
                     (expandedRows[row.id] || rowDetails.keepMounted) ? (
-                      <tr hidden={!expandedRows[row.id]} className="bg-card">
+                      <tr
+                        data-detail-index={virtualRow?.index}
+                        aria-rowindex={
+                          position === undefined ? undefined : position + 1
+                        }
+                        hidden={!expandedRows[row.id]}
+                        className="bg-card"
+                      >
                         <td
                           colSpan={row.getVisibleCells().length + 1}
                           className={cn(
                             'border-b border-dashed border-[var(--color-divider)] border-l-[length:var(--space-2px)] [border-left-style:solid] border-l-primary p-[var(--spacing-2)]',
-                            rowIndex < table.getRowModel().rows.length - 1 &&
+                            (virtualRow?.index ?? rowIndex) < rows.length - 1 &&
                               'border-b-[length:var(--spacing-0-5)] [border-bottom-style:solid] border-b-muted'
                           )}
                         >
@@ -527,7 +572,7 @@ export const DataTable = <TData,>({
               <tr
                 aria-rowindex={
                   activeVirtualization
-                    ? headerCount + rows.length + 1
+                    ? headerCount + bodyRowCount + 1
                     : undefined
                 }
                 className="bg-card"

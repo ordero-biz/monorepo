@@ -149,6 +149,61 @@ describe('DataTable', () => {
       'INV-003': true,
     });
   });
+  it('counts offscreen details and measures an expanded row as one virtual item', ({
+    onTestFinished,
+  }) => {
+    const observes: ResizeObserverCallback[] = [];
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: ResizeObserverCallback) {
+          observes.push(callback);
+        }
+        observe() {}
+        disconnect() {}
+      }
+    );
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+    });
+    const resizeRow = vi.fn();
+    setup({
+      data: [...data, { ...data[0], id: 'INV-003' }],
+      getRowId: (row) => row.id,
+      rowDetails: {
+        expandedRows: { 'INV-001': true, 'INV-002': true },
+        getLabel: (row) => row.id,
+        render: (row) => `Details ${row.id}`,
+      },
+      rowVirtualization: {
+        measureRow: null,
+        resizeRow,
+        rows: [
+          { index: 0, spacerHeightBefore: 0 },
+          { index: 2, spacerHeightBefore: 60 },
+        ],
+      },
+    });
+    expect(screen.getByRole('table')).toHaveAttribute('aria-rowcount', '6');
+    const main = screen.getByRole('row', { name: /INV-003/ });
+    expect(main).toHaveAttribute('aria-rowindex', '6');
+    const detail = screen
+      .getByRole('region', { name: 'INV-001' })
+      .closest('tr');
+    expect(detail).toHaveAttribute('aria-rowindex', '3');
+    expect(screen.queryByText('INV-002')).not.toBeInTheDocument();
+    const first = screen.getByRole('row', { name: /Hide details.*INV-001/ });
+    vi.spyOn(first, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, 0, 200, 60)
+    );
+    if (!detail) throw Error('Missing detail row');
+    vi.spyOn(detail, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, 60, 200, 100)
+    );
+    for (const callback of observes) callback([], {} as ResizeObserver);
+    expect(resizeRow).toHaveBeenCalledWith(0, 160);
+  });
+
   it('expands details with the keyboard and preserves edits when kept mounted', async () => {
     const user = userEvent.setup();
     setup({

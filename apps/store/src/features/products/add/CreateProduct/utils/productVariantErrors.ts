@@ -1,26 +1,50 @@
-export const getInvalidProductVariantIndexes = (
-  fieldMeta: object,
-  fieldNames?: readonly string[]
+import {
+  type ErrorChannels,
+  entryMessage,
+  isEntryErrors,
+} from '@/lib/components/EditableCollection';
+
+import type { CreateProductVariantValues } from '../types';
+
+export const productVariantDetailFields = [
+  'attributeValueIds',
+  'description',
+] as const;
+const controlOrder = [
+  'name',
+  'sku',
+  'barcode',
+  'status',
+  ...productVariantDetailFields,
+] as const satisfies readonly (keyof CreateProductVariantValues)[];
+
+export const variantControlId = (
+  index: number,
+  field: keyof CreateProductVariantValues
+) => `product-variant-${index}-${field}`;
+
+// Look up the live error after the virtual row and any expanded details mount.
+export const firstInvalidVariantControlId = (
+  index: number,
+  errors: ErrorChannels
 ) => {
-  const invalidVariantIndexes = new Set<number>();
+  const field = controlOrder.find((key) =>
+    entryMessage(errors, `${index}.${key}`)
+  );
+  return field ? variantControlId(index, field) : undefined;
+};
 
-  Object.entries(fieldMeta).forEach(([fieldName, meta]) => {
-    const match = /^productVariants\[(\d+)\]\.([^.[]+)/.exec(fieldName);
-
-    if (
-      !match ||
-      (fieldNames && !fieldNames.includes(match[2])) ||
-      !meta ||
-      typeof meta !== 'object' ||
-      !('errors' in meta) ||
-      !Array.isArray(meta.errors) ||
-      meta.errors.length === 0
-    ) {
-      return;
+export const getInvalidProductVariantIndexes = (
+  errors: ErrorChannels,
+  fields: readonly string[]
+) => {
+  const indexes = new Set<number>();
+  for (const channel of [errors.onChange, errors.onSubmit]) {
+    if (!isEntryErrors(channel)) continue;
+    for (const key of channel.cells.keys()) {
+      const [id, field] = key.split('.');
+      if (fields.includes(field)) indexes.add(Number(id));
     }
-
-    invalidVariantIndexes.add(Number(match[1]));
-  });
-
-  return Array.from(invalidVariantIndexes);
+  }
+  return [...indexes];
 };

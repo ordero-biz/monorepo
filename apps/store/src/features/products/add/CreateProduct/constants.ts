@@ -1,7 +1,8 @@
 import { PRODUCT_STATUS } from '@/lib/domain/products/constants';
 import type {
+  ProductCommonValues,
   ProductGenerationValues,
-  ProductVariantsCreationValues,
+  ReviewVariant,
 } from './types';
 
 export const PRODUCT_GENERATION_MODE = {
@@ -26,11 +27,12 @@ export const createProductGenerationDefaultValues: ProductGenerationValues = {
   name: '',
 };
 
-export const createProductVariantsCreationDefaultValues: ProductVariantsCreationValues =
-  {
-    category: null,
-    description: '',
-    name: '',
-    productVariants: [],
-    status: PRODUCT_STATUS.DRAFT,
-  };
+export const createProductVariantsCreationDefaultValues: ProductCommonValues & {
+  productVariants: ReviewVariant[];
+} = {
+  category: null,
+  description: '',
+  name: '',
+  productVariants: [],
+  status: PRODUCT_STATUS.DRAFT,
+};

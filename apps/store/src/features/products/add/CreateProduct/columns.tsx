@@ -3,17 +3,21 @@ import { ProductVariantBarcodeField } from './ProductVariantBarcodeField';
 import { ProductVariantNameField } from './ProductVariantNameField';
 import { ProductVariantSkuField } from './ProductVariantSkuField';
 import { ProductVariantStatusField } from './ProductVariantStatusField';
-import type { GetColumnsArgs } from './types';
+import type { VariantCells } from './types';
 
-export const getColumns = ({
-  form,
-}: GetColumnsArgs): DataTableColumnDef<number>[] => [
+export const getColumns = (
+  cells: VariantCells
+): DataTableColumnDef<number>[] => [
   {
     id: 'name',
     header: () => <DataTableCell>Variant name *</DataTableCell>,
     cell: ({ row }) => (
       <DataTableCell width="full">
-        <ProductVariantNameField form={form} variantIndex={row.original} />
+        <ProductVariantNameField
+          {...cells}
+          index={row.original}
+          clientId={String(row.original)}
+        />
       </DataTableCell>
     ),
     meta: { minWidth: 'var(--space-20)' },
@@ -23,7 +27,11 @@ export const getColumns = ({
     header: () => <DataTableCell>SKU *</DataTableCell>,
     cell: ({ row }) => (
       <DataTableCell width="full">
-        <ProductVariantSkuField form={form} variantIndex={row.original} />
+        <ProductVariantSkuField
+          {...cells}
+          index={row.original}
+          clientId={String(row.original)}
+        />
       </DataTableCell>
     ),
     meta: { minWidth: 'var(--space-20)' },
@@ -33,7 +41,11 @@ export const getColumns = ({
     header: () => <DataTableCell>Barcode *</DataTableCell>,
     cell: ({ row }) => (
       <DataTableCell width="full">
-        <ProductVariantBarcodeField form={form} variantIndex={row.original} />
+        <ProductVariantBarcodeField
+          {...cells}
+          index={row.original}
+          clientId={String(row.original)}
+        />
       </DataTableCell>
     ),
     meta: { minWidth: 'var(--space-20)' },
@@ -43,7 +55,11 @@ export const getColumns = ({
     header: () => <DataTableCell>Status after creation *</DataTableCell>,
     cell: ({ row }) => (
       <DataTableCell width="full">
-        <ProductVariantStatusField form={form} variantIndex={row.original} />
+        <ProductVariantStatusField
+          {...cells}
+          index={row.original}
+          clientId={String(row.original)}
+        />
       </DataTableCell>
     ),
     meta: { minWidth: 'var(--space-20)' },

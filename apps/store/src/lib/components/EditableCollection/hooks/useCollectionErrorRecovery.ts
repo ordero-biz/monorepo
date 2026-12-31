@@ -20,6 +20,7 @@ export const useCollectionErrorRecovery = <State extends EditorState>({
   entries,
   disabled,
   prerequisiteRef,
+  revealInvalidCell,
   pinRow,
   bodyRef,
 }: RecoveryOptions<State>) => {
@@ -60,7 +61,8 @@ export const useCollectionErrorRecovery = <State extends EditorState>({
           : body?.rows[index];
       };
       // Only request a window change for a control that isn't mounted yet.
-      if (first && !findRow()) pinRow(first);
+      const resolveCell = first ? revealInvalidCell?.(first) : undefined;
+      if (first && !resolveCell && !findRow()) pinRow(first);
       // Focus once after the row mounts and the dialog releases focus.
       const focus = () => {
         // Comboboxes may still be disabled during the submit layout effect.
@@ -71,9 +73,11 @@ export const useCollectionErrorRecovery = <State extends EditorState>({
           (prerequisite?.matches(':disabled,[aria-disabled="true"]')
             ? null
             : prerequisite) ??
-          (first
-            ? findRow()?.querySelector<HTMLElement>(invalidControl)
-            : null);
+          (resolveCell
+            ? resolveCell()
+            : first
+              ? findRow()?.querySelector<HTMLElement>(invalidControl)
+              : null);
         if (!control && !first && !hasNotices) return;
         control?.focus({ preventScroll: true });
         if (control && document.activeElement === control) {
@@ -84,7 +88,15 @@ export const useCollectionErrorRecovery = <State extends EditorState>({
       };
       frame.current = requestAnimationFrame(focus);
     },
-    [first, entries, pinRow, bodyRef, hasNotices, prerequisiteRef]
+    [
+      first,
+      revealInvalidCell,
+      entries,
+      pinRow,
+      bodyRef,
+      hasNotices,
+      prerequisiteRef,
+    ]
   );
   useEffect(() => () => cancelAnimationFrame(frame.current), []);
   useLayoutEffect(() => {

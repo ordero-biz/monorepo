@@ -5,6 +5,7 @@ import { createProductVariantsCreationDefaultValues } from '../constants';
 import type { ProductVariantsCreationValues } from '../types';
 import { submitCreateProduct } from '../utils/submitAction';
 import type { validateProductConfiguration } from '../utils/validations';
+import { mapVariantErrors } from '../utils/variantCollection';
 
 type UseCreateProductFormArgs = {
   onFieldErrors?: (errors: Record<string, string>) => void;
@@ -24,7 +25,12 @@ export const useCreateProductForm = ({
     defaultValues: createProductVariantsCreationDefaultValues,
     validationLogic: revalidateLogic(),
     validators: {
-      onDynamic: ({ value }) => validateConfiguration(value),
+      onDynamic: ({ value }) => {
+        const errors = validateConfiguration(value);
+        return errors
+          ? { fields: mapVariantErrors(value.productVariants, errors.fields) }
+          : undefined;
+      },
     },
     onSubmitInvalid: ({ formApi }) => {
       if (!onFieldErrors) return;
@@ -36,7 +42,10 @@ export const useCreateProductForm = ({
       if (!result.ok) {
         formApi.setErrorMap({
           onSubmit: {
-            fields: result.error.fieldErrors ?? {},
+            fields: mapVariantErrors(
+              value.productVariants,
+              result.error.fieldErrors ?? {}
+            ),
           },
         });
 

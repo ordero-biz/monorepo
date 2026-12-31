@@ -33,6 +33,7 @@ import {
   validateMultipleProductsConfiguration,
   validateSingleProductConfiguration,
 } from './utils/validations';
+import { toReviewVariants } from './utils/variantCollection';
 
 export const CreateProduct = () => {
   const queryClient = useQueryClient();
@@ -86,7 +87,7 @@ export const CreateProduct = () => {
     productVariantsCreationForm.setFieldValue('status', args.status);
     productVariantsCreationForm.setFieldValue(
       'productVariants',
-      args.productVariants
+      toReviewVariants(args.productVariants)
     );
   };
 
@@ -131,6 +132,7 @@ export const CreateProduct = () => {
           onSubmit={submitProductForm}
           variantFields={
             <ProductVariantsTable
+              isEditingProductDetails={isEditingProductDetails}
               productVariantsCreationForm={productVariantsCreationForm}
               generatedAttributes={generatedAttributes}
               generationMode={productVariantsGenerationForm.getFieldValue(
@@ -151,7 +153,10 @@ export const CreateProduct = () => {
                   state.values.productVariants.filter(
                     (variant) => variant.status === PRODUCT_STATUS.ACTIVE
                   ).length,
-                  state.fieldMeta,
+                  state.fieldMeta.name,
+                  state.fieldMeta.category,
+                  state.fieldMeta.description,
+                  state.fieldMeta.status,
                   state.submissionAttempts,
                 ] as const
               }
@@ -163,7 +168,10 @@ export const CreateProduct = () => {
                 status,
                 variantCount,
                 activeVariantCount,
-                fieldMeta,
+                nameMeta,
+                categoryMeta,
+                descriptionMeta,
+                statusMeta,
                 submissionAttempts,
               ]) => (
                 <CommonProductData
@@ -172,7 +180,12 @@ export const CreateProduct = () => {
                   activeVariantCount={activeVariantCount}
                   isEditing={isEditingProductDetails}
                   editorErrors={getProductDetailsFormErrors({
-                    fieldMeta,
+                    fieldMeta: {
+                      name: nameMeta,
+                      category: categoryMeta,
+                      description: descriptionMeta,
+                      status: statusMeta,
+                    },
                     submissionAttempts,
                   })}
                   onEditingChange={setIsEditingProductDetails}

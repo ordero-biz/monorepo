@@ -229,7 +229,7 @@ Collection binding works independently of virtualization.
 - **Fixed rows.** Use `useFixedCollectionTable` for a known list with editable
   cells, such as [transfer receiving](../apps/store/src/features/transfers/detail/TransferInProgressDetail/TransferInProgressDetail.tsx).
   It provides row identity, the table body ref, error recovery and optional
-  virtualization. Pass structural rows with stable client IDs. Use
+  virtualization. Pass structural rows with stable client IDs. For [expandable details](data-tables.md#expandable-row-details), keep expansion state in the editor and pass the complete row model to the table. Use
   `data-entry-editor` on the container when the workflow uses explicit actions
   outside a native form. For bulk edits, replace the array once and validate
   the complete result. A missing required count must never be treated as a
@@ -250,6 +250,9 @@ Collection binding works independently of virtualization.
   Pass the table hook's `bodyRef` to the table and spread its
   `errorRecovery` props onto [CollectionErrorSummary](form-concepts.md#error-summaries-and-focus-recovery).
   Pass the same `blurredFields` store to the summary and the cells.
+  If a record spans multiple table rows, supply `revealInvalidCell`. Pin the
+  record, open any invalid details and return a function that locates the
+  control after React mounts it. See [Create Product](product/product-generation.md#large-collections-and-accessibility).
   Mark the header with `data-entry-information`. Keep the summary outside the
   totals subscription and provide the form store, error selector and item label.
 - **Draft refresh.** When an editor accepts a revision or saves successfully,
