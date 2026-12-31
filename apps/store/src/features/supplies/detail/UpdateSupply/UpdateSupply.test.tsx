@@ -849,6 +849,33 @@ describe('UpdateSupply', () => {
     );
   });
 
+  it('shows a draft status explanation that disappears once finalized', async () => {
+    const completedSupply = {
+      ...savedSupply,
+      status: SUPPLY_STATUS.COMPLETED,
+      version: 2,
+    };
+    updateSupplyMock.mockResolvedValue({ ok: true, data: completedSupply });
+    const user = userEvent.setup();
+    setup();
+
+    expect(screen.getByRole('note')).toHaveTextContent(
+      'Draft. Stock has not been added to the warehouse yet. You can edit all details until you finalize this supply.'
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Finalize supply' }));
+    await user.click(
+      within(screen.getByRole('dialog', { name: 'Finalize supply' })).getByRole(
+        'button',
+        { name: 'Finalize supply' }
+      )
+    );
+
+    await waitFor(() =>
+      expect(screen.queryByRole('note')).not.toBeInTheDocument()
+    );
+  });
+
   it('invalidates only the detail query when an update conflicts', async () => {
     updateSupplyMock.mockResolvedValue({
       ok: false,

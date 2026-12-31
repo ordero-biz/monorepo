@@ -38,7 +38,7 @@ export const CreateTransferForm = ({
     });
   const isReviewOpen = sourceWarehouseMode === 'review';
 
-  const { form, submit, pendingIntent } = useCreateTransferForm({
+  const { form, submit, pendingIntent, blurredFields } = useCreateTransferForm({
     defaultValues: {
       ...getTransferFormDefaults(),
       sourceWarehouse:
@@ -83,7 +83,7 @@ export const CreateTransferForm = ({
       );
     },
   });
-  const sourceChange = useSourceWarehouseChange(form);
+  const sourceChange = useSourceWarehouseChange(form, blurredFields);
   // The initial review dialog has no trigger, so return focus to the selector when it closes.
   const sourceWarehouseRef = useRestoreFocus<HTMLInputElement>(
     isReviewOpen || sourceChange.pendingChange !== null
@@ -91,6 +91,7 @@ export const CreateTransferForm = ({
 
   return (
     <TransferEditorForm
+      blurredFields={blurredFields}
       form={form}
       onSourceWarehouseChange={sourceChange.requestChange}
       pendingIntent={pendingIntent}

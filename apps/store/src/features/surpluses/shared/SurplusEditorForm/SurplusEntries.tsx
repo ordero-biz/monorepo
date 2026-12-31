@@ -1,74 +1,115 @@
 'use client';
 
-import {
-  Button,
-  Chip,
-  DataTable,
-  Typography,
-  useDataTableSelection,
-} from '@ordero/ui';
+import { Button, Chip, DataTable, Typography } from '@ordero/ui';
+import { useSelector } from '@tanstack/react-store';
 import { useMemo } from 'react';
-import { useEditableTableRows } from '@/lib/hooks/useEditableTableRows';
+import {
+  CollectionErrorSummary,
+  compareCollectionRows,
+  useEditableCollectionTable,
+} from '@/lib/components/EditableCollection';
 import { getColumns } from './columns';
 import { SurplusActions } from './SurplusActions';
-import type { SurplusEntriesProps, SurplusEntryFormValues } from './types';
+import type {
+  SurplusTableRow as ProductRow,
+  SurplusEntriesProps,
+} from './types';
 import {
   createEmptySurplusEntry,
   getSurplusTotal,
   hasOnlyBlankSurplusEntry,
   isBlankSurplusEntry,
 } from './utils/entries';
+import {
+  editEntry,
+  removeEntries,
+  selectErrors,
+  validateEntries,
+} from './utils/entryCollection';
 
-const getRowId = (entry: SurplusEntryFormValues) => entry.clientId;
-
-const getRowCheckboxAriaLabel = (entry: SurplusEntryFormValues) =>
+const sameTableRows = compareCollectionRows<ProductRow>(
+  (row) => row.productVariant
+);
+const virtualization = {
+  threshold: 30,
+  estimateRowHeight: (row: ProductRow) => (row.productVariant ? 73 : 65),
+};
+const getRowCheckboxAriaLabel = (entry: ProductRow) =>
   `Select ${entry.productVariant?.name || 'surplus entry'}`;
 
 export const SurplusEntries = ({
   disabled,
-  entries,
+  blurredFields,
   form,
   onComplete,
   pendingIntent,
 }: SurplusEntriesProps) => {
+  const entries: ProductRow[] = useSelector(
+    form.store,
+    (state) => state.values.surplusEntries,
+    { compare: sameTableRows }
+  );
+  const entriesCount = useSelector(
+    form.store,
+    (state) =>
+      state.values.surplusEntries.filter((entry) => !isBlankSurplusEntry(entry))
+        .length
+  );
   const lastEntry = entries.at(-1);
-  const { clearSelection, selectedRows, selection } = useDataTableSelection({
-    data: entries,
-    getRowCheckboxAriaLabel,
-    getRowId,
-    selectAllCheckboxAriaLabel: 'Select all surplus entries',
-  });
-
   const {
+    bodyRef,
+    errorRecovery,
+    rowVirtualization,
+    getRowId,
+    clearSelection,
+    selectedCount,
+    selection,
     addRowButtonRef: addProductButtonRef,
     appendRowAndScroll,
     deleteRow: deleteEntry,
-    deleteRows,
-  } = useEditableTableRows({
-    rowsCount: entries.length,
+    deleteSelectedRows,
+  } = useEditableCollectionTable({
+    rows: entries,
+    virtualization,
+    getRowCheckboxAriaLabel,
+    selectAllCheckboxAriaLabel: 'Select all surplus entries',
     getRows: () => form.state.values.surplusEntries,
     isSubmitting: () => form.state.isSubmitting,
-    pushRow: (entry) => form.pushFieldValue('surplusEntries', entry),
-    removeRow: (index) => form.removeFieldValue('surplusEntries', index),
+    pushRow: (entry) =>
+      form.pushFieldValue('surplusEntries', entry, { dontValidate: true }),
+    removeRows: (ids) => removeEntries({ form, ids, blurredFields }),
     createEmptyRow: createEmptySurplusEntry,
     hasOnlyBlankRow: hasOnlyBlankSurplusEntry,
-    clearSelection,
   });
 
   const columns = useMemo(
     () =>
       getColumns({
-        form,
+        store: form.store,
+        blurredFields,
+        onEdit: (change) => editEntry(form, change),
         onDeleteEntry: deleteEntry,
       }),
-    [deleteEntry, form]
+    [deleteEntry, form, blurredFields]
   );
-  const entriesCount = entries.filter(
-    (entry) => !isBlankSurplusEntry(entry)
-  ).length;
-
+  const errorSummary = (
+    <CollectionErrorSummary
+      blurredFields={blurredFields}
+      {...errorRecovery}
+      store={form.store}
+      selectErrors={selectErrors}
+      disabled={disabled}
+      itemLabel="Product"
+    />
+  );
   return (
     <>
+      <form.Field
+        name="surplusEntries"
+        validators={{ onChange: validateEntries }}
+      >
+        {() => null}
+      </form.Field>
       <div className="flex flex-col gap-[var(--space-2)]">
         <div className="flex items-center gap-[var(--space-1)]">
           <Typography variant="h6">Surplus products</Typography>
@@ -77,6 +118,8 @@ export const SurplusEntries = ({
           </Chip>
         </div>
         <DataTable
+          rowVirtualization={rowVirtualization}
+          bodyRef={bodyRef}
           ariaLabel="Surplus entries"
           columns={columns}
           data={entries}
@@ -107,15 +150,22 @@ export const SurplusEntries = ({
         />
       </div>
 
-      <SurplusActions
-        {...getSurplusTotal(form.state.values)}
-        deleteDisabled={disabled || hasOnlyBlankSurplusEntry(entries)}
-        onClearSelection={clearSelection}
-        onComplete={onComplete}
-        onDeleteSelected={() => deleteRows(new Set(selectedRows.map(getRowId)))}
-        pendingIntent={pendingIntent}
-        selectedCount={selectedRows.length}
-      />
+      <form.Subscribe selector={(state) => state.values.surplusEntries}>
+        {(surplusEntries) => (
+          <SurplusActions
+            errorSummary={errorSummary}
+            {...getSurplusTotal({ surplusEntries })}
+            deleteDisabled={
+              disabled || hasOnlyBlankSurplusEntry(surplusEntries)
+            }
+            onClearSelection={clearSelection}
+            onComplete={onComplete}
+            onDeleteSelected={deleteSelectedRows}
+            pendingIntent={pendingIntent}
+            selectedCount={selectedCount}
+          />
+        )}
+      </form.Subscribe>
     </>
   );
 };

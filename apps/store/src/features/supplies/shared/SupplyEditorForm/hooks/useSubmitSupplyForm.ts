@@ -4,11 +4,11 @@ import type { ApiResult } from '@ordero/api-types';
 import { useToastManager } from '@ordero/ui';
 import { useForm } from '@tanstack/react-form';
 import { useState } from 'react';
+import { createCollectionBlurStore } from '@/lib/components/EditableCollection';
 import { SUPPLY_STATUS } from '@/lib/domain/supplies/constants';
 import type { SupplyDetails, SupplyStatus } from '@/lib/domain/supplies/types';
 import type { SupplyFormValues, SupplySubmitIntent } from '../types';
 import { isBlankSupplyEntry } from '../utils/entries';
-import { createEntryBlurStore } from '../utils/entryBlur';
 import { mapSupplyFieldErrors } from '../utils/entryCollection';
 
 type UseSubmitSupplyFormArgs = {
@@ -29,7 +29,7 @@ export const useSubmitSupplyForm = ({
   submitAction,
   onSaved,
 }: UseSubmitSupplyFormArgs) => {
-  const [blurredFields] = useState(createEntryBlurStore);
+  const [blurredFields] = useState(createCollectionBlurStore);
   const { add: addToast } = useToastManager();
   const [pendingIntent, setPendingIntent] = useState<SupplySubmitIntent | null>(
     null

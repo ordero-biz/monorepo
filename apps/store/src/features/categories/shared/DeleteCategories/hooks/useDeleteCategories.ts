@@ -4,6 +4,7 @@ import type { ApiError } from '@ordero/api-types';
 import { useToastManager } from '@ordero/ui';
 import { useMutation } from '@tanstack/react-query';
 import { deleteCategories } from '@/lib/client/api/categories';
+import { getApiErrorMessage } from '@/lib/utils/apiError';
 
 type UseDeleteCategoriesArgs = {
   categoryIds: number[];
@@ -34,7 +35,7 @@ export const useDeleteCategories = ({
     },
     onError: (error) => {
       addToast({
-        description: error.message,
+        description: getApiErrorMessage(error),
         type: 'error',
       });
     },

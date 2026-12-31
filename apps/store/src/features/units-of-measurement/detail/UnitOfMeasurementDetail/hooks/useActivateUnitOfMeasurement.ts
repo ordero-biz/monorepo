@@ -50,7 +50,7 @@ export const useActivateUnitOfMeasurement = ({
         }),
       ]);
       addToast({
-        description: `Unit of measurement ${unitOfMeasurementName} was published`,
+        description: `Unit of measurement ${unitOfMeasurementName} was activated`,
         type: 'success',
       });
       await onActivated();

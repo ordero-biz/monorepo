@@ -7,7 +7,6 @@ export const createEmptySurplusEntry = (
 ): SurplusEntryFormValues => ({
   clientId,
   productVariant: null,
-  unitOfMeasurement: null,
   quantity: undefined,
   unitCost: undefined,
   comment: '',
@@ -15,7 +14,6 @@ export const createEmptySurplusEntry = (
 
 export const isBlankSurplusEntry = (entry: SurplusEntryFormValues) =>
   !entry.productVariant &&
-  !entry.unitOfMeasurement &&
   entry.quantity === undefined &&
   entry.unitCost === undefined &&
   !entry.comment.trim();
@@ -63,12 +61,6 @@ export const getSurplusFormDefaults = (
             status: entry.unitOfMeasurement.status,
           },
         },
-        unitOfMeasurement: {
-          id: entry.unitOfMeasurement.id,
-          name: entry.unitOfMeasurement.name,
-          symbol: entry.unitOfMeasurement.symbol,
-          status: entry.unitOfMeasurement.status,
-        },
         quantity: entry.quantity,
         unitCost: entry.unitCost,
         comment: entry.comment ?? '',
@@ -88,15 +80,22 @@ export const getSurplusEntriesPayload = (
       comment: entry.comment.trim() || null,
     }));
 
+export const getSurplusEntryAmount = (
+  entry: Pick<SurplusEntryFormValues, 'quantity' | 'unitCost'> | undefined
+) => {
+  const amount = Number(entry?.quantity) * Number(entry?.unitCost);
+  return Number.isFinite(amount) ? amount : 0;
+};
+
 export const getSurplusTotal = (
-  value: SurplusFormValues
+  value: Pick<SurplusFormValues, 'surplusEntries'>
 ): { count: number; total: number } => {
   const completeEntries = value.surplusEntries.filter(isCompleteSurplusEntry);
 
   return {
     count: completeEntries.length,
     total: completeEntries.reduce(
-      (total, entry) => total + Number(entry.quantity) * Number(entry.unitCost),
+      (total, entry) => total + getSurplusEntryAmount(entry),
       0
     ),
   };

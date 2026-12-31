@@ -526,9 +526,7 @@ describe('Product creation', () => {
     );
     await user.click(screen.getByRole('radio', { name: /^Active/ }));
     await user.click(screen.getByRole('button', { name: 'Review variants' }));
-    expect(
-      screen.getByText('Only active variants can be supplied and sold.')
-    ).toBeVisible();
+    expect(screen.getByText('Cannot be edited once created.')).toBeVisible();
     const variantStatus = screen.getByRole('combobox', {
       name: 'Status for variant 1',
     });
@@ -609,7 +607,7 @@ describe('Product creation', () => {
     ).toBeVisible();
     expect(
       within(details).getByText(
-        'Allow active variants to be supplied and sold. Draft variants remain unavailable and can be activated later.'
+        'Allow active variants to be supplied and sold. Draft variants remain unavailable and can be activated later. Product details cannot be edited after creation.'
       )
     ).toBeVisible();
     await user.click(within(details).getByRole('radio', { name: /^Active/ }));
@@ -630,7 +628,7 @@ describe('Product creation', () => {
       within(details).getByRole('button', { name: 'Apply changes' })
     );
     expect(
-      screen.getByText('Only active variants can be supplied and sold.')
+      screen.getByText('Cannot be edited once created.')
     ).toBeVisible();
     expect(
       screen.queryByRole('button', { name: 'Edit product status' })
@@ -723,7 +721,7 @@ describe('Product creation', () => {
     await user.click(within(details).getByRole('button', { name: 'Cancel' }));
     expect(firstStatus).toHaveTextContent('Active');
     expect(
-      screen.getByText('Only active variants can be supplied and sold.')
+      screen.getByText('Cannot be edited once created.')
     ).toBeVisible();
     await user.click(secondStatus);
     await user.click(screen.getByRole('option', { name: 'Active' }));
@@ -882,6 +880,7 @@ describe('Product creation', () => {
         category: {
           id: 2,
           name: 'Coffee and tea',
+          status: 'ACTIVE',
           createdAt: '2026-10-25T00:00:00Z',
         },
       },
@@ -1759,6 +1758,7 @@ describe('Product creation', () => {
         category: {
           id: 2,
           name: 'Coffee and tea',
+          status: 'ACTIVE',
           createdAt: '2026-10-25T00:00:00Z',
         },
       },

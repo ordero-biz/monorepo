@@ -20,12 +20,12 @@ export const ReviewProductAttribute = ({
   const queryError = attributeQuery.error ?? attributeValuesQuery.error;
   const hasValues = attributeValuesQuery.data !== undefined;
   const isActive = currentAttribute?.status === ATTRIBUTE_STATUS.ACTIVE;
+  const isDraft = currentAttribute?.status === ATTRIBUTE_STATUS.DRAFT;
+  const isUnsupportedStatus = Boolean(
+    currentAttribute && !isActive && !isDraft
+  );
   const canSelect = !isFetching && !queryError && hasValues && isActive;
-  const canActivate =
-    !isFetching &&
-    !queryError &&
-    hasValues &&
-    currentAttribute?.status === ATTRIBUTE_STATUS.DRAFT;
+  const canActivate = !isFetching && !queryError && hasValues && isDraft;
 
   const activateAndSelect = async () => {
     onBusyChange(true);
@@ -137,10 +137,10 @@ export const ReviewProductAttribute = ({
               statuses stay unchanged.
             </Alert>
           </div>
-          {currentAttribute && !currentAttribute.status && !queryError ? (
+          {!queryError && isUnsupportedStatus ? (
             <Alert role="alert" severity="warning">
-              Attribute status is unavailable. Check its full details before
-              continuing.
+              This attribute cannot be activated or selected here. Check its
+              full details before continuing.
             </Alert>
           ) : null}
           <Typography variant="body2">

@@ -14,6 +14,7 @@ import {
   getFieldStateClassName,
 } from '@/ui/lib/fieldStyles';
 import { cn } from '@/ui/lib/utils';
+import { ComboboxSkeletonRows } from './ComboboxSkeletonRows';
 import type { ComboboxChangeEventDetails, ComboboxProps } from './types';
 
 const adornmentClassName =
@@ -31,15 +32,18 @@ const triggerClassName =
   'ml-[var(--textfield-select-arrow-mr)] flex shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--text-secondary)] outline-none transition-[color,transform] data-[popup-open]:rotate-180 focus-visible:ring-2 focus-visible:ring-ring/50 disabled:cursor-not-allowed [&_svg]:size-[var(--textfield-select-arrow-icon)]';
 
 const popupClassName = cn(
-  'overflow-hidden rounded-[var(--radius)] border border-[var(--color-grey-16)] bg-popover p-[var(--menu-list-p)] shadow-[var(--dropdown-x1)_var(--dropdown-y1)_var(--dropdown-blur1)_var(--dropdown-spread1)_var(--color-grey-16),var(--dropdown-x2)_var(--dropdown-y2)_var(--dropdown-blur2)_var(--dropdown-spread2)_var(--color-grey-20)]',
+  'flex max-h-[min(var(--available-height),320px)] flex-col overflow-hidden rounded-[var(--radius)] border border-[var(--color-grey-16)] bg-popover p-[var(--menu-list-p)] shadow-[var(--dropdown-x1)_var(--dropdown-y1)_var(--dropdown-blur1)_var(--dropdown-spread1)_var(--color-grey-16),var(--dropdown-x2)_var(--dropdown-y2)_var(--dropdown-blur2)_var(--dropdown-spread2)_var(--color-grey-20)]',
   dropdownSurfaceClassName
 );
 
+const scrollContainerClassName =
+  'flex min-h-0 flex-1 flex-col overflow-y-auto rounded-[calc(var(--radius)-4px)]';
+
 const listClassName =
-  'flex max-h-[min(var(--available-height),320px)] flex-col gap-[var(--menu-list-spacing)] overflow-y-auto rounded-[calc(var(--radius)-4px)]';
+  'flex shrink-0 flex-col gap-[var(--menu-list-spacing)]';
 
 const itemClassName =
-  'group/combobox-item flex h-[36px] w-full cursor-pointer items-center rounded-[var(--radius)] text-left outline-none transition-[background-color,color] hover:bg-[var(--color-grey-8)] data-[highlighted]:bg-[var(--color-grey-8)] data-[selected]:bg-[var(--color-grey-16)] data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50 data-[disabled]:hover:bg-transparent';
+  'group/combobox-item flex min-h-[36px] w-full shrink-0 cursor-pointer items-center rounded-[var(--radius)] text-left outline-none transition-[background-color,color] hover:bg-[var(--color-grey-8)] data-[highlighted]:bg-[var(--color-grey-8)] data-[selected]:bg-[var(--color-grey-16)] data-[disabled]:cursor-not-allowed data-[disabled]:opacity-50 data-[disabled]:hover:bg-transparent';
 
 const itemPaddingClassNames = {
   outlined: 'px-[10px]',
@@ -261,11 +265,15 @@ export const Combobox = <TOption extends object>(
       {listErrorText}
     </div>
   ) : (
-    <>
-      <ComboboxPrimitive.Empty className={emptyStatusClassName}>
-        {loading ? loadingText : emptyText}
-      </ComboboxPrimitive.Empty>
-      <ComboboxPrimitive.List className={listClassName} onScroll={onListScroll}>
+    <div className={scrollContainerClassName} onScroll={onListScroll}>
+      {loading ? (
+        <output className="sr-only">{loadingText}</output>
+      ) : (
+        <ComboboxPrimitive.Empty className={emptyStatusClassName}>
+          {emptyText}
+        </ComboboxPrimitive.Empty>
+      )}
+      <ComboboxPrimitive.List className={listClassName}>
         {(option: TOption) => (
           <ComboboxPrimitive.Item
             className={cn(itemClassName, itemPaddingClassNames[variant])}
@@ -273,24 +281,38 @@ export const Combobox = <TOption extends object>(
             key={getOptionValue(option)}
             value={option}
           >
-            {multiple ? (
+            {multiple && (
               <ComboboxPrimitive.ItemIndicator
                 className={itemIndicatorClassName}
                 keepMounted={true}
               >
                 <Check aria-hidden="true" />
               </ComboboxPrimitive.ItemIndicator>
-            ) : null}
+            )}
             <span className={itemTextClassName}>
               {renderOption?.(option) ?? getOptionLabel(option)}
             </span>
           </ComboboxPrimitive.Item>
         )}
       </ComboboxPrimitive.List>
-      {loadingMore ? (
-        <output className={statusClassName}>{loadingText}</output>
-      ) : null}
-    </>
+      {loading && (
+        <ComboboxSkeletonRows
+          hasPrecedingOptions={uniqueOptions.length > 0}
+          mode="initial"
+          rowClassName={cn(itemClassName, itemPaddingClassNames[variant])}
+        />
+      )}
+      {!loading && loadingMore && (
+        <output>
+          <span className="sr-only">{loadingText}</span>
+          <ComboboxSkeletonRows
+            hasPrecedingOptions={uniqueOptions.length > 0}
+            mode="more"
+            rowClassName={cn(itemClassName, itemPaddingClassNames[variant])}
+          />
+        </output>
+      )}
+    </div>
   );
 
   const content = (
@@ -308,7 +330,7 @@ export const Combobox = <TOption extends object>(
           })
         )}
       >
-        {startAdornment || StartIcon ? (
+        {Boolean(startAdornment || StartIcon) && (
           <span
             className={cn(
               adornmentClassName,
@@ -317,13 +339,13 @@ export const Combobox = <TOption extends object>(
             )}
           >
             {startAdornment}
-            {StartIcon ? (
+            {StartIcon && (
               <StartIcon className={cn('shrink-0', iconSizeClassNames[size])} />
-            ) : null}
+            )}
           </span>
-        ) : null}
+        )}
         {inputGroupContent}
-        {endAdornment || EndIcon ? (
+        {Boolean(endAdornment || EndIcon) && (
           <span
             className={cn(
               adornmentClassName,
@@ -332,11 +354,11 @@ export const Combobox = <TOption extends object>(
             )}
           >
             {endAdornment}
-            {EndIcon ? (
+            {EndIcon && (
               <EndIcon className={cn('shrink-0', iconSizeClassNames[size])} />
-            ) : null}
+            )}
           </span>
-        ) : null}
+        )}
         <ComboboxPrimitive.Trigger
           aria-label="Toggle options"
           className={cn(
@@ -433,7 +455,7 @@ export const Combobox = <TOption extends object>(
       disabled={disabled}
       invalid={invalid}
     >
-      {label ? (
+      {Boolean(label) && (
         <FieldLabel
           active={isActive}
           disabled={disabled}
@@ -443,9 +465,9 @@ export const Combobox = <TOption extends object>(
         >
           {label}
         </FieldLabel>
-      ) : null}
+      )}
       {root}
-      {hasErrorText ? (
+      {hasErrorText && (
         <FieldHelperText
           as="field-error"
           icon={errorIcon}
@@ -455,8 +477,8 @@ export const Combobox = <TOption extends object>(
         >
           {errorText}
         </FieldHelperText>
-      ) : null}
-      {hasHelperText && !hasErrorText ? (
+      )}
+      {hasHelperText && !hasErrorText && (
         <FieldHelperText
           as="field-description"
           icon={helperIcon}
@@ -464,7 +486,7 @@ export const Combobox = <TOption extends object>(
         >
           {helperText}
         </FieldHelperText>
-      ) : null}
+      )}
     </Field.Root>
   );
 };

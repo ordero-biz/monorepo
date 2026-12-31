@@ -208,6 +208,34 @@ describe('mergeTransferChanges', () => {
     expect(merged.values.transferEntries[0].stockItem?.available).toBe(20);
   });
 
+  it('does not borrow availability from the same variant in a different unit', () => {
+    const current = getTransferFormDefaults(baseline);
+    const stock = current.transferEntries[0].stockItem;
+    if (!stock) throw new Error('Expected a saved stock line');
+    current.transferEntries[0].stockItem = {
+      ...stock,
+      unitOfMeasurement: { id: 5, name: 'Box', symbol: 'box' },
+      available: 7,
+    };
+    current.transferEntries[0].quantity = 3;
+    const merged = mergeTransferChanges({
+      baseline,
+      current,
+      latest: {
+        ...baseline,
+        transferEntries: [
+          { ...baseline.transferEntries[0], availableQuantity: 20 },
+        ],
+        version: 2,
+      },
+    });
+
+    expect(merged.values.transferEntries[0].stockItem).toMatchObject({
+      unitOfMeasurement: { id: 5 },
+      available: 7,
+    });
+  });
+
   it('keeps local available stock when the latest matching entry has null availableQuantity', () => {
     const current = getTransferFormDefaults({
       ...baseline,

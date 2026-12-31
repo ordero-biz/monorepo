@@ -1,6 +1,6 @@
 ---
 name: entity-lifecycle-workflows
-description: Implement entity status transitions across apps, including Draft and Active rules, activation or publish dialogs, dependent statuses, document completion and read-only states.
+description: Implement entity status transitions across apps, including Draft and Active rules, activation dialogs, dependent statuses, document completion and read-only states.
 ---
 
 # Resource lifecycle
@@ -29,7 +29,7 @@ For catalog changes read [catalog lifecycle](../../../docs/product/catalog-lifec
 
 ## Implement a persisted command
 
-- Reuse the app's domain constants and status presentation, such as Store's feature `shared/*StatusChip`. Gate actions in headers, menus, row controls and entry points independently. Identify the record and consequence in confirmation. Check stale data and pending state again at the decision point.
+- Reuse the app's domain constants and status presentation, such as Store's feature `shared/*StatusChip`. Use `@ordero/ui` `<Alert severity="neutral">` (which defaults to `variant="soft"` and `role="note"`) for non-blocking Draft or locked-field status banners, gated on the authoritative latest status (not a stale draft `baseline` during a remote read-only conflict) and hidden when the owning query is in an error state (`!query.isError`). Gate actions in headers, menus, row controls and entry points independently. Identify the record and consequence in confirmation. Check stale data and pending state again at the decision point.
 - Keep non-form command state in a feature `useMutation` hook, such as `useActivate…`. Use a narrow status update where supported. For permanent activation verify the returned entity is Active before success or selection using Store's `assertActivationConfirmed` helper (`apps/store/src/lib/utils/assertActivationConfirmed.ts`).
 - For a draft selected inside another workflow follow [feature-selectors](../feature-selectors/SKILL.md). For a multi-intent form use [feature-form-architecture](../feature-form-architecture/SKILL.md). Prevent repeated writes and preserve work on rejection. Give a visible recovery path.
 - On success reconcile status, actions, detail, list, dropdowns and dependent views. Respect an already completed irreversible change even if the surrounding form is cancelled. Avoid duplicate explicit refetches after invalidation.

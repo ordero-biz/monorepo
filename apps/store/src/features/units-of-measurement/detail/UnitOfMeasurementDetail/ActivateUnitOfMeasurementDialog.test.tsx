@@ -53,7 +53,7 @@ describe('ActivateUnitOfMeasurementDialog', () => {
     const { queryClient } = setup();
     const invalidateQueriesSpy = vi.spyOn(queryClient, 'invalidateQueries');
 
-    await user.click(screen.getByRole('button', { name: 'Publish' }));
+    await user.click(screen.getByRole('button', { name: 'Activate' }));
 
     expect(updateUnitOfMeasurementMock).toHaveBeenCalledWith({
       status: UNIT_OF_MEASUREMENT_STATUS.ACTIVE,
@@ -83,14 +83,14 @@ describe('ActivateUnitOfMeasurementDialog', () => {
 
     setup();
 
-    const publishButton = screen.getByRole('button', { name: 'Publish' });
+    const publishButton = screen.getByRole('button', { name: 'Activate' });
     const cancelButton = screen.getByRole('button', { name: 'Cancel' });
 
     await user.click(publishButton);
 
     expect(publishButton).toBeDisabled();
     expect(cancelButton).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Publishing...' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Activating...' })).toBeVisible();
 
     resolveUpdate?.({
       ok: true,
@@ -100,7 +100,7 @@ describe('ActivateUnitOfMeasurementDialog', () => {
       },
     });
 
-    await screen.findByRole('button', { name: 'Publish' });
+    await screen.findByRole('button', { name: 'Activate' });
   });
 
   it('shows the mapped error and keeps the dialog open when publishing fails', async () => {
@@ -116,7 +116,7 @@ describe('ActivateUnitOfMeasurementDialog', () => {
 
     setup();
 
-    await user.click(screen.getByRole('button', { name: 'Publish' }));
+    await user.click(screen.getByRole('button', { name: 'Activate' }));
 
     expect(
       await screen.findByRole('dialog', {
@@ -124,7 +124,7 @@ describe('ActivateUnitOfMeasurementDialog', () => {
       })
     ).toBeVisible();
     expect(
-      screen.getByRole('dialog', { name: 'Publish unit of measurement' })
+      screen.getByRole('dialog', { name: 'Activate unit of measurement' })
     ).toBeVisible();
     expect(onOpenChangeMock).not.toHaveBeenCalledWith(false);
   });

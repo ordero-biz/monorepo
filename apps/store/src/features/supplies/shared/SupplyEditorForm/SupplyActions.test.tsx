@@ -64,6 +64,11 @@ describe('SupplyActions', () => {
 
     await user.click(screen.getByRole('button', { name: 'Finalize supply' }));
     const dialog = screen.getByRole('dialog', { name: 'Finalize supply' });
+    expect(
+      within(dialog).getByText(
+        'This action cannot be undone. The products will be added to the warehouse stock and the supply will no longer be editable.'
+      )
+    ).toBeVisible();
     expect(onFinalize).not.toHaveBeenCalled();
     await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
     expect(onFinalize).not.toHaveBeenCalled();

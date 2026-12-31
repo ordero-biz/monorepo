@@ -113,6 +113,32 @@ describe('useListSearchParams', () => {
     );
   });
 
+  it('replaces disallowed size values with the default page size', () => {
+    navigationMocks.searchParams = new URLSearchParams(
+      'page=2&size=1000&sort=name%2Casc'
+    );
+
+    const { result } = renderHook(() => useListSearchParams({}));
+
+    expect(result.current.size).toBe(10);
+    expect(navigationMocks.replace).toHaveBeenCalledExactlyOnceWith(
+      '/products?page=2&size=10&sort=name%2Casc',
+      { scroll: false }
+    );
+  });
+
+  it('replaces invalid page and disallowed size in one navigation', () => {
+    navigationMocks.searchParams = new URLSearchParams('page=0&size=1000');
+
+    const { result } = renderHook(() => useListSearchParams({}));
+
+    expect(result.current.paginationInput).toEqual({ page: 1, size: 10 });
+    expect(navigationMocks.replace).toHaveBeenCalledExactlyOnceWith(
+      '/products?page=1&size=10',
+      { scroll: false }
+    );
+  });
+
   it('updates search params when resetting the first page', () => {
     const { result } = renderHook(() => useListSearchParams({}));
 

@@ -40,11 +40,13 @@ describe('CategoriesPage', () => {
           id: 1,
           name: 'Shoes',
           sortOrder: 10,
+          status: 'ACTIVE' as const,
           color: '#2563eb',
           createdAt: '2026-07-01T10:54:34.839Z',
           parentCategory: {
             id: 2,
             name: 'Fashion',
+            status: 'ACTIVE' as const,
             createdAt: '2026-06-30T10:54:34.839Z',
           },
         },

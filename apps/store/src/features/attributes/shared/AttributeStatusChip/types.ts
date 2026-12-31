@@ -4,5 +4,5 @@ import type {
 } from '@/lib/domain/attributes/types';
 
 export type AttributeStatusChipProps = {
-  status?: AttributeStatus | AttributeValueStatus;
+  status: AttributeStatus | AttributeValueStatus;
 };

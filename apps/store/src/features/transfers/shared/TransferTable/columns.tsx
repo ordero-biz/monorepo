@@ -3,8 +3,8 @@ import {
   type DataTableColumnDef,
   DataTableColumnHeader,
 } from '@ordero/ui';
-import Link from 'next/link';
 import { getTransferDetailRoute } from '@/lib/client/routes';
+import { TableLink } from '@/lib/components/TableCell';
 import { formatDate } from '@/lib/utils/formatDate';
 import { TransferStatusChip } from '../TransferStatusChip';
 import type { CreateTransferColumnsArgs, TransferTableRow } from './types';
@@ -20,12 +20,9 @@ export const createTransferColumns = <T extends TransferTableRow>({
     ),
     cell: ({ row }) => (
       <DataTableCell>
-        <Link
-          className="rounded-[var(--radius-sm)] font-600 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
-          href={getTransferDetailRoute(row.original.id)}
-        >
+        <TableLink href={getTransferDetailRoute(row.original.id)}>
           {row.original.transferNumber}
-        </Link>
+        </TableLink>
       </DataTableCell>
     ),
   },

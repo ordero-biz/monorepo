@@ -2,12 +2,15 @@
 
 import { useLocalization } from '@ordero/localization/react';
 import { Alert, Chip, DataTable, Typography } from '@ordero/ui';
-import { useMemo, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  CollectionErrorSummary,
+  useFixedCollectionTable,
+} from '@/lib/components/EditableCollection';
 import { TRANSFER_STATUS } from '@/lib/domain/transfers/constants';
-import type { TransferEntry } from '@/lib/domain/transfers/types';
 import { RejectTransferDialog } from '../RejectTransfer';
 import { TransferRouteDetails } from '../TransferRouteDetails';
-import { getColumns } from './columns';
+import { getColumns, SentEntriesContext } from './columns';
 import { useReceiveTransferForm } from './hooks/useReceiveTransferForm';
 import { ReceiveDiscrepancyDialog } from './ReceiveDiscrepancyDialog';
 import { ReceiveReturnDialog } from './ReceiveReturnDialog';
@@ -17,9 +20,16 @@ import type {
   ReceiveDiscrepancies,
   TransferInProgressDetailProps,
 } from './types';
+import {
+  editEntry,
+  selectErrors,
+  validateEntries,
+} from './utils/entryCollection';
 import { getReceiveDiscrepancies } from './utils/getReceiveDiscrepancies';
 
-const getRowId = (entry: TransferEntry) => String(entry.id);
+import { reconcileReceivedEntries } from './utils/reconcileReceivedEntries';
+
+const virtualization = { threshold: 30, estimateRowHeight: () => 83 };
 
 export const TransferInProgressDetail = ({
   transfer,
@@ -37,46 +47,96 @@ export const TransferInProgressDetail = ({
     losses: [],
   });
   const [discrepancyDialogOpen, setDiscrepancyDialogOpen] = useState(false);
-  const { form, submit, pendingIntent } = useReceiveTransferForm({
-    transfer,
-    onConflict,
-    onConfirmRequired: () => setReceiveDialogOpen(true),
-    onDifferencesFound: ({ entries }) => {
-      setDiscrepancies(
-        getReceiveDiscrepancies(transfer.transferEntries, entries)
-      );
-      setDiscrepancyDialogOpen(true);
-    },
-    // The discrepancy dialog stays open on failure so entered prices survive.
-    onReceived: async (received) => {
-      setDiscrepancyDialogOpen(false);
-      await onReceived(received);
-    },
-  });
-
-  const handleMatchAllSent = () => {
-    transfer.transferEntries.forEach((entry, index) => {
-      form.setFieldValue(`entries[${index}].receivedQuantity`, entry.quantity);
+  const { form, submit, pendingIntent, blurredFields, matchAllSent } =
+    useReceiveTransferForm({
+      transfer,
+      onConflict,
+      onConfirmRequired: () => setReceiveDialogOpen(true),
+      onDifferencesFound: ({ entries }) => {
+        setDiscrepancies(
+          getReceiveDiscrepancies(transfer.transferEntries, entries)
+        );
+        setDiscrepancyDialogOpen(true);
+      },
+      // The discrepancy dialog stays open on failure so entered prices survive.
+      onReceived: async (received) => {
+        setDiscrepancyDialogOpen(false);
+        await onReceived(received);
+      },
     });
-  };
 
-  const columns = useMemo(
-    () => getColumns({ form, formatNumber }),
-    [form, formatNumber]
+  const rows = useMemo(
+    () =>
+      transfer.transferEntries.map((entry) => ({
+        ...entry,
+        clientId: String(entry.id),
+      })),
+    [transfer.transferEntries]
   );
-  const skuCount = transfer.transferEntries.length;
+  // Background refetches can reorder sent entries while a touched form keeps
+  // its previous array. Align by ID before the new row indices become interactive.
+  const previousRows = useRef(rows);
+  useLayoutEffect(() => {
+    const previous = previousRows.current;
+    if (previous === rows) return;
+    previousRows.current = rows;
+
+    const current = form.state.values.entries;
+    const { entries, reviewChanged, forgotten } = reconcileReceivedEntries(
+      previous,
+      rows,
+      current
+    );
+    if (reviewChanged) {
+      setReceiveDialogOpen(false);
+      setDiscrepancyDialogOpen(false);
+    }
+
+    if (forgotten.length) {
+      blurredFields.actions.forget(
+        forgotten.map((id) => `${id}.receivedQuantity`),
+        new Set(forgotten)
+      );
+    }
+    if (
+      current.length !== entries.length ||
+      entries.some((entry, i) => entry !== current[i])
+    ) {
+      form.setFieldValue('entries', entries, { dontUpdateMeta: true });
+    }
+  }, [rows, form, blurredFields]);
+
+  const { getRowId, bodyRef, rowVirtualization, errorRecovery } =
+    useFixedCollectionTable({
+      rows,
+      virtualization,
+    });
+  const columns = useMemo(
+    () =>
+      getColumns({
+        form,
+        blurredFields,
+        formatNumber,
+        onEdit: (change) => editEntry(form, change),
+      }),
+    [form, blurredFields, formatNumber]
+  );
+  const skuCount = rows.length;
 
   return (
-    <div className="flex flex-col gap-[var(--space-2)]">
+    <div data-entry-editor="" className="flex flex-col gap-[var(--space-2)]">
+      <form.Field name="entries" validators={{ onChange: validateEntries }}>
+        {() => null}
+      </form.Field>
       {isReturn ? (
-        <Alert role="note" severity="neutral">
-          <strong>Rejected.</strong> The products were not added to{' '}
-          <strong>{transfer.destinationWarehouse.name}</strong> and are locked
-          until received back at{' '}
+        <Alert severity="neutral">
+          <strong>Returning.</strong> This transfer was rejected at{' '}
+          <strong>{transfer.destinationWarehouse.name}</strong>. Products were
+          not added there and remain locked until received back at{' '}
           <strong>{transfer.sourceWarehouse.name}</strong>.
         </Alert>
       ) : (
-        <Alert role="note" severity="neutral">
+        <Alert severity="neutral">
           <strong>In transit.</strong> Stock has been deducted from{' '}
           <strong>{transfer.sourceWarehouse.name}</strong> and is locked until
           received at <strong>{transfer.destinationWarehouse.name}</strong>.
@@ -93,13 +153,17 @@ export const TransferInProgressDetail = ({
               {formatNumber(skuCount)}
             </Chip>
           </div>
-          <DataTable
-            ariaLabel="Transfer entries"
-            columns={columns}
-            data={transfer.transferEntries}
-            emptyMessage="No products in this transfer."
-            getRowId={getRowId}
-          />
+          <SentEntriesContext value={rows}>
+            <DataTable
+              bodyRef={bodyRef}
+              rowVirtualization={rowVirtualization}
+              ariaLabel="Transfer entries"
+              columns={columns}
+              data={rows}
+              emptyMessage="No products in this transfer."
+              getRowId={getRowId}
+            />
+          </SentEntriesContext>
         </div>
       </div>
 
@@ -115,7 +179,17 @@ export const TransferInProgressDetail = ({
         {(allMatched) => (
           <ReceiveTransferActions
             matchAllDisabled={allMatched}
-            onMatchAllSent={handleMatchAllSent}
+            onMatchAllSent={matchAllSent}
+            errorSummary={
+              <CollectionErrorSummary
+                {...errorRecovery}
+                blurredFields={blurredFields}
+                store={form.store}
+                selectErrors={selectErrors}
+                disabled={pendingIntent !== null}
+                itemLabel="Product"
+              />
+            }
             onReceive={() => submit('review')}
             onReject={isReturn ? undefined : () => setRejectDialogOpen(true)}
             pendingIntent={pendingIntent}

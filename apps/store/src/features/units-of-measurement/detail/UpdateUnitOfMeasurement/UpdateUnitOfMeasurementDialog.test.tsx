@@ -55,6 +55,7 @@ describe('UpdateUnitOfMeasurementDialog', () => {
     expect(
       within(dialog).queryByRole('radiogroup', { name: 'Unit status' })
     ).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole('note')).not.toBeInTheDocument();
     expect(within(dialog).getByRole('textbox', { name: 'Name' })).toHaveValue(
       'Kilogram'
     );
@@ -173,6 +174,9 @@ describe('UpdateUnitOfMeasurementDialog', () => {
     expect(
       within(dialog).queryByRole('textbox', { name: 'Name' })
     ).not.toBeInTheDocument();
+    expect(within(dialog).getByRole('note')).toHaveTextContent(
+      'Active unit. The name can no longer be changed, but you can still update the symbol and comment.'
+    );
     expect(
       within(dialog).getByRole('textbox', { name: 'Symbol' })
     ).toBeVisible();

@@ -79,9 +79,6 @@ export const getTransferEntriesPayload = (
       };
     });
 
-export const getStockItemKey = (stockItem: TransferStockItemSelection) =>
-  `${stockItem.productVariant.id}:${stockItem.unitOfMeasurement.id}`;
-
 export const getUnitOfMeasurementLabel = (
   unit: TransferStockItemSelection['unitOfMeasurement']
 ) => (unit.symbol ? `${unit.name} (${unit.symbol})` : unit.name);

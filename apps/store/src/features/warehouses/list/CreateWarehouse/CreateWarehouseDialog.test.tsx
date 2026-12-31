@@ -143,10 +143,11 @@ describe('CreateWarehouseDialog', () => {
     createWarehouseMock.mockResolvedValue({
       ok: false,
       error: {
-        status: 422,
-        message: 'Warehouse creation failed.',
-        fieldErrors: {
-          name: 'Warehouse name already exists.',
+        status: 409,
+        code: 'WAREHOUSE_NAME_ALREADY_EXISTS',
+        message: 'Warehouse with this name already exists.',
+        details: {
+          name: 'Main Warehouse',
         },
       },
     });
@@ -168,14 +169,23 @@ describe('CreateWarehouseDialog', () => {
       status: WAREHOUSE_STATUS.DRAFT,
     });
     expect(
-      await within(dialog).findByText('Warehouse name already exists.')
+      await within(dialog).findByText(
+        'A warehouse with this name already exists'
+      )
     ).toBeVisible();
     expect(
       within(dialog).getByRole('textbox', { name: 'Name' })
-    ).toHaveAccessibleDescription('Warehouse name already exists.');
+    ).toHaveAccessibleDescription('A warehouse with this name already exists');
     expect(
-      await screen.findByRole('dialog', { name: 'Warehouse creation failed.' })
-    ).toBeVisible();
+      screen.queryByRole('dialog', {
+        name: 'A warehouse with this name already exists',
+      })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('dialog', {
+        name: 'Warehouse with this name already exists.',
+      })
+    ).not.toBeInTheDocument();
     expect(screen.getByRole('dialog', { name: 'Add warehouse' })).toBeVisible();
     expect(onOpenChange).not.toHaveBeenCalledWith(false);
   });
