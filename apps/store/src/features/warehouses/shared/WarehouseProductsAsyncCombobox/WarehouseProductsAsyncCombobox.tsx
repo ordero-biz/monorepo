@@ -7,6 +7,7 @@ import {
   type AsyncComboboxLoadOptionsArgs,
   type AsyncComboboxLoadOptionsResult,
 } from '@/lib/components/AsyncCombobox';
+import { getUnitOfMeasurementLabel } from '@/lib/domain/units-of-measurement/utils';
 import { getStockItemKey } from '@/lib/domain/warehouses/stockSelection';
 import type { WarehouseProductSelection } from '@/lib/domain/warehouses/types';
 import { warehousesQueryKeys } from '@/lib/query/warehouses/warehousesQueryKeys';
@@ -18,10 +19,6 @@ const getWarehouseProductLabel = ({
   productVariant.sku
     ? `${productVariant.name} · ${productVariant.sku}`
     : productVariant.name;
-
-const getUnitOfMeasurementLabel = (
-  unit: WarehouseProductSelection['unitOfMeasurement']
-) => (unit.symbol ? `${unit.name} (${unit.symbol})` : unit.name);
 
 const renderWarehouseProductOption = (stockItem: WarehouseProductSelection) => (
   <span className="flex min-w-0 flex-1 items-center justify-between gap-[var(--space-2)]">
