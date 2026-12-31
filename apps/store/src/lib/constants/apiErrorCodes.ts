@@ -23,6 +23,7 @@ export const API_ERROR_CODES = {
     'UNIT_OF_MEASUREMENT_MODIFICATION_NOT_ALLOWED',
   VALIDATION_ERROR: 'VALIDATION_ERROR',
   WAREHOUSE_MODIFICATION_NOT_ALLOWED: 'WAREHOUSE_MODIFICATION_NOT_ALLOWED',
+  WAREHOUSE_NAME_ALREADY_EXISTS: 'WAREHOUSE_NAME_ALREADY_EXISTS',
 } as const;
 
 export type ApiErrorCode =
@@ -63,6 +64,8 @@ export const API_ERROR_MESSAGES: Record<ApiErrorCode, string> = {
   [API_ERROR_CODES.VALIDATION_ERROR]: 'Please review your input and try again.',
   [API_ERROR_CODES.WAREHOUSE_MODIFICATION_NOT_ALLOWED]:
     'Cannot edit name or status of an active warehouse',
+  [API_ERROR_CODES.WAREHOUSE_NAME_ALREADY_EXISTS]:
+    'A warehouse with this name already exists',
 };
 
 export const API_FIELD_ERROR_CODES = {
@@ -70,6 +73,7 @@ export const API_FIELD_ERROR_CODES = {
   ATTRIBUTE_VALUE_NAME_MUST_NOT_BE_BLANK:
     'ATTRIBUTE_VALUE_NAME_MUST_NOT_BE_BLANK',
   CATEGORY_NAME_MUST_NOT_BE_BLANK: 'CATEGORY_NAME_MUST_NOT_BE_BLANK',
+  WAREHOUSE_NAME_MUST_NOT_BE_BLANK: 'WAREHOUSE_NAME_MUST_NOT_BE_BLANK',
 } as const;
 
 export type ApiFieldErrorCode =
@@ -82,4 +86,6 @@ export const API_FIELD_ERROR_MESSAGES: Record<ApiFieldErrorCode, string> = {
     'Attribute value is required',
   [API_FIELD_ERROR_CODES.CATEGORY_NAME_MUST_NOT_BE_BLANK]:
     'Category name is required',
+  [API_FIELD_ERROR_CODES.WAREHOUSE_NAME_MUST_NOT_BE_BLANK]:
+    'Warehouse name is required',
 };
