@@ -9,7 +9,6 @@ import {
 } from '@ordero/ui';
 import { useSelector } from '@tanstack/react-store';
 import { ProductVariantsAsyncCombobox } from '@/features/products/shared/ProductVariantsAsyncCombobox';
-import { getUnitOfMeasurementLabel } from '@/features/units-of-measurement';
 import { CurrencyValue } from '@/lib/components/CurrencyValue';
 import {
   type CollectionCellProps,
@@ -17,6 +16,10 @@ import {
   createCollectionCells,
 } from '@/lib/components/EditableCollection';
 import { ProductImagePlaceholder } from '@/lib/components/TableCell';
+import {
+  getUnitOfMeasurementLabel,
+  getUnitOfMeasurementShortLabel,
+} from '@/lib/domain/units-of-measurement/utils';
 import type {
   SupplyTableRow as ProductRow,
   SupplyEntriesProps,
@@ -129,40 +132,34 @@ export const getColumns = ({
       meta: { minWidth: 280 },
     },
     {
-      id: 'unit',
+      id: 'quantity',
       cell: ({ row }) => {
         const unit = row.original.productVariant?.unitOfMeasurement;
 
         return (
-          <DataTableCell>
-            {unit ? (
-              <Typography variant="body2">
-                {getUnitOfMeasurementLabel(unit)}
-              </Typography>
-            ) : (
-              <Typography color="text-secondary" variant="body2">
-                —
-              </Typography>
-            )}
+          <DataTableCell width="full">
+            <div className="flex items-start gap-[var(--space-2)]">
+              <div className="w-[88px] shrink-0">
+                <QuantityCell {...cellProps(row)} />
+              </div>
+              {unit && (
+                <span
+                  className="mt-[var(--space-1)] whitespace-nowrap"
+                  title={getUnitOfMeasurementLabel(unit)}
+                >
+                  <Typography color="text-secondary" variant="body2">
+                    {getUnitOfMeasurementShortLabel(unit)}
+                  </Typography>
+                </span>
+              )}
+            </div>
           </DataTableCell>
         );
       },
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Unit" />
-      ),
-      meta: { minWidth: 112 },
-    },
-    {
-      id: 'quantity',
-      cell: ({ row }) => (
-        <DataTableCell width="full">
-          <QuantityCell {...cellProps(row)} />
-        </DataTableCell>
-      ),
-      header: ({ column }) => (
         <DataTableColumnHeader column={column} title="Quantity" />
       ),
-      meta: { minWidth: 104 },
+      meta: { minWidth: 152 },
     },
     {
       id: 'unitPrice',
