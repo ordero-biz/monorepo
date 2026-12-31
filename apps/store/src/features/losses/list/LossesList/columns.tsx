@@ -3,9 +3,9 @@ import {
   type DataTableColumnDef,
   DataTableColumnHeader,
 } from '@ordero/ui';
-import Link from 'next/link';
 import { getLossDetailRoute } from '@/lib/client/routes';
 import { CurrencyValue } from '@/lib/components/CurrencyValue';
+import { TableLink } from '@/lib/components/TableCell';
 import { LOSS_STATUS } from '@/lib/domain/losses/constants';
 import type { Loss } from '@/lib/domain/losses/types';
 import { formatDate } from '@/lib/utils/formatDate';
@@ -20,12 +20,9 @@ export const columns: DataTableColumnDef<Loss>[] = [
     ),
     cell: ({ row }) => (
       <DataTableCell>
-        <Link
-          className="rounded-[var(--radius-sm)] font-600 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
-          href={getLossDetailRoute(row.original.id)}
-        >
+        <TableLink href={getLossDetailRoute(row.original.id)}>
           {row.original.lossNumber || '-'}
-        </Link>
+        </TableLink>
       </DataTableCell>
     ),
   },

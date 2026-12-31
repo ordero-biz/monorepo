@@ -24,12 +24,12 @@ export const ActivateSupplierDialog = ({
         <Dialog.Viewport>
           <Dialog.Popup size="xs">
             <Dialog.Header>
-              <Dialog.Title>Publish supplier</Dialog.Title>
+              <Dialog.Title>Activate supplier</Dialog.Title>
             </Dialog.Header>
             <Dialog.Content>
               <div className="flex flex-col gap-[var(--space-2)]">
                 <Typography variant="body1">
-                  Are you sure you want to publish this supplier? Once active,
+                  Are you sure you want to activate this supplier? Once active,
                   it will be fully functional.
                 </Typography>
                 <Typography variant="body1">
@@ -50,7 +50,7 @@ export const ActivateSupplierDialog = ({
                 onClick={handleActivate}
                 type="button"
               >
-                {isActivating ? 'Publishing...' : 'Publish'}
+                {isActivating ? 'Activating...' : 'Activate'}
               </Button>
             </Dialog.Footer>
           </Dialog.Popup>

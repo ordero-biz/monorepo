@@ -1,74 +1,123 @@
 'use client';
 
-import {
-  Button,
-  Chip,
-  DataTable,
-  Typography,
-  useDataTableSelection,
-} from '@ordero/ui';
+import { Button, Chip, DataTable, Typography } from '@ordero/ui';
+import { useSelector } from '@tanstack/react-store';
 import { useMemo } from 'react';
-import { useEditableTableRows } from '@/lib/hooks/useEditableTableRows';
-import { getColumns } from './columns';
+import {
+  CollectionErrorSummary,
+  compareCollectionRows,
+  useEditableCollectionTable,
+} from '@/lib/components/EditableCollection';
+import { getPickedStockItemKeys } from '@/lib/domain/warehouses/stockSelection';
+import { getColumns, StockContext } from './columns';
 import { LossActions } from './LossActions';
-import type { LossEntriesProps, LossEntryFormValues } from './types';
+import type { LossEntriesProps, LossTableRow as ProductRow } from './types';
 import {
   createEmptyLossEntry,
   getLossEntriesCount,
   hasOnlyBlankLossEntry,
   isBlankLossEntry,
 } from './utils/entries';
+import {
+  editEntry,
+  removeEntries,
+  selectErrors,
+  validateEntries,
+} from './utils/entryCollection';
 
-const getRowId = (entry: LossEntryFormValues) => entry.clientId;
+const virtualization = {
+  threshold: 30,
+  estimateRowHeight: () => 73,
+};
 
-const getRowCheckboxAriaLabel = (entry: LossEntryFormValues) =>
+const sameTableRows = compareCollectionRows<ProductRow>((row) => row.stockItem);
+
+const getRowCheckboxAriaLabel = (entry: ProductRow) =>
   `Select ${entry.stockItem?.productVariant.name || 'loss entry'}`;
 
 export const LossEntries = ({
   disabled,
-  entries,
+  blurredFields,
   form,
   onComplete,
   pendingIntent,
 }: LossEntriesProps) => {
+  const entries: ProductRow[] = useSelector(
+    form.store,
+    (state) => state.values.lossEntries,
+    { compare: sameTableRows }
+  );
+  const entriesCount = useSelector(
+    form.store,
+    (state) =>
+      state.values.lossEntries.filter((entry) => !isBlankLossEntry(entry))
+        .length
+  );
+  const warehouseId = useSelector(
+    form.store,
+    (state) => state.values.warehouse?.id ?? null
+  );
+  // Rebuild once per stock selection change, never per cell or keystroke.
+  const stock = useMemo(
+    () => ({
+      warehouseId,
+      entries,
+      pickedKeys: getPickedStockItemKeys(entries),
+    }),
+    [entries, warehouseId]
+  );
   const lastEntry = entries.at(-1);
-  const { clearSelection, selectedRows, selection } = useDataTableSelection({
-    data: entries,
-    getRowCheckboxAriaLabel,
-    getRowId,
-    selectAllCheckboxAriaLabel: 'Select all loss entries',
-  });
-
   const {
+    bodyRef,
+    rowVirtualization,
+    errorRecovery,
+    getRowId,
+    clearSelection,
+    selectedCount,
+    selection,
     addRowButtonRef: addProductButtonRef,
     appendRowAndScroll,
     deleteRow: deleteEntry,
-    deleteRows,
-  } = useEditableTableRows({
-    rowsCount: entries.length,
+    deleteSelectedRows,
+  } = useEditableCollectionTable({
+    rows: entries,
+    virtualization,
+    getRowCheckboxAriaLabel,
+    selectAllCheckboxAriaLabel: 'Select all loss entries',
     getRows: () => form.state.values.lossEntries,
     isSubmitting: () => form.state.isSubmitting,
-    pushRow: (entry) => form.pushFieldValue('lossEntries', entry),
-    removeRow: (index) => form.removeFieldValue('lossEntries', index),
+    pushRow: (entry) =>
+      form.pushFieldValue('lossEntries', entry, { dontValidate: true }),
+    removeRows: (ids) => removeEntries({ form, ids, blurredFields }),
     createEmptyRow: createEmptyLossEntry,
     hasOnlyBlankRow: hasOnlyBlankLossEntry,
-    clearSelection,
   });
 
   const columns = useMemo(
     () =>
       getColumns({
-        form,
+        store: form.store,
+        blurredFields,
+        onEdit: (change) => editEntry(form, change),
         onDeleteEntry: deleteEntry,
       }),
-    [deleteEntry, form]
+    [deleteEntry, form, blurredFields]
   );
-  const entriesCount = entries.filter(
-    (entry) => !isBlankLossEntry(entry)
-  ).length;
-
+  const errorSummary = (
+    <CollectionErrorSummary
+      blurredFields={blurredFields}
+      {...errorRecovery}
+      store={form.store}
+      selectErrors={selectErrors}
+      disabled={disabled}
+      itemLabel="Product"
+    />
+  );
   return (
     <>
+      <form.Field name="lossEntries" validators={{ onChange: validateEntries }}>
+        {() => null}
+      </form.Field>
       <div className="flex flex-col gap-[var(--space-2)]">
         <div className="flex items-center gap-[var(--space-1)]">
           <Typography variant="h6">Loss products</Typography>
@@ -76,46 +125,62 @@ export const LossEntries = ({
             {entriesCount.toLocaleString('en-US')}
           </Chip>
         </div>
-        <DataTable
-          ariaLabel="Loss entries"
-          columns={columns}
-          data={entries}
-          emptyMessage="No products in this loss."
-          footer={
-            <div className="flex w-full flex-col">
-              <form.Subscribe selector={(state) => state.isSubmitting}>
-                {(isSubmitting) => (
-                  <Button
-                    disabled={
-                      disabled ||
-                      isSubmitting ||
-                      Boolean(lastEntry && !lastEntry.stockItem)
-                    }
-                    onClick={appendRowAndScroll}
-                    ref={addProductButtonRef}
-                    type="button"
-                    variant="text"
-                  >
-                    + Add another product
-                  </Button>
-                )}
-              </form.Subscribe>
-            </div>
-          }
-          getRowId={getRowId}
-          selection={selection}
-        />
+        <StockContext value={stock}>
+          <DataTable
+            rowVirtualization={rowVirtualization}
+            bodyRef={bodyRef}
+            ariaLabel="Loss entries"
+            columns={columns}
+            data={entries}
+            emptyMessage="No products in this loss."
+            footer={
+              <div className="flex w-full flex-col">
+                <form.Subscribe selector={(state) => state.isSubmitting}>
+                  {(isSubmitting) => (
+                    <Button
+                      disabled={
+                        disabled ||
+                        isSubmitting ||
+                        Boolean(lastEntry && !lastEntry.stockItem)
+                      }
+                      onClick={appendRowAndScroll}
+                      ref={addProductButtonRef}
+                      type="button"
+                      variant="text"
+                    >
+                      + Add another product
+                    </Button>
+                  )}
+                </form.Subscribe>
+              </div>
+            }
+            getRowId={getRowId}
+            selection={selection}
+          />
+        </StockContext>
       </div>
 
-      <LossActions
-        count={getLossEntriesCount(form.state.values)}
-        deleteDisabled={disabled || hasOnlyBlankLossEntry(entries)}
-        onClearSelection={clearSelection}
-        onComplete={onComplete}
-        onDeleteSelected={() => deleteRows(new Set(selectedRows.map(getRowId)))}
-        pendingIntent={pendingIntent}
-        selectedCount={selectedRows.length}
-      />
+      <form.Subscribe
+        selector={(state) =>
+          [
+            getLossEntriesCount(state.values),
+            hasOnlyBlankLossEntry(state.values.lossEntries),
+          ] as const
+        }
+      >
+        {([count, onlyBlank]) => (
+          <LossActions
+            errorSummary={errorSummary}
+            count={count}
+            deleteDisabled={disabled || onlyBlank}
+            onClearSelection={clearSelection}
+            onComplete={onComplete}
+            onDeleteSelected={deleteSelectedRows}
+            pendingIntent={pendingIntent}
+            selectedCount={selectedCount}
+          />
+        )}
+      </form.Subscribe>
     </>
   );
 };

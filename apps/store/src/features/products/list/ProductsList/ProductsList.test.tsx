@@ -71,6 +71,7 @@ const productGroup = {
   category: {
     id: 2,
     name: 'Footwear',
+    status: 'ACTIVE' as const,
     createdAt: '2026-07-01T07:20:30.291Z',
   },
 };
@@ -188,6 +189,9 @@ describe('ProductsList', () => {
     expect(screen.getByText('Active')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Copy SKU' })).toBeVisible();
     expect(screen.getByRole('button', { name: 'Copy barcode' })).toBeVisible();
+    expect(
+      screen.getByRole('link', { name: 'Running Shoes / Blue / 42' })
+    ).toHaveAttribute('href', '/products/2?variant=1');
     expect(screen.getByRole('link', { name: 'Running Shoes' })).toHaveAttribute(
       'href',
       '/products/2'

@@ -1,7 +1,10 @@
-import Link from 'next/link';
 import { getUnitOfMeasurementLabel } from '@/features/units-of-measurement';
 import { getProductDetailRoute } from '@/lib/client/routes';
-import { ProductExtendedTableCell } from '@/lib/components/TableCell';
+import {
+  ProductExtendedTableCell,
+  TableLink,
+  tableLinkUnderlineClassName,
+} from '@/lib/components/TableCell';
 import type {
   ProductGroup,
   ProductVariantListItem,
@@ -21,15 +24,17 @@ export const productGroupColumns: DataTableColumnDef<ProductGroup>[] = [
     accessorKey: 'name',
     cell: ({ row }) => (
       <DataTableCell>
-        <Link
-          className="group inline-flex max-w-full items-center gap-[var(--space-2)] rounded-[var(--radius-sm)] font-600 outline-none transition-colors hover:text-[var(--color-text-body)] focus-visible:ring-2 focus-visible:ring-ring"
+        <TableLink
+          className="group inline-flex items-center gap-[var(--space-2)] hover:no-underline [@media(hover:none)]:no-underline"
           href={getProductDetailRoute(row.original.id)}
         >
           <ImagePlaceholder name={row.original.name} />
-          <span className="min-w-0 group-hover:underline">
+          <span
+            className={`min-w-0 group-hover:underline ${tableLinkUnderlineClassName}`}
+          >
             {row.original.name}
           </span>
-        </Link>
+        </TableLink>
       </DataTableCell>
     ),
     header: ({ column }) => (
@@ -85,6 +90,7 @@ export const productVariantColumns: DataTableColumnDef<ProductVariantListItem>[]
       accessorKey: 'name',
       cell: ({ row }) => (
         <ProductExtendedTableCell
+          href={getProductDetailRoute(row.original.product.id, row.original.id)}
           name={row.original.name}
           sku={row.original.sku}
         />
@@ -152,12 +158,12 @@ export const productVariantColumns: DataTableColumnDef<ProductVariantListItem>[]
       accessorKey: 'product.name',
       cell: ({ row }) => (
         <DataTableCell>
-          <Link
-            className="rounded-[var(--radius-sm)] outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+          <TableLink
+            emphasis="secondary"
             href={getProductDetailRoute(row.original.product.id)}
           >
             {row.original.product.name}
-          </Link>
+          </TableLink>
         </DataTableCell>
       ),
       enableSorting: false,

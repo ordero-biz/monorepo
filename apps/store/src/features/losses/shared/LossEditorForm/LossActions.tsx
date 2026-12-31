@@ -9,6 +9,7 @@ import type { LossActionsProps } from './types';
 
 export const LossActions = ({
   count,
+  errorSummary,
   deleteDisabled = false,
   selectedCount,
   onClearSelection,
@@ -25,21 +26,36 @@ export const LossActions = ({
     <>
       <div aria-hidden="true" className="h-[var(--space-12)]" />
       <BaseLayoutContextualActionBar>
-        {selectedCount > 0 ? (
-          <ContextualActionBar.Root ariaLabel="Loss entry bulk actions">
-            <ContextualActionBar.Left>
-              <Typography variant="body2">{selectedCount} selected</Typography>
-              <Button
-                color="inherit"
-                onClick={onClearSelection}
-                size="s"
-                type="button"
-                variant="text"
-              >
-                Clear selection
-              </Button>
-            </ContextualActionBar.Left>
-            <ContextualActionBar.Right>
+        <ContextualActionBar.Root
+          ariaLabel={
+            selectedCount > 0 ? 'Loss entry bulk actions' : 'Loss actions'
+          }
+        >
+          <ContextualActionBar.Left>
+            {selectedCount > 0 ? (
+              <>
+                <Typography variant="body2">
+                  {selectedCount} selected
+                </Typography>
+                <Button
+                  color="inherit"
+                  onClick={onClearSelection}
+                  size="s"
+                  type="button"
+                  variant="text"
+                >
+                  Clear selection
+                </Button>
+              </>
+            ) : (
+              <Typography variant="body2">
+                {count} {count === 1 ? 'product' : 'products'}
+              </Typography>
+            )}
+            {errorSummary}
+          </ContextualActionBar.Left>
+          <ContextualActionBar.Right>
+            {selectedCount > 0 ? (
               <Button
                 color="error"
                 disabled={deleteDisabled}
@@ -51,16 +67,7 @@ export const LossActions = ({
               >
                 Delete
               </Button>
-            </ContextualActionBar.Right>
-          </ContextualActionBar.Root>
-        ) : (
-          <ContextualActionBar.Root ariaLabel="Loss actions">
-            <ContextualActionBar.Left>
-              <Typography variant="body2">
-                {count} {count === 1 ? 'product' : 'products'}
-              </Typography>
-            </ContextualActionBar.Left>
-            <ContextualActionBar.Right>
+            ) : (
               <div className="flex items-center gap-[var(--space-1)]">
                 <FormConflictResolver.ReviewButton />
                 <Button
@@ -84,9 +91,9 @@ export const LossActions = ({
                     : 'Finalize loss'}
                 </Button>
               </div>
-            </ContextualActionBar.Right>
-          </ContextualActionBar.Root>
-        )}
+            )}
+          </ContextualActionBar.Right>
+        </ContextualActionBar.Root>
       </BaseLayoutContextualActionBar>
       <Dialog.Root
         onOpenChange={setCompleteDialogOpen}

@@ -2,8 +2,9 @@ import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { prepareStoreSetup } from '@/test/prepareSetup';
 import { ProductExtendedTableCell } from './ProductExtendedTableCell';
+import type { ProductExtendedTableCellProps } from './types';
 
-const { setup } = prepareStoreSetup({
+const { setup } = prepareStoreSetup<ProductExtendedTableCellProps>({
   component: ProductExtendedTableCell,
   props: {
     name: 'Jasmine Rice 5kg',
@@ -37,5 +38,15 @@ describe('ProductExtendedTableCell', () => {
 
     expect(writeTextSpy).toHaveBeenCalledWith('RICE-5KG');
     expect(await screen.findByRole('button', { name: 'Copied' })).toBeVisible();
+  });
+
+  it('links the product name when href is provided while keeping the copy button outside the link', () => {
+    setup({ href: '/products/2?variant=1' });
+
+    const link = screen.getByRole('link', { name: 'Jasmine Rice 5kg' });
+    const copyButton = screen.getByRole('button', { name: 'Copy SKU' });
+
+    expect(link).toHaveAttribute('href', '/products/2?variant=1');
+    expect(link).not.toContainElement(copyButton);
   });
 });

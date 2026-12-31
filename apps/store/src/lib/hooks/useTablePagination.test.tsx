@@ -1,5 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import type { PageMetadata } from '@/lib/server/types';
+import { PAGE_SIZE_OPTIONS } from '@/lib/utils/url';
 import {
   useControlledTablePagination,
   useTablePagination,
@@ -51,6 +52,7 @@ describe('useTablePagination', () => {
     expect(result.current.count).toBe(42);
     expect(result.current.page).toBe(1);
     expect(result.current.rowsPerPage).toBe(10);
+    expect(result.current.rowsPerPageOptions).toBe(PAGE_SIZE_OPTIONS);
     expect(navigationMocks.replace).not.toHaveBeenCalled();
   });
 

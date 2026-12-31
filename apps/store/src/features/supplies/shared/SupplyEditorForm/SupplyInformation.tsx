@@ -27,7 +27,7 @@ export const SupplyInformation = ({
       </Card.Header>
       <Card.Content>
         <div
-          data-supply-information=""
+          data-entry-information=""
           className="grid gap-[var(--space-2)] sm:grid-cols-2"
         >
           <form.Field

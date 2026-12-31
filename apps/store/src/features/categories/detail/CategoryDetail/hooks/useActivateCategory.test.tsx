@@ -125,4 +125,29 @@ describe('useActivateCategory', () => {
     expect(onActivated).not.toHaveBeenCalled();
     expect(result.current.isActivating).toBe(false);
   });
+
+  it('shows parent-activation guidance when activating under a draft parent', async () => {
+    updateCategoryMock.mockResolvedValue({
+      ok: false,
+      error: {
+        status: 409,
+        code: API_ERROR_CODES.ACTIVE_CATEGORY_REQUIRES_ACTIVE_PARENT,
+        message:
+          "Active category 'Sneakers' cannot be assigned to draft parent category 'Shoes'.",
+      },
+    });
+    const { onActivated, result } = setupActivateCategoryHook();
+
+    act(() => {
+      result.current.handleActivate();
+    });
+
+    await waitFor(() =>
+      expect(addToastMock).toHaveBeenCalledWith({
+        description: 'Activate the parent category first',
+        type: 'error',
+      })
+    );
+    expect(onActivated).not.toHaveBeenCalled();
+  });
 });

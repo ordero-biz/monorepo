@@ -53,10 +53,10 @@ describe('SupplierDetailHeader', () => {
 
     setup();
 
-    await user.click(screen.getByRole('button', { name: 'Publish' }));
+    await user.click(screen.getByRole('button', { name: 'Activate' }));
 
     expect(
-      screen.getByRole('dialog', { name: 'Publish supplier' })
+      screen.getByRole('dialog', { name: 'Activate supplier' })
     ).toBeVisible();
     expect(
       screen.getByText(
@@ -81,7 +81,7 @@ describe('SupplierDetailHeader', () => {
     });
 
     expect(
-      screen.queryByRole('button', { name: 'Publish' })
+      screen.queryByRole('button', { name: 'Activate' })
     ).not.toBeInTheDocument();
 
     await user.click(

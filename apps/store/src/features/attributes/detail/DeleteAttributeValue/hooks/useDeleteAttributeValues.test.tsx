@@ -1,5 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { deleteAttributeValues } from '@/lib/client/api/attributes';
+import { API_ERROR_CODES } from '@/lib/constants/apiErrorCodes';
 import {
   createTestQueryClient,
   createTestQueryProvider,
@@ -100,5 +101,29 @@ describe('useDeleteAttributeValues', () => {
     );
     expect(onDeleted).not.toHaveBeenCalled();
     expect(result.current.isDeleting).toBe(false);
+  });
+
+  it('resolves known backend error codes through getApiErrorMessage', async () => {
+    deleteAttributeValuesMock.mockResolvedValue({
+      ok: false,
+      error: {
+        status: 409,
+        code: API_ERROR_CODES.ATTRIBUTE_VALUE_MODIFICATION_NOT_ALLOWED,
+        message: 'Conflict',
+      },
+    });
+    const { onDeleted, result } = setupDeleteAttributeValuesHook();
+
+    act(() => {
+      result.current.handleDelete();
+    });
+
+    await waitFor(() =>
+      expect(addToastMock).toHaveBeenCalledWith({
+        description: 'Active attribute values cannot be edited',
+        type: 'error',
+      })
+    );
+    expect(onDeleted).not.toHaveBeenCalled();
   });
 });

@@ -94,7 +94,7 @@ describe('useCreateLossForm', () => {
     [
       'complete',
       LOSS_STATUS.COMPLETED,
-      'Loss completed. It can no longer be edited.',
+      'Loss finalized. It can no longer be edited.',
     ],
   ] as const)('creates a loss with %s intent and reports the result', async (intent, status, message) => {
     const savedLoss = { ...loss, status };
@@ -144,7 +144,7 @@ describe('useCreateLossForm', () => {
     await user.click(screen.getByRole('button', { name: 'Submit' }));
 
     expect(
-      await screen.findByText('Add at least one product before completing.')
+      await screen.findByText('Add at least one product before finalizing.')
     ).toBeVisible();
     expect(submitCreateLossMock).not.toHaveBeenCalled();
     expect(hookProps.onCreated).not.toHaveBeenCalled();

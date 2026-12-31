@@ -3,9 +3,9 @@ import {
   type DataTableColumnDef,
   DataTableColumnHeader,
 } from '@ordero/ui';
-import Link from 'next/link';
 import { getSurplusDetailRoute } from '@/lib/client/routes';
 import { CurrencyValue } from '@/lib/components/CurrencyValue';
+import { TableLink } from '@/lib/components/TableCell';
 import type { Surplus } from '@/lib/domain/surpluses/types';
 import { formatDate } from '@/lib/utils/formatDate';
 import { SurplusStatusChip } from '../../shared/SurplusStatusChip';
@@ -19,12 +19,9 @@ export const columns: DataTableColumnDef<Surplus>[] = [
     ),
     cell: ({ row }) => (
       <DataTableCell>
-        <Link
-          className="rounded-[var(--radius-sm)] font-600 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
-          href={getSurplusDetailRoute(row.original.id)}
-        >
+        <TableLink href={getSurplusDetailRoute(row.original.id)}>
           {row.original.surplusNumber}
-        </Link>
+        </TableLink>
       </DataTableCell>
     ),
   },

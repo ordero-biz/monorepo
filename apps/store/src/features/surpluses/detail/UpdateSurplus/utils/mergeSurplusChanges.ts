@@ -37,7 +37,7 @@ const describeValue = (value: SurplusFormValues[keyof SurplusFormValues]) => {
             (entry, index) =>
               `${index + 1}. ${entry.productVariant?.name || 'No product selected'}; ` +
               `quantity: ${entry.quantity ?? '(empty)'}; ` +
-              `unit: ${entry.unitOfMeasurement?.name || '(none)'}; ` +
+              `unit: ${entry.productVariant?.unitOfMeasurement?.name || '(none)'}; ` +
               `unit price: ${entry.unitCost ?? '(empty)'}; ` +
               `comment: ${entry.comment || '(empty)'}`
           )

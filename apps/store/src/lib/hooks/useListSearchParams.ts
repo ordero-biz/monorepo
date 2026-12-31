@@ -60,6 +60,7 @@ export const useListSearchParams = ({
   >();
   const currentSearchParams = pendingSearchParams ?? searchParams;
   const requestedPage = searchParams.get('page');
+  const requestedSize = searchParams.get('size');
   const currentPaginationInput = useMemo(
     () =>
       currentSearchParams.has('page') || currentSearchParams.has('size')
@@ -153,18 +154,32 @@ export const useListSearchParams = ({
       return;
     }
 
-    const settledPage =
-      searchParams.has('page') || searchParams.has('size')
-        ? (getPaginationSearchInput(searchParams).page ?? DEFAULT_PAGE.page)
-        : (paginationInput?.page ?? DEFAULT_PAGE.page);
+    const hasPaginationParams =
+      searchParams.has('page') || searchParams.has('size');
+    const settledPagination = hasPaginationParams
+      ? getPaginationSearchInput(searchParams)
+      : paginationInput;
+    const settledPage = settledPagination?.page ?? DEFAULT_PAGE.page;
+    const settledSize = settledPagination?.size ?? DEFAULT_PAGE.size;
+    const shouldReplacePage =
+      requestedPage !== null && requestedPage !== String(settledPage);
+    const shouldReplaceSize =
+      requestedSize !== null && requestedSize !== String(settledSize);
 
-    if (requestedPage === null || requestedPage === String(settledPage)) {
+    if (!shouldReplacePage && !shouldReplaceSize) {
       return;
     }
 
     const nextSearchParams = new URLSearchParams(searchParams.toString());
 
-    nextSearchParams.set('page', String(settledPage));
+    if (shouldReplacePage) {
+      nextSearchParams.set('page', String(settledPage));
+    }
+
+    if (shouldReplaceSize) {
+      nextSearchParams.set('size', String(settledSize));
+    }
+
     latestSearchParamsRef.current = nextSearchParams;
     pendingQueueRef.current = [getCanonicalSearchParamsKey(nextSearchParams)];
     setPendingSearchParams(nextSearchParams);
@@ -173,9 +188,11 @@ export const useListSearchParams = ({
     });
   }, [
     paginationInput?.page,
+    paginationInput?.size,
     pathname,
     pendingSearchParams,
     requestedPage,
+    requestedSize,
     router,
     searchParams,
   ]);

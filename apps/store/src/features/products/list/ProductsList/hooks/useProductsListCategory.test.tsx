@@ -2,7 +2,9 @@ import { act, renderHook } from '@testing-library/react';
 import { useProductsListCategory } from './useProductsListCategory';
 
 const categoryQueryMocks = vi.hoisted(() => ({
-  data: undefined as { id: number; name: string } | undefined,
+  data: undefined as
+    | { id: number; name: string; status: 'ACTIVE' | 'DRAFT' }
+    | undefined,
   isError: false,
 }));
 
@@ -30,7 +32,7 @@ describe('useProductsListCategory', () => {
     );
 
     act(() => {
-      result.current.setCategory({ id: 5, name: 'Coffee' });
+      result.current.setCategory({ id: 5, name: 'Coffee', status: 'ACTIVE' });
     });
 
     const nextSearchParams = new URLSearchParams();
@@ -38,7 +40,11 @@ describe('useProductsListCategory', () => {
     expect(nextSearchParams.get('categoryId')).toBe('5');
 
     rerender({ searchParams: nextSearchParams });
-    expect(result.current.category).toEqual({ id: 5, name: 'Coffee' });
+    expect(result.current.category).toEqual({
+      id: 5,
+      name: 'Coffee',
+      status: 'ACTIVE',
+    });
 
     act(() => {
       result.current.setCategory(null);
@@ -60,7 +66,7 @@ describe('useProductsListCategory', () => {
     );
 
     act(() => {
-      result.current.setCategory({ id: 5, name: 'Coffee' });
+      result.current.setCategory({ id: 5, name: 'Coffee', status: 'ACTIVE' });
     });
 
     expect(resetPaginationMock).not.toHaveBeenCalled();
@@ -76,9 +82,13 @@ describe('useProductsListCategory', () => {
 
     expect(result.current.category).toEqual({ id: 9, name: 'Loading...' });
 
-    categoryQueryMocks.data = { id: 9, name: 'Tea' };
+    categoryQueryMocks.data = { id: 9, name: 'Tea', status: 'ACTIVE' };
     rerender();
-    expect(result.current.category).toEqual({ id: 9, name: 'Tea' });
+    expect(result.current.category).toEqual({
+      id: 9,
+      name: 'Tea',
+      status: 'ACTIVE',
+    });
 
     categoryQueryMocks.data = undefined;
     categoryQueryMocks.isError = true;
@@ -100,17 +110,46 @@ describe('useProductsListCategory', () => {
     );
 
     act(() => {
-      result.current.setCategory({ id: 5, name: 'Coffee' });
+      result.current.setCategory({ id: 5, name: 'Coffee', status: 'ACTIVE' });
     });
 
     rerender({ searchParams: new URLSearchParams('categoryId=5') });
-    expect(result.current.category).toEqual({ id: 5, name: 'Coffee' });
+    expect(result.current.category).toEqual({
+      id: 5,
+      name: 'Coffee',
+      status: 'ACTIVE',
+    });
 
     categoryQueryMocks.isError = true;
     rerender({ searchParams: new URLSearchParams('categoryId=5') });
     expect(result.current.category).toEqual({
       id: 5,
       name: 'Unknown category',
+    });
+  });
+
+  it('keeps cached name and status when a background refetch fails', () => {
+    categoryQueryMocks.data = { id: 9, name: 'Tea', status: 'DRAFT' };
+
+    const { rerender, result } = renderHook(() =>
+      useProductsListCategory({
+        resetPagination: resetPaginationMock,
+        searchParams: new URLSearchParams('categoryId=9'),
+      })
+    );
+
+    expect(result.current.category).toEqual({
+      id: 9,
+      name: 'Tea',
+      status: 'DRAFT',
+    });
+
+    categoryQueryMocks.isError = true;
+    rerender();
+    expect(result.current.category).toEqual({
+      id: 9,
+      name: 'Tea',
+      status: 'DRAFT',
     });
   });
 });
