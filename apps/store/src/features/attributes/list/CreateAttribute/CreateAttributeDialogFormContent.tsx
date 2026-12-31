@@ -137,7 +137,7 @@ export const CreateAttributeDialogFormContent = ({
       >
         {([status, isSubmitting]) => (
           <Dialog.Footer closeDisabled={isSubmitting}>
-            <Button type="submit">
+            <Button disabled={isSubmitting} type="submit">
               {isSubmitting
                 ? status === ATTRIBUTE_STATUS.DRAFT
                   ? 'Saving...'

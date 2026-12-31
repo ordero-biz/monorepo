@@ -26,10 +26,12 @@ const category = {
   id: 2,
   name: 'Sneakers',
   sortOrder: 15,
+  status: 'DRAFT' as const,
   createdAt: '2026-07-01T11:22:53.562Z',
   parentCategory: {
     id: 1,
     name: 'Shoes',
+    status: 'ACTIVE' as const,
     createdAt: '2026-07-01T10:54:34.839Z',
   },
 };
@@ -56,6 +58,7 @@ describe('UpdateCategoryDialog', () => {
             id: 1,
             name: 'Shoes',
             sortOrder: 10,
+            status: 'ACTIVE',
             createdAt: '2026-07-01T10:54:34.839Z',
           },
           category,
@@ -185,23 +188,30 @@ describe('UpdateCategoryDialog', () => {
     });
   });
 
-  it('maps backend parentId errors to the parent category field', async () => {
+  it('maps backend INVALID_PARENT_CATEGORY errors to the parent category field', async () => {
     const user = userEvent.setup();
     updateCategoryMock.mockResolvedValue({
       ok: false,
       error: {
-        status: 422,
-        message: 'Update failed',
-        fieldErrors: { parentId: 'Invalid parent category' },
+        status: 400,
+        code: 'INVALID_PARENT_CATEGORY',
+        message:
+          'Cannot assign category Running as parent of category Sneakers, because it is nested.',
       },
     });
     setup();
     await user.type(screen.getByRole('textbox', { name: 'Name' }), ' changed');
     await user.click(screen.getByRole('button', { name: 'Save' }));
-    expect(await screen.findByText('Invalid parent category')).toBeVisible();
+    expect(
+      await screen.findByText(
+        'A category cannot be assigned to one of its subcategories'
+      )
+    ).toBeVisible();
     expect(
       screen.getByRole('combobox', { name: 'Parent category' })
-    ).toHaveAccessibleDescription('Invalid parent category');
+    ).toHaveAccessibleDescription(
+      'A category cannot be assigned to one of its subcategories'
+    );
   });
 
   it('prevents the category itself from being selected as a parent', async () => {
@@ -220,7 +230,7 @@ describe('UpdateCategoryDialog', () => {
 
     expect(await screen.findByRole('option', { name: 'Shoes' })).toBeVisible();
     expect(
-      await screen.findByRole('option', { name: 'Sneakers' })
+      await screen.findByRole('option', { name: /^Sneakers\b/ })
     ).toHaveAttribute('aria-disabled', 'true');
   });
 

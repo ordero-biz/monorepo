@@ -212,6 +212,44 @@ describe('CreateSurplus', () => {
     mocks.replace.mockReset();
   });
 
+  it('focuses the rejected price and keeps unrelated row errors during correction', async () => {
+    const user = userEvent.setup();
+    createSurplusMock.mockResolvedValueOnce({
+      ok: false,
+      error: {
+        status: 400,
+        message: 'Review products',
+        fieldErrors: {
+          'surplusEntries[0].unitCost': 'Cost rejected',
+          'surplusEntries.0.comment': 'Explain the price',
+          'surplusEntries.0': 'Check this product',
+          surplusEntries: 'Review the list',
+        },
+      },
+    });
+    setup();
+    await fillMetadata(user);
+    await addCompleteEntry(user);
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+    const price = screen.getByLabelText('Unit price for row 1');
+    await waitFor(() => expect(price).toHaveFocus());
+    expect(price).toHaveAccessibleDescription('Cost rejected');
+    expect(screen.getByText('Row 1: Check this product')).toBeVisible();
+    await user.clear(price);
+    await user.type(price, '0');
+    expect(screen.queryByText('Cost rejected')).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('Row 1: Check this product')
+    ).not.toBeInTheDocument();
+    expect(screen.getByText('Review the list')).toBeVisible();
+    await user.click(
+      screen.getByRole('button', { name: 'Go to first product error' })
+    );
+    const comment = screen.getByLabelText('Comment for row 1');
+    await waitFor(() => expect(comment).toHaveFocus());
+    expect(comment).toHaveAccessibleDescription('Explain the price');
+  });
+
   it('validates surplus number after blur and clears the error when corrected', async () => {
     const user = userEvent.setup();
     setup();
@@ -410,7 +448,7 @@ describe('CreateSurplus', () => {
     );
 
     expect(
-      await screen.findByText('Add at least one product before completing.')
+      await screen.findByText('Add at least one product before finalizing.')
     ).toBeVisible();
     expect(createSurplusMock).not.toHaveBeenCalled();
   });
@@ -426,7 +464,7 @@ describe('CreateSurplus', () => {
       ).getByRole('button', { name: 'Finalize surplus' })
     );
     expect(
-      await screen.findByText('Add at least one product before completing.')
+      await screen.findByText('Add at least one product before finalizing.')
     ).toBeVisible();
 
     const product = screen.getByRole('combobox', { name: 'Product for row 1' });

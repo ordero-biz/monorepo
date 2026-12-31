@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import type { CollectionBlurStore } from '@/lib/components/EditableCollection';
 import type {
   PendingSourceWarehouseChange,
   TransferForm,
@@ -12,30 +13,32 @@ import { createEmptyTransferEntry } from '../utils/entries';
  * Transfer rows are lines of the source warehouse stock, so switching the
  * source drops them. Ask before discarding picked products.
  */
-export const useSourceWarehouseChange = (form: TransferForm) => {
+export const useSourceWarehouseChange = (
+  form: TransferForm,
+  blurredFields: CollectionBlurStore
+) => {
   const nextClientId = useRef(0);
   const [pendingChange, setPendingChange] =
     useState<PendingSourceWarehouseChange | null>(null);
 
-  const clearEntries = async () => {
-    const count = form.getFieldValue('transferEntries').length;
-    // Removing rows (instead of replacing the array) also drops their errors.
-    for (let index = count - 1; index >= 0; index -= 1) {
-      await form.removeFieldValue('transferEntries', index);
-    }
-    form.pushFieldValue(
-      'transferEntries',
-      createEmptyTransferEntry(`source-change-${nextClientId.current++}`)
-    );
-  };
-
-  const applyChange = async (
+  const applyChange = (
     warehouse: TransferWarehouseSelection | null,
     removeEntries: boolean
   ) => {
     form.setFieldValue('sourceWarehouse', warehouse);
     if (removeEntries) {
-      await clearEntries();
+      blurredFields.actions.reset();
+      form.setFieldValue(
+        'transferEntries',
+        [createEmptyTransferEntry(`source-change-${nextClientId.current++}`)],
+        { dontValidate: true }
+      );
+      form.setFieldMeta('transferEntries', (prev) => ({
+        ...prev,
+        errorMap: {},
+        errorSourceMap: {},
+        isBlurred: false,
+      }));
     }
   };
 
@@ -50,20 +53,20 @@ export const useSourceWarehouseChange = (form: TransferForm) => {
       .some((entry) => entry.stockItem !== null);
 
     if (!hasPickedProducts) {
-      void applyChange(warehouse, false);
+      applyChange(warehouse, false);
       return;
     }
 
     setPendingChange({ warehouse });
   };
 
-  const confirmChange = async () => {
+  const confirmChange = () => {
     if (!pendingChange) {
       return;
     }
 
     setPendingChange(null);
-    await applyChange(pendingChange.warehouse, true);
+    applyChange(pendingChange.warehouse, true);
   };
 
   const cancelChange = () => setPendingChange(null);

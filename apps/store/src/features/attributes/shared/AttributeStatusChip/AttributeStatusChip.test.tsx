@@ -20,11 +20,4 @@ describe('AttributeStatusChip', () => {
 
     expect(screen.getByText(label)).toBeVisible();
   });
-
-  it('renders nothing when an attribute has no status', () => {
-    setup({ status: undefined });
-
-    expect(screen.queryByText('Active')).not.toBeInTheDocument();
-    expect(screen.queryByText('Draft')).not.toBeInTheDocument();
-  });
 });

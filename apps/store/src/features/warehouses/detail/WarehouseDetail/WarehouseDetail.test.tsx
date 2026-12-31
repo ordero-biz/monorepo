@@ -126,6 +126,7 @@ describe('WarehouseDetail', () => {
     );
 
     expect(await screen.findByText('Active')).toBeVisible();
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: 'Activate' })
     ).not.toBeInTheDocument();
@@ -152,6 +153,9 @@ describe('WarehouseDetail', () => {
       await screen.findByRole('table', { name: 'Warehouse products' })
     ).toBeVisible();
     expect(screen.getByText('Draft')).toBeVisible();
+    expect(screen.getByRole('note')).toHaveTextContent(
+      'Draft. This warehouse cannot be used in supplies, transfers, or other stock operations until you activate it.'
+    );
     expect(screen.getByRole('button', { name: 'Activate' })).toBeVisible();
     expect(screen.getByText('123 Commerce Ave')).toBeVisible();
     expect(screen.getByText('Primary stock location')).toBeVisible();
@@ -166,6 +170,7 @@ describe('WarehouseDetail', () => {
     setup();
 
     expect(await screen.findByText('Active')).toBeVisible();
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: 'Activate' })
     ).not.toBeInTheDocument();

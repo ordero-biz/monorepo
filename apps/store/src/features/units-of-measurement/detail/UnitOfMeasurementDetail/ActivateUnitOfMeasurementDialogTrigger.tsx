@@ -18,7 +18,7 @@ export const ActivateUnitOfMeasurementDialogTrigger = ({
         size="m"
         type="button"
       >
-        Publish
+        Activate
       </Button>
       <ActivateUnitOfMeasurementDialog
         onOpenChange={setOpen}

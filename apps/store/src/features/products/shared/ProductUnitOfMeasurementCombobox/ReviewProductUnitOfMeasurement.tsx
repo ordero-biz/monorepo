@@ -19,6 +19,8 @@ export const ReviewProductUnitOfMeasurement = ({
     useReviewProductUnitOfMeasurement(unitOfMeasurement.id);
   const currentUnit = unitOfMeasurementQuery.data;
   const isActive = currentUnit?.status === UNIT_OF_MEASUREMENT_STATUS.ACTIVE;
+  const isDraft = currentUnit?.status === UNIT_OF_MEASUREMENT_STATUS.DRAFT;
+  const isUnsupportedStatus = Boolean(currentUnit && !isActive && !isDraft);
   const canSelect =
     !unitOfMeasurementQuery.isFetching &&
     !unitOfMeasurementQuery.isError &&
@@ -26,7 +28,7 @@ export const ReviewProductUnitOfMeasurement = ({
   const canActivate =
     !unitOfMeasurementQuery.isFetching &&
     !unitOfMeasurementQuery.isError &&
-    currentUnit?.status === UNIT_OF_MEASUREMENT_STATUS.DRAFT;
+    isDraft;
 
   const activateAndSelect = async () => {
     onBusyChange(true);
@@ -144,14 +146,12 @@ export const ReviewProductUnitOfMeasurement = ({
               your changes. Symbol and comment remain editable.
             </Alert>
           </div>
-          {currentUnit &&
-            !currentUnit.status &&
-            !unitOfMeasurementQuery.isError && (
-              <Alert role="alert" severity="warning">
-                Unit of measurement status is unavailable. Check its full
-                details before continuing.
-              </Alert>
-            )}
+          {!unitOfMeasurementQuery.isError && isUnsupportedStatus && (
+            <Alert role="alert" severity="warning">
+              This unit of measurement cannot be activated or selected here.
+              Check its full details before continuing.
+            </Alert>
+          )}
           <Typography variant="body2">
             <a
               className="inline-flex items-center gap-[var(--space-0-5)] text-primary underline"

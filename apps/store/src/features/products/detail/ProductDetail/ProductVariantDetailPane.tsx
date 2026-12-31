@@ -125,7 +125,7 @@ export const ProductVariantDetailPane = ({
       <Card.Content>
         <div className="flex flex-col gap-[var(--space-2)]">
           {isVariantDraft && !isEditing && (
-            <Alert severity="neutral" variant="soft">
+            <Alert severity="neutral">
               <strong>Draft.</strong>{' '}
               {isProductDraft
                 ? 'Activate the product first before activating this variant.'

@@ -326,7 +326,7 @@ describe('CreateAttributeDialog', () => {
 
     await user.click(createButton);
 
-    expect(createButton).toBeEnabled();
+    expect(createButton).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Saving...' })).toBeVisible();
     expect(attributeValueField).toBeDisabled();
     expect(addAnotherValueButton).toBeDisabled();
@@ -352,10 +352,11 @@ describe('CreateAttributeDialog', () => {
     createAttributeMock.mockResolvedValue({
       ok: false,
       error: {
-        status: 422,
-        message: 'Attribute creation failed.',
-        fieldErrors: {
-          name: 'Attribute name already exists.',
+        status: 409,
+        code: 'ATTRIBUTE_NAME_ALREADY_EXISTS',
+        message: 'Attribute with this name already exists.',
+        details: {
+          name: 'Material',
         },
       },
     });
@@ -380,16 +381,13 @@ describe('CreateAttributeDialog', () => {
       attributeValues: [],
     });
     expect(
-      await within(dialog).findByText('Attribute name already exists.')
+      await within(dialog).findByText(
+        'An attribute with this name already exists'
+      )
     ).toBeVisible();
     expect(nameField).toHaveAccessibleDescription(
-      'Attribute name already exists.'
+      'An attribute with this name already exists'
     );
-    expect(
-      await screen.findByRole('dialog', {
-        name: 'Attribute creation failed.',
-      })
-    ).toBeVisible();
     expect(onOpenChangeMock).not.toHaveBeenCalledWith(false);
     expect(nameField).toHaveValue('Material');
     expect(routerPushMock).not.toHaveBeenCalled();

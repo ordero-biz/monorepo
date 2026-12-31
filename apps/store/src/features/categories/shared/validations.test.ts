@@ -18,7 +18,9 @@ describe('category validations', () => {
 
   it('accepts a selected or absent parent category', () => {
     expect(
-      validateCategoryParent({ value: { id: 1, name: 'Shoes' } })
+      validateCategoryParent({
+        value: { id: 1, name: 'Shoes', status: CATEGORY_STATUS.ACTIVE },
+      })
     ).toBeUndefined();
     expect(validateCategoryParent({ value: null })).toBeUndefined();
   });

@@ -10,6 +10,7 @@ import type { SurplusActionsProps } from './types';
 
 export const SurplusActions = ({
   count,
+  errorSummary,
   deleteDisabled = false,
   selectedCount,
   onClearSelection,
@@ -27,21 +28,39 @@ export const SurplusActions = ({
     <>
       <div aria-hidden="true" className="h-[var(--space-12)]" />
       <BaseLayoutContextualActionBar>
-        {selectedCount > 0 ? (
-          <ContextualActionBar.Root ariaLabel="Surplus entry bulk actions">
-            <ContextualActionBar.Left>
-              <Typography variant="body2">{selectedCount} selected</Typography>
-              <Button
-                color="inherit"
-                onClick={onClearSelection}
-                size="s"
-                type="button"
-                variant="text"
-              >
-                Clear selection
-              </Button>
-            </ContextualActionBar.Left>
-            <ContextualActionBar.Right>
+        <ContextualActionBar.Root
+          ariaLabel={
+            selectedCount > 0
+              ? 'Surplus entry bulk actions'
+              : 'Surplus creation actions'
+          }
+        >
+          <ContextualActionBar.Left>
+            {selectedCount > 0 ? (
+              <>
+                <Typography variant="body2">
+                  {selectedCount} selected
+                </Typography>
+                <Button
+                  color="inherit"
+                  onClick={onClearSelection}
+                  size="s"
+                  type="button"
+                  variant="text"
+                >
+                  Clear selection
+                </Button>
+              </>
+            ) : (
+              <Typography variant="body2">
+                {count} {count === 1 ? 'product' : 'products'} · Total{' '}
+                <CurrencyValue currency="USD" value={total} />
+              </Typography>
+            )}
+            {errorSummary}
+          </ContextualActionBar.Left>
+          <ContextualActionBar.Right>
+            {selectedCount > 0 ? (
               <Button
                 color="error"
                 disabled={deleteDisabled}
@@ -53,17 +72,7 @@ export const SurplusActions = ({
               >
                 Delete
               </Button>
-            </ContextualActionBar.Right>
-          </ContextualActionBar.Root>
-        ) : (
-          <ContextualActionBar.Root ariaLabel="Surplus creation actions">
-            <ContextualActionBar.Left>
-              <Typography variant="body2">
-                {count} {count === 1 ? 'product' : 'products'} · Total{' '}
-                <CurrencyValue currency="USD" value={total} />
-              </Typography>
-            </ContextualActionBar.Left>
-            <ContextualActionBar.Right>
+            ) : (
               <div className="flex items-center gap-[var(--space-1)]">
                 <FormConflictResolver.ReviewButton />
                 <Button
@@ -87,9 +96,9 @@ export const SurplusActions = ({
                     : 'Finalize surplus'}
                 </Button>
               </div>
-            </ContextualActionBar.Right>
-          </ContextualActionBar.Root>
-        )}
+            )}
+          </ContextualActionBar.Right>
+        </ContextualActionBar.Root>
       </BaseLayoutContextualActionBar>
       <Dialog.Root
         onOpenChange={setCompleteDialogOpen}
@@ -109,8 +118,9 @@ export const SurplusActions = ({
                   </Typography>
                   <Typography variant="body1">
                     <strong>
-                      This action cannot be undone. The surplus will no longer
-                      be editable.
+                      This action cannot be undone. The products will be added
+                      to the warehouse stock and the surplus will no longer be
+                      editable.
                     </strong>
                   </Typography>
                 </div>

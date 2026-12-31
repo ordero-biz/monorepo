@@ -43,10 +43,11 @@ export type BackendRequestResult =
     };
 
 type BackendErrorBody = {
+  detail?: unknown;
+  title?: unknown;
   message?: unknown;
-  error?: unknown;
   code?: unknown;
-  fieldErrors?: unknown;
+  details?: unknown;
 };
 
 type RequestInitWithDuplex = RequestInit & {
@@ -118,16 +119,12 @@ const getBackendUrl = ({
   return url;
 };
 
-const normalizeFieldErrors = (fieldErrors: unknown) => {
-  if (!isRecord(fieldErrors)) {
+const normalizeDetails = (details: unknown) => {
+  if (!isRecord(details) || Object.keys(details).length === 0) {
     return undefined;
   }
 
-  return Object.fromEntries(
-    Object.entries(fieldErrors).flatMap(([key, value]) =>
-      typeof value === 'string' ? [[key, value]] : []
-    )
-  );
+  return details;
 };
 
 const getMessageFromBody = (body: unknown, fallback: string) => {
@@ -137,34 +134,19 @@ const getMessageFromBody = (body: unknown, fallback: string) => {
 
   const errorBody = body as BackendErrorBody;
 
-  if (typeof errorBody.message === 'string') {
+  if (typeof errorBody.detail === 'string' && errorBody.detail.length > 0) {
+    return errorBody.detail;
+  }
+
+  if (typeof errorBody.message === 'string' && errorBody.message.length > 0) {
     return errorBody.message;
   }
 
-  if (typeof errorBody.error === 'string') {
-    return errorBody.error;
+  if (typeof errorBody.title === 'string' && errorBody.title.length > 0) {
+    return errorBody.title;
   }
 
   return fallback;
-};
-
-export const getApiErrorFromResponse = async (
-  response: Response
-): Promise<ApiError> => {
-  const body = await parseBackendResponseData<unknown>(response);
-  const fallbackMessage =
-    response.statusText || `Request failed with status ${response.status}.`;
-
-  return {
-    status: response.status,
-    message: getMessageFromBody(body, fallbackMessage),
-    code:
-      isRecord(body) && typeof body.code === 'string' ? body.code : undefined,
-    fieldErrors:
-      isRecord(body) && 'fieldErrors' in body
-        ? normalizeFieldErrors(body.fieldErrors)
-        : undefined,
-  };
 };
 
 export const parseBackendResponseData = async <T>(
@@ -183,7 +165,24 @@ export const parseBackendResponseData = async <T>(
   }
 };
 
-const sendBackendRequest = async ({
+export const getApiErrorFromResponse = async (
+  response: Response
+): Promise<ApiError> => {
+  const body = await parseBackendResponseData<unknown>(response);
+  const fallbackMessage =
+    response.statusText || `Request failed with status ${response.status}.`;
+  const details = isRecord(body) ? normalizeDetails(body.details) : undefined;
+
+  return {
+    status: response.status,
+    message: getMessageFromBody(body, fallbackMessage),
+    code:
+      isRecord(body) && typeof body.code === 'string' ? body.code : undefined,
+    ...(details ? { details } : {}),
+  };
+};
+
+export const sendBackendRequest = async ({
   path,
   init,
   token,

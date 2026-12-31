@@ -1,4 +1,4 @@
-import { renderHook, screen, waitFor } from '@testing-library/react';
+import { act, renderHook, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { TRANSFER_STATUS } from '@/lib/domain/transfers/constants';
 import type { TransferDetails } from '@/lib/domain/transfers/types';
@@ -150,10 +150,41 @@ describe('useReceiveTransferForm', () => {
 
     expect(result.current.form.state.values).toEqual({
       entries: [
-        { entryId: 17, receivedQuantity: undefined },
-        { entryId: 18, receivedQuantity: undefined },
+        { clientId: '17', receivedQuantity: undefined },
+        { clientId: '18', receivedQuantity: undefined },
       ],
     });
+  });
+
+  it('matches all sent quantities in a single array update', () => {
+    const { result } = renderHook(
+      () =>
+        useReceiveTransferForm({
+          transfer,
+          onConfirmRequired: vi.fn(),
+          onDifferencesFound: vi.fn(),
+          onReceived: vi.fn(),
+        }),
+      { wrapper: createTestQueryProvider(createTestQueryClient()) }
+    );
+
+    const { form, matchAllSent } = result.current;
+    let previous = form.state.values.entries;
+    let updates = 0;
+    const subscription = form.store.subscribe(() => {
+      const entries = form.state.values.entries;
+      if (entries === previous) return;
+      previous = entries;
+      updates++;
+    });
+    act(() => matchAllSent());
+    subscription.unsubscribe();
+
+    expect(updates).toBe(1);
+    expect(form.state.values.entries).toEqual([
+      { clientId: '17', receivedQuantity: 1200 },
+      { clientId: '18', receivedQuantity: 5 },
+    ]);
   });
 
   it('starts with no entries for an empty transfer', () => {
@@ -275,8 +306,8 @@ describe('useReceiveTransferForm', () => {
     await waitFor(() =>
       expect(hookProps.onDifferencesFound).toHaveBeenCalledWith({
         entries: [
-          { entryId: 17, receivedQuantity: 1200 },
-          { entryId: 18, receivedQuantity: 4 },
+          { clientId: '17', receivedQuantity: 1200 },
+          { clientId: '18', receivedQuantity: 4 },
         ],
       })
     );

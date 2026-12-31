@@ -9,11 +9,13 @@ import type {
   UpdateTransferFieldData,
 } from '../../src/lib/client/api/transfers/index';
 import type { Category } from '../../src/lib/domain/categories/types';
+import type { LossDetails } from '../../src/lib/domain/losses/types';
 import type {
   ProductGroupDetails,
   ProductVariant,
 } from '../../src/lib/domain/products/types';
 import type { SupplyDetails } from '../../src/lib/domain/supplies/types';
+import type { SurplusDetails } from '../../src/lib/domain/surpluses/types';
 import type { TransferDetails } from '../../src/lib/domain/transfers/types';
 import type { UnitOfMeasurement } from '../../src/lib/domain/units-of-measurement/types';
 import type {
@@ -31,6 +33,8 @@ type Session = {
   warehouseStockById?: Record<number, WarehouseStockItem[]>;
   warehouseSupplies?: WarehouseSupply[];
   saved: SupplyDetails;
+  savedLoss?: LossDetails;
+  savedSurplus?: SurplusDetails;
   savedTransfer?: TransferDetails;
   productGroup?: ProductGroupDetails;
   products: ProductVariant[];
@@ -363,6 +367,25 @@ const server = createServer(async (request, response) => {
         version: request.method === 'POST' ? 1 : saved.version + 1,
       };
       respond({ response, body: session.saved });
+      return;
+    }
+    const savedLoss = session.savedLoss;
+    if (
+      savedLoss &&
+      request.method === 'GET' &&
+      path === `/api/v1/inventory-losses/${savedLoss.id}`
+    ) {
+      respond({ response, body: savedLoss });
+      return;
+    }
+
+    const savedSurplus = session.savedSurplus;
+    if (
+      savedSurplus &&
+      request.method === 'GET' &&
+      path === `/api/v1/inventory-surpluses/${savedSurplus.id}`
+    ) {
+      respond({ response, body: savedSurplus });
       return;
     }
     const savedTransfer = session.savedTransfer;

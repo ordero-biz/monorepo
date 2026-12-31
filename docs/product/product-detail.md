@@ -64,7 +64,6 @@ Filtering runs synchronously in memory against `product.productVariants` (`filte
 ## Current limitations and deferred work
 
 - **No bulk variant actions yet:** Bulk selection / bulk archive (`DELETE /api/v1/products/variants`) is deferred.
-- **Variant-row deep links from Products list:** `GET /api/v1/products/variants` does not currently include parent `productId`, so `ProductsList` links Products rows to `/products/[id]` but cannot link individual variant rows directly to `/products/[id]?variant=[variantId]`.
 - **No media upload or optimistic concurrency yet:** Images remain placeholders, and product/variant DTOs do not expose a `version` field for `FormConflictResolver`.
 
 ## Implementation and tests

@@ -175,6 +175,7 @@ describe('ProductsPage', () => {
       id: 4,
       name: 'Grains',
       sortOrder: 10,
+      status: 'ACTIVE' as const,
     };
     const queryClient = createTestQueryClient();
     const TestQueryProvider = createTestQueryProvider(queryClient);

@@ -45,7 +45,7 @@ and each entry's sent and received quantities with their difference.
 | Situation | Behavior |
 | --- | --- |
 | Active warehouse | Preselected as the source. |
-| Draft warehouse | Opens the **Publish warehouse?** review. Publishing selects it; Cancel leaves the source empty and returns focus to From warehouse. |
+| Draft warehouse | Opens the **Activate warehouse?** review. Activating selects it; Cancel leaves the source empty and returns focus to From warehouse. |
 | Warehouse cannot be loaded | Shows a **Choose a source warehouse** notice and leaves the source empty for manual selection. |
 
 The breadcrumb always shows **Transfers / New transfer**. Changing the source
@@ -56,11 +56,11 @@ in the form does not rewrite the URL.
 | Field | Rule |
 | --- | --- |
 | Name | Required, trimmed, at most 100 characters. |
-| From warehouse | Required. Choosing a Draft warehouse opens the publish review before it can be selected. |
-| To warehouse | Required. The source warehouse is disabled in its options; a destination equal to the source is rejected. Draft warehouses go through the same publish review. |
+| From warehouse | Required. Choosing a Draft warehouse opens the activation review before it can be selected. |
+| To warehouse | Required. The source warehouse is disabled in its options; a destination equal to the source is rejected. Draft warehouses go through the same activation review. |
 | Comment | Optional note for the receiving warehouse. |
 
-Publishing from the review is permanent and changes the shared warehouse
+Activating from the review is permanent and changes the shared warehouse
 record, even if the transfer is abandoned. It follows the same principle as
 [catalog entity activation](../product/catalog-lifecycle.md).
 
@@ -73,11 +73,17 @@ Quantity to transfer, and Comment, plus a row actions menu with **Delete**.
 
 - The Product picker is disabled with **Select a source warehouse first** until
   a source is chosen.
+- If a quantity is entered without a source, **Go to first product error**
+  focuses **From warehouse**. After selecting a source, the same button
+  focuses the product picker even if other header fields are invalid.
 - Options are the source warehouse's stock lines in the backend's default order.
   Lines with zero or negative quantity are not offered.
 - Each option shows the product name, SKU, and "{available} {unit} in stock".
 - A stock line already used in another row is disabled, so one stock line
   appears at most once per transfer.
+- The picker and draft conflict resolution use the same [stock key](../../apps/store/src/lib/domain/warehouses/stockSelection.ts).
+  When keeping local rows, refresh Available only for the same source,
+  product variant and unit with a known saved quantity.
 - Picking a line fills **Unit** and **Available**. They are read-only.
 
 ### Quantity
@@ -90,6 +96,11 @@ Quantity to transfer, and Comment, plus a row actions menu with **Delete**.
 - There is no bulk "fill all" action. Row selection is used only for deletion.
 
 ### Rows
+
+- Above 30 rows, Create and Update use [row virtualization](../data-tables.md#row-virtualization).
+  Selection, stock availability checks and submission still cover the full table.
+  A failed submission reveals the first invalid row. Browser Find and screen
+  readers can only inspect mounted rows. The full-table toggle is hidden.
 
 - The table always has at least one row. A fully empty row is a placeholder and
   is ignored by validation.
@@ -112,15 +123,22 @@ source change.
 The modal does not state how many products will be removed; it says that the
 products will be removed from this transfer.
 
-## Summary bar
+## Selection and error recovery
 
-Without a row selection, the bottom bar shows "{N} products · {N} units". It
-counts only complete rows: a stock line with a valid quantity within Available.
-With a selection, it shows the selected count, **Clear selection**, and
-**Delete**.
+Selecting rows replaces the save controls with the selected count,
+**Clear selection** and **Delete**. Deleting rows keeps errors attached to
+the surviving products. Confirming a source change clears the old product
+errors along with the rows.
 
-Units are summed across rows even when units of measurement differ. The figure
-is a rough size indicator, not a quantity in one unit.
+After an invalid save or start attempt, the editor focuses the first
+invalid header field or product input. Select **Go to first product error**
+in the bottom bar to return to the first rejected product. Messages that
+apply to a whole row or list also appear in the bar.
+
+A row added after a failed attempt shows its required quantity error when
+you leave that input or submit again. Changing the stock line checks the
+existing quantity against the new availability. It clears a previous
+quantity rejection for the old product or unit and keeps unrelated errors.
 
 ## Saving
 
@@ -166,7 +184,23 @@ with `PATCH /api/v1/warehouse-transfers/{id}` and optimistic concurrency
 **Updated** (`updatedAt` · `updatedBy`) in a divided footer row of
 **Transfer information**. **In transit** transfers show the route and an entries
 table with editable received quantities. Enter a count for each entry or use
-**Match all sent** to fill the counts from the sent quantities. **Receive**
+**Match all sent** to replace every count with its sent quantity. Enter zero
+when none arrived. An empty count still needs a decision. **Receive** and
+**Receive return** focus the first invalid count and show a shortcut in the
+action bar to return to the first remaining error.
+
+A background refresh keeps each count with its transfer entry ID, even if the
+server returns products in a different order. Added products and replacements
+need a new count. Removed lines drop out of validation. A change to products,
+units or sent quantities closes an open review so the receiver can check the
+updated differences. Reordering alone keeps the review open.
+
+Above 30 products, both receiving flows [virtualize the table](../data-tables.md#current-usage).
+Scrolling preserves counts. Matching, validation and discrepancy review include
+every product, even when its input is unmounted. Browser Find and screen readers
+can only inspect mounted rows.
+
+**Receive**
 opens confirmation when the counts match. When they differ, review losses and
 surpluses and confirm a unit price for each surplus. Losses are
 [valued by the backend](#loss-valuation-on-receipt), and surplus prices are
@@ -426,6 +460,8 @@ findings from usability testing.
   and [receiving tests](../../apps/store/src/features/transfers/detail/TransferInProgressDetail/TransferInProgressDetail.test.tsx)
   cover the preview requests, loss prices, suggested surplus prices, and failed
   previews.
+- [Product error recovery](../../apps/store/e2e/TransferEntryRecovery.spec.ts)
+  checks that an invalid product above the viewport receives focus.
 - [Validation rules](../../apps/store/src/features/transfers/shared/TransferEditorForm/validations.ts)
   and [validation tests](../../apps/store/src/features/transfers/shared/TransferEditorForm/validations.test.ts)
   cover required fields, destination rules, and quantity limits.
@@ -439,12 +475,12 @@ findings from usability testing.
   transfer, and service errors.
 - [Create request payload](../../apps/store/src/features/transfers/add/CreateTransfer/utils/getCreateData.ts),
   [update request payload](../../apps/store/src/features/transfers/detail/UpdateTransfer/utils/getUpdateChanges.ts),
-  and [service error mapping](../../apps/store/src/features/transfers/shared/TransferEditorForm/utils/mapTransferFieldErrors.ts),
+  and [service error mapping](../../apps/store/src/features/transfers/shared/TransferEditorForm/utils/entryCollection.ts),
   with their tests, define what is sent and where returned errors appear.
 - [Create transfer browser test](../../apps/store/e2e/CreateTransfer.spec.ts)
   and [Transfer refresh browser test](../../apps/store/e2e/TransferRefresh.spec.ts)
   cover the warehouse detail entry point, unavailable sources, draft
-  publishing, background refresh, external start locking, and conflict
+  activation, background refresh, external start locking, and conflict
   resolution.
 - [Warehouse detail](warehouse-detail.md) describes the page that launches
   this workflow.

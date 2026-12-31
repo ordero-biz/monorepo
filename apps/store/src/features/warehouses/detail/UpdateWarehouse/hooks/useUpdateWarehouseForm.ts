@@ -1,6 +1,7 @@
 import { useToastManager } from '@ordero/ui';
 import { useForm } from '@tanstack/react-form';
 import type { Warehouse } from '@/lib/domain/warehouses/types';
+import { splitMountedFormErrors } from '@/lib/utils/form/error/mapApiFormError';
 import { getWarehouseDefaultValues } from '../utils/fields';
 import { getWarehouseUpdateChanges } from '../utils/getUpdateChanges';
 import { submitUpdateWarehouse } from '../utils/submitAction';
@@ -36,15 +37,20 @@ export const useUpdateWarehouseForm = ({
       });
 
       if (!result.ok) {
+        const { fieldErrors, formError } = splitMountedFormErrors(
+          formApi,
+          result.error
+        );
+
         formApi.setErrorMap({
           onSubmit: {
-            fields: result.error.fieldErrors ?? {},
+            fields: fieldErrors ?? {},
           },
         });
 
-        if (result.error.formError) {
+        if (formError) {
           addToast({
-            description: result.error.formError,
+            description: formError,
             type: 'error',
           });
         }
