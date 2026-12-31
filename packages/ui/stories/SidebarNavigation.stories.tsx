@@ -11,6 +11,7 @@ import {
   Users,
   Warehouse,
 } from 'lucide-react';
+import { useState } from 'react';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { Button } from '@/ui/components/Button';
 import {
@@ -22,6 +23,7 @@ import {
   SidebarNavigationProvider,
   SidebarNavigationSections,
   SidebarNavigationDrawerTrigger,
+  type SidebarNavigationItem,
   type SidebarNavigationSectionConfig,
 } from '@/ui/components/SidebarNavigation';
 
@@ -543,6 +545,117 @@ export const DeeplyNestedBranches: Story = {
         ],
       },
     ],
+  },
+};
+
+const activeLineItems = [
+  { href: '/warehouses', label: 'Warehouse' },
+  { href: '/supplies', label: 'Supplies' },
+  { href: '/transfers', label: 'Transfers' },
+  { href: '/losses', label: 'Losses' },
+];
+
+const ActiveLineSidebar = () => {
+  const [activeHref, setActiveHref] = useState('/supplies');
+
+  return (
+    <SidebarShell
+      footer={false}
+      items={[
+        {
+          id: 'overview',
+          label: 'Overview',
+          items: [
+            {
+              id: 'warehouse',
+              kind: 'collapse',
+              label: 'Warehouse',
+              icon: <Warehouse />,
+              items: [
+                {
+                  id: 'reports',
+                  kind: 'collapse',
+                  label: 'Reports',
+                  items: [
+                    {
+                      id: 'stock',
+                      kind: 'link',
+                      label: 'Stock',
+                      href: '/stock',
+                    },
+                  ],
+                },
+                ...activeLineItems.map(
+                  ({ href, label }) =>
+                    ({
+                      active: href === activeHref,
+                      href,
+                      id: href,
+                      kind: 'link',
+                      label,
+                      renderLink: ({ ariaCurrent, children, className }) => (
+                        <a
+                          aria-current={ariaCurrent}
+                          className={className}
+                          href={href}
+                          onClick={(event) => {
+                            event.preventDefault();
+                            setActiveHref(href);
+                          }}
+                        >
+                          {children}
+                        </a>
+                      ),
+                    }) satisfies SidebarNavigationItem
+                ),
+              ],
+            },
+          ],
+        },
+      ]}
+    />
+  );
+};
+
+const expectActiveLineAt = (canvasElement: HTMLElement, name: string) =>
+  waitFor(() => {
+    const link = within(canvasElement).getByRole('link', { name });
+    const paths = canvasElement.querySelectorAll<SVGPathElement>(
+      '[data-slot="sidebar-navigation-active-branch"] path[data-active]'
+    );
+
+    expect(link).toHaveAttribute('aria-current', 'page');
+    expect(paths).toHaveLength(1);
+
+    const [path] = paths;
+    const linkBounds = link.getBoundingClientRect();
+    const lineEnd = path
+      .getPointAtLength(path.getTotalLength())
+      .matrixTransform(path.getScreenCTM() ?? undefined);
+
+    expect(
+      Math.abs(lineEnd.y - (linkBounds.top + linkBounds.bottom) / 2)
+    ).toBeLessThan(1);
+    expect(lineEnd.x).toBeLessThanOrEqual(linkBounds.left + 1);
+    expect(getComputedStyle(path).strokeDashoffset).toBe('0px');
+  });
+
+export const ActiveLine: Story = {
+  render: () => <ActiveLineSidebar />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+
+    await expectActiveLineAt(canvasElement, 'Supplies');
+
+    await userEvent.click(canvas.getByRole('link', { name: 'Losses' }));
+    await expectActiveLineAt(canvasElement, 'Losses');
+
+    // Expanding a sibling branch moves the active item down.
+    await userEvent.click(canvas.getByRole('button', { name: 'Reports' }));
+    await waitFor(() =>
+      expect(canvas.getByRole('link', { name: 'Stock' })).toBeVisible()
+    );
+    await expectActiveLineAt(canvasElement, 'Losses');
   },
 };
 

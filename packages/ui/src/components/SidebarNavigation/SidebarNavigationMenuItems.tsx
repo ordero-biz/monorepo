@@ -19,6 +19,7 @@ import {
   popoverTitleClassName,
   tooltipPopupClassName,
 } from './classNames';
+import { SidebarNavigationActiveBranch } from './SidebarNavigationActiveBranch';
 import {
   SidebarNavigationScopeProvider,
   useSidebarNavigationScope,
@@ -445,6 +446,11 @@ export const SidebarNavigationMenuItems = ({
                   rowClassName,
                   'sidebar-navigation-branch-trigger'
                 )}
+                data-active-branch={
+                  (openItemIds.includes(item.id) &&
+                    item.items.some(isItemBranchActive)) ||
+                  undefined
+                }
               >
                 <SidebarNavigationItemContent
                   item={item}
@@ -482,5 +488,10 @@ export const SidebarNavigationMenuItems = ({
     return content;
   }
 
-  return <div className={nestedListContainerClassName}>{content}</div>;
+  return (
+    <div className={nestedListContainerClassName}>
+      {content}
+      <SidebarNavigationActiveBranch items={items} />
+    </div>
+  );
 };

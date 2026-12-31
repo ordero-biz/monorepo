@@ -115,9 +115,20 @@ describe('SidebarNavigation', () => {
     },
   });
 
+  // The active line's geometry is covered in the browser-backed stories.
   beforeEach(() => {
     onSettingsSelect.mockReset();
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      }
+    );
   });
+
+  afterEach(() => vi.unstubAllGlobals());
 
   it('renders optional header and footer slots', () => {
     setup();

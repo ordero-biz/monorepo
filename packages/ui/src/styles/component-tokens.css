@@ -629,6 +629,11 @@
   --layout-container-xl: var(--figma-breakpoint-xl);
 }
 
+/* After :root, because both selectors have the same specificity. */
+.dark {
+  --figma-nav-bullet-light-color: var(--figma-background-neutral);
+}
+
 /* Keep the tokens available at runtime for JavaScript media queries. Tailwind
  * also inlines their literal values into responsive utilities. */
 @theme static {

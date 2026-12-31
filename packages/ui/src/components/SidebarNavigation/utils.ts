@@ -68,6 +68,22 @@ export const isItemBranchActive = (item: SidebarNavigationItem): boolean => {
   return item.items.some(isItemBranchActive);
 };
 
+// Follows the static bullet: a 14-unit mask scaled to the bullet size and
+// placed 0.6 of that size below the item top (see styles.css).
+export const getBranchPath = ({
+  bulletSize,
+  itemTop,
+}: {
+  bulletSize: number;
+  itemTop: number;
+}) => {
+  const unit = bulletSize / 14;
+  const curveTop = itemTop + bulletSize * 0.6 + unit * 5;
+  const radius = unit * 8;
+
+  return `M 1 0 V ${curveTop} a ${radius} ${radius} 0 0 0 ${radius} ${radius} h ${unit * 5}`;
+};
+
 const shouldItemBeExpanded = (item: SidebarNavigationCollapseItem) =>
   item.defaultExpanded || item.items.some(isItemBranchActive);
 

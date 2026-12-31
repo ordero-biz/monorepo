@@ -6,7 +6,17 @@
 :root {
   --sidebar-navigation-duration: 200ms;
   --sidebar-navigation-overlay-duration: 300ms;
+  /* The active row tint, a few tones stronger so a thin line stays visible.
+   * Mixed with the sidebar surface because a translucent line would let the
+   * tree line show through. */
+  --sidebar-navigation-branch-color: color-mix(
+    in srgb,
+    var(--primary-main) 24%,
+    var(--background)
+  );
+  --sidebar-navigation-branch-duration: 400ms;
   --sidebar-navigation-easing: cubic-bezier(0.4, 0, 0.2, 1);
+  --sidebar-navigation-branch-easing: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .sidebar-navigation-provider {
@@ -84,10 +94,7 @@
   z-index: -1;
 }
 
-.sidebar-navigation-branch-trigger[data-open]::after,
-.sidebar-navigation-branch-trigger[data-state='open']::after,
-[data-open] .sidebar-navigation-branch-trigger::after,
-[data-state='open'] .sidebar-navigation-branch-trigger::after {
+.sidebar-navigation-branch-trigger[data-panel-open]::after {
   position: absolute;
   top: 100%;
   left: calc(var(--nav-bullet-gutter) - var(--nav-bullet-size));
@@ -127,7 +134,49 @@
   );
 }
 
+/* Joins the parent row to the active line, which the panel clips at its top. */
+.sidebar-navigation-branch-trigger[data-active-branch]::after {
+  background-color: var(--sidebar-navigation-branch-color);
+}
+
+.sidebar-navigation-active-branch {
+  position: absolute;
+  top: 0;
+  left: calc(var(--nav-bullet-gutter) - var(--nav-bullet-size));
+  width: var(--nav-bullet-size);
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.sidebar-navigation-active-branch-path {
+  fill: none;
+  stroke: var(--sidebar-navigation-branch-color);
+  stroke-width: var(--nav-bullet-line-width);
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+
+/* Only the new line animates. The old one disappears at once, so the line
+ * always draws down from the parent, even when the selection moves up. */
+.sidebar-navigation-active-branch-path[data-active] {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset var(--sidebar-navigation-branch-duration)
+    var(--sidebar-navigation-branch-easing);
+}
+
+/* Draws the line when a branch opens with an active item inside. */
+@starting-style {
+  .sidebar-navigation-active-branch-path[data-active] {
+    stroke-dashoffset: 1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .sidebar-navigation-active-branch-path[data-active] {
+    transition: none;
+  }
+
   .sidebar-navigation-panel {
     transition-duration: 0.01ms;
   }
