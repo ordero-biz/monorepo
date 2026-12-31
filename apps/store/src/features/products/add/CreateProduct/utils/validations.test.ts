@@ -3,6 +3,7 @@ import { PRODUCT_STATUS } from '@/lib/domain/products/constants';
 import {
   validateProductCategory,
   validateProductName,
+  validateProductUnitOfMeasurement,
 } from '../../../shared/validations';
 import {
   DEFAULT_MAX_GENERATED_PRODUCT_VARIANTS,
@@ -20,12 +21,20 @@ import {
   validateProductVariants,
 } from './validations';
 
+const pieceUnit = {
+  id: 3,
+  name: 'Piece',
+  symbol: 'pc',
+  status: 'ACTIVE' as const,
+};
+
 const getProductGenerationValues = (): ProductGenerationValues => ({
   attributes: [],
   attributeValues: {},
   category: { id: 2, name: 'Footwear', status: 'ACTIVE' },
   description: '',
   name: 'Running Shoes',
+  unitOfMeasurement: pieceUnit,
 });
 
 const getProductVariantsCreationValues = (
@@ -83,6 +92,22 @@ describe('validateProductCategory', () => {
       validateProductCategory({
         value: { id: 2, name: 'Footwear', status: 'ACTIVE' },
       })
+    ).toBeUndefined();
+  });
+});
+
+describe('validateProductUnitOfMeasurement', () => {
+  it('requires a unit and rejects draft units', () => {
+    expect(validateProductUnitOfMeasurement({ value: null })).toBe(
+      'Unit of measurement is required'
+    );
+    expect(
+      validateProductUnitOfMeasurement({
+        value: { id: 3, name: 'Piece', symbol: 'pc', status: 'DRAFT' },
+      })
+    ).toBe('Activate this unit of measurement before using it for a product');
+    expect(
+      validateProductUnitOfMeasurement({ value: pieceUnit })
     ).toBeUndefined();
   });
 });
@@ -289,7 +314,7 @@ describe('validateProductTemplate generation limit', () => {
 });
 
 describe('validateProductVariants', () => {
-  it('requires attribute values, a name, barcode, and SKU for each variant', () => {
+  it('requires attribute values, a name, barcode, SKU, and unit for each variant', () => {
     expect(
       validateProductVariants({
         requireAttributeValueIds: true,
@@ -301,6 +326,7 @@ describe('validateProductVariants', () => {
             name: '',
             sku: '',
             status: PRODUCT_STATUS.DRAFT,
+            unitOfMeasurement: null,
           },
         ]),
       })
@@ -311,6 +337,8 @@ describe('validateProductVariants', () => {
         'productVariants[0].barcode': 'Barcode is required',
         'productVariants[0].name': 'Product variant name is required',
         'productVariants[0].sku': 'SKU is required',
+        'productVariants[0].unitOfMeasurement':
+          'Unit of measurement is required',
       },
     });
   });
@@ -327,6 +355,7 @@ describe('validateProductVariants', () => {
             name: 'Running Shoes',
             sku: 'SHOE',
             status: PRODUCT_STATUS.DRAFT,
+            unitOfMeasurement: pieceUnit,
           },
         ]),
       })
@@ -345,6 +374,7 @@ describe('validateProductVariants', () => {
             name: 'Running Shoes Blue',
             sku: 'SHOE-BLUE',
             status: PRODUCT_STATUS.DRAFT,
+            unitOfMeasurement: pieceUnit,
           },
           {
             attributeValueIds: [71],
@@ -353,6 +383,7 @@ describe('validateProductVariants', () => {
             name: 'Running Shoes Red',
             sku: 'SHOE-BLUE',
             status: PRODUCT_STATUS.DRAFT,
+            unitOfMeasurement: pieceUnit,
           },
         ]),
       })
@@ -378,6 +409,7 @@ describe('validateProductVariants', () => {
             name: 'Running Shoes Red',
             sku: 'SHOE',
             status: PRODUCT_STATUS.DRAFT,
+            unitOfMeasurement: pieceUnit,
           },
           {
             attributeValueIds: [71],
@@ -386,6 +418,7 @@ describe('validateProductVariants', () => {
             name: 'Running Shoes Green',
             sku: 'SHOE',
             status: PRODUCT_STATUS.DRAFT,
+            unitOfMeasurement: pieceUnit,
           },
           {
             attributeValueIds: [72],
@@ -394,6 +427,7 @@ describe('validateProductVariants', () => {
             name: 'Running Shoes Blue',
             sku: 'SHOE',
             status: PRODUCT_STATUS.DRAFT,
+            unitOfMeasurement: pieceUnit,
           },
         ]),
       })
@@ -421,6 +455,7 @@ describe('validateProductVariants', () => {
             name: 'Running Shoes Blue China',
             sku: 'SHOE-BLUE-CHINA',
             status: PRODUCT_STATUS.DRAFT,
+            unitOfMeasurement: pieceUnit,
           },
           {
             attributeValueIds: [80, 72],
@@ -429,6 +464,7 @@ describe('validateProductVariants', () => {
             name: 'Running Shoes China Blue',
             sku: 'SHOE-CHINA-BLUE',
             status: PRODUCT_STATUS.DRAFT,
+            unitOfMeasurement: pieceUnit,
           },
         ]),
       })
@@ -454,6 +490,7 @@ describe('validateProductVariants', () => {
             name: 'Running Shoes Blue',
             sku: 'SHOE-BLUE',
             status: PRODUCT_STATUS.DRAFT,
+            unitOfMeasurement: pieceUnit,
           },
           {
             attributeValueIds: [71],
@@ -462,6 +499,7 @@ describe('validateProductVariants', () => {
             name: 'Running Shoes Red',
             sku: 'SHOE-RED',
             status: PRODUCT_STATUS.DRAFT,
+            unitOfMeasurement: pieceUnit,
           },
         ]),
       })
@@ -481,6 +519,7 @@ describe('validateProductConfiguration', () => {
       name: `Variant ${index}`,
       sku: `sku-${index}`,
       status: index === 24 ? PRODUCT_STATUS.ACTIVE : PRODUCT_STATUS.DRAFT,
+      unitOfMeasurement: pieceUnit,
     }));
     expect(
       validateProductConfiguration({
@@ -507,6 +546,7 @@ describe('validateProductConfiguration', () => {
       name: `Variant ${index}`,
       sku: `sku-${index}`,
       status,
+      unitOfMeasurement: pieceUnit,
     }));
     expect(
       validateProductConfiguration({
@@ -532,6 +572,7 @@ describe('validateProductConfiguration', () => {
               name: 'Running Shoes',
               sku: 'SHOE',
               status: 'ARCHIVED' as never,
+              unitOfMeasurement: pieceUnit,
             },
           ]),
           category: null,
@@ -561,6 +602,7 @@ describe('validateProductConfiguration', () => {
             name: 'Running Shoes',
             sku: 'SHOE',
             status: PRODUCT_STATUS.DRAFT,
+            unitOfMeasurement: pieceUnit,
           },
         ]),
       })

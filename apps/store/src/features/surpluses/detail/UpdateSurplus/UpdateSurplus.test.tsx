@@ -2,7 +2,6 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { getProductVariants } from '@/lib/client/api/products';
 import { updateSurplus } from '@/lib/client/api/surpluses';
-import { getUnitsOfMeasurement } from '@/lib/client/api/units-of-measurement';
 import { getWarehouses } from '@/lib/client/api/warehouses';
 import { SURPLUS_STATUS } from '@/lib/domain/surpluses/constants';
 import type { SurplusDetails } from '@/lib/domain/surpluses/types';
@@ -33,14 +32,6 @@ vi.mock('@/lib/client/api/products', async () => ({
   getProductVariants: vi.fn(),
 }));
 const getProductVariantsMock = vi.mocked(getProductVariants);
-
-vi.mock('@/lib/client/api/units-of-measurement', async () => ({
-  ...(await vi.importActual<
-    typeof import('@/lib/client/api/units-of-measurement')
-  >('@/lib/client/api/units-of-measurement')),
-  getUnitsOfMeasurement: vi.fn(),
-}));
-const getUnitsOfMeasurementMock = vi.mocked(getUnitsOfMeasurement);
 
 const updateSurplusMock = vi.mocked(updateSurplus);
 const savedSurplus: SurplusDetails = {
@@ -94,7 +85,6 @@ describe('UpdateSurplus', () => {
     updateSurplusMock.mockReset();
     getWarehousesMock.mockReset();
     getProductVariantsMock.mockReset();
-    getUnitsOfMeasurementMock.mockReset();
   });
   it('restores one clean empty row after deleting the last saved product', async () => {
     const user = userEvent.setup();
@@ -310,7 +300,6 @@ describe('UpdateSurplus', () => {
       surplusEntries: [
         {
           productVariantId: 12,
-          unitOfMeasurementId: 2,
           quantity: 7,
           unitCost: 28,
           comment: null,
@@ -404,7 +393,6 @@ describe('UpdateSurplus', () => {
       },
     };
     getProductVariantsMock.mockResolvedValue(emptyOptions);
-    getUnitsOfMeasurementMock.mockResolvedValue(emptyOptions);
     updateSurplusMock.mockResolvedValue({
       ok: false,
       error: {
@@ -413,7 +401,6 @@ describe('UpdateSurplus', () => {
         fieldErrors: {
           [`${errorPath}.quantity`]: 'Quantity is unavailable',
           [`${errorPath}.productVariantId`]: 'Product is unavailable',
-          [`${errorPath}.unitOfMeasurementId`]: 'Unit is unavailable',
         },
       },
     });
@@ -430,7 +417,6 @@ describe('UpdateSurplus', () => {
     await user.clear(
       screen.getByRole('combobox', { name: 'Product for row 1' })
     );
-    await user.clear(screen.getByRole('combobox', { name: 'Unit for row 1' }));
     await user.clear(
       screen.getByRole('textbox', { name: 'Quantity for row 1' })
     );
@@ -446,7 +432,6 @@ describe('UpdateSurplus', () => {
         surplusEntries: [
           {
             productVariantId: 11,
-            unitOfMeasurementId: 2,
             quantity: 20,
             unitCost: 28,
             comment: null,
@@ -463,16 +448,10 @@ describe('UpdateSurplus', () => {
       screen.getByRole('combobox', { name: 'Product for row 2' })
     ).toHaveAccessibleDescription('Product is unavailable');
     expect(
-      screen.getByRole('combobox', { name: 'Unit for row 2' })
-    ).toHaveAccessibleDescription('Unit is unavailable');
-    expect(
       screen.getByRole('textbox', { name: 'Quantity for row 1' })
     ).toHaveAccessibleDescription('');
     expect(
       screen.getByRole('combobox', { name: 'Product for row 1' })
-    ).toHaveAccessibleDescription('');
-    expect(
-      screen.getByRole('combobox', { name: 'Unit for row 1' })
     ).toHaveAccessibleDescription('');
   });
 
@@ -507,6 +486,12 @@ describe('UpdateSurplus', () => {
             sku: '',
             description: '',
             barcode: '',
+            unitOfMeasurement: {
+              id: 2,
+              name: 'Bag',
+              symbol: 'bag',
+              status: 'ACTIVE',
+            },
             createdAt: '',
             status: 'ACTIVE',
             product: { id: 1, name: 'Jasmine Rice' },
@@ -560,7 +545,6 @@ describe('UpdateSurplus', () => {
         surplusEntries: [
           {
             productVariantId: 12,
-            unitOfMeasurementId: 2,
             quantity: 25,
             unitCost: 28,
             comment: null,
@@ -587,6 +571,12 @@ describe('UpdateSurplus', () => {
             sku: '',
             description: '',
             barcode: '',
+            unitOfMeasurement: {
+              id: 2,
+              name: 'Bag',
+              symbol: 'bag',
+              status: 'ACTIVE',
+            },
             createdAt: '',
             status: 'ACTIVE',
             product: { id: 1, name: 'Jasmine Rice' },
@@ -629,82 +619,6 @@ describe('UpdateSurplus', () => {
     );
     await user.click(screen.getByRole('button', { name: 'Save draft' }));
     expect(await screen.findByText('Select a product')).toBeVisible();
-    expect(updateSurplusMock).not.toHaveBeenCalled();
-  });
-
-  it.each([
-    'surplusEntries.0.unitOfMeasurementId',
-    'surplusEntries[0].unitOfMeasurementId',
-  ])('maps %s errors and serializes a replacement without stale symbol metadata', async (errorPath) => {
-    const user = userEvent.setup();
-    getUnitsOfMeasurementMock.mockResolvedValue({
-      ok: true,
-      data: {
-        content: [{ id: 3, name: 'Piece', symbol: null, status: 'ACTIVE' }],
-        page: { number: 0, size: 100, totalElements: 1, totalPages: 1 },
-      },
-    });
-    updateSurplusMock
-      .mockResolvedValueOnce({
-        ok: false,
-        error: {
-          status: 400,
-          message: 'Invalid unit',
-          fieldErrors: { [errorPath]: 'Unit is unavailable' },
-        },
-      })
-      .mockResolvedValueOnce({
-        ok: true,
-        data: { ...savedSurplus, version: 2 },
-      });
-    setup();
-    const unit = screen.getByRole('combobox', { name: 'Unit for row 1' });
-    expect(unit).toHaveValue('Bag (bag)');
-    expect(getUnitsOfMeasurementMock).not.toHaveBeenCalled();
-    const quantity = screen.getByRole('textbox', {
-      name: 'Quantity for row 1',
-    });
-    await user.clear(quantity);
-    await user.type(quantity, '25');
-    await user.click(screen.getByRole('button', { name: 'Save draft' }));
-    expect(await screen.findByText('Unit is unavailable')).toBeVisible();
-    expect(unit).toHaveAccessibleDescription('Unit is unavailable');
-    await user.click(unit);
-    await user.clear(unit);
-    await user.click(await screen.findByRole('option', { name: 'Piece' }));
-    expect(
-      screen.getByRole('combobox', { name: 'Unit for row 1' })
-    ).toHaveValue('Piece');
-    expect(
-      screen.queryByRole('combobox', { name: 'Unit for row 3' })
-    ).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Save draft' }));
-    await waitFor(() =>
-      expect(updateSurplusMock).toHaveBeenLastCalledWith({
-        surplusId: 9,
-        expectedVersion: 1,
-        surplusEntries: [
-          {
-            productVariantId: 11,
-            unitOfMeasurementId: 3,
-            quantity: 25,
-            unitCost: 28,
-            comment: null,
-          },
-        ],
-      })
-    );
-    await waitFor(() =>
-      expect(screen.queryByText('Unit is unavailable')).not.toBeInTheDocument()
-    );
-  });
-
-  it('requires a unit after clearing it from a populated entry', async () => {
-    const user = userEvent.setup();
-    setup();
-    await user.clear(screen.getByRole('combobox', { name: 'Unit for row 1' }));
-    await user.click(screen.getByRole('button', { name: 'Save draft' }));
-    expect(await screen.findByText('Select a unit')).toBeVisible();
     expect(updateSurplusMock).not.toHaveBeenCalled();
   });
 
@@ -815,7 +729,6 @@ describe('UpdateSurplus', () => {
         surplusEntries: [
           {
             productVariantId: 11,
-            unitOfMeasurementId: 2,
             quantity: 25,
             unitCost: 28,
             comment: null,

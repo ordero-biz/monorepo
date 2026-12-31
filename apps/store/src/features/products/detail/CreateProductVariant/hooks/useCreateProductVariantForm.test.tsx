@@ -4,6 +4,13 @@ import { prepareStoreSetup } from '@/test/prepareSetup';
 import { submitCreateProductVariant } from '../utils/submitAction';
 import { useCreateProductVariantForm } from './useCreateProductVariantForm';
 
+const pieceUnit = {
+  id: 3,
+  name: 'Piece',
+  symbol: 'pc',
+  status: 'ACTIVE' as const,
+};
+
 const { addToastMock } = vi.hoisted(() => ({
   addToastMock: vi.fn(),
 }));
@@ -97,6 +104,7 @@ describe('useCreateProductVariantForm', () => {
         id: 205,
         sku: 'TEE-BLK-L',
         barcode: '5060891240099',
+        unitOfMeasurement: pieceUnit,
         productVariantAttributeValues: [],
       },
     });
@@ -115,6 +123,7 @@ describe('useCreateProductVariantForm', () => {
         description: '',
         name: '  Black L  ',
         sku: '',
+        unitOfMeasurement: null,
       },
     });
     expect(addToastMock).toHaveBeenCalledWith({

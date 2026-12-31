@@ -70,7 +70,6 @@ describe('getCreateSurplusData', () => {
       surplusEntries: [
         {
           productVariantId: 11,
-          unitOfMeasurementId: 2,
           quantity: 20,
           unitCost: 28,
           comment: 'Back shelf',
@@ -90,7 +89,6 @@ describe('getCreateSurplusData', () => {
     ).toEqual([
       {
         productVariantId: 11,
-        unitOfMeasurementId: 2,
         quantity: 20,
         unitCost: 28,
       },

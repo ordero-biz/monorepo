@@ -130,7 +130,6 @@ describe('useCreateSurplusForm', () => {
       surplusEntries: [
         {
           productVariantId: 11,
-          unitOfMeasurementId: 2,
           quantity: 1,
           unitCost: 28,
         },

@@ -242,7 +242,7 @@ Collection binding works independently of virtualization.
 - **Server errors.** The collection factory binds feature field names and aliases.
   Its pure `mapCollectionFieldErrors` utility maps positions through the [submitted ID snapshot](form-concepts.md#what-happens-after-the-server-rejects-a-submission).
   Ignore unmapped positions. Map aliases to the configured editable fields.
-  For Loss and Transfer, both product and unit IDs target the stock picker. Treat an
+  For Loss and Transfer, product variant IDs target the stock picker. Treat an
   unknown property on a mapped product as a row notice.
 - **Recovery.** `getCollectionErrorSummary` derives structured notices and the
   first invalid row in current table order. `CollectionErrorSummary` formats the

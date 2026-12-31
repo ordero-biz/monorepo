@@ -1,6 +1,6 @@
 # Warehouse Detail Business Rules and UX Decisions
 
-Status: accepted for the current implementation. Updated: 2026-12-21.
+Status: accepted for the current implementation. Updated: 2026-12-31.
 
 The warehouse detail page helps store operators see the value of stock held in
 one warehouse and inspect the products contributing to that value. It shows
@@ -41,9 +41,9 @@ product pages. Changing the table page or page size must not change its scope.
 | Warehouse transfers summary | `GET /api/v1/warehouses/{id}/transfers/summary` (`statuses=DRAFT`, `IN_TRANSIT`, `REJECTED`) → optional `incoming[]` and `outgoing[]` | Show **Incoming** and **Outgoing** counts grouped by status for the whole warehouse. |
 | Currency | Existing app money formatter | Display dollar-formatted amounts and an explicit `USD` code in the summary. |
 
-Stock rows are identified by product variant and unit of measurement together.
-The product pagination total therefore counts stock records; it is not
-guaranteed to be a count of distinct product variants.
+Stock rows are keyed by product variant and unit of measurement together for
+compatibility with existing stock records. The product pagination total
+therefore counts stock records rather than assuming distinct product variants.
 
 The API fields retain their `totalPrice` names. User-facing labels express
 their meaning without requiring a backend field rename.
@@ -147,6 +147,19 @@ usability on phone screens.
 - Empty address, comment, or barcode values display a dash. Empty SKU or missing
   unit-symbol values are omitted. SKU and barcode are required strings;
   address is required but nullable.
+
+## Warehouse create and edit business rules
+
+Confirmed against `POST /api/v1/warehouses` and `PATCH /api/v1/warehouses/{id}`:
+
+- **Required, unique name:** Warehouse names must not be blank
+  (`VALIDATION_ERROR` / `WAREHOUSE_NAME_MUST_NOT_BE_BLANK`) and must be unique
+  (`409` `WAREHOUSE_NAME_ALREADY_EXISTS`), mapped inline to the `name` field.
+- **Active warehouse name and status lock:** Once activated, a warehouse's name
+  and status cannot be edited (`409` `WAREHOUSE_MODIFICATION_NOT_ALLOWED`); the
+  edit dialog hides the name input and allows updating address and comment only.
+- **Name length constraint:** Overly long warehouse names currently hit `409`
+  (`DATA_INTEGRITY_VIOLATION`) and surface as a form-level toast.
 
 ## Questions for future changes
 

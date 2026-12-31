@@ -7,7 +7,6 @@ export const createEmptySupplyEntry = (
 ): SupplyEntryFormValues => ({
   clientId,
   productVariant: null,
-  unitOfMeasurement: null,
   quantity: undefined,
   unitPrice: undefined,
   comment: '',
@@ -15,7 +14,6 @@ export const createEmptySupplyEntry = (
 
 export const isBlankSupplyEntry = (entry: SupplyEntryFormValues) =>
   !entry.productVariant &&
-  !entry.unitOfMeasurement &&
   entry.quantity === undefined &&
   entry.unitPrice === undefined &&
   !entry.comment.trim();
@@ -34,7 +32,6 @@ const isNonnegativeNumber = (value: number | undefined) =>
 
 const isCompleteSupplyEntry = (entry: SupplyEntryFormValues) =>
   hasPositiveId(entry.productVariant?.id ?? null) &&
-  hasPositiveId(entry.unitOfMeasurement?.id ?? null) &&
   isPositiveNumber(entry.quantity) &&
   isNonnegativeNumber(entry.unitPrice);
 
@@ -65,12 +62,12 @@ export const getSupplyFormDefaults = (
           id: entry.productVariant.id,
           name: entry.productVariant.name,
           sku: entry.productVariant.sku ?? '',
-        },
-        unitOfMeasurement: {
-          id: entry.unitOfMeasurement.id,
-          name: entry.unitOfMeasurement.name,
-          symbol: entry.unitOfMeasurement.symbol,
-          status: entry.unitOfMeasurement.status,
+          unitOfMeasurement: {
+            id: entry.unitOfMeasurement.id,
+            name: entry.unitOfMeasurement.name,
+            symbol: entry.unitOfMeasurement.symbol,
+            status: entry.unitOfMeasurement.status,
+          },
         },
         quantity: entry.quantity,
         unitPrice: entry.unitPrice,
@@ -86,7 +83,6 @@ export const getSupplyEntriesPayload = (
     .filter((entry) => !isBlankSupplyEntry(entry))
     .map((entry) => ({
       productVariantId: Number(entry.productVariant?.id),
-      unitOfMeasurementId: Number(entry.unitOfMeasurement?.id),
       quantity: Number(entry.quantity),
       unitPrice: Number(entry.unitPrice),
       comment: entry.comment.trim() || null,

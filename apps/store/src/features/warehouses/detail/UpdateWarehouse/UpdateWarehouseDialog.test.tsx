@@ -212,9 +212,10 @@ describe('UpdateWarehouseDialog', () => {
     updateWarehouseMock.mockResolvedValue({
       ok: false,
       error: {
-        status: 422,
-        message: 'Warehouse update failed.',
-        fieldErrors: { name: 'Warehouse name already exists.' },
+        status: 409,
+        code: 'WAREHOUSE_NAME_ALREADY_EXISTS',
+        message: 'Warehouse with this name already exists.',
+        details: { name: 'Central Warehouse' },
       },
     });
     const user = userEvent.setup();
@@ -228,13 +229,56 @@ describe('UpdateWarehouseDialog', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Save' }));
 
     expect(
-      await within(dialog).findByText('Warehouse name already exists.')
+      await within(dialog).findByText(
+        'A warehouse with this name already exists'
+      )
     ).toBeVisible();
     expect(nameField).toHaveAccessibleDescription(
-      'Warehouse name already exists.'
+      'A warehouse with this name already exists'
     );
     expect(
-      await screen.findByRole('dialog', { name: 'Warehouse update failed.' })
+      screen.queryByRole('dialog', {
+        name: 'A warehouse with this name already exists',
+      })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('dialog', {
+        name: 'Warehouse with this name already exists.',
+      })
+    ).not.toBeInTheDocument();
+    expect(onOpenChange).not.toHaveBeenCalledWith(false);
+  });
+
+  it('surfaces a backend name error as a toast when editing an active warehouse with name unmounted', async () => {
+    updateWarehouseMock.mockResolvedValue({
+      ok: false,
+      error: {
+        status: 409,
+        code: 'WAREHOUSE_NAME_ALREADY_EXISTS',
+        message: 'Warehouse with this name already exists.',
+        details: { name: 'Main Warehouse' },
+      },
+    });
+    const user = userEvent.setup();
+    const { onOpenChange } = setup({
+      warehouse: {
+        ...warehouse,
+        status: WAREHOUSE_STATUS.ACTIVE,
+      },
+    });
+    const dialog = screen.getByRole('dialog', { name: 'Edit warehouse' });
+    const addressField = within(dialog).getByRole('textbox', {
+      name: 'Address',
+    });
+
+    await user.clear(addressField);
+    await user.type(addressField, '124 Commerce Ave');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+
+    expect(
+      await screen.findByRole('dialog', {
+        name: 'A warehouse with this name already exists',
+      })
     ).toBeVisible();
     expect(onOpenChange).not.toHaveBeenCalledWith(false);
   });

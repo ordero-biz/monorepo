@@ -29,10 +29,14 @@ it('ignores channels without variant errors', () => {
 it('resolves errors in visual order across channels without crossing variants', () => {
   const errors = {
     onChange: group('4.description', '4.attributeValueIds', '2.name'),
-    onSubmit: group('4.status', '4.barcode'),
+    onSubmit: group('4.status', '4.unitOfMeasurement', '4.barcode'),
   };
   expect(firstInvalidVariantControlId(4, errors)).toBe(
     variantControlId(4, 'barcode')
+  );
+  errors.onSubmit.cells.delete('4.barcode');
+  expect(firstInvalidVariantControlId(4, errors)).toBe(
+    variantControlId(4, 'unitOfMeasurement')
   );
   errors.onSubmit.cells.clear();
   expect(firstInvalidVariantControlId(4, errors)).toBe(

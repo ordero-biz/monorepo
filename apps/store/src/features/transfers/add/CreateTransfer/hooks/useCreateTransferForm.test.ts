@@ -123,9 +123,7 @@ describe('useCreateTransferForm', () => {
       destinationWarehouseId: 2,
       transferNumber: 'Weekend restock',
       status,
-      transferEntries: [
-        { productVariantId: 11, unitOfMeasurementId: 4, quantity: 5 },
-      ],
+      transferEntries: [{ productVariantId: 11, quantity: 5 }],
     });
     expect(await screen.findByText(message)).toBeVisible();
   });

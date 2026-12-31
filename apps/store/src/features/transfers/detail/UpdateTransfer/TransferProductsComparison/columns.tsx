@@ -1,5 +1,5 @@
 import type { DataTableColumnDef } from '@ordero/ui';
-import { getUnitOfMeasurementLabel } from '../../../shared/TransferEditorForm/utils/entries';
+import { getUnitOfMeasurementLabel } from '@/lib/domain/units-of-measurement/utils';
 import type { TransferProductPreviewRow } from './types';
 
 export const columns: DataTableColumnDef<TransferProductPreviewRow>[] = [

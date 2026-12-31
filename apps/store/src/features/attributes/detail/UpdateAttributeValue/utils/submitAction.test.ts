@@ -1,5 +1,8 @@
 import { updateAttributeValue } from '@/lib/client/api/attributes';
-import { API_ERROR_CODES } from '@/lib/constants/apiErrorCodes';
+import {
+  API_ERROR_CODES,
+  API_FIELD_ERROR_CODES,
+} from '@/lib/constants/apiErrorCodes';
 import {
   getAttributeValueUpdateChanges,
   submitUpdateAttributeValue,
@@ -95,8 +98,63 @@ describe('submitUpdateAttributeValue', () => {
     ).resolves.toEqual({
       ok: false,
       error: {
-        fieldErrors: undefined,
         formError: 'Active attribute values cannot be edited',
+      },
+    });
+  });
+
+  it('maps ATTRIBUTE_VALUE_NAME_ALREADY_EXISTS to the name field error', async () => {
+    updateAttributeValueMock.mockResolvedValue({
+      ok: false,
+      error: {
+        status: 409,
+        code: API_ERROR_CODES.ATTRIBUTE_VALUE_NAME_ALREADY_EXISTS,
+        message: 'Attribute value with this name already exist.',
+        details: { name: 'ValB' },
+      },
+    });
+
+    await expect(
+      submitUpdateAttributeValue({
+        attributeValueId: 3,
+        submitData: { name: 'ValB' },
+      })
+    ).resolves.toEqual({
+      ok: false,
+      error: {
+        fieldErrors: {
+          name: 'An attribute value with this name already exists',
+        },
+      },
+    });
+  });
+
+  it('maps VALIDATION_ERROR details to field errors', async () => {
+    updateAttributeValueMock.mockResolvedValue({
+      ok: false,
+      error: {
+        status: 400,
+        code: API_ERROR_CODES.VALIDATION_ERROR,
+        message: 'Bad Request',
+        details: {
+          name: {
+            code: API_FIELD_ERROR_CODES.ATTRIBUTE_VALUE_NAME_MUST_NOT_BE_BLANK,
+          },
+        },
+      },
+    });
+
+    await expect(
+      submitUpdateAttributeValue({
+        attributeValueId: 3,
+        submitData: { name: '' },
+      })
+    ).resolves.toEqual({
+      ok: false,
+      error: {
+        fieldErrors: {
+          name: 'Attribute value is required',
+        },
       },
     });
   });

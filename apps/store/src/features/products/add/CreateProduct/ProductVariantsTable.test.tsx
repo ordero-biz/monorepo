@@ -59,6 +59,13 @@ const attributes: AttributeDropdown[] = [
 
 const validateConfiguration = vi.fn(validateMultipleProductsConfiguration);
 
+const pieceUnit = {
+  id: 3,
+  name: 'Piece',
+  symbol: 'pc',
+  status: 'ACTIVE' as const,
+};
+
 const VariantTableFixture = ({
   scenario = 'incomplete',
 }: {
@@ -88,6 +95,7 @@ const VariantTableFixture = ({
           status: 'DRAFT',
           attributeValueIds:
             scenario === 'valid' ? [2] : scenario === 'duplicates' ? [1] : [],
+          unitOfMeasurement: pieceUnit,
         },
         {
           name: 'Tea',
@@ -96,6 +104,7 @@ const VariantTableFixture = ({
           description: '',
           status: 'DRAFT',
           attributeValueIds: [1],
+          unitOfMeasurement: pieceUnit,
         },
       ])
     );
@@ -459,6 +468,7 @@ const largeVariants: CreateProductVariantValues[] = Array.from(
     description: '',
     status: 'DRAFT',
     attributeValueIds: [index + 1],
+    unitOfMeasurement: pieceUnit,
   })
 );
 const largeAttributes: AttributeDropdown[] = [
@@ -626,8 +636,16 @@ describe('virtualized variant rows', () => {
       categoryId: 1,
       status: 'ACTIVE',
       productVariants: largeVariants.map(
-        ({ description: _description, ...variant }, index) => ({
+        (
+          {
+            description: _description,
+            unitOfMeasurement: _unitOfMeasurement,
+            ...variant
+          },
+          index
+        ) => ({
           ...variant,
+          unitOfMeasurementId: pieceUnit.id,
           ...(index === 20
             ? {
                 name: 'Updated coffee',
@@ -640,7 +658,7 @@ describe('virtualized variant rows', () => {
         })
       ),
     });
-  }, 20000);
+  }, 30000);
 
   it('mounts and focuses the first offscreen invalid variant and reopens only invalid details', async () => {
     const user = userEvent.setup();

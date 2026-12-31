@@ -21,6 +21,7 @@ const normalizeCreateProductFormData = (
     name: productVariant.name.trim(),
     sku: productVariant.sku.trim(),
     status: productVariant.status,
+    unitOfMeasurementId: Number(productVariant.unitOfMeasurement?.id),
     ...getOptionalDescription(productVariant.description),
   })),
 });

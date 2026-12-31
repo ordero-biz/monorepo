@@ -31,6 +31,7 @@ const collection = createEditableCollection<
     name: 'editOnly',
     sku: 'editOnly',
     barcode: 'editOnly',
+    unitOfMeasurement: 'editOnly',
     status: 'editOnly',
     attributeValueIds: 'editOnly',
     description: 'editOnly',

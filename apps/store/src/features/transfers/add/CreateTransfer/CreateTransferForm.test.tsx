@@ -368,7 +368,6 @@ describe('CreateTransferForm', () => {
       transferEntries: [
         {
           productVariantId: 11,
-          unitOfMeasurementId: 4,
           quantity: 20,
           comment: 'Fragile',
         },

@@ -22,6 +22,7 @@ does not roll it back.
 | Entity | Consequence of activation | Prerequisite or related behavior |
 | --- | --- | --- |
 | Category | The category is no longer editable. | An Active category cannot have a Draft parent (`ACTIVE_CATEGORY_REQUIRES_ACTIVE_PARENT`). The service remains authoritative for activation eligibility; the product selection flow does not infer a parent-category status requirement client-side. |
+| Unit of measurement | The unit name is no longer editable. Symbol and comment remain editable. | Activation is permanent across the catalog. |
 | Attribute | The attribute name is no longer editable. Values can still be added and managed according to their own lifecycle. | Activating the attribute does not activate its existing values. |
 | Attribute value | The value is no longer editable. | Its parent attribute must be Active. Activating one value does not activate sibling values or its parent. |
 
@@ -55,6 +56,28 @@ Confirmed against `POST /api/v1/categories` and `PATCH /api/v1/categories/{id}`:
   name length before persistence on create or update; values exceeding the
   database column limit fail with `409` (`DATA_INTEGRITY_VIOLATION`) and surface
   as a form-level error.
+
+## Attribute and attribute value business rules
+
+Confirmed against `POST /api/v1/attributes`, `PATCH /api/v1/attributes/{id}`,
+`POST /api/v1/attributes/{attributeId}/values/bulk`,
+`PATCH /api/v1/attributes/values/{id}`, and `DELETE /api/v1/attributes`:
+
+- **Required, unique names:** Attribute names (`ATTRIBUTE_NAME_MUST_NOT_BE_BLANK`)
+  and attribute value names (`ATTRIBUTE_VALUE_NAME_MUST_NOT_BE_BLANK`) must not
+  be blank. Duplicate attribute names return `409`
+  (`ATTRIBUTE_NAME_ALREADY_EXISTS`); duplicate value names within an attribute
+  return `409` (`ATTRIBUTE_VALUE_NAME_ALREADY_EXISTS` against existing values,
+  or `ATTRIBUTE_VALUE_NAME_DUPLICATED_IN_REQUEST` for duplicates in the same
+  create/bulk payload).
+- **Parent attribute status prerequisite:** Creating or activating an Active
+  attribute value under a Draft attribute is rejected with `409`
+  (`ACTIVE_ATTRIBUTE_VALUE_REQUIRES_ACTIVE_ATTRIBUTE`).
+- **Deleting an attribute with values:** Unlike categories (which detach
+  children), deleting an attribute that still has attached values is rejected
+  with `409` (`ATTRIBUTE_ARCHIVE_NOT_ALLOWED`). Delete all values first.
+- **Name length constraint:** Overly long attribute or value names currently
+  hit `409` (`DATA_INTEGRITY_VIOLATION`) and surface as a form-level error.
 
 ## Activation contract
 

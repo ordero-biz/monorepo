@@ -27,6 +27,7 @@ const isVariantStatusFilter = (
 
 export const ProductVariantListPane = ({
   activeVariantId,
+  defaultUnitOfMeasurement,
   filteredVariants,
   onClearFilters,
   onSearchQueryChange,
@@ -60,6 +61,7 @@ export const ProductVariantListPane = ({
         </div>
 
         <CreateProductVariantDialogTrigger
+          defaultUnitOfMeasurement={defaultUnitOfMeasurement}
           onCreated={onVariantCreated}
           productId={productId}
         />
@@ -85,7 +87,7 @@ export const ProductVariantListPane = ({
                 ) : undefined
               }
               onValueChange={onSearchQueryChange}
-              placeholder="Search name, SKU, barcode, attribute..."
+              placeholder="Search name, SKU, barcode, unit, attribute..."
               size="s"
               startIcon={Search}
               value={searchQuery}
@@ -160,7 +162,9 @@ export const ProductVariantListPane = ({
                           <span className="block truncate">{variant.name}</span>
                         </Typography>
                         <Typography color="text-secondary" variant="caption">
-                          <span className="block truncate">{variant.sku}</span>
+                          <span className="block truncate">
+                            {`${variant.sku} · ${variant.unitOfMeasurement.symbol || variant.unitOfMeasurement.name}`}
+                          </span>
                         </Typography>
                       </div>
                       <div className="flex shrink-0 items-center gap-[var(--space-1)]">

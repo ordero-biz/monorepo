@@ -4,6 +4,7 @@ import type { ApiError } from '@ordero/api-types';
 import { useToastManager } from '@ordero/ui';
 import { useMutation } from '@tanstack/react-query';
 import { deleteAttributes } from '@/lib/client/api/attributes';
+import { getApiErrorMessage } from '@/lib/utils/apiError';
 
 type UseDeleteAttributesArgs = {
   attributeIds: number[];
@@ -34,7 +35,7 @@ export const useDeleteAttributes = ({
     },
     onError: (error) => {
       addToast({
-        description: error.message,
+        description: getApiErrorMessage(error),
         type: 'error',
       });
     },

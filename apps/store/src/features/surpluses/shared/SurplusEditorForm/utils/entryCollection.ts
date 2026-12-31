@@ -12,13 +12,11 @@ export const {
   name: 'surplusEntries',
   fields: {
     productVariant: 'validate',
-    unitOfMeasurement: 'validate',
     quantity: 'validate',
     unitCost: 'validate',
     comment: 'editOnly',
   },
-  mapField: (field) =>
-    field.replace(/^(productVariant|unitOfMeasurement)Id$/, '$1'),
+  mapField: (field) => field.replace(/^productVariantId$/, 'productVariant'),
   isBlank: isBlankSurplusEntry,
   validate: validateSurplusEntryField,
   mapHeader: (path) => (path === 'warehouseId' ? 'warehouse' : path),

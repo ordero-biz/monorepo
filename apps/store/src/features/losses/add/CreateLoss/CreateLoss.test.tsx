@@ -286,9 +286,7 @@ describe('CreateLoss', () => {
       warehouseId: 1,
       lossNumber: 'LOS-001',
       status: LOSS_STATUS.DRAFT,
-      lossEntries: [
-        { productVariantId: 11, unitOfMeasurementId: 4, quantity: 12 },
-      ],
+      lossEntries: [{ productVariantId: 11, quantity: 12 }],
     });
     expect(queryClient.getQueryData(lossesQueryKeys.detail(5))).toEqual(
       createdLoss(LOSS_STATUS.DRAFT)

@@ -3,6 +3,7 @@ import type { CollectionCellProps } from '@/lib/components/EditableCollection';
 import type { AttributeDropdown } from '@/lib/domain/attributes/types';
 import type { CategorySelection } from '@/lib/domain/categories/types';
 import type { ProductStatus } from '@/lib/domain/products/types';
+import type { UnitOfMeasurementSelection } from '@/lib/domain/units-of-measurement/types';
 import type { PRODUCT_GENERATION_MODE } from './constants';
 import type { useCreateProductForm } from './hooks/useCreateProductForm';
 import type { useProductVariantsGenerationForm } from './hooks/useProductVariantsGenerationForm';
@@ -130,6 +131,7 @@ export type ProductGenerationValues = {
   category: CategorySelection | null;
   description: string;
   name: string;
+  unitOfMeasurement: UnitOfMeasurementSelection | null;
 };
 
 export type ProductGenerationFormValues = ProductGenerationValues & {
@@ -148,6 +150,7 @@ export type CreateProductVariantValues = {
   name: string;
   sku: string;
   status: ProductStatus;
+  unitOfMeasurement: UnitOfMeasurementSelection | null;
 };
 
 export type ProductStatusSelectorProps = {

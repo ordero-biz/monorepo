@@ -17,15 +17,13 @@ import {
   createCollectionCells,
 } from '@/lib/components/EditableCollection';
 import { ProductImagePlaceholder } from '@/lib/components/TableCell';
+import { getUnitOfMeasurementLabel } from '@/lib/domain/units-of-measurement/utils';
 import type {
   TransferTableRow as ProductRow,
   TransferEntriesProps,
   TransferEntryFormValues,
 } from './types';
-import {
-  getUnitOfMeasurementLabel,
-  hasOnlyBlankTransferEntry,
-} from './utils/entries';
+import { hasOnlyBlankTransferEntry } from './utils/entries';
 import { selectErrors } from './utils/entryCollection';
 
 type State = TransferEntriesProps['form']['state'];

@@ -75,6 +75,12 @@ describe('ProductsListView', () => {
             description: 'Lightweight daily trainer',
             sku: 'RUN-BLU-42',
             barcode: '1234567890',
+            unitOfMeasurement: {
+              id: 3,
+              name: 'Piece',
+              symbol: 'pc',
+              status: 'ACTIVE',
+            },
             createdAt: '2026-07-20T18:23:01.675Z',
             status: 'ACTIVE',
             product: { id: 1, name: 'Jasmine Rice' },

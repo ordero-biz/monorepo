@@ -1,10 +1,6 @@
 import type { LossEntryData } from '@/lib/client/api/losses';
 import type { LossDetails } from '@/lib/domain/losses/types';
-import type {
-  LossEntryFormValues,
-  LossFormValues,
-  LossStockItemSelection,
-} from '../types';
+import type { LossEntryFormValues, LossFormValues } from '../types';
 
 export const createEmptyLossEntry = (
   clientId: string
@@ -68,14 +64,9 @@ export const getLossEntriesPayload = (value: LossFormValues): LossEntryData[] =>
     .filter((entry) => !isBlankLossEntry(entry))
     .map((entry) => ({
       productVariantId: Number(entry.stockItem?.productVariant.id),
-      unitOfMeasurementId: Number(entry.stockItem?.unitOfMeasurement.id),
       quantity: Number(entry.quantity),
       comment: entry.comment.trim() || null,
     }));
 
 export const getLossEntriesCount = (value: LossFormValues) =>
   value.lossEntries.filter(isCompleteLossEntry).length;
-
-export const getUnitOfMeasurementLabel = (
-  unit: LossStockItemSelection['unitOfMeasurement']
-) => (unit.symbol ? `${unit.name} (${unit.symbol})` : unit.name);

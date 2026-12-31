@@ -812,7 +812,6 @@ describe('TransferDetail', () => {
               transferEntries: [
                 {
                   productVariantId: 11,
-                  unitOfMeasurementId: 4,
                   quantity: 8,
                   comment: 'Keep dry',
                 },

@@ -24,7 +24,7 @@ and each entry's sent and received quantities with their difference.
 | --- | --- |
 | Source warehouse | The **From warehouse**. Products are picked from its current stock. |
 | Destination warehouse | The **To warehouse** that will receive the products. It must differ from the source. |
-| Stock line | One product variant in one unit of measurement held in the source warehouse. The same variant in two units is two stock lines. |
+| Stock line | One product variant held in the source warehouse (displayed with its unit of measurement). |
 | Transfer entry | One table row: a stock line, the quantity to transfer, and an optional comment. |
 | Available | The stock line's quantity in the source warehouse when loaded from the picker or restored from a saved draft. |
 | Transfer value | The cost of the sent products (`totalPrice`), taken from the stock lots they were dispatched from. For a draft it is an estimate. |
@@ -151,8 +151,7 @@ The bottom bar offers two actions while no rows are selected:
 
 Both actions send `POST /api/v1/warehouse-transfers` with the warehouses, the
 trimmed name, the comment when not empty, and the non-empty rows
-(`productVariantId`, `unitOfMeasurementId`, `quantity`, and the row comment
-when not empty).
+(`productVariantId`, `quantity`, and the row comment when not empty).
 
 - Both actions run the same validation when the form is submitted: right away
   for **Save draft**, after **Start transfer** for **Transfer**. Buttons stay

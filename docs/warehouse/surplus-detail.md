@@ -41,7 +41,7 @@ a surplus number in `/warehouse/surpluses` navigates to the same detail route.
 - **Read-only view:** When `status` is `COMPLETED`, `SurplusReadOnly` renders
   the header (`surplusNumber` and `SurplusStatusChip`), summary card
   (`Warehouse`, `Source`, `Created`, `Completed`, `Comment`; the surplus number is shown only in the header; `Created` and `Completed` show the date and time with the user, formatted like the transfer detail log), and the
-  `Surplus entries` table (`Product`, `Barcode`, `Unit`, `Quantity`,
+  `Surplus entries` table (`Product`, `Barcode`, `Quantity` with its unit,
   `Unit price`, `Total`, `Comment`) with the backend-supplied `totalPrice` in
   the table footer. Refreshes update the read-only view when they return a
   completed surplus at the same or a newer version, including changes to

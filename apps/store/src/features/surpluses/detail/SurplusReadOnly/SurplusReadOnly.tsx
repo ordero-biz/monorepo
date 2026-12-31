@@ -4,7 +4,6 @@ import { useLocalization } from '@ordero/localization/react';
 import { Card, cn, DataTable, PageHeader, Typography } from '@ordero/ui';
 import { ExternalLink } from 'lucide-react';
 import Link from 'next/link';
-import { useMemo } from 'react';
 import { getTransferDetailRoute } from '@/lib/client/routes';
 import { AppBreadcrumbs } from '@/lib/components/AppBreadcrumbs';
 import { CurrencyValue } from '@/lib/components/CurrencyValue';
@@ -12,14 +11,13 @@ import type { SurplusEntry } from '@/lib/domain/surpluses/types';
 import { formatAuditEntry } from '@/lib/utils/formatAuditEntry';
 import { surplusesRootBreadcrumb } from '../../shared/breadcrumbs';
 import { SurplusStatusChip } from '../../shared/SurplusStatusChip';
-import { getColumns } from './columns';
+import { columns } from './columns';
 import type { SurplusReadOnlyProps } from './types';
 
 const getRowId = (entry: SurplusEntry) => String(entry.id);
 
 export const SurplusReadOnly = ({ surplus }: SurplusReadOnlyProps) => {
-  const { formatDateTime, formatNumber } = useLocalization();
-  const columns = useMemo(() => getColumns({ formatNumber }), [formatNumber]);
+  const { formatDateTime } = useLocalization();
   const information = [
     { label: 'Warehouse', value: surplus.warehouse.name },
     {

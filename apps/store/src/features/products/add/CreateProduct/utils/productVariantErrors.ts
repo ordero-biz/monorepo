@@ -14,6 +14,7 @@ const controlOrder = [
   'name',
   'sku',
   'barcode',
+  'unitOfMeasurement',
   'status',
   ...productVariantDetailFields,
 ] as const satisfies readonly (keyof CreateProductVariantValues)[];

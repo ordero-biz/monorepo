@@ -28,6 +28,7 @@ export const createProductGenerationDefaultValues: ProductGenerationValues = {
   category: null,
   description: '',
   name: '',
+  unitOfMeasurement: null,
 };
 
 export const createProductVariantsCreationDefaultValues: ProductCommonValues & {

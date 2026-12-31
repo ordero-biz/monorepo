@@ -38,6 +38,7 @@ export const AsyncCombobox = <TOption extends object>(
     number
   >({
     enabled: isOpen,
+    subscribed: isOpen,
     getNextPageParam: (lastPage) => lastPage.nextPage,
     initialPageParam: 1,
     queryFn: ({ pageParam }) =>
@@ -61,6 +62,7 @@ export const AsyncCombobox = <TOption extends object>(
   }, [getOptionValue, optionsQuery.data?.pages, staticOptions]);
   const isInitialLoading =
     isOpen && optionsQuery.isFetching && !optionsQuery.data;
+  const hasLoadError = isOpen && optionsQuery.isError;
 
   const handleListScroll = async (event: UIEvent<HTMLDivElement>) => {
     onListScroll?.(event);
@@ -123,8 +125,8 @@ export const AsyncCombobox = <TOption extends object>(
       renderOption={props.renderOption}
       isOptionDisabled={props.isOptionDisabled}
       defaultOpen={defaultOpen}
-      invalid={invalid || optionsQuery.isError}
-      listErrorText={optionsQuery.isError ? loadErrorText : undefined}
+      invalid={invalid || hasLoadError}
+      listErrorText={hasLoadError ? loadErrorText : undefined}
       loading={isInitialLoading}
       loadingMore={optionsQuery.isFetchingNextPage}
       loadingText={props.loadingText}
@@ -174,8 +176,8 @@ export const AsyncCombobox = <TOption extends object>(
       renderOption={props.renderOption}
       isOptionDisabled={props.isOptionDisabled}
       defaultOpen={defaultOpen}
-      invalid={invalid || optionsQuery.isError}
-      listErrorText={optionsQuery.isError ? loadErrorText : undefined}
+      invalid={invalid || hasLoadError}
+      listErrorText={hasLoadError ? loadErrorText : undefined}
       loading={isInitialLoading}
       loadingMore={optionsQuery.isFetchingNextPage}
       loadingText={props.loadingText}

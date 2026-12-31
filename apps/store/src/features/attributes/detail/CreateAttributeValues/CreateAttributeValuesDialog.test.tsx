@@ -309,10 +309,11 @@ describe('CreateAttributeValuesDialog', () => {
     createAttributeValuesMock.mockResolvedValue({
       ok: false,
       error: {
-        status: 422,
-        message: 'Attribute values could not be added.',
-        fieldErrors: {
-          'attributeValues[0].name': 'Attribute value already exists.',
+        status: 409,
+        code: 'ATTRIBUTE_VALUE_NAME_ALREADY_EXISTS',
+        message: 'Attribute values with this names already exist.',
+        details: {
+          names: 'Green',
         },
       },
     });
@@ -331,10 +332,12 @@ describe('CreateAttributeValuesDialog', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Save' }));
 
     expect(
-      await within(dialog).findByText('Attribute value already exists.')
+      await within(dialog).findByText(
+        'An attribute value with this name already exists'
+      )
     ).toBeVisible();
     expect(valueField).toHaveAccessibleDescription(
-      'Attribute value already exists.'
+      'An attribute value with this name already exists'
     );
     expect(onOpenChangeMock).not.toHaveBeenCalledWith(false);
   });

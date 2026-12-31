@@ -12,11 +12,13 @@ work for either mode.
 
 ## Variants columns
 
-Variants mode shows **Name** (with SKU), **Status**, **Barcode**, **Product**
-and **Created at**. **Name** links directly to that variant on its parent
-product detail page (`/products/[id]?variant=[variantId]`), while **Product**
-is the parent product name from the `product` summary of
-`GET /api/v1/products/variants`, linked to its detail page (`/products/[id]`). That list response carries no attribute values, so the list has no
+Variants mode shows **Name** (with SKU), **Status**, **Unit**, **Barcode**,
+**Product** and **Created at**. **Name** links directly to that variant on its
+parent product detail page (`/products/[id]?variant=[variantId]`). **Unit** is
+formatted as `Name (symbol)` (or `Name` when symbol is empty) and is
+non-sortable. **Product** is the parent product name from the `product` summary
+of `GET /api/v1/products/variants`, linked to its detail page
+(`/products/[id]`). That list response carries no attribute values, so the list has no
 attributes column; attributes stay on the product detail page, which reads
 `GET /api/v1/products/{id}/variants`. The list item type is
 `ProductVariantListItem`.

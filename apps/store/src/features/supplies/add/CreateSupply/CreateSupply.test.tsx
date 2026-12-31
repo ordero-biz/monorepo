@@ -9,7 +9,6 @@ import { prepareStoreSetup } from '@/test/prepareSetup';
 import type {
   SupplyProductVariantFormValue,
   SupplySupplierSelection,
-  SupplyUnitOfMeasurementSelection,
   SupplyWarehouseSelection,
 } from '../../shared/SupplyEditorForm/types';
 import { CreateSupply } from './CreateSupply';
@@ -129,56 +128,23 @@ vi.mock(
           onChange={(event) =>
             onValueChange(
               event.currentTarget.value
-                ? { id: 11, name: 'Jasmine Rice 5kg', sku: 'RICE-5KG' }
+                ? {
+                    id: 11,
+                    name: 'Jasmine Rice 5kg',
+                    sku: 'RICE-5KG',
+                    unitOfMeasurement: {
+                      id: 2,
+                      name: 'Bag',
+                      symbol: 'bag',
+                      status: 'ACTIVE',
+                    },
+                  }
                 : null
             )
           }
         >
           <option value="">Select</option>
           <option value="11">Jasmine Rice 5kg</option>
-        </select>
-        {errorText ? <span role="alert">{errorText}</span> : null}
-      </>
-    ),
-  })
-);
-
-vi.mock(
-  '@/features/units-of-measurement/shared/UnitsOfMeasurementAsyncCombobox',
-  async () => ({
-    ...(await vi.importActual<
-      typeof import('@/features/units-of-measurement/shared/UnitsOfMeasurementAsyncCombobox')
-    >(
-      '@/features/units-of-measurement/shared/UnitsOfMeasurementAsyncCombobox'
-    )),
-    UnitsOfMeasurementAsyncCombobox: ({
-      'aria-label': ariaLabel,
-      value,
-      onBlur,
-      onValueChange,
-      errorText,
-    }: {
-      'aria-label': string;
-      value: SupplyUnitOfMeasurementSelection | null;
-      onBlur: () => void;
-      onValueChange: (value: SupplyUnitOfMeasurementSelection | null) => void;
-      errorText?: string;
-    }) => (
-      <>
-        <select
-          aria-label={ariaLabel}
-          onBlur={onBlur}
-          value={value?.id ?? ''}
-          onChange={(event) =>
-            onValueChange(
-              event.currentTarget.value
-                ? { id: 2, name: 'Bag', symbol: 'bag', status: 'ACTIVE' }
-                : null
-            )
-          }
-        >
-          <option value="">Select</option>
-          <option value="2">Bag (bag)</option>
         </select>
         {errorText ? <span role="alert">{errorText}</span> : null}
       </>
@@ -240,7 +206,6 @@ const fillMetadata = async (user: ReturnType<typeof userEvent.setup>) => {
 
 const addCompleteEntry = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.selectOptions(screen.getByLabelText('Product for row 1'), '11');
-  await user.selectOptions(screen.getByLabelText('Unit for row 1'), '2');
   await user.type(screen.getByLabelText('Quantity for row 1'), '20');
   await user.type(screen.getByLabelText('Unit price for row 1'), '28');
 };
@@ -296,7 +261,6 @@ describe('CreateSupply', () => {
     setup();
     await fillMetadata(user);
     const product = screen.getByRole('combobox', { name: 'Product for row 1' });
-    const unit = screen.getByRole('combobox', { name: 'Unit for row 1' });
     const quantity = screen.getByRole('textbox', {
       name: 'Quantity for row 1',
     });
@@ -305,12 +269,10 @@ describe('CreateSupply', () => {
     });
 
     await user.click(product);
-    await user.click(unit);
     await user.click(quantity);
     await user.type(unitPrice, '5');
 
     expect(screen.queryByText('Select a product')).not.toBeInTheDocument();
-    expect(screen.queryByText('Select a unit')).not.toBeInTheDocument();
     expect(screen.queryByText('Quantity is required')).not.toBeInTheDocument();
 
     await user.type(quantity, '0');
@@ -318,15 +280,12 @@ describe('CreateSupply', () => {
       'Quantity must be greater than 0'
     );
     expect(screen.queryByText('Select a product')).not.toBeInTheDocument();
-    expect(screen.queryByText('Select a unit')).not.toBeInTheDocument();
 
     await user.selectOptions(product, '11');
     await user.selectOptions(product, '');
     expect(screen.getByText('Select a product')).toBeVisible();
-    expect(screen.queryByText('Select a unit')).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Save draft' }));
-    expect(screen.getByText('Select a unit')).toBeVisible();
     expect(createSupplyMock).not.toHaveBeenCalled();
   });
 
@@ -338,7 +297,6 @@ describe('CreateSupply', () => {
     await user.type(comment, 'Note');
     await user.click(screen.getByRole('button', { name: 'Save draft' }));
     expect(screen.getByText('Select a product')).toBeVisible();
-    expect(screen.getByText('Select a unit')).toBeVisible();
     expect(screen.getByText('Quantity is required')).toBeVisible();
     expect(screen.getByText('Unit price is required')).toBeVisible();
 
@@ -352,11 +310,9 @@ describe('CreateSupply', () => {
     await user.clear(quantity);
     await user.type(quantity, '2');
     expect(quantity).not.toHaveAttribute('aria-invalid', 'true');
-    expect(screen.getByText('Select a unit')).toBeVisible();
     await user.clear(quantity);
     await user.clear(comment);
     expect(screen.queryByText('Select a product')).not.toBeInTheDocument();
-    expect(screen.queryByText('Select a unit')).not.toBeInTheDocument();
     expect(screen.queryByText('Quantity is required')).not.toBeInTheDocument();
     expect(
       screen.queryByText('Unit price is required')
@@ -412,7 +368,6 @@ describe('CreateSupply', () => {
         supplyEntries: [
           {
             productVariantId: 11,
-            unitOfMeasurementId: 2,
             quantity: 20,
             unitPrice: 28,
           },
@@ -475,7 +430,11 @@ describe('CreateSupply', () => {
 
     const product = screen.getByRole('combobox', { name: 'Product for row 1' });
     await user.selectOptions(product, '11');
-    expect(screen.queryByText('Select a unit')).not.toBeInTheDocument();
+    expect(screen.getByText('bag')).toBeVisible();
+    expect(screen.getByText('bag').parentElement).toHaveAttribute(
+      'title',
+      'Bag (bag)'
+    );
     expect(screen.queryByText('Quantity is required')).not.toBeInTheDocument();
     expect(
       screen.queryByText('Unit price is required')
@@ -488,20 +447,19 @@ describe('CreateSupply', () => {
         { name: 'Finalize supply' }
       )
     );
-    expect(screen.getByText('Select a unit')).toBeVisible();
     expect(screen.getByText('Quantity is required')).toBeVisible();
     expect(screen.getByText('Unit price is required')).toBeVisible();
     expect(createSupplyMock).not.toHaveBeenCalled();
 
     await user.selectOptions(product, '');
-    expect(screen.queryByText('Select a unit')).not.toBeInTheDocument();
+    expect(screen.queryByText('bag')).not.toBeInTheDocument();
     expect(screen.queryByText('Quantity is required')).not.toBeInTheDocument();
     expect(
       screen.queryByText('Unit price is required')
     ).not.toBeInTheDocument();
 
     await user.selectOptions(product, '11');
-    expect(screen.queryByText('Select a unit')).not.toBeInTheDocument();
+    expect(screen.getByText('bag')).toBeVisible();
     expect(screen.queryByText('Quantity is required')).not.toBeInTheDocument();
     expect(
       screen.queryByText('Unit price is required')
@@ -814,7 +772,6 @@ describe('CreateSupply', () => {
         supplyEntries: [
           {
             productVariantId: 11,
-            unitOfMeasurementId: 2,
             quantity: 20,
             unitPrice: 28,
           },
@@ -996,7 +953,6 @@ describe('CreateSupply', () => {
     );
     await user.selectOptions(screen.getByLabelText('Product for row 1'), '');
     await user.selectOptions(screen.getByLabelText('Product for row 2'), '11');
-    await user.selectOptions(screen.getByLabelText('Unit for row 2'), '2');
     const quantity = screen.getByLabelText('Quantity for row 2');
     const price = screen.getByLabelText('Unit price for row 2');
     await user.type(quantity, '2');
@@ -1075,7 +1031,6 @@ describe('CreateSupply', () => {
       screen.getByRole('button', { name: '+ Add another product' })
     );
     await user.selectOptions(screen.getByLabelText('Product for row 2'), '11');
-    await user.selectOptions(screen.getByLabelText('Unit for row 2'), '2');
     await user.type(screen.getByLabelText('Quantity for row 2'), '2');
     const price = screen.getByLabelText('Unit price for row 2');
     await user.type(price, '3');

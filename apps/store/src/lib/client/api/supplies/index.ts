@@ -17,7 +17,6 @@ type SuppliesListResponse = PaginatedResponse<Supply>;
 
 export type SupplyEntryData = {
   productVariantId: number;
-  unitOfMeasurementId: number;
   quantity: number;
   unitPrice: number;
   comment?: string | null;

@@ -8,6 +8,7 @@ import type {
   ProductGroup,
   ProductVariantListItem,
 } from '@/lib/domain/products/types';
+import { getUnitOfMeasurementLabel } from '@/lib/domain/units-of-measurement/utils';
 import { formatDate } from '@/lib/utils/formatDate';
 import {
   Copy,
@@ -98,7 +99,7 @@ export const productVariantColumns: DataTableColumnDef<ProductVariantListItem>[]
         <DataTableColumnHeader column={column} title="Name" />
       ),
       meta: {
-        width: '30%',
+        width: '28%',
       },
     },
     {
@@ -110,6 +111,21 @@ export const productVariantColumns: DataTableColumnDef<ProductVariantListItem>[]
       ),
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title="Status" />
+      ),
+      meta: {
+        width: '12%',
+      },
+    },
+    {
+      id: 'unitOfMeasurement',
+      cell: ({ row }) => (
+        <DataTableCell>
+          {getUnitOfMeasurementLabel(row.original.unitOfMeasurement)}
+        </DataTableCell>
+      ),
+      enableSorting: false,
+      header: ({ column }) => (
+        <DataTableColumnHeader column={column} title="Unit" />
       ),
       meta: {
         width: '12%',
@@ -155,7 +171,7 @@ export const productVariantColumns: DataTableColumnDef<ProductVariantListItem>[]
         <DataTableColumnHeader column={column} title="Product" />
       ),
       meta: {
-        width: '28%',
+        width: '18%',
         wrap: 'wrap',
       },
     },

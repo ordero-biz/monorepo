@@ -9,6 +9,7 @@ import {
   productVariantSkuSchema,
   validateProductCategory,
   validateProductName,
+  validateProductUnitOfMeasurement,
 } from '../../../shared/validations';
 import {
   PRODUCT_GENERATION_MODE,
@@ -45,7 +46,8 @@ type ProductVariantField =
   | 'barcode'
   | 'name'
   | 'sku'
-  | 'status';
+  | 'status'
+  | 'unitOfMeasurement';
 
 type ProductVariantTextField = 'barcode' | 'name' | 'sku';
 
@@ -300,6 +302,12 @@ export const validateProductVariants = ({
     });
     if (error) {
       errors[`productVariants[${index}].status`] = error;
+    }
+    const unitError = validateProductUnitOfMeasurement({
+      value: variant.unitOfMeasurement,
+    });
+    if (unitError) {
+      errors[`productVariants[${index}].unitOfMeasurement`] = unitError;
     }
   });
   const barcodeDuplicateIndexes = getDuplicateVariantFieldIndexes({

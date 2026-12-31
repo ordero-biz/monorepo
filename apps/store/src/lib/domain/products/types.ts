@@ -1,4 +1,8 @@
 import type {
+  UnitOfMeasurement,
+  UnitOfMeasurementSelection,
+} from '@/lib/domain/units-of-measurement/types';
+import type {
   AttributeStatus,
   AttributeValueStatus,
 } from '../attributes/types';
@@ -61,6 +65,7 @@ export type ProductVariant = {
   status: ProductStatus;
   sku: string;
   barcode: string;
+  unitOfMeasurement: UnitOfMeasurement;
   createdAt: string;
   productVariantAttributeValues: ProductVariantAttributeValueLink[];
 };
@@ -81,4 +86,6 @@ export type ProductVariantListItem = Omit<
 export type ProductVariantSelection = Pick<
   ProductVariant,
   'id' | 'name' | 'sku'
->;
+> & {
+  unitOfMeasurement?: UnitOfMeasurementSelection;
+};
