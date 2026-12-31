@@ -3,14 +3,19 @@ import type { SupplyEntryFormValues, SupplyFormValues } from '../types';
 import {
   createEmptySupplyEntry,
   getSupplyEntriesPayload,
+  getSupplyEntryAmount,
   getSupplyFormDefaults,
   getSupplyTotal,
 } from './entries';
 
 const completeEntry: SupplyEntryFormValues = {
   ...createEmptySupplyEntry('new-1'),
-  productVariant: { id: 11, name: 'Jasmine Rice 5kg', sku: 'RICE-5KG' },
-  unitOfMeasurement: { id: 2, name: 'Bag', symbol: 'bag', status: 'ACTIVE' },
+  productVariant: {
+    id: 11,
+    name: 'Jasmine Rice 5kg',
+    sku: 'RICE-5KG',
+    unitOfMeasurement: { id: 2, name: 'Bag', symbol: 'bag', status: 'ACTIVE' },
+  },
   quantity: 20,
   unitPrice: 28,
   comment: ' New batch ',
@@ -24,6 +29,22 @@ const validForm = (): SupplyFormValues => ({
 });
 
 describe('supply form utilities', () => {
+  it('previews incomplete rows but counts only complete entries in the total', () => {
+    const partial = { ...completeEntry, productVariant: null };
+    const free = { ...completeEntry, unitPrice: 0 };
+    expect(getSupplyEntryAmount(partial)).toBe(560);
+    expect(
+      getSupplyEntryAmount({ ...completeEntry, quantity: undefined })
+    ).toBe(0);
+    expect(getSupplyEntryAmount(free)).toBe(0);
+    expect(
+      getSupplyTotal({ supplyEntries: [partial, completeEntry, free] })
+    ).toEqual({
+      count: 2,
+      total: 560,
+    });
+  });
+
   it('starts with a single blank entry and maps existing entries to editable values', () => {
     expect(getSupplyFormDefaults().supplyEntries).toEqual([
       createEmptySupplyEntry('initial-placeholder'),
@@ -84,12 +105,16 @@ describe('supply form utilities', () => {
     });
     expect(defaults.supplyEntries[0]).toMatchObject({
       clientId: 'existing-17',
-      productVariant: { id: 11, name: 'Jasmine Rice 5kg', sku: 'RICE-5KG' },
-      unitOfMeasurement: {
-        id: 2,
-        name: 'Bag',
-        symbol: 'bag',
-        status: 'ACTIVE',
+      productVariant: {
+        id: 11,
+        name: 'Jasmine Rice 5kg',
+        sku: 'RICE-5KG',
+        unitOfMeasurement: {
+          id: 2,
+          name: 'Bag',
+          symbol: 'bag',
+          status: 'ACTIVE',
+        },
       },
       quantity: 20,
       unitPrice: 28,
@@ -97,9 +122,9 @@ describe('supply form utilities', () => {
     expect(defaults.supplyEntries[0].productVariant).not.toBe(
       initialSupply.supplyEntries[0].productVariant
     );
-    expect(defaults.supplyEntries[0].unitOfMeasurement).not.toBe(
-      initialSupply.supplyEntries[0].unitOfMeasurement
-    );
+    expect(
+      defaults.supplyEntries[0].productVariant?.unitOfMeasurement
+    ).not.toBe(initialSupply.supplyEntries[0].unitOfMeasurement);
     expect(defaults.supplyEntries).toHaveLength(1);
     expect(
       getSupplyFormDefaults({ ...initialSupply, supplyEntries: [] })
@@ -113,20 +138,12 @@ describe('supply form utilities', () => {
     -1,
     1.5,
     Number.NaN,
-  ])('excludes entries with invalid product or unit IDs (%s) from totals', (id) => {
+  ])('excludes entries with invalid product IDs (%s) from totals', (id) => {
     const value = validForm();
     value.supplyEntries = [
       {
         ...completeEntry,
         productVariant: id === null ? null : { id, name: 'Invalid', sku: '' },
-      },
-    ];
-    expect(getSupplyTotal(value)).toEqual({ count: 0, total: 0 });
-    value.supplyEntries = [
-      {
-        ...completeEntry,
-        unitOfMeasurement:
-          id === null ? null : { id, name: 'Invalid', status: 'ACTIVE' },
       },
     ];
     expect(getSupplyTotal(value)).toEqual({ count: 0, total: 0 });
@@ -139,7 +156,6 @@ describe('supply form utilities', () => {
     expect(getSupplyEntriesPayload(value)).toEqual([
       {
         productVariantId: 11,
-        unitOfMeasurementId: 2,
         quantity: 20,
         unitPrice: 28,
         comment: 'New batch',

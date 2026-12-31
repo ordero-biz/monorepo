@@ -16,6 +16,12 @@ export const products: ProductVariant[] = [
   description: '',
   status: 'ACTIVE',
   barcode: String(product.id),
+  unitOfMeasurement: {
+    id: 3,
+    name: 'Bag',
+    symbol: 'bag',
+    status: 'ACTIVE',
+  },
   createdAt: '2026-01-01T00:00:00Z',
   productVariantAttributeValues: [],
 }));

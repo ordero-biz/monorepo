@@ -87,8 +87,7 @@ describe('SupplyReadOnly', () => {
     expect(
       within(rice).getByRole('button', { name: 'Copy barcode' })
     ).toBeVisible();
-    expect(within(rice).getByText('Bag (bag)')).toBeVisible();
-    expect(within(rice).getByText('20')).toBeVisible();
+    expect(within(rice).getByText('20 bag')).toBeVisible();
     expect(within(rice).getByText('$28.00')).toBeVisible();
     expect(within(rice).getByText('$560.00')).toBeVisible();
     expect(within(rice).getByText('Keep dry')).toBeVisible();
@@ -101,7 +100,7 @@ describe('SupplyReadOnly', () => {
     expect(
       within(sample).getByRole('button', { name: 'Copy barcode' })
     ).toBeVisible();
-    expect(within(sample).getByText('Box')).toBeVisible();
+    expect(within(sample).getByText('2 Box')).toBeVisible();
     expect(within(sample).getAllByText('$0.00')).toHaveLength(2);
     expect(within(sample).getByText('-')).toBeVisible();
     expect(

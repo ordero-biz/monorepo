@@ -15,3 +15,4 @@ export const VARIANT_STATUS_FILTER = {
 
 export const PRODUCTS_LIST_MODE_SEARCH_PARAM = 'listMode';
 export const PRODUCT_VARIANT_SEARCH_PARAM = 'variant';
+export const PRODUCTS_CATEGORY_SEARCH_PARAM = 'categoryId';

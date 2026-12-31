@@ -46,15 +46,15 @@ const iconClassName =
   'ml-[var(--textfield-select-arrow-mr)] flex shrink-0 items-center justify-center text-[var(--text-secondary)] transition-transform data-[popup-open]:rotate-180 [&_svg]:size-[var(--textfield-select-arrow-icon)]';
 
 const popupClassName = cn(
-  'overflow-hidden rounded-[var(--radius)] border border-[var(--color-grey-16)] bg-popover p-[var(--menu-list-p)] shadow-[var(--dropdown-x1)_var(--dropdown-y1)_var(--dropdown-blur1)_var(--dropdown-spread1)_var(--color-shadow-16),var(--dropdown-x2)_var(--dropdown-y2)_var(--dropdown-blur2)_var(--dropdown-spread2)_var(--color-shadow-20)]',
+  'flex max-h-[min(var(--available-height),320px)] flex-col overflow-hidden rounded-[var(--radius)] border border-[var(--color-grey-16)] bg-popover p-[var(--menu-list-p)] shadow-[var(--dropdown-x1)_var(--dropdown-y1)_var(--dropdown-blur1)_var(--dropdown-spread1)_var(--color-shadow-16),var(--dropdown-x2)_var(--dropdown-y2)_var(--dropdown-blur2)_var(--dropdown-spread2)_var(--color-shadow-20)]',
   dropdownSurfaceClassName
 );
 
 const listClassName =
-  'flex flex-col gap-[var(--menu-list-spacing)] rounded-[calc(var(--radius)-4px)]';
+  'flex min-h-0 flex-1 flex-col gap-[var(--menu-list-spacing)] overflow-y-auto rounded-[calc(var(--radius)-4px)]';
 
 const itemClassName =
-  'group/select-item flex h-[36px] w-full cursor-pointer items-center rounded-[var(--radius)] text-left outline-none transition-[background-color,color] data-[highlighted]:bg-[var(--color-grey-8)] data-[selected]:bg-[var(--color-grey-16)]';
+  'group/select-item flex min-h-[36px] w-full shrink-0 cursor-pointer items-center rounded-[var(--radius)] text-left outline-none transition-[background-color,color] data-[highlighted]:bg-[var(--color-grey-8)] data-[selected]:bg-[var(--color-grey-16)]';
 
 const itemPaddingClassNames = {
   outlined: 'px-[10px]',
@@ -103,9 +103,7 @@ const renderSelectedText = ({
     return (
       <>
         {firstLabel}
-        {additionalValues.length > 0
-          ? ` (+${additionalValues.length} more)`
-          : null}
+        {additionalValues.length > 0 && ` (+${additionalValues.length} more)`}
       </>
     );
   }
@@ -211,7 +209,7 @@ export const Select = (props: SelectProps) => {
         >
           {(selectedValue: string | string[] | null) => (
             <>
-              {startAdornment || StartIcon ? (
+              {Boolean(startAdornment || StartIcon) && (
                 <span
                   className={cn(
                     adornmentClassName,
@@ -220,13 +218,13 @@ export const Select = (props: SelectProps) => {
                   )}
                 >
                   {startAdornment}
-                  {StartIcon ? (
+                  {StartIcon && (
                     <StartIcon
                       className={cn('shrink-0', iconSizeClassNames[size])}
                     />
-                  ) : null}
+                  )}
                 </span>
-              ) : null}
+              )}
               <span
                 className={cn(
                   valueTextWidthClassNames[width],
@@ -291,7 +289,7 @@ export const Select = (props: SelectProps) => {
                   key={option.value}
                   value={option.value}
                 >
-                  {multiple ? (
+                  {multiple && (
                     <SelectPrimitive.ItemIndicator
                       className={itemIndicatorClassName}
                       keepMounted={true}
@@ -308,7 +306,7 @@ export const Select = (props: SelectProps) => {
                         </span>
                       )}
                     />
-                  ) : null}
+                  )}
                   {option.description ? (
                     <span className="flex min-w-0 flex-1 flex-col gap-[var(--space-0-5)]">
                       <SelectPrimitive.ItemText
@@ -390,7 +388,7 @@ export const Select = (props: SelectProps) => {
       disabled={disabled}
       invalid={invalid}
     >
-      {label ? (
+      {Boolean(label) && (
         <FieldLabel
           active={isActive}
           disabled={disabled}
@@ -401,9 +399,9 @@ export const Select = (props: SelectProps) => {
         >
           {label}
         </FieldLabel>
-      ) : null}
+      )}
       {selectRoot}
-      {hasErrorText ? (
+      {hasErrorText && (
         <FieldHelperText
           as="field-error"
           icon={errorIcon}
@@ -413,8 +411,8 @@ export const Select = (props: SelectProps) => {
         >
           {errorText}
         </FieldHelperText>
-      ) : null}
-      {hasHelperText && !hasErrorText ? (
+      )}
+      {hasHelperText && !hasErrorText && (
         <FieldHelperText
           as="field-description"
           icon={helperIcon}
@@ -422,7 +420,7 @@ export const Select = (props: SelectProps) => {
         >
           {helperText}
         </FieldHelperText>
-      ) : null}
+      )}
     </Field.Root>
   );
 };

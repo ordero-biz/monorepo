@@ -98,7 +98,7 @@ describe('useCreateSurplusForm', () => {
     [
       'complete',
       SURPLUS_STATUS.COMPLETED,
-      'Surplus completed. It can no longer be edited.',
+      'Surplus finalized. It can no longer be edited.',
     ],
   ] as const)('creates a surplus with %s intent and reports the result', async (intent, status, message) => {
     const savedSurplus = { ...surplus, status };
@@ -130,7 +130,6 @@ describe('useCreateSurplusForm', () => {
       surplusEntries: [
         {
           productVariantId: 11,
-          unitOfMeasurementId: 2,
           quantity: 1,
           unitCost: 28,
         },
@@ -158,7 +157,7 @@ describe('useCreateSurplusForm', () => {
     await user.click(screen.getByRole('button', { name: 'Submit' }));
 
     expect(
-      await screen.findByText('Add at least one product before completing.')
+      await screen.findByText('Add at least one product before finalizing.')
     ).toBeVisible();
     expect(submitCreateSurplusMock).not.toHaveBeenCalled();
     expect(hookProps.onCreated).not.toHaveBeenCalled();

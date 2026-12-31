@@ -76,7 +76,6 @@ describe('getCreateSupplyData', () => {
       supplyEntries: [
         {
           productVariantId: 11,
-          unitOfMeasurementId: 2,
           quantity: 20,
           unitPrice: 28,
           comment: 'New batch',
@@ -96,7 +95,6 @@ describe('getCreateSupplyData', () => {
     ).toEqual([
       {
         productVariantId: 11,
-        unitOfMeasurementId: 2,
         quantity: 20,
         unitPrice: 28,
       },

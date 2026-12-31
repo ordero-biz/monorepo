@@ -16,6 +16,12 @@ const variants: ProductVariant[] = [
     status: PRODUCT_STATUS.ACTIVE,
     sku: 'TEE-NVY-S',
     barcode: '1000001',
+    unitOfMeasurement: {
+      id: 3,
+      name: 'Piece',
+      symbol: 'pc',
+      status: 'ACTIVE',
+    },
     createdAt: '2026-07-03T07:20:30.291Z',
     productVariantAttributeValues: [
       {
@@ -24,12 +30,14 @@ const variants: ProductVariant[] = [
           id: 1,
           name: 'Color',
           sortOrder: 1,
+          status: 'ACTIVE',
           createdAt: '2026-07-01T07:20:30.291Z',
         },
         attributeValue: {
           id: 11,
           name: 'Midnight Navy',
           sortOrder: 1,
+          status: 'ACTIVE',
           createdAt: '2026-07-01T07:20:30.291Z',
         },
       },
@@ -42,6 +50,12 @@ const variants: ProductVariant[] = [
     status: PRODUCT_STATUS.DRAFT,
     sku: 'TEE-OLV-M',
     barcode: '1000002',
+    unitOfMeasurement: {
+      id: 4,
+      name: 'Kilogram',
+      symbol: 'kg',
+      status: 'ACTIVE',
+    },
     createdAt: '2026-07-03T07:20:30.291Z',
     productVariantAttributeValues: [
       {
@@ -50,12 +64,14 @@ const variants: ProductVariant[] = [
           id: 1,
           name: 'Color',
           sortOrder: 1,
+          status: 'ACTIVE',
           createdAt: '2026-07-01T07:20:30.291Z',
         },
         attributeValue: {
           id: 21,
           name: 'Washed Olive',
           sortOrder: 2,
+          status: 'ACTIVE',
           createdAt: '2026-07-01T07:20:30.291Z',
         },
       },
@@ -98,6 +114,22 @@ describe('filterProductVariants', () => {
         variants,
       }).map((variant) => variant.id)
     ).toEqual([2]);
+
+    expect(
+      filterProductVariants({
+        searchQuery: 'kilogram',
+        statusFilter: VARIANT_STATUS_FILTER.ALL,
+        variants,
+      }).map((variant) => variant.id)
+    ).toEqual([2]);
+
+    expect(
+      filterProductVariants({
+        searchQuery: 'pc',
+        statusFilter: VARIANT_STATUS_FILTER.ALL,
+        variants,
+      }).map((variant) => variant.id)
+    ).toEqual([1]);
   });
 
   it('matches multi-word queries across fields and ignores attribute names', () => {

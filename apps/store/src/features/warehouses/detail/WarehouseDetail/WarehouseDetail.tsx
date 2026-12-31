@@ -1,6 +1,7 @@
 'use client';
 
-import { Button, Card, Typography } from '@ordero/ui';
+import { Alert, Button, Card, Typography } from '@ordero/ui';
+import { WAREHOUSE_STATUS } from '@/lib/domain/warehouses/constants';
 import { useWarehouseQuery } from '@/lib/hooks/warehouses/useWarehouseQuery';
 import type { WarehouseDetailProps } from './types';
 import { WarehouseDetailHeader } from './WarehouseDetailHeader';
@@ -52,6 +53,12 @@ export const WarehouseDetail = ({
   return (
     <div className="flex min-w-0 flex-col gap-[var(--space-3)]">
       <WarehouseDetailHeader warehouse={warehouseQuery.data} />
+      {warehouseQuery.data.status === WAREHOUSE_STATUS.DRAFT ? (
+        <Alert severity="neutral">
+          <strong>Draft.</strong> This warehouse cannot be used in supplies,
+          transfers, or other stock operations until you activate it.
+        </Alert>
+      ) : null}
       <div className="grid gap-[var(--space-2)] lg:grid-cols-3">
         <WarehouseDetailInventoryValue
           totalPrice={warehouseQuery.data.totalPrice}

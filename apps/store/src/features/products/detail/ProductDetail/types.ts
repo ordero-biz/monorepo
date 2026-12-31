@@ -3,6 +3,7 @@ import type {
   ProductGroupDetails,
   ProductVariant,
 } from '@/lib/domain/products/types';
+import type { UnitOfMeasurementSelection } from '@/lib/domain/units-of-measurement/types';
 
 export type VariantStatusFilter =
   (typeof VARIANT_STATUS_FILTER)[keyof typeof VARIANT_STATUS_FILTER];
@@ -63,6 +64,7 @@ export type ProductVariantsSectionProps = {
 
 export type ProductVariantListPaneProps = {
   activeVariantId?: number;
+  defaultUnitOfMeasurement?: UnitOfMeasurementSelection | null;
   filteredVariants: ProductVariant[];
   onClearFilters: () => void;
   onSearchQueryChange: (query: string) => void;

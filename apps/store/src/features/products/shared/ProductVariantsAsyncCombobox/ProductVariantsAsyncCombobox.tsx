@@ -31,12 +31,20 @@ const loadProductVariantOptions = async ({
 
   return {
     nextPage: page < result.data.page.totalPages ? page + 1 : undefined,
-    options: result.data.content.map(({ id, name, sku, status }) => ({
-      id,
-      name,
-      sku,
-      status,
-    })),
+    options: result.data.content.map(
+      ({ id, name, sku, status, unitOfMeasurement }) => ({
+        id,
+        name,
+        sku,
+        status,
+        unitOfMeasurement: {
+          id: unitOfMeasurement.id,
+          name: unitOfMeasurement.name,
+          symbol: unitOfMeasurement.symbol,
+          status: unitOfMeasurement.status,
+        },
+      })
+    ),
   };
 };
 
@@ -128,7 +136,16 @@ export const ProductVariantsAsyncCombobox = ({
     onOpenChange={onOpenChange}
     onValueChange={(option, details) =>
       onValueChange?.(
-        option ? { id: option.id, name: option.name, sku: option.sku } : null,
+        option
+          ? {
+              id: option.id,
+              name: option.name,
+              sku: option.sku,
+              ...(option.unitOfMeasurement
+                ? { unitOfMeasurement: option.unitOfMeasurement }
+                : {}),
+            }
+          : null,
         details
       )
     }

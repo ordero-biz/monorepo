@@ -1,6 +1,8 @@
 import {
+  DEFAULT_PAGE,
   getListSearch,
-  getPaginationSearch,
+  getQuerySearch,
+  LIST_SEARCH_PARAM,
   type PaginationSearchInput,
   type SearchParamsLike,
 } from '@/lib/utils/url';
@@ -15,14 +17,16 @@ export const getSuppliesListFilter = (
 };
 
 export const getSuppliesSearch = (
-  input?: PaginationSearchInput,
+  {
+    page = DEFAULT_PAGE.page,
+    size = DEFAULT_PAGE.size,
+    sort,
+  }: PaginationSearchInput = {},
   filter?: SuppliesListFilter
-) => {
-  const searchParams = new URLSearchParams(getPaginationSearch(input));
-
-  if (filter) {
-    searchParams.set('search', filter.search);
-  }
-
-  return searchParams.toString();
-};
+) =>
+  getQuerySearch({
+    page: Math.max(0, page - 1),
+    size,
+    sort,
+    [LIST_SEARCH_PARAM]: filter?.search,
+  });

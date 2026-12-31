@@ -279,16 +279,19 @@ describe('Product category selection', () => {
     expect(updateCategory).not.toHaveBeenCalled();
   });
 
-  it('does not assume a missing status is active', async () => {
+  it('explains and disables confirmation when the latest status is unsupported', async () => {
     const user = userEvent.setup();
     vi.mocked(getCategory).mockResolvedValue({
       ok: true,
-      data: { ...draft, status: undefined },
+      data: {
+        ...draft,
+        status: 'ARCHIVED' as typeof draft.status,
+      },
     });
     const { onValueChange } = setup();
     const dialog = await openReview(user);
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(
-      'Category status is unavailable'
+      'This category cannot be activated or selected here.'
     );
     expect(
       within(dialog).getByRole('button', { name: 'Activate and select' })

@@ -19,10 +19,10 @@ import type { LossReadOnlyProps } from './types';
 const getRowId = (entry: LossEntry) => String(entry.id);
 
 export const LossReadOnly = ({ loss }: LossReadOnlyProps) => {
-  const { formatDateTime, formatNumber } = useLocalization();
+  const { formatDateTime } = useLocalization();
   const columns = useMemo(
-    () => getColumns({ formatNumber, status: loss.status }),
-    [formatNumber, loss.status]
+    () => getColumns({ status: loss.status }),
+    [loss.status]
   );
   const information = [
     { label: 'Warehouse', value: loss.warehouse.name },

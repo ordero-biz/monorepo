@@ -26,7 +26,7 @@ Open a product from the **Products** list (Products mode) to navigate to `/produ
 
 1. **One-way activation (`DRAFT -> ACTIVE`):** Neither products nor variants can transition from `ACTIVE` back to `DRAFT`. Activation requires confirmation in a dialog and checks that the backend response confirms `ACTIVE` status before reporting success.
 2. **Parent-first dependency:** Activating a product does not automatically activate its variants; each variant keeps its own status and can be activated individually once the product is `ACTIVE`. While the product is `DRAFT`, variant activation is disabled.
-3. **Concrete variant fields (no runtime inheritance):** Variants store their own concrete `name`, `description`, `sku`, `barcode`, and `attributeValueIds`. Editing a Draft product's name or description does not overwrite variant fields. Only `category` is enforced at the product level and displayed as read-only (*"Shared from product"*) on each variant.
+3. **Concrete variant fields (no runtime inheritance):** Variants store their own concrete `name`, `description`, `sku`, `barcode`, `unitOfMeasurement`, and `attributeValueIds`. Editing a Draft product's name or description does not overwrite variant fields. Only `category` is enforced at the product level and displayed as read-only (*"Shared from product"*) on each variant.
 4. **Draft-only deletion:** Only `DRAFT` products and `DRAFT` variants can be deleted from the detail page. Deleting a Draft product warns how many variants will also be deleted, removes `productGroupsQueryKeys.detail(id)` from the query cache, invalidates both product group and variant lists, and replaces the detail route with `/products` so browser Back skips the deleted product.
 
 ## Unified responsive master-detail layout (`?variant=<id>`)
@@ -45,15 +45,15 @@ One React component tree (`ProductVariantsSection`) handles both desktop and nar
 Filtering runs synchronously in memory against `product.productVariants` (`filterProductVariants`):
 
 - **Status filter:** `ToggleButton.Group` with `All`, `Active`, and `Draft` (counts reflect total variants on the product).
-- **Search query:** Split on whitespace; **every** space-separated token must match at least one of `variant.name`, `variant.sku`, `variant.barcode`, or `attributeValue.name` via case-insensitive `includes`. Attribute labels (`attribute.name`, such as `"Origin"` or `"Color"`) are intentionally excluded to avoid matching every variant on a product.
+- **Search query:** Split on whitespace; **every** space-separated token must match at least one of `variant.name`, `variant.sku`, `variant.barcode`, `variant.unitOfMeasurement.name`, `variant.unitOfMeasurement.symbol`, or `attributeValue.name` via case-insensitive `includes`. Attribute labels (`attribute.name`, such as `"Origin"` or `"Color"`) are intentionally excluded to avoid matching every variant on a product.
 - **Empty / filtered states:** When active filters hide the current `?variant`, the detail pane falls back to the first filtered variant and `< Prev / Next >` steps within the filtered list. Creating a new variant clears active filters so the new variant is immediately visible and selected.
 
 ## Editing, creation, and cache rules
 
-- **Partial `PATCH` updates:** `UpdateProductForm` (`PATCH /api/v1/products/{id}`) and `UpdateProductVariantForm` (`PATCH /api/v1/products/variants/{id}`) normalize values and diff against initial defaults via `getChangedValues`. Unchanged submissions close edit mode without sending a request and restore focus to the **Edit** trigger. Clearing a populated description sends `null`.
-- **Add variant (`POST /api/v1/products/{id}/variants`):** Opens `CreateProductVariantDialog` with a neutral Draft notice, side-by-side `SKU` and `Barcode` inputs on `sm+`, and an optional attributes section showing a dashed empty placeholder when no attributes are assigned. New variants always start in `DRAFT` status and are selected automatically on creation.
+- **Partial `PATCH` updates:** `UpdateProductForm` (`PATCH /api/v1/products/{id}`) and `UpdateProductVariantForm` (`PATCH /api/v1/products/variants/{id}`) normalize values and diff against initial defaults via `getChangedValues`. Unchanged submissions close edit mode without sending a request and restore focus to the **Edit** trigger. Clearing a populated description sends `null`. Variant updates compare `unitOfMeasurementId` so label-only metadata changes do not trigger a `PATCH`.
+- **Add variant (`POST /api/v1/products/{id}/variants`):** Opens `CreateProductVariantDialog` with a neutral Draft notice, side-by-side `SKU` and `Barcode` inputs on `sm+`, a required `Unit of measurement` selector (pre-filled when all existing variants share one active unit), and an optional attributes section showing a dashed empty placeholder when no attributes are assigned. New variants always start in `DRAFT` status and are selected automatically on creation.
 - **Attributes editing (`EditProductVariantAttributesDialog`):** Shared between `CreateProduct`, `CreateProductVariant`, and `UpdateProductVariant`. When opened with zero assigned attributes, the attribute selector opens immediately without an extra click. Each attribute accepts one value, because the service rejects several values of one attribute in a variant (`MULTIPLE_ATTRIBUTE_VALUES_FOR_SAME_ATTRIBUTE`). If a saved variant already has several, all of them stay visible until the user removes the extra ones.
-- **Cache invalidation:** Product and variant writes invalidate `productGroupsQueryKeys.detail(productId)`, `productGroupsQueryKeys.list`, and `productVariantsQueryKeys.list` (which also refreshes variant selector caches). Product deletion removes `productGroupsQueryKeys.detail(productId)` instead of invalidating it so the deleted record is not refetched.
+- **Cache invalidation:** Product and variant writes invalidate `productGroupsQueryKeys.detail(productId)`, `productGroupsQueryKeys.list`, and `productVariantsQueryKeys.list` (which also refreshes variant selector caches). Product deletion removes `productGroupsQueryKeys.detail(productId)` instead of invalidating it so the deleted record is not refetched. Editing a unit of measurement (`UpdateUnitOfMeasurementDialog`) also invalidates `productGroupsQueryKeys.details` and `productVariantsQueryKeys.list` so embedded variant unit labels and symbols stay fresh.
 
 ## Request failures
 
@@ -64,7 +64,6 @@ Filtering runs synchronously in memory against `product.productVariants` (`filte
 ## Current limitations and deferred work
 
 - **No bulk variant actions yet:** Bulk selection / bulk archive (`DELETE /api/v1/products/variants`) is deferred.
-- **Variant-row deep links from Products list:** `GET /api/v1/products/variants` does not currently include parent `productId`, so `ProductsList` links Products rows to `/products/[id]` but cannot link individual variant rows directly to `/products/[id]?variant=[variantId]`.
 - **No media upload or optimistic concurrency yet:** Images remain placeholders, and product/variant DTOs do not expose a `version` field for `FormConflictResolver`.
 
 ## Implementation and tests

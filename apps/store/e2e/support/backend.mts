@@ -9,12 +9,15 @@ import type {
   UpdateTransferFieldData,
 } from '../../src/lib/client/api/transfers/index';
 import type { Category } from '../../src/lib/domain/categories/types';
+import type { LossDetails } from '../../src/lib/domain/losses/types';
 import type {
   ProductGroupDetails,
   ProductVariant,
 } from '../../src/lib/domain/products/types';
 import type { SupplyDetails } from '../../src/lib/domain/supplies/types';
+import type { SurplusDetails } from '../../src/lib/domain/surpluses/types';
 import type { TransferDetails } from '../../src/lib/domain/transfers/types';
+import type { UnitOfMeasurement } from '../../src/lib/domain/units-of-measurement/types';
 import type {
   Warehouse,
   WarehouseStockItem,
@@ -30,10 +33,13 @@ type Session = {
   warehouseStockById?: Record<number, WarehouseStockItem[]>;
   warehouseSupplies?: WarehouseSupply[];
   saved: SupplyDetails;
+  savedLoss?: LossDetails;
+  savedSurplus?: SurplusDetails;
   savedTransfer?: TransferDetails;
   productGroup?: ProductGroupDetails;
   products: ProductVariant[];
   unit: SupplyDetails['supplyEntries'][number]['unitOfMeasurement'];
+  unitsOfMeasurement?: UnitOfMeasurement[];
   readError?: boolean;
 };
 const sessions = new Map<string, Session>();
@@ -67,6 +73,12 @@ const filterByName = <T extends { name: string }>(
   items.filter(({ name }) =>
     name.toLowerCase().includes(search?.toLowerCase() ?? '')
   );
+
+// The service also matches subcategories; test sessions have no category tree.
+const matchesCategory = (
+  categoryId: string | null,
+  productGroup: ProductGroupDetails | undefined
+) => !categoryId || productGroup?.category?.id === Number(categoryId);
 
 const filterSuppliesByNumber = (
   supplies: SupplyDetails[],
@@ -134,6 +146,18 @@ const server = createServer(async (request, response) => {
           name: 'Supply reviewer',
           email: 'reviewer@example.test',
         },
+      });
+      return;
+    }
+    const categoryPath = /^\/api\/v1\/categories\/(\d+)$/.exec(path);
+    if (categoryPath && request.method === 'GET' && session.categories) {
+      const category = session.categories.find(
+        ({ id }) => id === Number(categoryPath[1])
+      );
+      respond({
+        response,
+        status: category ? 200 : 404,
+        body: category ?? { message: 'Category not found' },
       });
       return;
     }
@@ -345,6 +369,25 @@ const server = createServer(async (request, response) => {
       respond({ response, body: session.saved });
       return;
     }
+    const savedLoss = session.savedLoss;
+    if (
+      savedLoss &&
+      request.method === 'GET' &&
+      path === `/api/v1/inventory-losses/${savedLoss.id}`
+    ) {
+      respond({ response, body: savedLoss });
+      return;
+    }
+
+    const savedSurplus = session.savedSurplus;
+    if (
+      savedSurplus &&
+      request.method === 'GET' &&
+      path === `/api/v1/inventory-surpluses/${savedSurplus.id}`
+    ) {
+      respond({ response, body: savedSurplus });
+      return;
+    }
     const savedTransfer = session.savedTransfer;
     const isTransferDetail =
       savedTransfer !== undefined &&
@@ -497,8 +540,10 @@ const server = createServer(async (request, response) => {
             name: string;
             sku: string;
             status?: ProductVariant['status'];
+            unitOfMeasurementId?: number;
           }[]
         >(request);
+      const availableUnits = session.unitsOfMeasurement ?? [session.unit];
       const existingVariants = session.productGroup.productVariants ?? [];
       const nextBaseId =
         existingVariants.reduce((max, item) => Math.max(max, item.id), 200) + 1;
@@ -509,6 +554,9 @@ const server = createServer(async (request, response) => {
         status: item.status ?? 'DRAFT',
         sku: item.sku,
         barcode: item.barcode,
+        unitOfMeasurement:
+          availableUnits.find((unit) => unit.id === item.unitOfMeasurementId) ??
+          session.unit,
         createdAt: '2026-07-04T10:00:00.000Z',
         productVariantAttributeValues: [],
       }));
@@ -523,16 +571,51 @@ const server = createServer(async (request, response) => {
           id: variant.id,
           sku: variant.sku,
           barcode: variant.barcode,
+          unitOfMeasurement: variant.unitOfMeasurement,
           productVariantAttributeValues: variant.productVariantAttributeValues,
         })),
       });
       return;
+    }
+    const unitMatch = path.match(/^\/api\/v1\/units-of-measurement\/(\d+)$/);
+    if (unitMatch) {
+      const unitId = Number(unitMatch[1]);
+      const availableUnits = session.unitsOfMeasurement ?? [session.unit];
+      const unitIndex = availableUnits.findIndex((unit) => unit.id === unitId);
+      if (unitIndex === -1) {
+        respond({
+          response,
+          status: 404,
+          body: { message: 'Unit of measurement not found.' },
+        });
+        return;
+      }
+      if (request.method === 'PATCH') {
+        const patch = await readJson<Partial<UnitOfMeasurement>>(request);
+        const updatedUnit: UnitOfMeasurement = {
+          ...availableUnits[unitIndex],
+          ...patch,
+        };
+        const nextUnits = [...availableUnits];
+        nextUnits[unitIndex] = updatedUnit;
+        session.unitsOfMeasurement = nextUnits;
+        if (session.unit.id === unitId) {
+          session.unit = updatedUnit;
+        }
+        respond({ response, body: updatedUnit });
+        return;
+      }
+      if (request.method === 'GET') {
+        respond({ response, body: availableUnits[unitIndex] });
+        return;
+      }
     }
     const productVariantMatch = path.match(
       /^\/api\/v1\/products\/variants\/(\d+)$/
     );
     if (productVariantMatch && session.productGroup) {
       const variantId = Number(productVariantMatch[1]);
+      const availableUnits = session.unitsOfMeasurement ?? [session.unit];
       const existingVariants = session.productGroup.productVariants ?? [];
       const targetIndex = existingVariants.findIndex(
         (variant) => variant.id === variantId
@@ -552,8 +635,15 @@ const server = createServer(async (request, response) => {
           name?: string;
           sku?: string;
           status?: ProductVariant['status'];
+          unitOfMeasurementId?: number;
         }>(request);
         const current = existingVariants[targetIndex];
+        const nextUnit =
+          patch.unitOfMeasurementId !== undefined
+            ? (availableUnits.find(
+                (unit) => unit.id === patch.unitOfMeasurementId
+              ) ?? current.unitOfMeasurement)
+            : current.unitOfMeasurement;
         const updated: ProductVariant = {
           ...current,
           ...(patch.name !== undefined ? { name: patch.name } : {}),
@@ -563,6 +653,7 @@ const server = createServer(async (request, response) => {
             ? { description: patch.description ?? '' }
             : {}),
           ...(patch.status !== undefined ? { status: patch.status } : {}),
+          unitOfMeasurement: nextUnit,
         };
         const nextVariants = [...existingVariants];
         nextVariants[targetIndex] = updated;
@@ -602,12 +693,24 @@ const server = createServer(async (request, response) => {
       '/api/v1/products': filterByName(
         session.productGroup ? [session.productGroup] : [],
         url.searchParams.get('search')
+      ).filter(() =>
+        matchesCategory(
+          url.searchParams.get('categoryId'),
+          session.productGroup
+        )
       ),
       '/api/v1/products/variants': filterByName(
-        session.products,
+        matchesCategory(
+          url.searchParams.get('categoryId'),
+          session.productGroup
+        )
+          ? session.products
+          : [],
         url.searchParams.get('search')
       ).map((variant) => toVariantListItem(variant, session.productGroup)),
-      '/api/v1/units-of-measurement': [session.unit],
+      '/api/v1/units-of-measurement': session.unitsOfMeasurement ?? [
+        session.unit,
+      ],
     };
     if (request.method === 'GET' && lists[path]) {
       respond({ response, body: paginate(lists[path]) });

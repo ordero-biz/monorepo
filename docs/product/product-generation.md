@@ -29,10 +29,11 @@ it does not establish that required fields are complete or that anything is save
 
 ### 1. Product setup
 
-1. Enter the product name and select a category. Both are required and appear
-   side by side on wider screens. Below them, the optional Description has a
-   taller, non-resizable textarea beside **Status after creation** (Draft by
-   default). The fields stack on narrower screens.
+1. Enter the product name (full width on the first row), then select a
+   category and default **Unit of measurement** side by side on the second row.
+   All three are required. Below them, the optional Description has a taller,
+   non-resizable textarea beside **Status after creation** (Draft by default).
+   The fields stack on narrower screens.
 2. Choose **Single variant** or **Multiple variants**. The form defaults to
    **Single variant**.
 3. Use **Add attribute** to select an attribute, then choose its values. Single
@@ -56,7 +57,9 @@ control leaves existing selections intact.
 
 1. Review the labelled **Product details** summary.
 2. If needed, use **Edit details**, then **Apply changes** or **Cancel**.
-3. Enter each variant's name, SKU, barcode, and status directly in the table.
+3. Enter each variant's name, SKU, barcode, unit of measurement, and status
+   directly in the table. Every generated variant starts with the unit chosen
+   in step 1 and can be overridden individually.
 4. Use **Show details** for attributes and description. The image area is currently
    a placeholder, not an upload flow.
 5. Press **Create product**. The complete product configuration is validated,
@@ -110,6 +113,7 @@ For example: **Coffee Brazil Whole bean**. Names remain editable in review.
 | Variant name | Product name plus selected value names. | Editable directly; not regenerated when shared details or attributes change. |
 | Variant description | Copy of the setup description. | Edited independently in expanded details. |
 | Variant SKU and barcode | Empty strings. | User must fill both before creation. |
+| Variant unit of measurement | Copy of the setup unit. | Editable per variant in the table (`Unit *`). Not part of the shared details editor because the backend product record has no unit field. |
 | Variant status | Draft. | Active is available only under an Active product. Applying Draft to the product explicitly confirms changing its Active variants to Draft. |
 | Variant attributes | Selected value IDs for that variant. | Can be changed independently of other variants. |
 | Images | No stored value. | Current image controls are visual placeholders and are absent from the submission payload. |
@@ -138,11 +142,12 @@ The review editor radio descriptions explain the purpose and relationship:
 - **Draft:** “Save for further editing. The product cannot be supplied or sold,
   and all variants must remain Draft.”
 - **Active:** “Allow active variants to be supplied and sold. Draft variants
-  remain unavailable and can be activated later.”
+  remain unavailable and can be activated later. Product details cannot be
+  edited after creation.”
 
 The read summary labels the value **Product status after creation**, with
-“Cannot be supplied or sold. All variants must remain Draft.” or “Only active
-variants can be supplied and sold.” **Edit details** opens the existing inline editor.
+“Cannot be supplied or sold. All variants must remain Draft.” or “Cannot be
+edited once created.” **Edit details** opens the existing inline editor.
 
 Under a Draft product, Active remains visible but disabled in each variant dropdown.
 Its description reads “Product is Draft. Change its status in Product details.”
@@ -223,9 +228,9 @@ how product creation presents and applies those rules.
 
 1. Keep Draft categories, attributes, and values searchable with a **Draft**
    badge. Hiding them would make a known catalog record appear to be missing.
-2. Select Active entries directly. Attempting to add a Draft or unknown-status
-   entry opens review without changing the current selection or triggering the
-   field's blur/change validation.
+2. Select Active entries directly. Attempting to add a Draft entry opens review
+   without changing the current selection or triggering the field's blur/change
+   validation.
 3. Load current data and identify the entity being reviewed. Show a category's
    parent and name, an attribute's name, or the attribute and value together.
 4. Explain the entity-specific permanent consequence in one compact notice.
@@ -246,9 +251,9 @@ users a way to inspect more context while keeping the product form in place.
 
 | Review | Data needed before confirmation |
 | --- | --- |
-| Category | Current category details, including a known status. |
+| Category | Current category details. |
 | Attribute | Current attribute details and its values, with both reads successful. |
-| Attribute value | Current parent attribute and its values; the chosen value must still exist, its status must be known, and the parent must be Active. |
+| Attribute value | Current parent attribute and its values; the chosen value must still exist and the parent must be Active. |
 
 A Draft parent blocks value confirmation and directs the user to attribute
 management; the review never activates the parent implicitly. Do not infer an
@@ -260,8 +265,8 @@ approximate size. Keep the explanation, notice, details link, and actions visibl
 to reduce layout movement. Allow long names to wrap naturally. Background refresh
 retains loaded content, and loading is announced to screen readers.
 
-Disable confirmation while checking data, after a failed read, or when status is
-unavailable. Failed reads offer retry. A missing value explains that it is no
+Disable confirmation while checking data or after a failed read. Failed reads
+offer retry. A missing value explains that it is no
 longer available. Activation errors remain inline with the review open and the
 previous selection unchanged, allowing another attempt.
 
@@ -288,22 +293,24 @@ Shared resource selectors live under their category or attribute feature and
 support workflows that permit Draft selection. Product-specific review wrappers
 live under `products/shared` and apply the rules above.
 
-Category and attribute review are used in both creation routes. Value review is
-used in redesigned setup and in the variant attribute editor, supporting single
-and multiple selection. The legacy setup's value toggle controls have not been
-migrated. Existing validators reject an explicitly Draft category, while legacy
-category records may omit status. Selection review resolves unknown status; it
-does not add fresh status requests to every final submission or replace service
+Category, unit of measurement, and attribute review are used in product creation.
+Units of measurement also reuse the review wrapper when creating or editing a
+variant on product detail. Value review is used in redesigned setup and in the
+variant attribute editor, supporting single and multiple selection. The legacy
+setup's value toggle controls have not been migrated. Existing validators reject
+a Draft category or unit of measurement. Selection review does not add fresh
+status requests to every final submission or replace service
 enforcement.
 
 ## Validation and request outcomes
 
 | Check | Current rule |
 | --- | --- |
-| Shared product details | Non-blank name, selected category, and supported Draft or Active status. An explicitly Draft category is rejected. |
+| Shared product details | Non-blank name, selected category, and supported Draft or Active status. A Draft category is rejected. |
 | Variant name | Required after trimming whitespace. Duplicate names are allowed by the current client validator. |
 | SKU and barcode | Required after trimming; each must be unique across the submitted variants. Every conflicting row receives an error. Comparison is case-sensitive. |
 | Variant status | Must be Draft or Active. Active is invalid when the product is Draft. |
+| Variant unit of measurement | Required. Explicitly Draft units are rejected until activated. |
 | Attribute values | At least one per variant in multiple mode; optional in single mode. At most one value per attribute in each variant. The service rejects several with `MULTIPLE_ATTRIBUTE_VALUES_FOR_SAME_ATTRIBUTE`. Non-empty value sets must be unique across variants, ignoring ID order and repeated IDs. |
 | Description | Optional for the product and each variant. |
 | Validation scope | All variant values, including collapsed and not-yet-rendered rows. |
@@ -314,14 +321,14 @@ after generation. An earlier successful setup or Apply is not a substitute for
 checking the current configuration.
 
 On a failed creation attempt, rows with errors in hidden detail fields open;
-errors confined to name, SKU, or barcode do not expand a row. Already open rows
+errors confined to name, SKU, barcode, unit, or status do not expand a row. Already open rows
 stay open. Later-rendered rows retain errors from the same submission. There is
 no automatic scrolling when the user opens details.
 
 While the creation request runs, the action reads **Creating product...** and is
 disabled. Submission trims product and variant names, SKUs, barcodes, and
-descriptions. Blank descriptions are omitted. The payload contains the category
-ID, product fields, and every variant with its attribute value IDs.
+descriptions. Blank descriptions are omitted. The payload contains the category ID, product fields, and every variant with
+its `unitOfMeasurementId` and `attributeValueIds`.
 
 A service failure keeps the review and entered values available. The existing
 general error toast and legacy field-error mapping remain. A complete policy for

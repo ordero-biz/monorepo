@@ -15,6 +15,8 @@ const matchesSearchToken = (variant: ProductVariant, token: string) =>
   variant.name.toLowerCase().includes(token) ||
   variant.sku.toLowerCase().includes(token) ||
   variant.barcode.toLowerCase().includes(token) ||
+  variant.unitOfMeasurement.name.toLowerCase().includes(token) ||
+  Boolean(variant.unitOfMeasurement.symbol?.toLowerCase().includes(token)) ||
   variant.productVariantAttributeValues.some(({ attributeValue }) =>
     attributeValue.name.toLowerCase().includes(token)
   );

@@ -114,6 +114,7 @@ export const draftTransfer: TransferDetails = {
 };
 
 type TransferFixtures = {
+  sourceStock: WarehouseStockItem[];
   savedTransfer: {
     replace: (changes: Partial<TransferDetails>) => Promise<TransferDetails>;
     failReads: (fail: boolean) => Promise<void>;
@@ -122,8 +123,9 @@ type TransferFixtures = {
 };
 
 export const test = base.extend<TransferFixtures>({
+  sourceStock: [mainWarehouseStock, { option: true }],
   savedTransfer: [
-    async ({ context, request, baseURL }, use) => {
+    async ({ context, request, baseURL, sourceStock }, use) => {
       const token = `transfer-e2e-${randomUUID()}`;
       const endpoint = `${backendURL}/__test/sessions/${token}`;
       const initialResponse = await request.put(endpoint, {
@@ -133,9 +135,9 @@ export const test = base.extend<TransferFixtures>({
           products,
           unit,
           warehouses: [mainWarehouse, eastWarehouse, westWarehouse],
-          warehouseStock: mainWarehouseStock,
+          warehouseStock: sourceStock,
           warehouseStockById: {
-            [mainWarehouse.id]: mainWarehouseStock,
+            [mainWarehouse.id]: sourceStock,
             [eastWarehouse.id]: eastWarehouseStock,
           },
         },

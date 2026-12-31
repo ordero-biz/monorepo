@@ -127,9 +127,7 @@ describe('loss client helpers', () => {
       warehouseId: 3,
       lossNumber: 'LOS-001',
       status: LOSS_STATUS.DRAFT,
-      lossEntries: [
-        { productVariantId: 21, unitOfMeasurementId: 4, quantity: 2 },
-      ],
+      lossEntries: [{ productVariantId: 21, quantity: 2 }],
     };
     const response = { id: 7, ...input };
     fetchMock.mockResolvedValue(new Response(JSON.stringify(response)));
@@ -164,7 +162,6 @@ describe('loss client helpers', () => {
         lossEntries: [
           {
             productVariantId: 21,
-            unitOfMeasurementId: 4,
             quantity: 12,
             comment: 'Water damage',
           },
@@ -181,7 +178,6 @@ describe('loss client helpers', () => {
           lossEntries: [
             {
               productVariantId: 21,
-              unitOfMeasurementId: 4,
               quantity: 12,
               comment: 'Water damage',
             },

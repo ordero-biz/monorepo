@@ -104,7 +104,7 @@ describe('WarehouseDetailProducts', () => {
     const table = await screen.findByRole('table', {
       name: 'Warehouse products',
     });
-    expect(within(table).getByText('Piece (pc)')).toBeVisible();
+    expect(within(table).getByText('3 pc')).toBeVisible();
     getWarehouseStockMock.mockResolvedValue({
       ok: true,
       data: {
@@ -119,7 +119,7 @@ describe('WarehouseDetailProducts', () => {
     await user.type(symbol, 'piece');
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
-    expect(await within(table).findByText('Piece (piece)')).toBeVisible();
+    expect(await within(table).findByText('3 piece')).toBeVisible();
     expect(getWarehouseStockMock).toHaveBeenCalledTimes(2);
     expect(updateUnitOfMeasurementMock).toHaveBeenCalledExactlyOnceWith({
       unitOfMeasurementId: stockItem.unitOfMeasurement.id,
@@ -162,7 +162,7 @@ describe('WarehouseDetailProducts', () => {
     await waitFor(() =>
       expect(symbol).toHaveAccessibleDescription('Invalid symbol.')
     );
-    expect(within(table).getByText('Piece (pc)')).toBeVisible();
+    expect(within(table).getByText('3 pc')).toBeVisible();
     expect(getWarehouseStockMock).toHaveBeenCalledTimes(1);
     expect(queryClient.getQueryState(cachedStockKey)?.isInvalidated).toBe(
       false
@@ -184,8 +184,7 @@ describe('WarehouseDetailProducts', () => {
       'Blue shirt',
       'SHIRT-BL',
       '123456',
-      'Piece (pc)',
-      '3',
+      '3 pc',
       '$45.50',
     ]) {
       expect(within(table).getByText(value)).toBeVisible();
@@ -234,14 +233,7 @@ describe('WarehouseDetailProducts', () => {
     const table = await screen.findByRole('table', {
       name: 'Warehouse products',
     });
-    for (const value of [
-      'Blue shirt',
-      'BS-0',
-      '123457',
-      'Piece',
-      '0',
-      '$0.00',
-    ]) {
+    for (const value of ['Blue shirt', 'BS-0', '123457', '0 Piece', '$0.00']) {
       expect(within(table).getByText(value)).toBeVisible();
     }
     expect(

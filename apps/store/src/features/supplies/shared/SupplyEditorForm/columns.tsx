@@ -3,89 +3,112 @@ import {
   type DataTableColumnDef,
   DataTableColumnHeader,
   ImagePlaceholder,
-  Menu,
   NumericField,
   TextField,
   Typography,
 } from '@ordero/ui';
-import { useStore } from '@tanstack/react-form';
-import { EllipsisVertical, Trash2 } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useSelector } from '@tanstack/react-store';
 import { ProductVariantsAsyncCombobox } from '@/features/products/shared/ProductVariantsAsyncCombobox';
-import { UnitsOfMeasurementAsyncCombobox } from '@/features/units-of-measurement/shared/UnitsOfMeasurementAsyncCombobox';
 import { CurrencyValue } from '@/lib/components/CurrencyValue';
-import { ProductImagePlaceholder } from '@/lib/components/TableCell';
-import { getFieldSubmitChangeErrorText } from '@/lib/utils/form/error/field';
-import type { SupplyEntriesProps, SupplyTableRow } from './types';
-import { hasOnlyBlankSupplyEntry, isBlankSupplyEntry } from './utils/entries';
 import {
-  type SupplyEntryValidatedField,
-  validateSupplyEntryField,
-} from './validations';
+  type CollectionCellProps,
+  CollectionRowActions,
+  createCollectionCells,
+} from '@/lib/components/EditableCollection';
+import { ProductImagePlaceholder } from '@/lib/components/TableCell';
+import {
+  getUnitOfMeasurementLabel,
+  getUnitOfMeasurementShortLabel,
+} from '@/lib/domain/units-of-measurement/utils';
+import type {
+  SupplyTableRow as ProductRow,
+  SupplyEntriesProps,
+  SupplyEntryFormValues,
+} from './types';
+import { getSupplyEntryAmount, hasOnlyBlankSupplyEntry } from './utils/entries';
+import { selectErrors } from './utils/entryCollection';
 
-type GetColumnsArgs = {
-  form: SupplyEntriesProps['form'];
-  onDeleteEntry: (clientId: string) => Promise<void>;
+type State = SupplyEntriesProps['form']['state'];
+type Args = CollectionCellProps<State, SupplyEntryFormValues> & {
+  onDeleteEntry: (clientId: string) => void;
 };
+const selectEntries = (state: State) => state.values.supplyEntries;
+const selectDeleteDisabled = (state: State) =>
+  hasOnlyBlankSupplyEntry(selectEntries(state));
+const createEntryCell = createCollectionCells({
+  name: 'supplyEntries',
+  selectEntries,
+  selectErrors,
+});
+const ProductCell = createEntryCell(
+  'productVariant',
+  ({ index, ...control }) => (
+    <ProductVariantsAsyncCombobox
+      {...control}
+      aria-label={`Product for row ${index + 1}`}
+      invalid={Boolean(control.errorText)}
+      required
+      size="s"
+    />
+  )
+);
 
-// Use scalar subscriptions so unrelated field changes do not create a fresh
-// [isSubmitting, submissionAttempts] tuple for every cell.
-const FieldStatus = ({
-  form,
-  children,
-}: {
-  form: SupplyEntriesProps['form'];
-  children: (disabled: boolean, submissionAttempts: number) => ReactNode;
-}) => {
-  const disabled = useStore(form.store, (state) => state.isSubmitting);
-  const attempts = useStore(form.store, (state) => state.submissionAttempts);
-  return children(disabled, attempts);
+const QuantityCell = createEntryCell('quantity', ({ index, ...control }) => (
+  <NumericField
+    {...control}
+    aria-label={`Quantity for row ${index + 1}`}
+    invalid={Boolean(control.errorText)}
+    maxFractionDigits={3}
+    required
+    size="s"
+  />
+));
+
+const PriceCell = createEntryCell('unitPrice', ({ index, ...control }) => (
+  <NumericField
+    {...control}
+    aria-label={`Unit price for row ${index + 1}`}
+    invalid={Boolean(control.errorText)}
+    required
+    size="s"
+  />
+));
+
+const CommentCell = createEntryCell('comment', ({ index, ...control }) => (
+  <TextField
+    {...control}
+    invalid={Boolean(control.errorText)}
+    aria-label={`Comment for row ${index + 1}`}
+    size="s"
+  />
+));
+
+const RowTotal = ({
+  store,
+  index,
+}: Pick<Args, 'store'> & { index: number }) => {
+  const total = useSelector(store, (state) =>
+    getSupplyEntryAmount(selectEntries(state)[index])
+  );
+  return <CurrencyValue currency="USD" value={total} />;
 };
-
 export const getColumns = ({
-  form,
+  blurredFields,
+  store,
+  onEdit,
   onDeleteEntry,
-}: GetColumnsArgs): DataTableColumnDef<SupplyTableRow>[] => {
-  // TanStack runs these onChange validators on submit as well.
-  const getEntryValidator =
-    (index: number, field: SupplyEntryValidatedField) => () => {
-      const entry = form.getFieldValue(`supplyEntries[${index}]`);
-      return entry
-        ? validateSupplyEntryField({ value: entry, field })
-        : undefined;
-    };
-
-  const getEntryListeners = (index: number) => ({
-    onChange: async () => {
-      const entry = form.getFieldValue(`supplyEntries[${index}]`);
-      if (!entry || !isBlankSupplyEntry(entry)) {
-        return;
-      }
-
-      // Clearing the row makes it optional, including fields with existing errors.
-      const fields = [
-        'productVariant',
-        'unitOfMeasurement',
-        'quantity',
-        'unitPrice',
-      ] as const;
-      await Promise.all(
-        fields.map((field) => {
-          const name = `supplyEntries[${index}].${field}` as const;
-          if (form.getFieldMeta(name)?.errors.length) {
-            return form.validateField(name, 'change');
-          }
-          return undefined;
-        })
-      );
-    },
+}: Args): DataTableColumnDef<ProductRow>[] => {
+  const cellProps = (row: { index: number; original: ProductRow }) => ({
+    store,
+    blurredFields,
+    onEdit,
+    index: row.index,
+    clientId: row.original.clientId,
   });
-
   return [
     {
       id: 'product',
       cell: ({ row }) => {
-        const index = row.index;
         const selectedProductName = row.original.productVariant?.name;
 
         return (
@@ -97,38 +120,7 @@ export const getColumns = ({
                 <ProductImagePlaceholder />
               )}
               <div className="min-w-0 flex-1">
-                <form.Field
-                  listeners={getEntryListeners(index)}
-                  name={`supplyEntries[${index}].productVariant` as const}
-                  validators={{
-                    onChange: getEntryValidator(index, 'productVariant'),
-                  }}
-                >
-                  {(field) => (
-                    <FieldStatus form={form}>
-                      {(disabled, submissionAttempts) => {
-                        const errorText = getFieldSubmitChangeErrorText(
-                          field.state.meta,
-                          submissionAttempts
-                        );
-                        return (
-                          <ProductVariantsAsyncCombobox
-                            disabled={disabled}
-                            aria-label={`Product for row ${index + 1}`}
-                            errorText={errorText}
-                            invalid={Boolean(errorText)}
-                            name={field.name}
-                            onBlur={field.handleBlur}
-                            onValueChange={field.handleChange}
-                            required
-                            size="s"
-                            value={field.state.value}
-                          />
-                        );
-                      }}
-                    </FieldStatus>
-                  )}
-                </form.Field>
+                <ProductCell {...cellProps(row)} />
               </div>
             </div>
           </DataTableCell>
@@ -140,128 +132,40 @@ export const getColumns = ({
       meta: { minWidth: 280 },
     },
     {
-      id: 'unit',
+      id: 'quantity',
       cell: ({ row }) => {
-        const index = row.index;
+        const unit = row.original.productVariant?.unitOfMeasurement;
 
         return (
           <DataTableCell width="full">
-            <form.Field
-              listeners={getEntryListeners(index)}
-              name={`supplyEntries[${index}].unitOfMeasurement` as const}
-              validators={{
-                onChange: getEntryValidator(index, 'unitOfMeasurement'),
-              }}
-            >
-              {(field) => (
-                <FieldStatus form={form}>
-                  {(disabled, submissionAttempts) => {
-                    const errorText = getFieldSubmitChangeErrorText(
-                      field.state.meta,
-                      submissionAttempts
-                    );
-                    return (
-                      <UnitsOfMeasurementAsyncCombobox
-                        disabled={disabled}
-                        aria-label={`Unit for row ${index + 1}`}
-                        errorText={errorText}
-                        invalid={Boolean(errorText)}
-                        name={field.name}
-                        onBlur={field.handleBlur}
-                        onValueChange={field.handleChange}
-                        required
-                        size="s"
-                        value={field.state.value}
-                      />
-                    );
-                  }}
-                </FieldStatus>
+            <div className="flex items-start gap-[var(--space-2)]">
+              <div className="w-[88px] shrink-0">
+                <QuantityCell {...cellProps(row)} />
+              </div>
+              {unit && (
+                <span
+                  className="mt-[var(--space-1)] whitespace-nowrap"
+                  title={getUnitOfMeasurementLabel(unit)}
+                >
+                  <Typography color="text-secondary" variant="body2">
+                    {getUnitOfMeasurementShortLabel(unit)}
+                  </Typography>
+                </span>
               )}
-            </form.Field>
+            </div>
           </DataTableCell>
         );
       },
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Unit" />
-      ),
-      meta: { minWidth: 136 },
-    },
-    {
-      id: 'quantity',
-      cell: ({ row }) => (
-        <DataTableCell width="full">
-          <form.Field
-            listeners={getEntryListeners(row.index)}
-            name={`supplyEntries[${row.index}].quantity` as const}
-            validators={{ onChange: getEntryValidator(row.index, 'quantity') }}
-          >
-            {(field) => (
-              <FieldStatus form={form}>
-                {(disabled, submissionAttempts) => {
-                  const errorText = getFieldSubmitChangeErrorText(
-                    field.state.meta,
-                    submissionAttempts
-                  );
-                  return (
-                    <NumericField
-                      disabled={disabled}
-                      aria-label={`Quantity for row ${row.index + 1}`}
-                      errorText={errorText}
-                      invalid={Boolean(errorText)}
-                      maxFractionDigits={3}
-                      name={field.name}
-                      onBlur={field.handleBlur}
-                      onValueChange={field.handleChange}
-                      required
-                      size="s"
-                      value={field.state.value}
-                    />
-                  );
-                }}
-              </FieldStatus>
-            )}
-          </form.Field>
-        </DataTableCell>
-      ),
-      header: ({ column }) => (
         <DataTableColumnHeader column={column} title="Quantity" />
       ),
-      meta: { minWidth: 104 },
+      meta: { minWidth: 152 },
     },
     {
       id: 'unitPrice',
       cell: ({ row }) => (
         <DataTableCell width="full">
-          <form.Field
-            listeners={getEntryListeners(row.index)}
-            name={`supplyEntries[${row.index}].unitPrice` as const}
-            validators={{ onChange: getEntryValidator(row.index, 'unitPrice') }}
-          >
-            {(field) => (
-              <FieldStatus form={form}>
-                {(disabled, submissionAttempts) => {
-                  const errorText = getFieldSubmitChangeErrorText(
-                    field.state.meta,
-                    submissionAttempts
-                  );
-                  return (
-                    <NumericField
-                      disabled={disabled}
-                      aria-label={`Unit price for row ${row.index + 1}`}
-                      errorText={errorText}
-                      invalid={Boolean(errorText)}
-                      name={field.name}
-                      onBlur={field.handleBlur}
-                      onValueChange={field.handleChange}
-                      required
-                      size="s"
-                      value={field.state.value}
-                    />
-                  );
-                }}
-              </FieldStatus>
-            )}
-          </form.Field>
+          <PriceCell {...cellProps(row)} />
         </DataTableCell>
       ),
       header: ({ column }) => (
@@ -274,16 +178,7 @@ export const getColumns = ({
       cell: ({ row }) => (
         <DataTableCell>
           <Typography variant="body2">
-            <form.Subscribe
-              selector={(state) => {
-                const entry = state.values.supplyEntries[row.index];
-                const total =
-                  Number(entry?.quantity) * Number(entry?.unitPrice);
-                return Number.isFinite(total) ? total : 0;
-              }}
-            >
-              {(total) => <CurrencyValue currency="USD" value={total} />}
-            </form.Subscribe>
+            <RowTotal store={store} index={row.index} />
           </Typography>
         </DataTableCell>
       ),
@@ -296,26 +191,7 @@ export const getColumns = ({
       id: 'comment',
       cell: ({ row }) => (
         <DataTableCell width="full">
-          <form.Field
-            listeners={getEntryListeners(row.index)}
-            name={`supplyEntries[${row.index}].comment` as const}
-          >
-            {(field) => (
-              <form.Subscribe selector={(state) => state.isSubmitting}>
-                {(disabled) => (
-                  <TextField
-                    disabled={disabled}
-                    aria-label={`Comment for row ${row.index + 1}`}
-                    name={field.name}
-                    onBlur={field.handleBlur}
-                    onValueChange={field.handleChange}
-                    size="s"
-                    value={field.state.value}
-                  />
-                )}
-              </form.Subscribe>
-            )}
-          </form.Field>
+          <CommentCell {...cellProps(row)} />
         </DataTableCell>
       ),
       header: ({ column }) => (
@@ -327,45 +203,12 @@ export const getColumns = ({
       id: 'actions',
       cell: ({ row }) => (
         <DataTableCell variant="actions">
-          <form.Subscribe selector={(state) => state.isSubmitting}>
-            {(disabled) => (
-              <Menu.Root>
-                <Menu.Trigger
-                  disabled={disabled}
-                  aria-label={`Actions for ${row.original.productVariant?.name || 'supply entry'}`}
-                  appearance="iconButton"
-                  size="xs"
-                >
-                  <EllipsisVertical aria-hidden="true" />
-                </Menu.Trigger>
-                <Menu.Portal>
-                  <Menu.Positioner align="end">
-                    <Menu.Popup>
-                      <form.Subscribe
-                        selector={(state) =>
-                          hasOnlyBlankSupplyEntry(state.values.supplyEntries)
-                        }
-                      >
-                        {(onlyBlank) => (
-                          <Menu.Item
-                            color="error"
-                            disabled={disabled || onlyBlank}
-                            onClick={() => onDeleteEntry(row.original.clientId)}
-                          >
-                            <Trash2
-                              aria-hidden="true"
-                              className="size-[var(--icon-button-xs-icon)]"
-                            />
-                            Delete
-                          </Menu.Item>
-                        )}
-                      </form.Subscribe>
-                    </Menu.Popup>
-                  </Menu.Positioner>
-                </Menu.Portal>
-              </Menu.Root>
-            )}
-          </form.Subscribe>
+          <CollectionRowActions
+            store={store}
+            label={row.original.productVariant?.name || 'supply entry'}
+            selectDeleteDisabled={selectDeleteDisabled}
+            onDelete={() => onDeleteEntry(row.original.clientId)}
+          />
         </DataTableCell>
       ),
       header: () => null,

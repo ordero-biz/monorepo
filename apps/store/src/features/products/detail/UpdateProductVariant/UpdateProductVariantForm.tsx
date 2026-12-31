@@ -12,8 +12,10 @@ import {
   mergeVariantAttributesWithDropdown,
 } from '../../shared/EditProductVariantAttributesDialog';
 import { invalidateProductQueries } from '../../shared/invalidateProductQueries';
+import { ProductUnitOfMeasurementCombobox } from '../../shared/ProductUnitOfMeasurementCombobox';
 import { ProductVariantAttributesField } from '../../shared/ProductVariantAttributesField';
 import {
+  validateProductUnitOfMeasurement,
   validateProductVariantBarcode,
   validateProductVariantName,
   validateProductVariantSku,
@@ -174,6 +176,37 @@ export const UpdateProductVariantForm = ({
                       name={field.name}
                       onBlur={field.handleBlur}
                       onValueChange={field.handleChange}
+                      required
+                      size="s"
+                      value={field.state.value}
+                    />
+                  );
+                }}
+              </form.Field>
+
+              <form.Field
+                name="unitOfMeasurement"
+                validators={{
+                  onBlur: validateProductUnitOfMeasurement,
+                  onChange: validateProductUnitOfMeasurement,
+                  onSubmit: validateProductUnitOfMeasurement,
+                }}
+              >
+                {(field) => {
+                  const errorText = getFieldSubmitChangeErrorText(
+                    field.state.meta,
+                    submissionAttempts
+                  );
+
+                  return (
+                    <ProductUnitOfMeasurementCombobox
+                      errorText={errorText}
+                      invalid={Boolean(errorText)}
+                      label="Unit of measurement"
+                      name={field.name}
+                      onBlur={field.handleBlur}
+                      onValueChange={field.handleChange}
+                      placeholder="Select unit"
                       required
                       size="s"
                       value={field.state.value}

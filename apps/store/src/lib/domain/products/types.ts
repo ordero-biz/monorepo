@@ -1,15 +1,26 @@
+import type {
+  UnitOfMeasurement,
+  UnitOfMeasurementSelection,
+} from '@/lib/domain/units-of-measurement/types';
+import type {
+  AttributeStatus,
+  AttributeValueStatus,
+} from '../attributes/types';
+import type { CategoryStatus } from '../categories/types';
 import type { PRODUCT_STATUS } from './constants';
 
 export type ProductStatus =
   (typeof PRODUCT_STATUS)[keyof typeof PRODUCT_STATUS];
 
 export type ProductsListFilter = {
-  search: string;
+  categoryId?: number;
+  search?: string;
 };
 
 export type ProductCategory = {
   id: number;
   name: string;
+  status: CategoryStatus;
   createdAt: string;
 };
 
@@ -17,6 +28,7 @@ export type ProductVariantAttribute = {
   id: number;
   name: string;
   sortOrder: number;
+  status: AttributeStatus;
   createdAt: string;
 };
 
@@ -24,6 +36,7 @@ export type ProductVariantAttributeValue = {
   id: number;
   name: string;
   sortOrder: number;
+  status: AttributeValueStatus;
   createdAt: string;
 };
 
@@ -52,6 +65,7 @@ export type ProductVariant = {
   status: ProductStatus;
   sku: string;
   barcode: string;
+  unitOfMeasurement: UnitOfMeasurement;
   createdAt: string;
   productVariantAttributeValues: ProductVariantAttributeValueLink[];
 };
@@ -72,4 +86,6 @@ export type ProductVariantListItem = Omit<
 export type ProductVariantSelection = Pick<
   ProductVariant,
   'id' | 'name' | 'sku'
->;
+> & {
+  unitOfMeasurement?: UnitOfMeasurementSelection;
+};

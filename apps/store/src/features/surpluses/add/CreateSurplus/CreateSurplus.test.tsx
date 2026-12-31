@@ -8,7 +8,6 @@ import { warehousesQueryKeys } from '@/lib/query/warehouses/warehousesQueryKeys'
 import { prepareStoreSetup } from '@/test/prepareSetup';
 import type {
   SurplusProductVariantFormValue,
-  SurplusUnitOfMeasurementSelection,
   SurplusWarehouseSelection,
 } from '../../shared/SurplusEditorForm/types';
 import { CreateSurplus } from './CreateSurplus';
@@ -91,56 +90,23 @@ vi.mock(
           onChange={(event) =>
             onValueChange(
               event.currentTarget.value
-                ? { id: 11, name: 'Jasmine Rice 5kg', sku: 'RICE-5KG' }
+                ? {
+                    id: 11,
+                    name: 'Jasmine Rice 5kg',
+                    sku: 'RICE-5KG',
+                    unitOfMeasurement: {
+                      id: 2,
+                      name: 'Bag',
+                      symbol: 'bag',
+                      status: 'ACTIVE',
+                    },
+                  }
                 : null
             )
           }
         >
           <option value="">Select</option>
           <option value="11">Jasmine Rice 5kg</option>
-        </select>
-        {errorText ? <span role="alert">{errorText}</span> : null}
-      </>
-    ),
-  })
-);
-
-vi.mock(
-  '@/features/units-of-measurement/shared/UnitsOfMeasurementAsyncCombobox',
-  async () => ({
-    ...(await vi.importActual<
-      typeof import('@/features/units-of-measurement/shared/UnitsOfMeasurementAsyncCombobox')
-    >(
-      '@/features/units-of-measurement/shared/UnitsOfMeasurementAsyncCombobox'
-    )),
-    UnitsOfMeasurementAsyncCombobox: ({
-      'aria-label': ariaLabel,
-      value,
-      onBlur,
-      onValueChange,
-      errorText,
-    }: {
-      'aria-label': string;
-      value: SurplusUnitOfMeasurementSelection | null;
-      onBlur: () => void;
-      onValueChange: (value: SurplusUnitOfMeasurementSelection | null) => void;
-      errorText?: string;
-    }) => (
-      <>
-        <select
-          aria-label={ariaLabel}
-          onBlur={onBlur}
-          value={value?.id ?? ''}
-          onChange={(event) =>
-            onValueChange(
-              event.currentTarget.value
-                ? { id: 2, name: 'Bag', symbol: 'bag', status: 'ACTIVE' }
-                : null
-            )
-          }
-        >
-          <option value="">Select</option>
-          <option value="2">Bag (bag)</option>
         </select>
         {errorText ? <span role="alert">{errorText}</span> : null}
       </>
@@ -201,7 +167,6 @@ const fillMetadata = async (user: ReturnType<typeof userEvent.setup>) => {
 
 const addCompleteEntry = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.selectOptions(screen.getByLabelText('Product for row 1'), '11');
-  await user.selectOptions(screen.getByLabelText('Unit for row 1'), '2');
   await user.type(screen.getByLabelText('Quantity for row 1'), '20');
   await user.type(screen.getByLabelText('Unit price for row 1'), '28');
 };
@@ -210,6 +175,44 @@ describe('CreateSurplus', () => {
   beforeEach(() => {
     createSurplusMock.mockReset();
     mocks.replace.mockReset();
+  });
+
+  it('focuses the rejected price and keeps unrelated row errors during correction', async () => {
+    const user = userEvent.setup();
+    createSurplusMock.mockResolvedValueOnce({
+      ok: false,
+      error: {
+        status: 400,
+        message: 'Review products',
+        fieldErrors: {
+          'surplusEntries[0].unitCost': 'Cost rejected',
+          'surplusEntries.0.comment': 'Explain the price',
+          'surplusEntries.0': 'Check this product',
+          surplusEntries: 'Review the list',
+        },
+      },
+    });
+    setup();
+    await fillMetadata(user);
+    await addCompleteEntry(user);
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+    const price = screen.getByLabelText('Unit price for row 1');
+    await waitFor(() => expect(price).toHaveFocus());
+    expect(price).toHaveAccessibleDescription('Cost rejected');
+    expect(screen.getByText('Row 1: Check this product')).toBeVisible();
+    await user.clear(price);
+    await user.type(price, '0');
+    expect(screen.queryByText('Cost rejected')).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('Row 1: Check this product')
+    ).not.toBeInTheDocument();
+    expect(screen.getByText('Review the list')).toBeVisible();
+    await user.click(
+      screen.getByRole('button', { name: 'Go to first product error' })
+    );
+    const comment = screen.getByLabelText('Comment for row 1');
+    await waitFor(() => expect(comment).toHaveFocus());
+    expect(comment).toHaveAccessibleDescription('Explain the price');
   });
 
   it('validates surplus number after blur and clears the error when corrected', async () => {
@@ -255,7 +258,6 @@ describe('CreateSurplus', () => {
     setup();
     await fillMetadata(user);
     const product = screen.getByRole('combobox', { name: 'Product for row 1' });
-    const unit = screen.getByRole('combobox', { name: 'Unit for row 1' });
     const quantity = screen.getByRole('textbox', {
       name: 'Quantity for row 1',
     });
@@ -264,12 +266,10 @@ describe('CreateSurplus', () => {
     });
 
     await user.click(product);
-    await user.click(unit);
     await user.click(quantity);
     await user.type(unitCost, '5');
 
     expect(screen.queryByText('Select a product')).not.toBeInTheDocument();
-    expect(screen.queryByText('Select a unit')).not.toBeInTheDocument();
     expect(screen.queryByText('Quantity is required')).not.toBeInTheDocument();
 
     await user.type(quantity, '0');
@@ -277,15 +277,12 @@ describe('CreateSurplus', () => {
       'Quantity must be greater than 0'
     );
     expect(screen.queryByText('Select a product')).not.toBeInTheDocument();
-    expect(screen.queryByText('Select a unit')).not.toBeInTheDocument();
 
     await user.selectOptions(product, '11');
     await user.selectOptions(product, '');
     expect(screen.getByText('Select a product')).toBeVisible();
-    expect(screen.queryByText('Select a unit')).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Save draft' }));
-    expect(screen.getByText('Select a unit')).toBeVisible();
     expect(createSurplusMock).not.toHaveBeenCalled();
   });
 
@@ -297,7 +294,6 @@ describe('CreateSurplus', () => {
     await user.type(comment, 'Note');
     await user.click(screen.getByRole('button', { name: 'Save draft' }));
     expect(screen.getByText('Select a product')).toBeVisible();
-    expect(screen.getByText('Select a unit')).toBeVisible();
     expect(screen.getByText('Quantity is required')).toBeVisible();
     expect(screen.getByText('Unit price is required')).toBeVisible();
 
@@ -311,11 +307,9 @@ describe('CreateSurplus', () => {
     await user.clear(quantity);
     await user.type(quantity, '2');
     expect(quantity).not.toHaveAttribute('aria-invalid', 'true');
-    expect(screen.getByText('Select a unit')).toBeVisible();
     await user.clear(quantity);
     await user.clear(comment);
     expect(screen.queryByText('Select a product')).not.toBeInTheDocument();
-    expect(screen.queryByText('Select a unit')).not.toBeInTheDocument();
     expect(screen.queryByText('Quantity is required')).not.toBeInTheDocument();
     expect(
       screen.queryByText('Unit price is required')
@@ -368,7 +362,6 @@ describe('CreateSurplus', () => {
         surplusEntries: [
           {
             productVariantId: 11,
-            unitOfMeasurementId: 2,
             quantity: 20,
             unitCost: 28,
           },
@@ -410,7 +403,7 @@ describe('CreateSurplus', () => {
     );
 
     expect(
-      await screen.findByText('Add at least one product before completing.')
+      await screen.findByText('Add at least one product before finalizing.')
     ).toBeVisible();
     expect(createSurplusMock).not.toHaveBeenCalled();
   });
@@ -426,12 +419,16 @@ describe('CreateSurplus', () => {
       ).getByRole('button', { name: 'Finalize surplus' })
     );
     expect(
-      await screen.findByText('Add at least one product before completing.')
+      await screen.findByText('Add at least one product before finalizing.')
     ).toBeVisible();
 
     const product = screen.getByRole('combobox', { name: 'Product for row 1' });
     await user.selectOptions(product, '11');
-    expect(screen.queryByText('Select a unit')).not.toBeInTheDocument();
+    expect(screen.getByText('bag')).toBeVisible();
+    expect(screen.getByText('bag').parentElement).toHaveAttribute(
+      'title',
+      'Bag (bag)'
+    );
     expect(screen.queryByText('Quantity is required')).not.toBeInTheDocument();
     expect(
       screen.queryByText('Unit price is required')
@@ -443,20 +440,19 @@ describe('CreateSurplus', () => {
         screen.getByRole('dialog', { name: 'Finalize surplus' })
       ).getByRole('button', { name: 'Finalize surplus' })
     );
-    expect(screen.getByText('Select a unit')).toBeVisible();
     expect(screen.getByText('Quantity is required')).toBeVisible();
     expect(screen.getByText('Unit price is required')).toBeVisible();
     expect(createSurplusMock).not.toHaveBeenCalled();
 
     await user.selectOptions(product, '');
-    expect(screen.queryByText('Select a unit')).not.toBeInTheDocument();
+    expect(screen.queryByText('bag')).not.toBeInTheDocument();
     expect(screen.queryByText('Quantity is required')).not.toBeInTheDocument();
     expect(
       screen.queryByText('Unit price is required')
     ).not.toBeInTheDocument();
 
     await user.selectOptions(product, '11');
-    expect(screen.queryByText('Select a unit')).not.toBeInTheDocument();
+    expect(screen.getByText('bag')).toBeVisible();
     expect(screen.queryByText('Quantity is required')).not.toBeInTheDocument();
     expect(
       screen.queryByText('Unit price is required')
@@ -740,7 +736,6 @@ describe('CreateSurplus', () => {
         surplusEntries: [
           {
             productVariantId: 11,
-            unitOfMeasurementId: 2,
             quantity: 20,
             unitCost: 28,
           },

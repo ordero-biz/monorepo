@@ -3,10 +3,11 @@
 import { useToastManager } from '@ordero/ui';
 import { useForm } from '@tanstack/react-form';
 import { useState } from 'react';
+import { createCollectionBlurStore } from '@/lib/components/EditableCollection';
 import { TRANSFER_STATUS } from '@/lib/domain/transfers/constants';
 import type { TransferSubmitIntent, UseSubmitTransferFormArgs } from '../types';
 import { isBlankTransferEntry } from '../utils/entries';
-import { mapTransferFieldErrors } from '../utils/mapTransferFieldErrors';
+import { mapTransferFieldErrors } from '../utils/entryCollection';
 
 type TransferSubmitMeta = { intent: TransferSubmitIntent };
 
@@ -21,7 +22,9 @@ export const useSubmitTransferForm = ({
   const { add: addToast } = useToastManager();
   const [pendingIntent, setPendingIntent] =
     useState<TransferSubmitIntent | null>(null);
+  const [blurredFields] = useState(createCollectionBlurStore);
   const form = useForm({
+    canSubmitWhenInvalid: true,
     defaultValues,
     onSubmitMeta: defaultSubmitMeta,
     onSubmit: async ({ formApi, value, meta }) => {
@@ -84,6 +87,7 @@ export const useSubmitTransferForm = ({
       return;
     }
 
+    blurredFields.actions.recordSubmission(form.state.values.transferEntries);
     setPendingIntent(intent);
     try {
       await form.handleSubmit({ intent });
@@ -92,5 +96,10 @@ export const useSubmitTransferForm = ({
     }
   };
 
-  return { form, submit, pendingIntent };
+  const reset = (defaults: typeof defaultValues) => {
+    blurredFields.actions.reset();
+    form.reset(defaults);
+  };
+
+  return { form, submit, pendingIntent, blurredFields, reset };
 };

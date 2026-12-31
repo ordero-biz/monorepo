@@ -84,12 +84,11 @@ describe('LossReadOnly', () => {
     expect(
       within(rice).getByRole('button', { name: 'Copy barcode' })
     ).toBeVisible();
-    expect(within(rice).getByText('Bag (bag)')).toBeVisible();
-    expect(within(rice).getByText('20')).toBeVisible();
+    expect(within(rice).getByText('20 bag')).toBeVisible();
     expect(within(rice).getByText('$560.00')).toBeVisible();
     expect(within(rice).getByText('Torn bags')).toBeVisible();
     const sample = within(table).getByRole('row', { name: /Rice sample/ });
-    expect(within(sample).getByText('Box')).toBeVisible();
+    expect(within(sample).getByText('2 Box')).toBeVisible();
     expect(within(sample).getByText('$0.00')).toBeVisible();
     expect(within(sample).getByText('-')).toBeVisible();
     expect(
@@ -133,7 +132,7 @@ describe('LossReadOnly', () => {
     });
 
     const link = screen.getByRole('link', {
-      name: 'Transfer TR-031 (opens in a new tab)',
+      name: /^Transfer TR-031\s*\(opens in a new tab\)$/,
     });
     expect(link).toHaveAttribute('href', '/warehouse/transfers/31');
     expect(link).toHaveAttribute('target', '_blank');
@@ -195,7 +194,7 @@ describe('LossReadOnly', () => {
     };
 
     setup({ loss: localizedLoss });
-    expect(screen.getByText('1,200')).toBeVisible();
+    expect(screen.getByText('1,200 bag')).toBeVisible();
   });
 
   it('formats entry quantities for uk-UA locale', () => {
@@ -216,7 +215,7 @@ describe('LossReadOnly', () => {
     });
 
     setupUk();
-    expect(screen.getByText('1 200')).toBeVisible();
+    expect(screen.getByText('1 200 bag')).toBeVisible();
   });
 
   it('displays dashes for entry and footer totals when the loss is a draft', () => {

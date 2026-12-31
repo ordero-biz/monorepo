@@ -1,5 +1,5 @@
 import { createEmptySurplusEntry } from './entries';
-import { mapSurplusFieldErrors } from './mapSurplusFieldErrors';
+import { mapSurplusFieldErrors } from './entryCollection';
 
 describe('mapSurplusFieldErrors', () => {
   it.each([
@@ -7,7 +7,6 @@ describe('mapSurplusFieldErrors', () => {
     ['unitCost', 'unitCost'],
     ['comment', 'comment'],
     ['productVariantId', 'productVariant'],
-    ['unitOfMeasurementId', 'unitOfMeasurement'],
   ])('maps dotted and bracketed %s errors past omitted rows', (backendField, formField) => {
     expect(
       mapSurplusFieldErrors({
@@ -24,9 +23,13 @@ describe('mapSurplusFieldErrors', () => {
           createEmptySurplusEntry('blank-after'),
         ],
       })
-    ).toEqual({
-      [`surplusEntries[1].${formField}`]: 'First submitted row error',
-      [`surplusEntries[3].${formField}`]: 'Second submitted row error',
+    ).toMatchObject({
+      surplusEntries: {
+        cells: new Map([
+          [`first.${formField}`, 'First submitted row error'],
+          [`second.${formField}`, 'Second submitted row error'],
+        ]),
+      },
     });
   });
 
@@ -43,9 +46,13 @@ describe('mapSurplusFieldErrors', () => {
           createEmptySurplusEntry('first'),
         ],
       })
-    ).toEqual({
-      'surplusEntries[1].quantity': 'First row error',
-      'surplusEntries[0].unitCost': 'Second row error',
+    ).toMatchObject({
+      surplusEntries: {
+        cells: new Map([
+          ['first.quantity', 'First row error'],
+          ['second.unitCost', 'Second row error'],
+        ]),
+      },
     });
   });
 
@@ -63,7 +70,11 @@ describe('mapSurplusFieldErrors', () => {
           createEmptySurplusEntry('new'),
         ],
       })
-    ).toEqual({ 'surplusEntries[0].quantity': 'Remaining row error' });
+    ).toMatchObject({
+      surplusEntries: {
+        cells: new Map([['remaining.quantity', 'Remaining row error']]),
+      },
+    });
   });
 
   it('preserves surplus and collection errors and maps top-level selection IDs', () => {
@@ -86,8 +97,11 @@ describe('mapSurplusFieldErrors', () => {
       warehouse: 'Warehouse error',
       surplusNumber: 'Number error',
       comment: 'Comment error',
-      surplusEntries: 'Collection error',
-      'surplusEntries[1]': 'Row error',
+      surplusEntries: {
+        cells: new Map(),
+        collection: ['Collection error'],
+        rows: new Map([['row', ['Row error']]]),
+      },
     });
   });
 

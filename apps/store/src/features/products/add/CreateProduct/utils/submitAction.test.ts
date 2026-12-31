@@ -8,6 +8,13 @@ vi.mock('@/lib/client/api/products', async () => ({
   createProductGroup: vi.fn(),
 }));
 
+const pieceUnit = {
+  id: 3,
+  name: 'Piece',
+  symbol: 'pc',
+  status: 'ACTIVE' as const,
+};
+
 const createProductGroupMock = vi.mocked(createProductGroup);
 
 describe('submitCreateProduct', () => {
@@ -27,6 +34,7 @@ describe('submitCreateProduct', () => {
         category: {
           id: 2,
           name: 'Footwear',
+          status: 'ACTIVE',
           createdAt: '2026-07-01T07:20:30.291Z',
         },
       },
@@ -36,7 +44,7 @@ describe('submitCreateProduct', () => {
       submitCreateProduct({
         name: ' Running Shoes ',
         description: 'Lightweight daily trainer',
-        category: { id: 2, name: 'Footwear' },
+        category: { id: 2, name: 'Footwear', status: 'ACTIVE' },
         status: 'ACTIVE',
         productVariants: [
           {
@@ -46,6 +54,7 @@ describe('submitCreateProduct', () => {
             name: ' Running Shoes Blue ',
             sku: ' SHOE-BLUE ',
             status: 'DRAFT',
+            unitOfMeasurement: pieceUnit,
           },
         ],
       })
@@ -60,6 +69,7 @@ describe('submitCreateProduct', () => {
         category: {
           id: 2,
           name: 'Footwear',
+          status: 'ACTIVE',
           createdAt: '2026-07-01T07:20:30.291Z',
         },
       },
@@ -78,6 +88,7 @@ describe('submitCreateProduct', () => {
           name: 'Running Shoes Blue',
           sku: 'SHOE-BLUE',
           status: 'DRAFT',
+          unitOfMeasurementId: pieceUnit.id,
         },
       ],
     });
@@ -103,7 +114,7 @@ describe('submitCreateProduct', () => {
       submitCreateProduct({
         name: 'Running Shoes',
         description: 'Lightweight daily trainer',
-        category: { id: 2, name: 'Footwear' },
+        category: { id: 2, name: 'Footwear', status: 'ACTIVE' },
         status: 'DRAFT',
         productVariants: [],
       })
@@ -136,7 +147,7 @@ describe('submitCreateProduct', () => {
       submitCreateProduct({
         name: 'Running Shoes',
         description: '',
-        category: { id: 2, name: 'Footwear' },
+        category: { id: 2, name: 'Footwear', status: 'ACTIVE' },
         status: 'DRAFT',
         productVariants: [],
       })
@@ -158,6 +169,7 @@ describe('submitCreateProduct', () => {
         category: {
           id: 2,
           name: 'Footwear',
+          status: 'ACTIVE',
           createdAt: '2026-07-01T07:20:30.291Z',
         },
       },
@@ -166,7 +178,7 @@ describe('submitCreateProduct', () => {
     await submitCreateProduct({
       name: 'Running Shoes',
       description: '   ',
-      category: { id: 2, name: 'Footwear' },
+      category: { id: 2, name: 'Footwear', status: 'ACTIVE' },
       status: 'DRAFT',
       productVariants: [
         {
@@ -176,6 +188,7 @@ describe('submitCreateProduct', () => {
           name: 'Running Shoes',
           sku: 'SHOE-1',
           status: 'ACTIVE',
+          unitOfMeasurement: pieceUnit,
         },
       ],
     });
@@ -191,6 +204,7 @@ describe('submitCreateProduct', () => {
           name: 'Running Shoes',
           sku: 'SHOE-1',
           status: 'ACTIVE',
+          unitOfMeasurementId: pieceUnit.id,
         },
       ],
     });

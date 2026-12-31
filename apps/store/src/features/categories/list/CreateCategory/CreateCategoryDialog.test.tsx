@@ -38,6 +38,7 @@ describe('CreateCategoryDialog', () => {
             id: 1,
             name: 'Shoes',
             sortOrder: 10,
+            status: 'ACTIVE',
             createdAt: '2026-07-01T10:54:34.839Z',
           },
         ],
@@ -168,10 +169,12 @@ describe('CreateCategoryDialog', () => {
         id: 3,
         name: 'Sneakers',
         sortOrder: 15,
+        status: 'ACTIVE',
         createdAt: '2026-07-01T11:22:53.562Z',
         parentCategory: {
           id: 1,
           name: 'Shoes',
+          status: 'ACTIVE',
           createdAt: '2026-07-01T10:54:34.839Z',
         },
       },
@@ -245,6 +248,7 @@ describe('CreateCategoryDialog', () => {
         id: 3,
         name: 'Sneakers',
         sortOrder: 15,
+        status: 'ACTIVE',
         createdAt: '2026-07-01T11:22:53.562Z',
       },
     });
@@ -256,11 +260,11 @@ describe('CreateCategoryDialog', () => {
     createCategoryMock.mockResolvedValue({
       ok: false,
       error: {
-        status: 422,
-        message: 'Category creation failed.',
-        fieldErrors: {
-          name: 'Category name already exists.',
-          parentId: 'Parent category is unavailable.',
+        status: 409,
+        message: 'Category with this name already exists.',
+        code: 'CATEGORY_NAME_ALREADY_EXISTS',
+        details: {
+          name: 'Sneakers',
         },
       },
     });
@@ -282,17 +286,13 @@ describe('CreateCategoryDialog', () => {
       status: 'ACTIVE',
     });
     expect(
-      await within(dialog).findByText('Category name already exists.')
+      await within(dialog).findByText(
+        'A category with this name already exists'
+      )
     ).toBeVisible();
-    expect(
-      within(dialog).getByRole('combobox', { name: 'Parent category' })
-    ).toHaveAccessibleDescription('Parent category is unavailable.');
     expect(nameField).toHaveAccessibleDescription(
-      'Category name already exists.'
+      'A category with this name already exists'
     );
-    expect(
-      await screen.findByRole('dialog', { name: 'Category creation failed.' })
-    ).toBeVisible();
     expect(
       screen.getByRole('dialog', { name: 'Add new category' })
     ).toBeVisible();

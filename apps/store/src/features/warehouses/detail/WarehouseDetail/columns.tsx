@@ -5,7 +5,10 @@ import {
   DataTableColumnHeader,
 } from '@ordero/ui';
 import { CurrencyValue } from '@/lib/components/CurrencyValue';
-import { ProductExtendedTableCell } from '@/lib/components/TableCell';
+import {
+  ProductExtendedTableCell,
+  QuantityTableCell,
+} from '@/lib/components/TableCell';
 import type { WarehouseStockItem } from '@/lib/domain/warehouses/types';
 
 export const columns: DataTableColumnDef<WarehouseStockItem>[] = [
@@ -41,29 +44,16 @@ export const columns: DataTableColumnDef<WarehouseStockItem>[] = [
     ),
   },
   {
-    id: 'unit',
-    header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Unit" />
-    ),
-    cell: ({ row }) => (
-      <DataTableCell>
-        {row.original.unitOfMeasurement.name}
-        {row.original.unitOfMeasurement.symbol
-          ? ` (${row.original.unitOfMeasurement.symbol})`
-          : ''}
-      </DataTableCell>
-    ),
-  },
-  {
     id: 'quantity',
     meta: { align: 'right', wrap: 'nowrap' },
     header: ({ column }) => (
       <DataTableColumnHeader column={column} title="Quantity" />
     ),
     cell: ({ row }) => (
-      <DataTableCell>
-        <span className="tabular-nums">{row.original.quantity}</span>
-      </DataTableCell>
+      <QuantityTableCell
+        quantity={row.original.quantity}
+        unitOfMeasurement={row.original.unitOfMeasurement}
+      />
     ),
   },
   {

@@ -1,5 +1,5 @@
 import { createEmptySupplyEntry } from './entries';
-import { mapSupplyFieldErrors } from './mapSupplyFieldErrors';
+import { mapSupplyFieldErrors } from './entryCollection';
 
 describe('mapSupplyFieldErrors', () => {
   it.each([
@@ -7,7 +7,6 @@ describe('mapSupplyFieldErrors', () => {
     ['unitPrice', 'unitPrice'],
     ['comment', 'comment'],
     ['productVariantId', 'productVariant'],
-    ['unitOfMeasurementId', 'unitOfMeasurement'],
   ])('maps dotted and bracketed %s errors past omitted rows', (backendField, formField) => {
     expect(
       mapSupplyFieldErrors({
@@ -23,10 +22,14 @@ describe('mapSupplyFieldErrors', () => {
           createEmptySupplyEntry('second'),
           createEmptySupplyEntry('blank-after'),
         ],
-      })
+      }).supplyEntries
     ).toEqual({
-      [`supplyEntries[1].${formField}`]: 'First submitted row error',
-      [`supplyEntries[3].${formField}`]: 'Second submitted row error',
+      cells: new Map([
+        [`first.${formField}`, 'First submitted row error'],
+        [`second.${formField}`, 'Second submitted row error'],
+      ]),
+      rows: new Map(),
+      collection: [],
     });
   });
 
@@ -42,10 +45,14 @@ describe('mapSupplyFieldErrors', () => {
           createEmptySupplyEntry('second'),
           createEmptySupplyEntry('first'),
         ],
-      })
+      }).supplyEntries
     ).toEqual({
-      'supplyEntries[1].quantity': 'First row error',
-      'supplyEntries[0].unitPrice': 'Second row error',
+      cells: new Map([
+        ['first.quantity', 'First row error'],
+        ['second.unitPrice', 'Second row error'],
+      ]),
+      rows: new Map(),
+      collection: [],
     });
   });
 
@@ -62,8 +69,12 @@ describe('mapSupplyFieldErrors', () => {
           createEmptySupplyEntry('remaining'),
           createEmptySupplyEntry('new'),
         ],
-      })
-    ).toEqual({ 'supplyEntries[0].quantity': 'Remaining row error' });
+      }).supplyEntries
+    ).toEqual({
+      cells: new Map([['remaining.quantity', 'Remaining row error']]),
+      rows: new Map(),
+      collection: [],
+    });
   });
 
   it('preserves supply and collection errors and maps top-level selection IDs', () => {
@@ -90,8 +101,11 @@ describe('mapSupplyFieldErrors', () => {
       supplyNumber: 'Number error',
       supplierInvoiceNumber: 'Invoice error',
       comment: 'Comment error',
-      supplyEntries: 'Collection error',
-      'supplyEntries[1]': 'Row error',
+      supplyEntries: {
+        cells: new Map(),
+        rows: new Map([['row', ['Row error']]]),
+        collection: ['Collection error'],
+      },
     });
   });
 

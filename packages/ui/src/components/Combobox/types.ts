@@ -37,7 +37,8 @@ type ComboboxCommonProps<TOption extends object> = {
   listErrorText?: ReactNode;
   loading?: boolean;
   loadingMore?: boolean;
-  loadingText?: ReactNode;
+  /** Screen-reader-only announcement rendered while loading or loading more options. */
+  loadingText?: string;
   name?: string;
   onBlur?: FocusEventHandler<HTMLInputElement>;
   onFocus?: FocusEventHandler<HTMLInputElement>;

@@ -15,7 +15,7 @@ export const productStatusDescriptions = {
   draftDescription:
     'Save for further editing. The product cannot be supplied or sold, and all variants must remain Draft.',
   activeDescription:
-    'Allow active variants to be supplied and sold. Draft variants remain unavailable and can be activated later.',
+    'Allow active variants to be supplied and sold. Draft variants remain unavailable and can be activated later. Product details cannot be edited after creation.',
 };
 
 export const createProductGenerationDefaultValues: ProductGenerationValues = {
@@ -24,6 +24,7 @@ export const createProductGenerationDefaultValues: ProductGenerationValues = {
   category: null,
   description: '',
   name: '',
+  unitOfMeasurement: null,
 };
 
 export const createProductVariantsCreationDefaultValues: ProductVariantsCreationValues =

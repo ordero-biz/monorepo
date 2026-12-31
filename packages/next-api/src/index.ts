@@ -17,6 +17,7 @@ export {
   getForwardHeaders,
   getTokenFromRequest,
   parseBackendResponseData,
+  sendBackendRequest,
   setAuthCookie,
 } from './server';
 export type {

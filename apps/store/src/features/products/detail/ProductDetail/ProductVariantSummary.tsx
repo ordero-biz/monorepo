@@ -1,4 +1,5 @@
 import { Chip, CopyButton, ImagePlaceholder, Typography } from '@ordero/ui';
+import { getUnitOfMeasurementLabel } from '@/lib/domain/units-of-measurement/utils';
 import type { ProductVariantSummaryProps } from './types';
 
 export const ProductVariantSummary = ({
@@ -49,6 +50,19 @@ export const ProductVariantSummary = ({
               size="xs"
               value={variant.barcode}
             />
+          </dd>
+        </div>
+
+        <div className="flex flex-col gap-[var(--space-2px)]">
+          <dt>
+            <Typography color="text-secondary" variant="body2">
+              Unit of measurement
+            </Typography>
+          </dt>
+          <dd>
+            <Typography variant="subtitle2">
+              {getUnitOfMeasurementLabel(variant.unitOfMeasurement)}
+            </Typography>
           </dd>
         </div>
 

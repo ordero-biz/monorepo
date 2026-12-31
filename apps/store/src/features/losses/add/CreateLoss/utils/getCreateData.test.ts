@@ -54,11 +54,10 @@ describe('getCreateLossData', () => {
       lossEntries: [
         {
           productVariantId: 11,
-          unitOfMeasurementId: 2,
           quantity: 3,
           comment: 'Torn bags',
         },
-        { productVariantId: 12, unitOfMeasurementId: 3, quantity: 1 },
+        { productVariantId: 12, quantity: 1 },
       ],
     });
   });

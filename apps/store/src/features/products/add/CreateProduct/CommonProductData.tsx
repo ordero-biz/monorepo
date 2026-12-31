@@ -94,7 +94,7 @@ export const CommonProductData = ({
                         </Typography>
                         <Typography color="text-secondary" variant="caption">
                           {status === 'ACTIVE'
-                            ? 'Only active variants can be supplied and sold.'
+                            ? 'Cannot be edited once created.'
                             : 'Cannot be supplied or sold. All variants must remain Draft.'}
                         </Typography>
                       </dd>

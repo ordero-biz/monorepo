@@ -1,8 +1,8 @@
-import { getTransferStatus } from '@/lib/domain/transfers/url';
+import { TRANSFER_STATUS } from '@/lib/domain/transfers/constants';
 import {
   DEFAULT_PAGE,
-  getPaginationSearch,
-  getSearchParamValue,
+  getEnumSearchParam,
+  getQuerySearch,
   type PaginationSearchInput,
   type SearchParamsLike,
 } from '@/lib/utils/url';
@@ -17,36 +17,36 @@ import {
 import type { WarehouseTransferFilter } from './types';
 
 export const getWarehouseTransfersSearch = (
-  input?: PaginationSearchInput,
+  {
+    page = DEFAULT_PAGE.page,
+    size = DEFAULT_PAGE.size,
+    sort,
+  }: PaginationSearchInput = {},
   filter?: WarehouseTransferFilter
-) => {
-  const searchParams = new URLSearchParams(getPaginationSearch(input));
-
-  if (filter) {
-    searchParams.set('status', filter.status);
-  }
-
-  return searchParams.toString();
-};
+) =>
+  getQuerySearch({
+    page: Math.max(0, page - 1),
+    size,
+    sort,
+    [WAREHOUSE_TRANSFER_STATUS_SEARCH_PARAM]: filter?.status,
+  });
 
 // The incoming/outgoing endpoints require both a direction and a status.
 export const getWarehouseTransferFilter = (
   searchParams: SearchParamsLike = {}
 ): WarehouseTransferFilter | undefined => {
-  const rawDirection = getSearchParamValue(
+  const direction = getEnumSearchParam(
     searchParams,
-    WAREHOUSE_TRANSFER_DIRECTION_SEARCH_PARAM
+    WAREHOUSE_TRANSFER_DIRECTION_SEARCH_PARAM,
+    Object.values(WAREHOUSE_TRANSFER_DIRECTION)
   );
-  const transferDirection = Object.values(WAREHOUSE_TRANSFER_DIRECTION).find(
-    (item) => item === rawDirection
-  );
-  const transferStatus = getTransferStatus(
-    getSearchParamValue(searchParams, WAREHOUSE_TRANSFER_STATUS_SEARCH_PARAM)
+  const status = getEnumSearchParam(
+    searchParams,
+    WAREHOUSE_TRANSFER_STATUS_SEARCH_PARAM,
+    Object.values(TRANSFER_STATUS)
   );
 
-  return transferDirection && transferStatus
-    ? { direction: transferDirection, status: transferStatus }
-    : undefined;
+  return direction && status ? { direction, status } : undefined;
 };
 
 export const getWarehouseListMode = (value?: string | string[] | null) => {

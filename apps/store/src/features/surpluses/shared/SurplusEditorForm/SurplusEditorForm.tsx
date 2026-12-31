@@ -7,6 +7,7 @@ import type { SurplusEditorFormProps } from './types';
 
 export const SurplusEditorForm = ({
   form,
+  blurredFields,
   pendingIntent,
   submit,
   submitDisabled = false,
@@ -29,19 +30,15 @@ export const SurplusEditorForm = ({
     >
       <SurplusInformation disabled={pendingIntent !== null} form={form} />
 
-      <form.Subscribe selector={(state) => state.values.surplusEntries}>
-        {(entries) => (
-          <SurplusEntries
-            disabled={pendingIntent !== null}
-            entries={entries}
-            form={form}
-            onComplete={() => {
-              if (canSubmit) return submit('complete');
-            }}
-            pendingIntent={pendingIntent}
-          />
-        )}
-      </form.Subscribe>
+      <SurplusEntries
+        disabled={pendingIntent !== null}
+        blurredFields={blurredFields}
+        form={form}
+        onComplete={() => {
+          if (canSubmit) return submit('complete');
+        }}
+        pendingIntent={pendingIntent}
+      />
     </form>
   );
 };

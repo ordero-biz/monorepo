@@ -9,7 +9,6 @@ import { prepareStoreSetup } from '@/test/prepareSetup';
 import type {
   SupplyProductVariantFormValue,
   SupplySupplierSelection,
-  SupplyUnitOfMeasurementSelection,
   SupplyWarehouseSelection,
 } from '../../shared/SupplyEditorForm/types';
 import { CreateSupply } from './CreateSupply';
@@ -129,56 +128,23 @@ vi.mock(
           onChange={(event) =>
             onValueChange(
               event.currentTarget.value
-                ? { id: 11, name: 'Jasmine Rice 5kg', sku: 'RICE-5KG' }
+                ? {
+                    id: 11,
+                    name: 'Jasmine Rice 5kg',
+                    sku: 'RICE-5KG',
+                    unitOfMeasurement: {
+                      id: 2,
+                      name: 'Bag',
+                      symbol: 'bag',
+                      status: 'ACTIVE',
+                    },
+                  }
                 : null
             )
           }
         >
           <option value="">Select</option>
           <option value="11">Jasmine Rice 5kg</option>
-        </select>
-        {errorText ? <span role="alert">{errorText}</span> : null}
-      </>
-    ),
-  })
-);
-
-vi.mock(
-  '@/features/units-of-measurement/shared/UnitsOfMeasurementAsyncCombobox',
-  async () => ({
-    ...(await vi.importActual<
-      typeof import('@/features/units-of-measurement/shared/UnitsOfMeasurementAsyncCombobox')
-    >(
-      '@/features/units-of-measurement/shared/UnitsOfMeasurementAsyncCombobox'
-    )),
-    UnitsOfMeasurementAsyncCombobox: ({
-      'aria-label': ariaLabel,
-      value,
-      onBlur,
-      onValueChange,
-      errorText,
-    }: {
-      'aria-label': string;
-      value: SupplyUnitOfMeasurementSelection | null;
-      onBlur: () => void;
-      onValueChange: (value: SupplyUnitOfMeasurementSelection | null) => void;
-      errorText?: string;
-    }) => (
-      <>
-        <select
-          aria-label={ariaLabel}
-          onBlur={onBlur}
-          value={value?.id ?? ''}
-          onChange={(event) =>
-            onValueChange(
-              event.currentTarget.value
-                ? { id: 2, name: 'Bag', symbol: 'bag', status: 'ACTIVE' }
-                : null
-            )
-          }
-        >
-          <option value="">Select</option>
-          <option value="2">Bag (bag)</option>
         </select>
         {errorText ? <span role="alert">{errorText}</span> : null}
       </>
@@ -240,7 +206,6 @@ const fillMetadata = async (user: ReturnType<typeof userEvent.setup>) => {
 
 const addCompleteEntry = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.selectOptions(screen.getByLabelText('Product for row 1'), '11');
-  await user.selectOptions(screen.getByLabelText('Unit for row 1'), '2');
   await user.type(screen.getByLabelText('Quantity for row 1'), '20');
   await user.type(screen.getByLabelText('Unit price for row 1'), '28');
 };
@@ -296,7 +261,6 @@ describe('CreateSupply', () => {
     setup();
     await fillMetadata(user);
     const product = screen.getByRole('combobox', { name: 'Product for row 1' });
-    const unit = screen.getByRole('combobox', { name: 'Unit for row 1' });
     const quantity = screen.getByRole('textbox', {
       name: 'Quantity for row 1',
     });
@@ -305,12 +269,10 @@ describe('CreateSupply', () => {
     });
 
     await user.click(product);
-    await user.click(unit);
     await user.click(quantity);
     await user.type(unitPrice, '5');
 
     expect(screen.queryByText('Select a product')).not.toBeInTheDocument();
-    expect(screen.queryByText('Select a unit')).not.toBeInTheDocument();
     expect(screen.queryByText('Quantity is required')).not.toBeInTheDocument();
 
     await user.type(quantity, '0');
@@ -318,15 +280,12 @@ describe('CreateSupply', () => {
       'Quantity must be greater than 0'
     );
     expect(screen.queryByText('Select a product')).not.toBeInTheDocument();
-    expect(screen.queryByText('Select a unit')).not.toBeInTheDocument();
 
     await user.selectOptions(product, '11');
     await user.selectOptions(product, '');
     expect(screen.getByText('Select a product')).toBeVisible();
-    expect(screen.queryByText('Select a unit')).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Save draft' }));
-    expect(screen.getByText('Select a unit')).toBeVisible();
     expect(createSupplyMock).not.toHaveBeenCalled();
   });
 
@@ -338,7 +297,6 @@ describe('CreateSupply', () => {
     await user.type(comment, 'Note');
     await user.click(screen.getByRole('button', { name: 'Save draft' }));
     expect(screen.getByText('Select a product')).toBeVisible();
-    expect(screen.getByText('Select a unit')).toBeVisible();
     expect(screen.getByText('Quantity is required')).toBeVisible();
     expect(screen.getByText('Unit price is required')).toBeVisible();
 
@@ -352,11 +310,9 @@ describe('CreateSupply', () => {
     await user.clear(quantity);
     await user.type(quantity, '2');
     expect(quantity).not.toHaveAttribute('aria-invalid', 'true');
-    expect(screen.getByText('Select a unit')).toBeVisible();
     await user.clear(quantity);
     await user.clear(comment);
     expect(screen.queryByText('Select a product')).not.toBeInTheDocument();
-    expect(screen.queryByText('Select a unit')).not.toBeInTheDocument();
     expect(screen.queryByText('Quantity is required')).not.toBeInTheDocument();
     expect(
       screen.queryByText('Unit price is required')
@@ -412,7 +368,6 @@ describe('CreateSupply', () => {
         supplyEntries: [
           {
             productVariantId: 11,
-            unitOfMeasurementId: 2,
             quantity: 20,
             unitPrice: 28,
           },
@@ -475,7 +430,11 @@ describe('CreateSupply', () => {
 
     const product = screen.getByRole('combobox', { name: 'Product for row 1' });
     await user.selectOptions(product, '11');
-    expect(screen.queryByText('Select a unit')).not.toBeInTheDocument();
+    expect(screen.getByText('bag')).toBeVisible();
+    expect(screen.getByText('bag').parentElement).toHaveAttribute(
+      'title',
+      'Bag (bag)'
+    );
     expect(screen.queryByText('Quantity is required')).not.toBeInTheDocument();
     expect(
       screen.queryByText('Unit price is required')
@@ -488,20 +447,19 @@ describe('CreateSupply', () => {
         { name: 'Finalize supply' }
       )
     );
-    expect(screen.getByText('Select a unit')).toBeVisible();
     expect(screen.getByText('Quantity is required')).toBeVisible();
     expect(screen.getByText('Unit price is required')).toBeVisible();
     expect(createSupplyMock).not.toHaveBeenCalled();
 
     await user.selectOptions(product, '');
-    expect(screen.queryByText('Select a unit')).not.toBeInTheDocument();
+    expect(screen.queryByText('bag')).not.toBeInTheDocument();
     expect(screen.queryByText('Quantity is required')).not.toBeInTheDocument();
     expect(
       screen.queryByText('Unit price is required')
     ).not.toBeInTheDocument();
 
     await user.selectOptions(product, '11');
-    expect(screen.queryByText('Select a unit')).not.toBeInTheDocument();
+    expect(screen.getByText('bag')).toBeVisible();
     expect(screen.queryByText('Quantity is required')).not.toBeInTheDocument();
     expect(
       screen.queryByText('Unit price is required')
@@ -814,7 +772,6 @@ describe('CreateSupply', () => {
         supplyEntries: [
           {
             productVariantId: 11,
-            unitOfMeasurementId: 2,
             quantity: 20,
             unitPrice: 28,
           },
@@ -942,5 +899,179 @@ describe('CreateSupply', () => {
     expect(await screen.findByText('Supply number is required')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Save draft' })).toBeEnabled();
     expect(createSupplyMock).not.toHaveBeenCalled();
+  });
+  it('keeps errors on the surviving product after deleting two selected rows', async () => {
+    const user = userEvent.setup();
+    setup();
+    await fillMetadata(user);
+    for (const index of [1, 2]) {
+      await user.selectOptions(
+        screen.getByLabelText(`Product for row ${index}`),
+        '11'
+      );
+      await user.click(
+        screen.getByRole('button', { name: '+ Add another product' })
+      );
+    }
+    await user.type(screen.getByLabelText('Comment for row 3'), 'Keep');
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+    expect(screen.getAllByText('Quantity is required')).toHaveLength(3);
+    for (const checkbox of screen.getAllByRole('checkbox', {
+      name: 'Select Jasmine Rice 5kg',
+    })) {
+      await user.click(checkbox);
+    }
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    expect(screen.getByLabelText('Comment for row 1')).toHaveValue('Keep');
+    expect(
+      screen.getByLabelText('Quantity for row 1')
+    ).toHaveAccessibleDescription('Quantity is required');
+    expect(screen.getAllByText('Quantity is required')).toHaveLength(1);
+    await user.clear(screen.getByLabelText('Comment for row 1'));
+    expect(screen.queryByText('Quantity is required')).not.toBeInTheDocument();
+    expect(createSupplyMock).not.toHaveBeenCalled();
+  });
+
+  it('maps server errors past a blank entry and clears only the corrected field', async () => {
+    const user = userEvent.setup();
+    createSupplyMock.mockResolvedValueOnce({
+      ok: false,
+      error: {
+        status: 400,
+        message: 'Review products',
+        fieldErrors: {
+          'supplyEntries[0].quantity': 'Quantity rejected',
+          'supplyEntries.0.unitPrice': 'Price rejected',
+        },
+      },
+    });
+    setup();
+    await fillMetadata(user);
+    await user.selectOptions(screen.getByLabelText('Product for row 1'), '11');
+    await user.click(
+      screen.getByRole('button', { name: '+ Add another product' })
+    );
+    await user.selectOptions(screen.getByLabelText('Product for row 1'), '');
+    await user.selectOptions(screen.getByLabelText('Product for row 2'), '11');
+    const quantity = screen.getByLabelText('Quantity for row 2');
+    const price = screen.getByLabelText('Unit price for row 2');
+    await user.type(quantity, '2');
+    await user.type(price, '3');
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+    expect(await screen.findByText('Review products')).toBeVisible();
+    await waitFor(() => expect(quantity).toHaveFocus());
+    expect(
+      screen.getByText('1 product needs attention. First error in row 2.')
+    ).toBeVisible();
+    expect(quantity).toHaveAccessibleDescription('Quantity rejected');
+    expect(price).toHaveAccessibleDescription('Price rejected');
+    await user.type(quantity, '1');
+    expect(screen.queryByText('Quantity rejected')).not.toBeInTheDocument();
+    expect(price).toHaveAccessibleDescription('Price rejected');
+  });
+
+  it('focuses collection and row notices without offering a dead field link', async () => {
+    const user = userEvent.setup();
+    createSupplyMock.mockResolvedValueOnce({
+      ok: false,
+      error: {
+        status: 400,
+        message: 'Review products',
+        fieldErrors: {
+          supplyEntries: 'Review the product list',
+          'supplyEntries.0': 'Duplicate product',
+          'supplyEntries[0].rule.code': 'Selection unavailable',
+        },
+      },
+    });
+    setup();
+    await fillMetadata(user);
+    await addCompleteEntry(user);
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+    const notice = await screen.findByText('Review the product list');
+    const details = screen.getByRole('region', { name: 'Product notices' });
+    await waitFor(() => expect(details).toHaveFocus());
+    expect(details).toHaveAttribute('tabindex', '0');
+    expect(details).toContainElement(notice);
+    const announcement = within(details).getByRole('status');
+    expect(announcement).toHaveTextContent(/^3 product notices\.$/);
+    expect(
+      screen.getByRole('complementary', { name: 'Supply creation actions' })
+    ).toContainElement(notice);
+    expect(screen.getByText('Row 1: Duplicate product')).toBeVisible();
+    expect(screen.getByText('Row 1: Selection unavailable')).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: 'Go to first product error' })
+    ).toBeNull();
+    await user.type(screen.getByLabelText('Quantity for row 1'), '1');
+    expect(screen.queryByText('Row 1: Duplicate product')).toBeNull();
+    expect(screen.queryByText('Row 1: Selection unavailable')).toBeNull();
+    expect(notice).toBeVisible();
+    expect(announcement).toHaveTextContent(/^1 product notice\.$/);
+  });
+
+  it('prioritizes editable errors and keeps other notices with their product after removal', async () => {
+    const user = userEvent.setup();
+    createSupplyMock.mockResolvedValueOnce({
+      ok: false,
+      error: {
+        status: 400,
+        message: 'Review products',
+        fieldErrors: {
+          'supplyEntries[0].rule': 'Check product',
+          'supplyEntries.1': 'Check availability',
+          'supplyEntries[1].unitPrice': 'Price rejected',
+        },
+      },
+    });
+    setup();
+    await fillMetadata(user);
+    await addCompleteEntry(user);
+    await user.click(
+      screen.getByRole('button', { name: '+ Add another product' })
+    );
+    await user.selectOptions(screen.getByLabelText('Product for row 2'), '11');
+    await user.type(screen.getByLabelText('Quantity for row 2'), '2');
+    const price = screen.getByLabelText('Unit price for row 2');
+    await user.type(price, '3');
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+    await waitFor(() => expect(price).toHaveFocus());
+    expect(screen.getByText('Row 1: Check product')).toBeVisible();
+    expect(screen.getByText('Row 2: Check availability')).toBeVisible();
+    const details = screen.getByRole('region', { name: 'Product notices' });
+    expect(within(details).getByRole('status')).toHaveTextContent(
+      /^2 product notices\. First editable error in row 2\.$/
+    );
+    await user.click(
+      screen.getAllByRole('checkbox', { name: 'Select Jasmine Rice 5kg' })[0]
+    );
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    expect(screen.queryByText('Row 1: Check product')).toBeNull();
+    expect(screen.getByText('Row 1: Check availability')).toBeVisible();
+    expect(within(details).getByRole('status')).toHaveTextContent(
+      /^1 product notice\. First editable error in row 1\.$/
+    );
+    await user.click(
+      screen.getByRole('button', { name: 'Go to first product error' })
+    );
+    await waitFor(() =>
+      expect(screen.getByLabelText('Unit price for row 1')).toHaveFocus()
+    );
+  });
+
+  it('keeps a newly appended row quiet after a rejected draft', async () => {
+    const user = userEvent.setup();
+    setup();
+    await user.selectOptions(screen.getByLabelText('Product for row 1'), '11');
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+    await user.click(
+      screen.getByRole('button', { name: '+ Add another product' })
+    );
+    await user.type(screen.getByLabelText('Comment for row 2'), 'new');
+    expect(screen.getAllByText('Quantity is required')).toHaveLength(1);
+    expect(screen.getByLabelText('Quantity for row 2')).not.toHaveAttribute(
+      'aria-invalid',
+      'true'
+    );
   });
 });

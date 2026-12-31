@@ -13,7 +13,7 @@ export type ApiError = {
   status: number;
   message: string;
   code?: string;
-  fieldErrors?: Record<string, string>;
+  details?: Record<string, unknown>;
 };
 
 export type ApiResult<T> =

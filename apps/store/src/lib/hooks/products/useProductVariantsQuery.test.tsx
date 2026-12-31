@@ -30,6 +30,12 @@ describe('useProductVariantsQuery', () => {
           description: 'Reusable bag',
           sku: 'TOTE-BLK',
           barcode: '1234567890',
+          unitOfMeasurement: {
+            id: 3,
+            name: 'Piece',
+            symbol: 'pc',
+            status: 'ACTIVE' as const,
+          },
           createdAt: '2026-07-20T18:23:01.675Z',
           status: 'ACTIVE' as const,
           product: { id: 1, name: 'Jasmine Rice' },

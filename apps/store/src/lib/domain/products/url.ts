@@ -1,10 +1,16 @@
 import {
+  DEFAULT_PAGE,
+  getIntegerSearchParam,
   getListSearch,
-  getPaginationSearch,
+  getQuerySearch,
+  LIST_SEARCH_PARAM,
   type PaginationSearchInput,
   type SearchParamsLike,
 } from '@/lib/utils/url';
-import { PRODUCTS_LIST_MODE } from './constants';
+import {
+  PRODUCTS_CATEGORY_SEARCH_PARAM,
+  PRODUCTS_LIST_MODE,
+} from './constants';
 import type { ProductsListFilter } from './types';
 
 export const getProductsListMode = (value?: string | string[] | null) => {
@@ -18,20 +24,35 @@ export const getProductsListMode = (value?: string | string[] | null) => {
 export const getProductsListFilter = (
   searchParams: SearchParamsLike = {}
 ): ProductsListFilter | undefined => {
+  const categoryId = getIntegerSearchParam(
+    searchParams,
+    PRODUCTS_CATEGORY_SEARCH_PARAM,
+    1
+  );
   const search = getListSearch(searchParams);
 
-  return search ? { search } : undefined;
+  if (!categoryId && !search) {
+    return undefined;
+  }
+
+  return {
+    ...(categoryId ? { categoryId } : {}),
+    ...(search ? { search } : {}),
+  };
 };
 
 export const getProductsSearch = (
-  input?: PaginationSearchInput,
+  {
+    page = DEFAULT_PAGE.page,
+    size = DEFAULT_PAGE.size,
+    sort,
+  }: PaginationSearchInput = {},
   filter?: ProductsListFilter
-) => {
-  const searchParams = new URLSearchParams(getPaginationSearch(input));
-
-  if (filter) {
-    searchParams.set('search', filter.search);
-  }
-
-  return searchParams.toString();
-};
+) =>
+  getQuerySearch({
+    page: Math.max(0, page - 1),
+    size,
+    sort,
+    [PRODUCTS_CATEGORY_SEARCH_PARAM]: filter?.categoryId,
+    [LIST_SEARCH_PARAM]: filter?.search,
+  });

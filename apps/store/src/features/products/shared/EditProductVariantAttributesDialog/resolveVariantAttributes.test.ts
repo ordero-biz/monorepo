@@ -43,12 +43,18 @@ const createVariant = (
   status: PRODUCT_STATUS.DRAFT,
   sku: 'TEE-01',
   barcode: '5060891240014',
+  unitOfMeasurement: {
+    id: 3,
+    name: 'Piece',
+    symbol: 'pc',
+    status: 'ACTIVE',
+  },
   createdAt: '2026-07-03T07:20:30.291Z',
   productVariantAttributeValues,
 });
 
 describe('buildVariantAttributesFromVariant', () => {
-  it('builds synthetic ACTIVE attributes and groups multiple values under the same attribute without dropdown data', () => {
+  it('preserves variant attribute statuses and groups multiple values under the same attribute without dropdown data', () => {
     const variant = createVariant([
       {
         id: 1,
@@ -56,12 +62,14 @@ describe('buildVariantAttributesFromVariant', () => {
           id: 1,
           name: 'Color',
           sortOrder: 0,
+          status: ATTRIBUTE_STATUS.ACTIVE,
           createdAt: '2026-09-04T12:00:00.000Z',
         },
         attributeValue: {
           id: 11,
           name: 'Blue',
           sortOrder: 0,
+          status: ATTRIBUTE_VALUE_STATUS.ACTIVE,
           createdAt: '2026-09-04T12:00:00.000Z',
         },
       },
@@ -71,12 +79,14 @@ describe('buildVariantAttributesFromVariant', () => {
           id: 1,
           name: 'Color',
           sortOrder: 0,
+          status: ATTRIBUTE_STATUS.ACTIVE,
           createdAt: '2026-09-04T12:00:00.000Z',
         },
         attributeValue: {
           id: 12,
           name: 'Red',
           sortOrder: 1,
+          status: ATTRIBUTE_VALUE_STATUS.DRAFT,
           createdAt: '2026-09-04T12:00:00.000Z',
         },
       },
@@ -86,12 +96,14 @@ describe('buildVariantAttributesFromVariant', () => {
           id: 1,
           name: 'Color',
           sortOrder: 0,
+          status: ATTRIBUTE_STATUS.ACTIVE,
           createdAt: '2026-09-04T12:00:00.000Z',
         },
         attributeValue: {
           id: 11,
           name: 'Blue',
           sortOrder: 0,
+          status: ATTRIBUTE_VALUE_STATUS.ACTIVE,
           createdAt: '2026-09-04T12:00:00.000Z',
         },
       },
@@ -116,7 +128,7 @@ describe('buildVariantAttributesFromVariant', () => {
             id: 12,
             name: 'Red',
             sortOrder: 1,
-            status: ATTRIBUTE_VALUE_STATUS.ACTIVE,
+            status: ATTRIBUTE_VALUE_STATUS.DRAFT,
             createdAt: '2026-09-04T12:00:00.000Z',
           },
         ],
@@ -132,12 +144,14 @@ describe('buildVariantAttributesFromVariant', () => {
           id: 1,
           name: 'Color',
           sortOrder: 0,
+          status: ATTRIBUTE_STATUS.ACTIVE,
           createdAt: '2026-09-04T12:00:00.000Z',
         },
         attributeValue: {
           id: 13,
           name: 'Archive Green',
           sortOrder: 2,
+          status: ATTRIBUTE_VALUE_STATUS.ACTIVE,
           createdAt: '2026-09-04T12:00:00.000Z',
         },
       },
@@ -147,12 +161,14 @@ describe('buildVariantAttributesFromVariant', () => {
           id: 2,
           name: 'Material',
           sortOrder: 1,
+          status: ATTRIBUTE_STATUS.ACTIVE,
           createdAt: '2026-09-04T12:00:00.000Z',
         },
         attributeValue: {
           id: 21,
           name: 'Cotton',
           sortOrder: 0,
+          status: ATTRIBUTE_VALUE_STATUS.ACTIVE,
           createdAt: '2026-09-04T12:00:00.000Z',
         },
       },

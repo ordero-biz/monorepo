@@ -1,5 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { deleteCategories } from '@/lib/client/api/categories';
+import { API_ERROR_CODES } from '@/lib/constants/apiErrorCodes';
 import {
   createTestQueryClient,
   createTestQueryProvider,
@@ -100,5 +101,29 @@ describe('useDeleteCategories', () => {
     );
     expect(onDeleted).not.toHaveBeenCalled();
     expect(result.current.isDeleting).toBe(false);
+  });
+
+  it('resolves known backend error codes through getApiErrorMessage', async () => {
+    deleteCategoriesMock.mockResolvedValue({
+      ok: false,
+      error: {
+        status: 404,
+        code: API_ERROR_CODES.CATEGORY_NOT_FOUND,
+        message: 'Not Found',
+      },
+    });
+    const { onDeleted, result } = setupDeleteCategoriesHook();
+
+    act(() => {
+      result.current.handleDelete();
+    });
+
+    await waitFor(() =>
+      expect(addToastMock).toHaveBeenCalledWith({
+        description: 'Category does not exist',
+        type: 'error',
+      })
+    );
+    expect(onDeleted).not.toHaveBeenCalled();
   });
 });

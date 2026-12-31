@@ -3,8 +3,8 @@
 import type { TablePaginationProps } from '@ordero/ui';
 import { useEffect } from 'react';
 import type { PageMetadata } from '@/lib/server/types';
-import type { PaginationSearchInput } from '@/lib/utils/url';
-import { usePaginationSearchParams } from './usePaginationSearchParams';
+import { PAGE_SIZE_OPTIONS, type PaginationSearchInput } from '@/lib/utils/url';
+import { useListSearchParams } from './useListSearchParams';
 
 type UseTablePaginationArgs = {
   pageMetadata?: PageMetadata;
@@ -25,7 +25,12 @@ export type TablePaginationController = {
 
 type UseTablePaginationResult = Pick<
   TablePaginationProps,
-  'count' | 'onPageChange' | 'onRowsPerPageChange' | 'page' | 'rowsPerPage'
+  | 'count'
+  | 'onPageChange'
+  | 'onRowsPerPageChange'
+  | 'page'
+  | 'rowsPerPage'
+  | 'rowsPerPageOptions'
 >;
 
 type GetTablePaginationArgs = {
@@ -57,6 +62,7 @@ export const getTablePagination = ({
   },
   page: Math.max(0, pagination.page - 1),
   rowsPerPage: pagination.size,
+  rowsPerPageOptions: PAGE_SIZE_OPTIONS,
 });
 
 const useTablePageCorrection = ({
@@ -98,7 +104,7 @@ export const useTablePagination = ({
   pageMetadata,
   paginationInput,
 }: UseTablePaginationArgs): UseTablePaginationResult => {
-  const { page, setPagination, size } = usePaginationSearchParams({
+  const { page, setPagination, size } = useListSearchParams({
     paginationInput,
   });
 

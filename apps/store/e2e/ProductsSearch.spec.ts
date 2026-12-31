@@ -10,6 +10,7 @@ const createVariant = (id: number, name: string): ProductVariant => ({
   status: 'ACTIVE',
   sku: `SKU-${id}`,
   barcode: `482000111000${id}`,
+  unitOfMeasurement: draftSupply.supplyEntries[0].unitOfMeasurement,
   createdAt: '2026-07-01T00:00:00Z',
   productVariantAttributeValues: [],
 });

@@ -20,6 +20,8 @@ export type SearchParamsLike =
 export const SORT_SEARCH_PARAM = 'sort';
 export const LIST_SEARCH_PARAM = 'search';
 
+export const PAGE_SIZE_OPTIONS = [5, 10, 25] as const;
+
 export const DEFAULT_PAGE = {
   page: 1,
   size: 10,
@@ -50,7 +52,7 @@ export const getSearchParamValue = (
   key: string
 ) => getSearchParamValues(searchParams, key)[0];
 
-const getIntegerSearchParam = (
+export const getIntegerSearchParam = (
   searchParams: SearchParamsLike,
   key: string,
   min: number
@@ -63,8 +65,26 @@ const getIntegerSearchParam = (
     : undefined;
 };
 
+export const getEnumSearchParam = <const TValues extends readonly string[]>(
+  searchParams: SearchParamsLike,
+  key: string,
+  allowedValues: TValues
+): TValues[number] | undefined => {
+  const value = getSearchParamValue(searchParams, key);
+
+  return allowedValues.find((item) => item === value);
+};
+
 export const getListSearch = (searchParams: SearchParamsLike = {}) =>
   getSearchParamValue(searchParams, LIST_SEARCH_PARAM)?.trim() ?? '';
+
+const getPageSizeSearchParam = (
+  searchParams: SearchParamsLike
+): (typeof PAGE_SIZE_OPTIONS)[number] | undefined => {
+  const value = getIntegerSearchParam(searchParams, 'size', 1);
+
+  return PAGE_SIZE_OPTIONS.find((option) => option === value);
+};
 
 export const getPaginationSearchInput = (
   searchParams: SearchParamsLike = {}
@@ -75,7 +95,7 @@ export const getPaginationSearchInput = (
 
   return {
     page: getIntegerSearchParam(searchParams, 'page', 1) ?? DEFAULT_PAGE.page,
-    size: getIntegerSearchParam(searchParams, 'size', 1) ?? DEFAULT_PAGE.size,
+    size: getPageSizeSearchParam(searchParams) ?? DEFAULT_PAGE.size,
     ...(sort.length > 0 ? { sort } : {}),
   };
 };

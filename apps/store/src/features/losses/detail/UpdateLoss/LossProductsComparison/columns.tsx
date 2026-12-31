@@ -1,5 +1,5 @@
 import type { DataTableColumnDef } from '@ordero/ui';
-import { getUnitOfMeasurementLabel } from '../../../shared/LossEditorForm/utils/entries';
+import { getUnitOfMeasurementLabel } from '@/lib/domain/units-of-measurement/utils';
 import type { LossProductPreviewRow } from './types';
 
 export const columns: DataTableColumnDef<LossProductPreviewRow>[] = [

@@ -8,12 +8,13 @@ import { buttonVariants } from '@/ui/components/Button/classNames';
 import { IconButton } from '@/ui/components/IconButton';
 import { cn } from '@/ui/lib/utils';
 import {
-  backdropClassName,
+  backdropVariantClassNames,
   contentBodyClassName,
   contentRootClassName,
   contentViewportClassName,
   footerClassName,
   headerClassName,
+  popupBorderClassNames,
   popupClassName,
   titleClassName,
   viewportClassName,
@@ -50,12 +51,14 @@ export const DrawerTrigger = ({
   children,
   disabled,
   id,
+  ref,
   title,
 }: DrawerTriggerProps) => (
   <DrawerPrimitive.Trigger
     aria-label={ariaLabel}
     disabled={disabled}
     id={id}
+    ref={ref}
     render={(props) => (
       <ButtonPrimitive
         {...props}
@@ -75,17 +78,18 @@ export const DrawerTrigger = ({
 
 export const DrawerPopup = ({
   'aria-describedby': ariaDescribedBy,
+  backdrop = 'default',
   children,
   id,
 }: DrawerPopupProps) => (
   <DrawerPrimitive.Portal>
-    <DrawerPrimitive.Backdrop className={backdropClassName} />
+    <DrawerPrimitive.Backdrop className={backdropVariantClassNames[backdrop]} />
     <DrawerPrimitive.Viewport className={viewportClassName}>
       <DrawerPrimitive.Popup
         {...(ariaDescribedBy === undefined
           ? {}
           : { 'aria-describedby': ariaDescribedBy })}
-        className={popupClassName}
+        className={cn(popupClassName, popupBorderClassNames[backdrop])}
         id={id}
       >
         {children}

@@ -3,6 +3,7 @@ import { ProductVariantBarcodeField } from './ProductVariantBarcodeField';
 import { ProductVariantNameField } from './ProductVariantNameField';
 import { ProductVariantSkuField } from './ProductVariantSkuField';
 import { ProductVariantStatusField } from './ProductVariantStatusField';
+import { ProductVariantUnitOfMeasurementField } from './ProductVariantUnitOfMeasurementField';
 import type { GetColumnsArgs } from './types';
 
 export const getColumns = ({
@@ -34,6 +35,19 @@ export const getColumns = ({
     cell: ({ row }) => (
       <DataTableCell width="full">
         <ProductVariantBarcodeField form={form} variantIndex={row.original} />
+      </DataTableCell>
+    ),
+    meta: { minWidth: 'var(--space-20)' },
+  },
+  {
+    id: 'unitOfMeasurement',
+    header: () => <DataTableCell>Unit *</DataTableCell>,
+    cell: ({ row }) => (
+      <DataTableCell width="full">
+        <ProductVariantUnitOfMeasurementField
+          form={form}
+          variantIndex={row.original}
+        />
       </DataTableCell>
     ),
     meta: { minWidth: 'var(--space-20)' },

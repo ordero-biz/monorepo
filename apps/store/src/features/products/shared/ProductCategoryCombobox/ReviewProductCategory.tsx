@@ -17,12 +17,12 @@ export const ReviewProductCategory = ({
   );
   const currentCategory = categoryQuery.data;
   const isActive = currentCategory?.status === CATEGORY_STATUS.ACTIVE;
+  const isDraft = currentCategory?.status === CATEGORY_STATUS.DRAFT;
+  const isUnsupportedStatus = Boolean(currentCategory && !isActive && !isDraft);
   const canSelect =
     !categoryQuery.isFetching && !categoryQuery.isError && isActive;
   const canActivate =
-    !categoryQuery.isFetching &&
-    !categoryQuery.isError &&
-    currentCategory?.status === CATEGORY_STATUS.DRAFT;
+    !categoryQuery.isFetching && !categoryQuery.isError && isDraft;
 
   const activateAndSelect = async () => {
     onBusyChange(true);
@@ -143,12 +143,10 @@ export const ReviewProductCategory = ({
               product creation.
             </Alert>
           </div>
-          {currentCategory &&
-          !currentCategory.status &&
-          !categoryQuery.isError ? (
+          {!categoryQuery.isError && isUnsupportedStatus ? (
             <Alert role="alert" severity="warning">
-              Category status is unavailable. Check its full details before
-              continuing.
+              This category cannot be activated or selected here. Check its full
+              details before continuing.
             </Alert>
           ) : null}
           <Typography variant="body2">

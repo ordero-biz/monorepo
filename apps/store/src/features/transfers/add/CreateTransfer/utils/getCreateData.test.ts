@@ -48,9 +48,7 @@ describe('getCreateTransferData', () => {
       destinationWarehouseId: 2,
       transferNumber: 'Weekend restock',
       status: TRANSFER_STATUS.DRAFT,
-      transferEntries: [
-        { productVariantId: 11, unitOfMeasurementId: 4, quantity: 3 },
-      ],
+      transferEntries: [{ productVariantId: 11, quantity: 3 }],
     });
   });
 });

@@ -1,7 +1,7 @@
 import type { TransferDetails } from '@/lib/domain/transfers/types';
+import { getStockItemKey } from '@/lib/domain/warehouses/stockSelection';
 import type { TransferEntryFormValues } from '../types';
 import {
-  getStockItemKey,
   getTransferEntriesPayload,
   getTransferFormDefaults,
   hasOnlyBlankTransferEntry,
@@ -159,11 +159,10 @@ describe('transfer entry utils', () => {
     ).toEqual([
       {
         productVariantId: 11,
-        unitOfMeasurementId: 4,
         quantity: 4,
         comment: 'Fragile',
       },
-      { productVariantId: 11, unitOfMeasurementId: 4, quantity: 2 },
+      { productVariantId: 11, quantity: 2 },
     ]);
   });
 

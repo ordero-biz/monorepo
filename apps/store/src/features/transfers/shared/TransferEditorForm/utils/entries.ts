@@ -1,10 +1,6 @@
 import type { TransferEntryData } from '@/lib/client/api/transfers';
 import type { TransferDetails } from '@/lib/domain/transfers/types';
-import type {
-  TransferEntryFormValues,
-  TransferFormValues,
-  TransferStockItemSelection,
-} from '../types';
+import type { TransferEntryFormValues, TransferFormValues } from '../types';
 
 export const getTransferFormDefaults = (
   initialTransfer?: TransferDetails
@@ -74,15 +70,7 @@ export const getTransferEntriesPayload = (
 
       return {
         productVariantId: Number(entry.stockItem?.productVariant.id),
-        unitOfMeasurementId: Number(entry.stockItem?.unitOfMeasurement.id),
         quantity: Number(entry.quantity),
         ...(comment ? { comment } : {}),
       };
     });
-
-export const getStockItemKey = (stockItem: TransferStockItemSelection) =>
-  `${stockItem.productVariant.id}:${stockItem.unitOfMeasurement.id}`;
-
-export const getUnitOfMeasurementLabel = (
-  unit: TransferStockItemSelection['unitOfMeasurement']
-) => (unit.symbol ? `${unit.name} (${unit.symbol})` : unit.name);

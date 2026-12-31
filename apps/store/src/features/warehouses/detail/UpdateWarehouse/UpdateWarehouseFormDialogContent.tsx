@@ -1,4 +1,4 @@
-import { Button, Dialog, TextField } from '@ordero/ui';
+import { Alert, Button, Dialog, TextField } from '@ordero/ui';
 import { getFieldSubmitChangeErrorText } from '@/lib/utils/form/error/field';
 import { validateWarehouseName } from '../../shared/validations';
 import type { UpdateWarehouseFormDialogContentProps } from './types';
@@ -12,7 +12,12 @@ export const UpdateWarehouseFormDialogContent = ({
       <>
         <Dialog.Content>
           <div className="flex flex-col gap-[var(--space-2)]">
-            {!isWarehouseActive ? (
+            {isWarehouseActive ? (
+              <Alert severity="neutral">
+                <strong>Active warehouse.</strong> The name can no longer be
+                changed, but you can still update the address and comment.
+              </Alert>
+            ) : (
               <form.Field
                 name="name"
                 validators={{
@@ -41,7 +46,7 @@ export const UpdateWarehouseFormDialogContent = ({
                   );
                 }}
               </form.Field>
-            ) : null}
+            )}
 
             <form.Field name="address">
               {(field) => {

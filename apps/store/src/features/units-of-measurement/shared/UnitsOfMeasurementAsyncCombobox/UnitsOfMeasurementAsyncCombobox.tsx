@@ -9,6 +9,7 @@ import {
 } from '@/lib/components/AsyncCombobox';
 import { UNIT_OF_MEASUREMENT_STATUS } from '@/lib/domain/units-of-measurement/constants';
 import type { UnitOfMeasurementSelection } from '@/lib/domain/units-of-measurement/types';
+import { getUnitOfMeasurementLabel } from '@/lib/domain/units-of-measurement/utils';
 import { unitsOfMeasurementQueryKeys } from '@/lib/query/units-of-measurement/unitsOfMeasurementQueryKeys';
 import type { UnitsOfMeasurementAsyncComboboxProps } from './types';
 
@@ -41,8 +42,6 @@ const loadUnitOfMeasurementOptions = async ({
 
 const getUnitOfMeasurementValue = (unit: UnitOfMeasurementSelection) =>
   String(unit.id);
-const getUnitOfMeasurementLabel = (unit: UnitOfMeasurementSelection) =>
-  unit.symbol ? `${unit.name} (${unit.symbol})` : unit.name;
 const renderUnitOfMeasurementOption = (unit: UnitOfMeasurementSelection) => (
   <span className="flex min-w-0 items-center gap-[var(--space-1)]">
     <span className="truncate">{getUnitOfMeasurementLabel(unit)}</span>

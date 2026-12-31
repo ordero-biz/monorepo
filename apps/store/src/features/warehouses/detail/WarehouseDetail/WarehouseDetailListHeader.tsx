@@ -4,6 +4,7 @@ import type { WarehouseDetailListHeaderProps } from './types';
 export const WarehouseDetailListHeader = ({
   title,
   total,
+  isLoading = false,
   actions,
 }: WarehouseDetailListHeaderProps) => (
   <div className="flex w-full flex-wrap items-center justify-between gap-[var(--space-2)]">
@@ -13,7 +14,15 @@ export const WarehouseDetailListHeader = ({
       </h2>
       {!!total && (
         <Chip size="s" variant="soft">
-          {total}
+          <span
+            className={
+              isLoading
+                ? 'tabular-nums opacity-50 transition-opacity duration-150'
+                : 'tabular-nums transition-opacity duration-150'
+            }
+          >
+            {total}
+          </span>
         </Chip>
       )}
     </div>

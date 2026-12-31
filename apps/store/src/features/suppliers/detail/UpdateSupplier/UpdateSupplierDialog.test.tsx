@@ -66,6 +66,7 @@ describe('UpdateSupplierDialog', () => {
     expect(
       within(dialog).queryByRole('radiogroup', { name: 'Supplier status' })
     ).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole('note')).not.toBeInTheDocument();
   });
 
   it('treats nullable contact details as empty optional values', () => {
@@ -104,6 +105,9 @@ describe('UpdateSupplierDialog', () => {
     expect(
       within(dialog).queryByRole('textbox', { name: 'Name' })
     ).not.toBeInTheDocument();
+    expect(within(dialog).getByRole('note')).toHaveTextContent(
+      'Active supplier. The name can no longer be changed, but you can still update contact details and comments.'
+    );
     expect(
       within(dialog).getByRole('textbox', { name: 'Email' })
     ).toBeVisible();

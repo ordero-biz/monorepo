@@ -49,6 +49,24 @@ selection. Compute domain comparisons in the feature and pass a cheap flag
 lookup here. Include a visible explanation such as “Different” in a cell;
 row color alone must not convey the meaning.
 
+## Column ownership
+
+Keep column definitions in the feature. Columns choose headers, layout, controls,
+formatting and accessible labels. They may select live values, call a feature
+helper and delegate user actions to the owning hook. Keep business rules out of
+column definitions, including cell renderers, accessors and footers.
+
+Put calculations, rounding, eligibility and validation in pure feature helpers.
+Reuse the same calculation wherever the value appears. Test it independently
+of React. Keep the decision about which rows contribute to a total separate
+from calculating one row's amount.
+
+For example, [Supply columns](../apps/store/src/features/supplies/shared/SupplyEditorForm/columns.tsx)
+subscribe to the result of `getSupplyEntryAmount`. The [Supply utilities](../apps/store/src/features/supplies/shared/SupplyEditorForm/utils/entries.ts)
+use that helper again after filtering for complete entries. An unfinished row
+can preview an amount without contributing to the document total. Surplus
+owns its corresponding cost calculation in [its own utilities](../apps/store/src/features/surpluses/shared/SurplusEditorForm/utils/entries.ts).
+
 ## Editable cells
 
 Use `<DataTableCell width="full">` around form controls so they fill the
@@ -59,6 +77,62 @@ width fits its content. Define column sizing through `meta.width` or
 For form-backed editable tables in `apps/store` that add/delete rows and clear
 selection, use `useEditableTableRows` (see [Form Architecture](forms.md#editable-table-rows--scroll-on-append))
 so row handlers stay referentially stable for `columns` memoization.
+
+<a id="windowed-rows"></a>
+
+## Row virtualization
+
+Start with all rows mounted. Follow [when to virtualize](form-performance.md#when-to-virtualize)
+if rendering or scrolling becomes slow. Keep browser Find and assistive
+technology requirements in the decision. Unmounted rows are absent from the DOM.
+
+The caller decides which rows to mount. `DataTable` renders them as native
+table rows. Keep all records in `data` so select-all still includes unmounted
+rows. Passing only the visible records would shrink the table model and
+change which records the header checkbox selects.
+
+### What does the caller supply?
+
+| Prop | Purpose |
+| --- | --- |
+| `bodyRef` | Pass this ref directly to `DataTable` to access the `<tbody>` for measurement and focus recovery with or without virtualization. |
+| `rowVirtualization.rows` | List the rows to mount in table order. Each item has a zero-based `index` and the height in pixels of skipped rows before it (`spacerHeightBefore`). |
+| `rowVirtualization.measureRow` | Attach a measurement ref to each mounted data row. Its `data-index` identifies the row in the full model. |
+
+Use `rowVirtualization` only with a flat row model. Supply unique, increasing indexes
+into `table.getRowModel().rows` after sorting and pagination. Include both
+endpoints, the viewport and the rows needed for keyboard navigation.
+
+### How does the table represent skipped rows?
+
+Imagine three records A, B and C. The caller requests indexes 0 and 2
+and sets `spacerHeightBefore` on C to 60. The table renders A, a 60 px inert spacer
+spanning the visible columns, then C. The spacer preserves the scroll
+distance without mounting B's controls. Select-all still includes B.
+
+With one header row and no column footer, the table reports
+`aria-rowcount="4"`. C has `data-index="2"` and `aria-rowindex="4"`.
+The ARIA position starts at one and includes the header. A column footer
+also counts as a row when present. These attributes describe logical
+positions to assistive technology. They cannot expose unmounted controls.
+
+Without `rowVirtualization`, the table renders the full current row model.
+It also falls back to full rendering when row details are configured,
+the list of virtual rows is empty or an index is out of bounds. This can
+happen just after deletion, before the caller recalculates the rows to render.
+
+### Current usage
+
+The create and edit forms for Supply, Surplus, Loss and Transfer use document
+scrolling and measured heights above 30 rows, including blank placeholders. Test adding
+the 31st row and removing it again. Receive Transfer and Receive Return use
+the same cutoff for fixed lists. Verify that a count survives unmounting and
+that submission reveals the first invalid row. Keep the server and initial client range
+identical, then read the restored scroll position when the hook attaches.
+Browser Find and assistive technology can only access mounted rows.
+See [how the hook selects rows to mount](form-concepts.md#virtualizing-table-rows).
+Verify Tab traversal, focus restoration, error recovery on unmounted rows, resizing,
+selection, append and bulk removal when changing virtualization behavior.
 
 ## Header content
 

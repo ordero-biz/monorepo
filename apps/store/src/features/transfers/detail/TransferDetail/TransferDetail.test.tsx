@@ -602,6 +602,7 @@ describe('TransferDetail', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Close' }));
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
     expect(screen.queryByText('In transit')).not.toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'Comment' })).toHaveValue(
       'Unsaved comment'
@@ -811,7 +812,6 @@ describe('TransferDetail', () => {
               transferEntries: [
                 {
                   productVariantId: 11,
-                  unitOfMeasurementId: 4,
                   quantity: 8,
                   comment: 'Keep dry',
                 },
