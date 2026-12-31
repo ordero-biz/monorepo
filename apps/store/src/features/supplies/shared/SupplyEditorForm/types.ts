@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import type { CollectionBlurStore } from '@/lib/components/EditableCollection';
 import type { ProductVariantSelection } from '@/lib/domain/products/types';
 import type { Supplier } from '@/lib/domain/suppliers/types';
-import type { UnitOfMeasurementSelection } from '@/lib/domain/units-of-measurement/types';
 import type { WarehouseSelection } from '@/lib/domain/warehouses/types';
 import type { useSubmitSupplyForm } from './hooks/useSubmitSupplyForm';
 
@@ -12,12 +11,9 @@ export type SupplyWarehouseSelection = WarehouseSelection;
 
 export type SupplyProductVariantFormValue = ProductVariantSelection;
 
-export type SupplyUnitOfMeasurementSelection = UnitOfMeasurementSelection;
-
 export type SupplyEntryFormValues = {
   clientId: string;
   productVariant: SupplyProductVariantFormValue | null;
-  unitOfMeasurement: SupplyUnitOfMeasurementSelection | null;
   quantity: number | undefined;
   unitPrice: number | undefined;
   comment: string;

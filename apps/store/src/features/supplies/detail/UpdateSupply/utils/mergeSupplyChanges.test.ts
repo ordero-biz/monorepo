@@ -244,21 +244,18 @@ describe('mergeSupplyChanges', () => {
       supplyEntries: [
         {
           productVariantId: 11,
-          unitOfMeasurementId: 3,
           quantity: 4,
           unitPrice: 5,
           comment: null,
         },
         {
           productVariantId: 12,
-          unitOfMeasurementId: 3,
           quantity: 2,
           unitPrice: 5,
           comment: null,
         },
         {
           productVariantId: 11,
-          unitOfMeasurementId: 3,
           quantity: 3,
           unitPrice: 5,
           comment: null,

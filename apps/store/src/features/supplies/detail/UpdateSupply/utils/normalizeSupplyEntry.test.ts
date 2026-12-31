@@ -3,8 +3,12 @@ import { normalizeSupplyEntry } from './normalizeSupplyEntry';
 
 const entry = {
   clientId: 'local-1',
-  productVariant: { id: 1, name: 'Rice', sku: 'RICE' },
-  unitOfMeasurement: { id: 2, name: 'Bag', symbol: 'bag', status: 'ACTIVE' },
+  productVariant: {
+    id: 1,
+    name: 'Rice',
+    sku: 'RICE',
+    unitOfMeasurement: { id: 2, name: 'Bag', symbol: 'bag', status: 'ACTIVE' },
+  },
   quantity: 2,
   unitPrice: 5,
   comment: '  Deliver before noon  ',
@@ -14,7 +18,6 @@ describe('normalizeSupplyEntry', () => {
   it('retains persisted values without UI identity or option metadata', () => {
     expect(normalizeSupplyEntry(entry)).toEqual({
       productVariantId: 1,
-      unitOfMeasurementId: 2,
       quantity: 2,
       unitPrice: 5,
       comment: 'Deliver before noon',
@@ -23,12 +26,16 @@ describe('normalizeSupplyEntry', () => {
       normalizeSupplyEntry({
         ...entry,
         clientId: 'saved-9',
-        productVariant: { id: 1, name: 'Renamed rice', sku: 'NEW-RICE' },
-        unitOfMeasurement: {
-          id: 2,
-          name: 'Renamed bag',
-          symbol: 'bg',
-          status: 'DRAFT',
+        productVariant: {
+          id: 1,
+          name: 'Renamed rice',
+          sku: 'NEW-RICE',
+          unitOfMeasurement: {
+            id: 2,
+            name: 'Renamed bag',
+            symbol: 'bg',
+            status: 'DRAFT',
+          },
         },
       })
     ).toEqual(normalizeSupplyEntry(entry));
@@ -39,14 +46,12 @@ describe('normalizeSupplyEntry', () => {
       normalizeSupplyEntry({
         ...entry,
         productVariant: null,
-        unitOfMeasurement: null,
         quantity: undefined,
         unitPrice: undefined,
         comment: '\t\n',
       })
     ).toEqual({
       productVariantId: null,
-      unitOfMeasurementId: null,
       quantity: undefined,
       unitPrice: undefined,
       comment: '',

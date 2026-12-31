@@ -77,51 +77,6 @@ describe('getSupplyUpdateChanges', () => {
       supplyEntries: [
         {
           productVariantId: 12,
-          unitOfMeasurementId: 2,
-          quantity: 20,
-          unitPrice: 28,
-          comment: 'New batch',
-        },
-      ],
-    });
-  });
-
-  it('ignores unit name, symbol, and status changes for an unchanged ID', () => {
-    const value = getSupplyFormDefaults(initialSupply);
-    value.supplyEntries[0].unitOfMeasurement = {
-      id: 2,
-      name: 'Renamed unit',
-      symbol: 'NEW',
-      status: 'DRAFT',
-    };
-    expect(
-      getSupplyUpdateChanges({
-        supply: initialSupply,
-        formValue: value,
-        status: SUPPLY_STATUS.DRAFT,
-      })
-    ).toBeUndefined();
-  });
-
-  it('serializes a replaced unit as an ID in the full entry list', () => {
-    const value = getSupplyFormDefaults(initialSupply);
-    value.supplyEntries[0].unitOfMeasurement = {
-      id: 3,
-      name: 'Piece',
-      symbol: null,
-      status: 'ACTIVE',
-    };
-    expect(
-      getSupplyUpdateChanges({
-        supply: initialSupply,
-        formValue: value,
-        status: SUPPLY_STATUS.DRAFT,
-      })
-    ).toEqual({
-      supplyEntries: [
-        {
-          productVariantId: 11,
-          unitOfMeasurementId: 3,
           quantity: 20,
           unitPrice: 28,
           comment: 'New batch',
@@ -257,7 +212,6 @@ describe('getSupplyUpdateChanges', () => {
       supplyEntries: [
         {
           productVariantId: 11,
-          unitOfMeasurementId: 2,
           quantity: 20,
           unitPrice: 28,
           comment: null,
@@ -311,14 +265,12 @@ describe('getSupplyUpdateChanges', () => {
       supplyEntries: [
         {
           productVariantId: 12,
-          unitOfMeasurementId: 2,
           quantity: 20,
           unitPrice: 28,
           comment: 'New batch',
         },
         {
           productVariantId: 11,
-          unitOfMeasurementId: 2,
           quantity: 20,
           unitPrice: 28,
           comment: 'New batch',
