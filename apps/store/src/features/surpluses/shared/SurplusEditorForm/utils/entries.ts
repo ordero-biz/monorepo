@@ -7,7 +7,6 @@ export const createEmptySurplusEntry = (
 ): SurplusEntryFormValues => ({
   clientId,
   productVariant: null,
-  unitOfMeasurement: null,
   quantity: undefined,
   unitCost: undefined,
   comment: '',
@@ -15,7 +14,6 @@ export const createEmptySurplusEntry = (
 
 export const isBlankSurplusEntry = (entry: SurplusEntryFormValues) =>
   !entry.productVariant &&
-  !entry.unitOfMeasurement &&
   entry.quantity === undefined &&
   entry.unitCost === undefined &&
   !entry.comment.trim();
@@ -34,7 +32,6 @@ const isNonnegativeNumber = (value: number | undefined) =>
 
 const isCompleteSurplusEntry = (entry: SurplusEntryFormValues) =>
   hasPositiveId(entry.productVariant?.id ?? null) &&
-  hasPositiveId(entry.unitOfMeasurement?.id ?? null) &&
   isPositiveNumber(entry.quantity) &&
   isNonnegativeNumber(entry.unitCost);
 
@@ -57,12 +54,12 @@ export const getSurplusFormDefaults = (
           id: entry.productVariant.id,
           name: entry.productVariant.name,
           sku: entry.productVariant.sku ?? '',
-        },
-        unitOfMeasurement: {
-          id: entry.unitOfMeasurement.id,
-          name: entry.unitOfMeasurement.name,
-          symbol: entry.unitOfMeasurement.symbol,
-          status: entry.unitOfMeasurement.status,
+          unitOfMeasurement: {
+            id: entry.unitOfMeasurement.id,
+            name: entry.unitOfMeasurement.name,
+            symbol: entry.unitOfMeasurement.symbol,
+            status: entry.unitOfMeasurement.status,
+          },
         },
         quantity: entry.quantity,
         unitCost: entry.unitCost,
@@ -78,7 +75,6 @@ export const getSurplusEntriesPayload = (
     .filter((entry) => !isBlankSurplusEntry(entry))
     .map((entry) => ({
       productVariantId: Number(entry.productVariant?.id),
-      unitOfMeasurementId: Number(entry.unitOfMeasurement?.id),
       quantity: Number(entry.quantity),
       unitCost: Number(entry.unitCost),
       comment: entry.comment.trim() || null,

@@ -138,7 +138,6 @@ describe('surplus client helpers', () => {
         surplusEntries: [
           {
             productVariantId: 21,
-            unitOfMeasurementId: 4,
             quantity: 12,
             unitCost: 4,
             comment: 'Found on shelf',
@@ -156,7 +155,6 @@ describe('surplus client helpers', () => {
           surplusEntries: [
             {
               productVariantId: 21,
-              unitOfMeasurementId: 4,
               quantity: 12,
               unitCost: 4,
               comment: 'Found on shelf',

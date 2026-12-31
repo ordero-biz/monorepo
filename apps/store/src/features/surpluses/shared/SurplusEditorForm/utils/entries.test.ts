@@ -10,8 +10,12 @@ import {
 
 const completeEntry: SurplusEntryFormValues = {
   ...createEmptySurplusEntry('new-1'),
-  productVariant: { id: 11, name: 'Jasmine Rice 5kg', sku: 'RICE-5KG' },
-  unitOfMeasurement: { id: 2, name: 'Bag', symbol: 'bag', status: 'ACTIVE' },
+  productVariant: {
+    id: 11,
+    name: 'Jasmine Rice 5kg',
+    sku: 'RICE-5KG',
+    unitOfMeasurement: { id: 2, name: 'Bag', symbol: 'bag', status: 'ACTIVE' },
+  },
   quantity: 20,
   unitCost: 28,
   comment: ' New batch ',
@@ -95,12 +99,16 @@ describe('surplus form utilities', () => {
     });
     expect(defaults.surplusEntries[0]).toMatchObject({
       clientId: 'existing-17',
-      productVariant: { id: 11, name: 'Jasmine Rice 5kg', sku: 'RICE-5KG' },
-      unitOfMeasurement: {
-        id: 2,
-        name: 'Bag',
-        symbol: 'bag',
-        status: 'ACTIVE',
+      productVariant: {
+        id: 11,
+        name: 'Jasmine Rice 5kg',
+        sku: 'RICE-5KG',
+        unitOfMeasurement: {
+          id: 2,
+          name: 'Bag',
+          symbol: 'bag',
+          status: 'ACTIVE',
+        },
       },
       quantity: 20,
       unitCost: 28,
@@ -108,9 +116,9 @@ describe('surplus form utilities', () => {
     expect(defaults.surplusEntries[0].productVariant).not.toBe(
       initialSurplus.surplusEntries[0].productVariant
     );
-    expect(defaults.surplusEntries[0].unitOfMeasurement).not.toBe(
-      initialSurplus.surplusEntries[0].unitOfMeasurement
-    );
+    expect(
+      defaults.surplusEntries[0].productVariant?.unitOfMeasurement
+    ).not.toBe(initialSurplus.surplusEntries[0].unitOfMeasurement);
     expect(defaults.surplusEntries).toHaveLength(1);
     expect(
       getSurplusFormDefaults({ ...initialSurplus, surplusEntries: [] })
@@ -125,7 +133,6 @@ describe('surplus form utilities', () => {
     expect(getSurplusEntriesPayload(value)).toEqual([
       {
         productVariantId: 11,
-        unitOfMeasurementId: 2,
         quantity: 20,
         unitCost: 28,
         comment: 'New batch',

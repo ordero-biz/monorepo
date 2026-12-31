@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import type { CollectionBlurStore } from '@/lib/components/EditableCollection';
 import type { ProductVariantSelection } from '@/lib/domain/products/types';
-import type { UnitOfMeasurementSelection } from '@/lib/domain/units-of-measurement/types';
 import type { WarehouseSelection } from '@/lib/domain/warehouses/types';
 import type { useSubmitSurplusForm } from './hooks/useSubmitSurplusForm';
 
@@ -9,12 +8,9 @@ export type SurplusWarehouseSelection = WarehouseSelection;
 
 export type SurplusProductVariantFormValue = ProductVariantSelection;
 
-export type SurplusUnitOfMeasurementSelection = UnitOfMeasurementSelection;
-
 export type SurplusEntryFormValues = {
   clientId: string;
   productVariant: SurplusProductVariantFormValue | null;
-  unitOfMeasurement: SurplusUnitOfMeasurementSelection | null;
   quantity: number | undefined;
   unitCost: number | undefined;
   comment: string;

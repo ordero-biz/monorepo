@@ -11,8 +11,12 @@ import {
 
 const completeEntry: SurplusEntryFormValues = {
   ...createEmptySurplusEntry('new-1'),
-  productVariant: { id: 11, name: 'Jasmine Rice 5kg', sku: 'RICE-5KG' },
-  unitOfMeasurement: { id: 2, name: 'Bag', symbol: 'bag', status: 'ACTIVE' },
+  productVariant: {
+    id: 11,
+    name: 'Jasmine Rice 5kg',
+    sku: 'RICE-5KG',
+    unitOfMeasurement: { id: 2, name: 'Bag', symbol: 'bag', status: 'ACTIVE' },
+  },
   quantity: 20,
   unitCost: 28,
   comment: ' New batch ',
@@ -66,26 +70,6 @@ describe('surplus validation', () => {
         field: 'productVariant',
       })
     ).toBe('Select a product');
-  });
-
-  it.each([
-    null,
-    0,
-    -1,
-    1.5,
-    Number.NaN,
-    Number.POSITIVE_INFINITY,
-  ])('requires a valid unit ID in a populated entry (%s)', (id) => {
-    expect(
-      validateSurplusEntryField({
-        value: {
-          ...completeEntry,
-          unitOfMeasurement:
-            id === null ? null : { id, name: 'Invalid', status: 'ACTIVE' },
-        },
-        field: 'unitOfMeasurement',
-      })
-    ).toBe('Select a unit');
   });
 
   it.each([
@@ -158,7 +142,6 @@ describe('surplus validation', () => {
 
   it.each([
     ['productVariant', 'Select a product'],
-    ['unitOfMeasurement', 'Select a unit'],
     ['quantity', 'Quantity is required'],
     ['unitCost', 'Unit price is required'],
   ] as const)('makes %s optional for blank rows and required for populated rows', (field, message) => {

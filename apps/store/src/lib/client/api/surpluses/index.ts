@@ -18,7 +18,6 @@ type SurplusesListResponse = PaginatedResponse<Surplus>;
 
 export type SurplusEntryData = {
   productVariantId: number;
-  unitOfMeasurementId: number;
   quantity: number;
   unitCost: number;
   comment?: string | null;

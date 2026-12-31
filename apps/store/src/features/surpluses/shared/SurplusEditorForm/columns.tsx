@@ -9,7 +9,7 @@ import {
 } from '@ordero/ui';
 import { useSelector } from '@tanstack/react-store';
 import { ProductVariantsAsyncCombobox } from '@/features/products/shared/ProductVariantsAsyncCombobox';
-import { UnitsOfMeasurementAsyncCombobox } from '@/features/units-of-measurement/shared/UnitsOfMeasurementAsyncCombobox';
+import { getUnitOfMeasurementLabel } from '@/features/units-of-measurement';
 import { CurrencyValue } from '@/lib/components/CurrencyValue';
 import {
   type CollectionCellProps,
@@ -46,19 +46,6 @@ const ProductCell = createEntryCell(
     <ProductVariantsAsyncCombobox
       {...control}
       aria-label={`Product for row ${index + 1}`}
-      invalid={Boolean(control.errorText)}
-      required
-      size="s"
-    />
-  )
-);
-
-const UnitCell = createEntryCell(
-  'unitOfMeasurement',
-  ({ index, ...control }) => (
-    <UnitsOfMeasurementAsyncCombobox
-      {...control}
-      aria-label={`Unit for row ${index + 1}`}
       invalid={Boolean(control.errorText)}
       required
       size="s"
@@ -147,16 +134,26 @@ export const getColumns = ({
     {
       id: 'unit',
       cell: ({ row }) => {
+        const unit = row.original.productVariant?.unitOfMeasurement;
+
         return (
-          <DataTableCell width="full">
-            <UnitCell {...cellProps(row)} />
+          <DataTableCell>
+            {unit ? (
+              <Typography variant="body2">
+                {getUnitOfMeasurementLabel(unit)}
+              </Typography>
+            ) : (
+              <Typography color="text-secondary" variant="body2">
+                —
+              </Typography>
+            )}
           </DataTableCell>
         );
       },
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title="Unit" />
       ),
-      meta: { minWidth: 136 },
+      meta: { minWidth: 112 },
     },
     {
       id: 'quantity',
