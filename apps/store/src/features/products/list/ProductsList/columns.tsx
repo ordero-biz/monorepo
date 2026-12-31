@@ -1,4 +1,3 @@
-import { getUnitOfMeasurementLabel } from '@/features/units-of-measurement';
 import { getProductDetailRoute } from '@/lib/client/routes';
 import {
   ProductExtendedTableCell,
@@ -9,6 +8,7 @@ import type {
   ProductGroup,
   ProductVariantListItem,
 } from '@/lib/domain/products/types';
+import { getUnitOfMeasurementLabel } from '@/lib/domain/units-of-measurement/utils';
 import { formatDate } from '@/lib/utils/formatDate';
 import {
   Copy,

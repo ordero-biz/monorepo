@@ -1,11 +1,9 @@
 import { Alert, Button, Dialog, Skeleton, Typography } from '@ordero/ui';
 import { SquareArrowOutUpRight } from 'lucide-react';
-import {
-  getUnitOfMeasurementLabel,
-  UnitOfMeasurementStatusChip,
-} from '@/features/units-of-measurement';
+import { UnitOfMeasurementStatusChip } from '@/features/units-of-measurement';
 import { getUnitOfMeasurementDetailRoute } from '@/lib/client/routes';
 import { UNIT_OF_MEASUREMENT_STATUS } from '@/lib/domain/units-of-measurement/constants';
+import { getUnitOfMeasurementLabel } from '@/lib/domain/units-of-measurement/utils';
 import { getApiErrorMessage } from '@/lib/utils/apiError';
 import { useReviewProductUnitOfMeasurement } from './hooks/useReviewProductUnitOfMeasurement';
 import type { ReviewProductUnitOfMeasurementProps } from './types';

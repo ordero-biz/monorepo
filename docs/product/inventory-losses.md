@@ -151,7 +151,7 @@ keeps the confirmation open so you can retry or close it and continue editing.
   as the link text, and reveals an external-link icon on hover/focus (with
   screen-reader text `(opens in a new tab)`).
 - **Loss entries** lists each entry's **Product** (name and SKU), **Barcode**
-  (with a copy action), **Unit**, localized **Quantity**, **Total**, and
+  (with a copy action), localized **Quantity** with its unit, **Total**, and
   **Comment** (`-` when empty), along with a **Total** footer row. If a loss
   has no entries, the table shows **No products in this loss.**
 - Entry totals and the footer total are displayed in USD, including `$0.00`.

@@ -1,5 +1,2 @@
 export type { UnitsOfMeasurementAsyncComboboxProps } from './types';
-export {
-  getUnitOfMeasurementLabel,
-  UnitsOfMeasurementAsyncCombobox,
-} from './UnitsOfMeasurementAsyncCombobox';
+export { UnitsOfMeasurementAsyncCombobox } from './UnitsOfMeasurementAsyncCombobox';

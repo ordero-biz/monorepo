@@ -7,7 +7,6 @@ import {
   getLossEntriesCount,
   getLossEntriesPayload,
   getLossFormDefaults,
-  getUnitOfMeasurementLabel,
   hasOnlyBlankLossEntry,
   isBlankLossEntry,
 } from './entries';
@@ -144,11 +143,7 @@ describe('loss entries', () => {
     ).toBe(1);
   });
 
-  it('labels stock lines by product, unit, and symbol', () => {
+  it('identifies stock lines by product and unit', () => {
     expect(getStockItemKey(rice)).toBe('11:2');
-    expect(getUnitOfMeasurementLabel(rice.unitOfMeasurement)).toBe('Bag (bag)');
-    expect(
-      getUnitOfMeasurementLabel({ id: 3, name: 'Box', symbol: null })
-    ).toBe('Box');
   });
 });

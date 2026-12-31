@@ -77,19 +77,5 @@ export const validateProductCategory = ({
 
 export const validateProductUnitOfMeasurement = ({
   value,
-}: ValidationArgs<UnitOfMeasurementSelection | null>) => {
-  if (
-    value !== null &&
-    Number.isInteger(value.id) &&
-    value.id > 0 &&
-    typeof value.name === 'string' &&
-    (value.symbol === undefined ||
-      value.symbol === null ||
-      typeof value.symbol === 'string') &&
-    value.status === UNIT_OF_MEASUREMENT_STATUS.ACTIVE
-  ) {
-    return undefined;
-  }
-
-  return getValidationMessage(productUnitOfMeasurementSchema, value);
-};
+}: ValidationArgs<UnitOfMeasurementSelection | null>) =>
+  getValidationMessage(productUnitOfMeasurementSchema, value);

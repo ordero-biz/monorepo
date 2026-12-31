@@ -1,5 +1,5 @@
 import { Chip, CopyButton, ImagePlaceholder, Typography } from '@ordero/ui';
-import { getUnitOfMeasurementLabel } from '@/features/units-of-measurement';
+import { getUnitOfMeasurementLabel } from '@/lib/domain/units-of-measurement/utils';
 import type { ProductVariantSummaryProps } from './types';
 
 export const ProductVariantSummary = ({

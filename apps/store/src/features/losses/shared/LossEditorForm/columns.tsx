@@ -17,15 +17,13 @@ import {
   createCollectionCells,
 } from '@/lib/components/EditableCollection';
 import { ProductImagePlaceholder } from '@/lib/components/TableCell';
+import { getUnitOfMeasurementLabel } from '@/lib/domain/units-of-measurement/utils';
 import type {
   LossEntriesProps,
   LossEntryFormValues,
   LossTableRow as ProductRow,
 } from './types';
-import {
-  getUnitOfMeasurementLabel,
-  hasOnlyBlankLossEntry,
-} from './utils/entries';
+import { hasOnlyBlankLossEntry } from './utils/entries';
 import { selectErrors } from './utils/entryCollection';
 
 type State = LossEntriesProps['form']['state'];
