@@ -7,6 +7,14 @@ export type ProductExtendedTableCellProps = {
   sku: string;
 };
 
+export type QuantityTableCellProps = {
+  quantity: number;
+  unitOfMeasurement: {
+    name: string;
+    symbol?: string | null;
+  };
+};
+
 export type TableLinkProps = ComponentPropsWithoutRef<typeof Link> & {
   emphasis?: 'primary' | 'secondary';
 };
