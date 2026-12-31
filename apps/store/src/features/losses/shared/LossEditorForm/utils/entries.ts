@@ -68,7 +68,6 @@ export const getLossEntriesPayload = (value: LossFormValues): LossEntryData[] =>
     .filter((entry) => !isBlankLossEntry(entry))
     .map((entry) => ({
       productVariantId: Number(entry.stockItem?.productVariant.id),
-      unitOfMeasurementId: Number(entry.stockItem?.unitOfMeasurement.id),
       quantity: Number(entry.quantity),
       comment: entry.comment.trim() || null,
     }));

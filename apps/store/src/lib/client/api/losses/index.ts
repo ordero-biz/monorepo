@@ -14,7 +14,6 @@ type LossesListResponse = PaginatedResponse<Loss>;
 
 export type LossEntryData = {
   productVariantId: number;
-  unitOfMeasurementId: number;
   quantity: number;
   comment?: string | null;
 };

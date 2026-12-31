@@ -217,6 +217,7 @@ describe('mergeTransferChanges', () => {
       unitOfMeasurement: { id: 5, name: 'Box', symbol: 'box' },
       available: 7,
     };
+    current.transferEntries[0].quantity = 3;
     const merged = mergeTransferChanges({
       baseline,
       current,
@@ -368,12 +369,10 @@ describe('mergeTransferChanges', () => {
       transferEntries: [
         {
           productVariantId: 11,
-          unitOfMeasurementId: 4,
           quantity: 4,
         },
         {
           productVariantId: 12,
-          unitOfMeasurementId: 4,
           quantity: 3,
         },
       ],

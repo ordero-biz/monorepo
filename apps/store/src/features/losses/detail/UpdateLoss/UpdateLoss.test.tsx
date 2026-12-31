@@ -211,7 +211,6 @@ describe('UpdateLoss', () => {
       lossEntries: [
         {
           productVariantId: 11,
-          unitOfMeasurementId: 2,
           quantity: 5,
           comment: null,
         },

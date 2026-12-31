@@ -21,8 +21,7 @@ export const {
   invalidateDependentError: (previous, next, field) =>
     field === 'quantity' &&
     hasStockItemChanged(previous.stockItem, next.stockItem),
-  mapField: (field) =>
-    field.replace(/^(productVariant|unitOfMeasurement)Id$/, 'stockItem'),
+  mapField: (field) => field.replace(/^productVariantId$/, 'stockItem'),
   isBlank: isBlankLossEntry,
   validate: validateLossEntryField,
   mapHeader: (path) => (path === 'warehouseId' ? 'warehouse' : path),

@@ -58,9 +58,7 @@ describe('transfer client helpers', () => {
       destinationWarehouseId: 2,
       transferNumber: 'Weekend restock',
       status: TRANSFER_STATUS.DRAFT,
-      transferEntries: [
-        { productVariantId: 11, unitOfMeasurementId: 4, quantity: 3 },
-      ],
+      transferEntries: [{ productVariantId: 11, quantity: 3 }],
     };
     fetchMock.mockResolvedValue(new Response(JSON.stringify({ id: 5 })));
 
@@ -103,9 +101,7 @@ describe('transfer client helpers', () => {
         expectedVersion: 1,
         comment: null,
         status: TRANSFER_STATUS.IN_TRANSIT,
-        transferEntries: [
-          { productVariantId: 11, unitOfMeasurementId: 4, quantity: 3 },
-        ],
+        transferEntries: [{ productVariantId: 11, quantity: 3 }],
       })
     ).resolves.toEqual({ ok: true, data: transfer });
     expect(fetchMock).toHaveBeenCalledWith(
@@ -116,9 +112,7 @@ describe('transfer client helpers', () => {
           expectedVersion: 1,
           comment: null,
           status: TRANSFER_STATUS.IN_TRANSIT,
-          transferEntries: [
-            { productVariantId: 11, unitOfMeasurementId: 4, quantity: 3 },
-          ],
+          transferEntries: [{ productVariantId: 11, quantity: 3 }],
         }),
       })
     );

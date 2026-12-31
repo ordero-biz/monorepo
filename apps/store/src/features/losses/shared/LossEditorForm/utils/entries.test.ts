@@ -123,7 +123,6 @@ describe('loss entries', () => {
     expect(getLossEntriesPayload(value)).toEqual([
       {
         productVariantId: 11,
-        unitOfMeasurementId: 2,
         quantity: 3,
         comment: 'Torn bags',
       },
