@@ -17,6 +17,9 @@ const isJsonObjectBody = (
   !(body instanceof ArrayBuffer) &&
   !ArrayBuffer.isView(body);
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+
 const getResponseBody = async (response: Response) => {
   const text = await response.text();
 
@@ -31,36 +34,44 @@ const getResponseBody = async (response: Response) => {
   }
 };
 
+const getMessageFromBody = (body: unknown, fallback: string) => {
+  if (!isRecord(body)) {
+    return fallback;
+  }
+
+  if (typeof body.detail === 'string' && body.detail.length > 0) {
+    return body.detail;
+  }
+
+  if (typeof body.message === 'string' && body.message.length > 0) {
+    return body.message;
+  }
+
+  if (typeof body.title === 'string' && body.title.length > 0) {
+    return body.title;
+  }
+
+  return fallback;
+};
+
 const getApiError = async (response: Response): Promise<ApiError> => {
   const body = await getResponseBody(response);
-  const fieldErrors =
-    body &&
-    typeof body === 'object' &&
-    'fieldErrors' in body &&
-    body.fieldErrors &&
-    typeof body.fieldErrors === 'object' &&
-    !Array.isArray(body.fieldErrors)
-      ? (body.fieldErrors as Record<string, string>)
+  const details =
+    isRecord(body) &&
+    isRecord(body.details) &&
+    Object.keys(body.details).length > 0
+      ? body.details
       : undefined;
 
   return {
     status: response.status,
-    message:
-      body &&
-      typeof body === 'object' &&
-      'message' in body &&
-      typeof body.message === 'string'
-        ? body.message
-        : response.statusText ||
-          `Request failed with status ${response.status}.`,
+    message: getMessageFromBody(
+      body,
+      response.statusText || `Request failed with status ${response.status}.`
+    ),
     code:
-      body &&
-      typeof body === 'object' &&
-      'code' in body &&
-      typeof body.code === 'string'
-        ? body.code
-        : undefined,
-    fieldErrors,
+      isRecord(body) && typeof body.code === 'string' ? body.code : undefined,
+    ...(details ? { details } : {}),
   };
 };
 

@@ -3,8 +3,8 @@ import {
   type DataTableColumnDef,
   DataTableColumnHeader,
 } from '@ordero/ui';
-import Link from 'next/link';
 import { getWarehouseDetailRoute } from '@/lib/client/routes';
+import { TableLink } from '@/lib/components/TableCell';
 import type { Warehouse } from '@/lib/domain/warehouses/types';
 import { WarehouseStatusChip } from '../../shared/WarehouseStatusChip';
 
@@ -13,12 +13,12 @@ export const columns: DataTableColumnDef<Warehouse>[] = [
     accessorKey: 'name',
     cell: ({ row }) => (
       <DataTableCell>
-        <Link
-          className="w-full font-600 rounded-[var(--radius-sm)] outline-none transition-colors hover:text-[var(--color-text-body)] hover:underline"
+        <TableLink
+          className="w-full"
           href={getWarehouseDetailRoute(row.original.id)}
         >
           {row.original.name}
-        </Link>
+        </TableLink>
       </DataTableCell>
     ),
     header: ({ column }) => (

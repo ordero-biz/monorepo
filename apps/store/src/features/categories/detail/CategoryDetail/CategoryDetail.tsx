@@ -1,7 +1,8 @@
 'use client';
 
-import { Button, Card, Typography } from '@ordero/ui';
+import { Alert, Button, Card, Typography } from '@ordero/ui';
 import { clientRoutes, getCategoryDetailRoute } from '@/lib/client/routes';
+import { CATEGORY_STATUS } from '@/lib/domain/categories/constants';
 import { useCategoryQuery } from '@/lib/hooks/categories/useCategoryQuery';
 import { useReplaceFromPath } from '@/lib/hooks/useReplaceFromPath';
 import { CategoryDetailChildren } from './CategoryDetailChildren';
@@ -58,6 +59,12 @@ export const CategoryDetail = ({ categoryId }: CategoryDetailProps) => {
         category={categoryQuery.data}
         onDeleted={replaceDeletedDetail}
       />
+      {categoryQuery.data.status === CATEGORY_STATUS.DRAFT && (
+        <Alert severity="neutral">
+          <strong>Draft.</strong> This category cannot be assigned to products,
+          and its child categories must remain Draft until you activate it.
+        </Alert>
+      )}
       <CategoryDetailInfo category={categoryQuery.data} />
       <CategoryDetailChildren categoryId={categoryId} />
     </div>

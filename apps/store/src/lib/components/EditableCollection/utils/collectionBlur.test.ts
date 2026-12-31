@@ -1,11 +1,12 @@
 import { useSelector } from '@tanstack/react-store';
 import { act, renderHook } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
-import { createEntryBlurStore } from './entryBlur';
+import { canRevealCell, createCollectionBlurStore } from './collectionBlur';
 
 it('preserves blur across remounts and only rerenders changed cells', () => {
-  const store = createEntryBlurStore();
-  const useBlur = (key: string) => useSelector(store, (keys) => keys.has(key));
+  const store = createCollectionBlurStore();
+  const useBlur = (key: string) =>
+    useSelector(store, (state) => state.blurred.has(key));
   const first = renderHook(() => useBlur('a.quantity'));
   const renderOther = vi.fn();
   const other = renderHook(() => {
@@ -27,4 +28,20 @@ it('preserves blur across remounts and only rerenders changed cells', () => {
   expect(other.result.current).toBe(true);
   act(() => store.actions.reset());
   expect(other.result.current).toBe(false);
+});
+
+it('tracks submitted IDs across row moves and forgets deleted and reset rows', () => {
+  const store = createCollectionBlurStore();
+  store.actions.recordSubmission([{ clientId: 'a' }, { clientId: 'b' }]);
+  const visible = (id: string) =>
+    canRevealCell(store.get(), id, `${id}.quantity`);
+  expect(visible('c')).toBe(false);
+  store.actions.mark('c.quantity');
+  expect(visible('c')).toBe(true);
+  store.actions.forget(['a.quantity'], new Set(['a']));
+  expect(visible('a')).toBe(false);
+  expect(visible('b')).toBe(true);
+  store.actions.reset();
+  expect(visible('b')).toBe(false);
+  expect(visible('c')).toBe(false);
 });

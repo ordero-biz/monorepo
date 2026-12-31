@@ -82,10 +82,11 @@ describe('submitCreateAttribute', () => {
     createAttributeMock.mockResolvedValue({
       ok: false,
       error: {
-        status: 422,
-        message: 'Attribute creation failed.',
-        fieldErrors: {
-          name: 'Attribute name already exists.',
+        status: 409,
+        code: 'ATTRIBUTE_NAME_ALREADY_EXISTS',
+        message: 'Attribute with this name already exists.',
+        details: {
+          name: 'Material',
         },
       },
     });
@@ -100,9 +101,50 @@ describe('submitCreateAttribute', () => {
       ok: false,
       error: {
         fieldErrors: {
-          name: 'Attribute name already exists.',
+          name: 'An attribute with this name already exists',
         },
-        formError: 'Attribute creation failed.',
+      },
+    });
+  });
+
+  it('maps VALIDATION_ERROR wire indices back to original form indices when blank rows are filtered', async () => {
+    createAttributeMock.mockResolvedValue({
+      ok: false,
+      error: {
+        status: 400,
+        code: 'VALIDATION_ERROR',
+        message: 'Bad Request',
+        details: {
+          'attributeValues[0].name': {
+            code: 'ATTRIBUTE_VALUE_NAME_MUST_NOT_BE_BLANK',
+          },
+        },
+      },
+    });
+
+    await expect(
+      submitCreateAttribute({
+        name: 'Material',
+        status: ATTRIBUTE_STATUS.ACTIVE,
+        attributeValues: [
+          {
+            id: 'attribute-value-0',
+            status: ATTRIBUTE_VALUE_STATUS.DRAFT,
+            value: '   ',
+          },
+          {
+            id: 'attribute-value-1',
+            status: ATTRIBUTE_VALUE_STATUS.ACTIVE,
+            value: 'Cotton',
+          },
+        ],
+      })
+    ).resolves.toEqual({
+      ok: false,
+      error: {
+        fieldErrors: {
+          'attributeValues[1].value': 'Attribute value is required',
+        },
       },
     });
   });

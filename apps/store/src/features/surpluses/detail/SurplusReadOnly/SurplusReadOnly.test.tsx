@@ -121,7 +121,7 @@ describe('SurplusReadOnly', () => {
     });
 
     const link = screen.getByRole('link', {
-      name: 'Transfer TR-031 (opens in a new tab)',
+      name: /^Transfer TR-031\s*\(opens in a new tab\)$/,
     });
     expect(link).toHaveAttribute('href', '/warehouse/transfers/31');
     expect(link).toHaveAttribute('target', '_blank');

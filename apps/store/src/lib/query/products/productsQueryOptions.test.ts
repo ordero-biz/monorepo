@@ -28,6 +28,7 @@ describe('productGroupsListQueryOptions', () => {
           category: {
             id: 2,
             name: 'Bags',
+            status: 'ACTIVE' as const,
             createdAt: '2026-07-01T10:54:34.839Z',
           },
         },
@@ -84,6 +85,7 @@ describe('productGroupQueryOptions', () => {
       category: {
         id: 2,
         name: 'Apparel',
+        status: 'ACTIVE' as const,
         createdAt: '2026-07-01T07:20:30.291Z',
       },
     };

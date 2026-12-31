@@ -244,25 +244,26 @@ it('blocks selection if the value has been removed', async () => {
   expect(onValueChange).not.toHaveBeenCalled();
 });
 
-it('reviews unknown statuses and blocks selection until status is known', async () => {
+it('explains and disables confirmation when the latest value status is unsupported', async () => {
   const user = userEvent.setup();
-  const unknown = { ...draft, status: undefined };
   vi.mocked(getAttributeValues).mockResolvedValue({
     ok: true,
-    data: [unknown],
+    data: [
+      {
+        ...draft,
+        status: 'ARCHIVED' as typeof draft.status,
+      },
+    ],
   });
-  setup({ options: [unknown] });
-  await user.click(screen.getByRole('combobox', { name: 'Roast' }));
-  await user.click(screen.getByRole('option', { name: 'Light' }));
-  const dialog = await screen.findByRole('dialog', {
-    name: 'Activate attribute value?',
-  });
+  const { onValueChange } = setup();
+  const dialog = await openReview(user);
   expect(await within(dialog).findByRole('alert')).toHaveTextContent(
-    'Value status is unavailable'
+    'This value cannot be activated or selected here.'
   );
   expect(
     within(dialog).getByRole('button', { name: 'Activate and select' })
   ).toBeDisabled();
+  expect(onValueChange).not.toHaveBeenCalled();
 });
 
 it.each([

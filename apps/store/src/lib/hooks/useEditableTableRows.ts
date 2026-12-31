@@ -66,15 +66,20 @@ export const useEditableTableRows = <TRow extends { clientId: string }>({
     clearSelection,
   ]);
 
-  const appendRow = useCallback(() => {
+  const pushEmptyRow = useCallback(() => {
     const { createEmptyRow: createRow, pushRow: push } = latestRef.current;
     push(createRow(`new-${nextClientId.current++}`));
   }, []);
 
+  const appendRow = useCallback(() => {
+    if (!latestRef.current.isSubmitting()) pushEmptyRow();
+  }, [pushEmptyRow]);
+
   const appendRowAndScroll = useCallback(() => {
+    if (latestRef.current.isSubmitting()) return;
     scheduleScroll(latestRef.current.getRows().length + 1);
-    appendRow();
-  }, [appendRow, scheduleScroll]);
+    pushEmptyRow();
+  }, [pushEmptyRow, scheduleScroll]);
 
   const deleteRows = useCallback(
     async (clientIds: Set<string>) => {
@@ -103,12 +108,12 @@ export const useEditableTableRows = <TRow extends { clientId: string }>({
         }
       }
       if (readRows().length === 0) {
-        appendRow();
+        pushEmptyRow();
       }
 
       clear();
     },
-    [appendRow]
+    [pushEmptyRow]
   );
 
   const deleteRow = useCallback(

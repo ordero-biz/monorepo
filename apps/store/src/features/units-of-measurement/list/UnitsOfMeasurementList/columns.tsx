@@ -5,8 +5,8 @@ import {
   Menu,
 } from '@ordero/ui';
 import { EllipsisVertical, Trash2 } from 'lucide-react';
-import Link from 'next/link';
 import { getUnitOfMeasurementDetailRoute } from '@/lib/client/routes';
+import { TableLink } from '@/lib/components/TableCell';
 import type { UnitOfMeasurement } from '@/lib/domain/units-of-measurement/types';
 import { UnitOfMeasurementStatusChip } from '../../shared/UnitOfMeasurementStatusChip';
 
@@ -21,12 +21,12 @@ export const getColumns = ({
     accessorKey: 'name',
     cell: ({ row }) => (
       <DataTableCell>
-        <Link
-          className="w-full font-600 rounded-[var(--radius-sm)] outline-none transition-colors hover:text-[var(--color-text-body)] hover:underline"
+        <TableLink
+          className="w-full"
           href={getUnitOfMeasurementDetailRoute(row.original.id)}
         >
           {row.original.name}
-        </Link>
+        </TableLink>
       </DataTableCell>
     ),
     header: ({ column }) => (

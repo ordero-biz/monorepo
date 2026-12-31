@@ -55,12 +55,12 @@ describe('url utils', () => {
     expect(
       getPaginationSearchInput({
         page: '3',
-        size: '15',
+        size: '25',
         sort: ['name,asc', 'code,desc'],
       })
     ).toEqual({
       page: 3,
-      size: 15,
+      size: 25,
       sort: ['name,asc', 'code,desc'],
     });
   });
@@ -76,6 +76,23 @@ describe('url utils', () => {
       size: 10,
     });
   });
+
+  it.each(['5', '10', '25'])('accepts allowed page size %s', (size) => {
+    expect(getPaginationSearchInput({ size })).toEqual({
+      page: 1,
+      size: Number(size),
+    });
+  });
+
+  it.each(['1000', '15', '50', '-5', 'abc'])(
+    'falls back to default page size for disallowed value %s',
+    (size) => {
+      expect(getPaginationSearchInput({ page: '2', size })).toEqual({
+        page: 2,
+        size: DEFAULT_PAGE.size,
+      });
+    }
+  );
 
   it('reads allowed enum values and ignores invalid or missing ones', () => {
     const allowed = ['DRAFT', 'ACTIVE'] as const;

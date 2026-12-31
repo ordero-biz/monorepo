@@ -18,7 +18,7 @@ export const ActivateSupplierDialogTrigger = ({
         size="m"
         type="button"
       >
-        Publish
+        Activate
       </Button>
 
       <ActivateSupplierDialog

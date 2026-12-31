@@ -3,8 +3,12 @@ import { normalizeSurplusEntry } from './normalizeSurplusEntry';
 
 const entry = {
   clientId: 'local-1',
-  productVariant: { id: 1, name: 'Rice', sku: 'RICE' },
-  unitOfMeasurement: { id: 2, name: 'Bag', symbol: 'bag', status: 'ACTIVE' },
+  productVariant: {
+    id: 1,
+    name: 'Rice',
+    sku: 'RICE',
+    unitOfMeasurement: { id: 2, name: 'Bag', symbol: 'bag', status: 'ACTIVE' },
+  },
   quantity: 2,
   unitCost: 5,
   comment: '  Deliver before noon  ',
@@ -22,12 +26,16 @@ describe('normalizeSurplusEntry', () => {
       normalizeSurplusEntry({
         ...entry,
         clientId: 'saved-9',
-        productVariant: { id: 1, name: 'Renamed rice', sku: 'NEW-RICE' },
-        unitOfMeasurement: {
-          id: 2,
-          name: 'Renamed bag',
-          symbol: 'bg',
-          status: 'DRAFT',
+        productVariant: {
+          id: 1,
+          name: 'Renamed rice',
+          sku: 'NEW-RICE',
+          unitOfMeasurement: {
+            id: 2,
+            name: 'Renamed bag',
+            symbol: 'bg',
+            status: 'DRAFT',
+          },
         },
       })
     ).toEqual(normalizeSurplusEntry(entry));
@@ -38,7 +46,6 @@ describe('normalizeSurplusEntry', () => {
       normalizeSurplusEntry({
         ...entry,
         productVariant: null,
-        unitOfMeasurement: null,
         quantity: undefined,
         unitCost: undefined,
         comment: '\t\n',

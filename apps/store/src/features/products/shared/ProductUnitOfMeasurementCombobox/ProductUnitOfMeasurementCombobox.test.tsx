@@ -307,19 +307,19 @@ describe('Product unit of measurement selection', () => {
     expect(updateUnitOfMeasurement).not.toHaveBeenCalled();
   });
 
-  it('does not assume a missing status is active', async () => {
+  it('explains and disables confirmation when the latest status is unsupported', async () => {
     const user = userEvent.setup();
     vi.mocked(getUnitOfMeasurement).mockResolvedValue({
       ok: true,
       data: {
         ...draft,
-        status: undefined as unknown as UnitOfMeasurement['status'],
+        status: 'ARCHIVED' as UnitOfMeasurement['status'],
       },
     });
     const { onValueChange } = setup();
     const dialog = await openReview(user);
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(
-      'Unit of measurement status is unavailable'
+      'This unit of measurement cannot be activated or selected here.'
     );
     expect(
       within(dialog).getByRole('button', { name: 'Activate and select' })

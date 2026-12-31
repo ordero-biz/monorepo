@@ -127,9 +127,24 @@ Treat client validation and backend/submit errors as separate concerns:
 
 - **Client Errors**: Focused on inline correction guided by the Zod schema.
 - **Submit/Backend Errors**: use the shared helpers from
-  `@/lib/utils/form/error` for common field-message parsing and
+  `@/lib/utils/form/error` for backend error mapping, field-message parsing, and
   submit/change precedence.
+  - Use `mapApiFormError` (`@/lib/utils/form/error/mapApiFormError`) in feature
+    `submitAction.ts` to map normalized RFC 9457 `ApiError` responses
+    (`code` + raw `details`) into `{ fieldErrors, formError }`:
+    - `VALIDATION_ERROR` extracts `{ [wireField]: { code } }` from `details`,
+      maps wire names through `fieldNameMap` (e.g. `parentId` → `parentCategory`),
+      resolves messages via `API_FIELD_ERROR_MESSAGES`, and suppresses a
+      redundant generic toast.
+    - Field-targeted domain conflicts (e.g. `CATEGORY_NAME_ALREADY_EXISTS`,
+      `ACTIVE_CATEGORY_REQUIRES_ACTIVE_PARENT`) map via `codeMap` to the
+      target form field (with optional message override) without a redundant toast.
+    - Unmapped errors (e.g. `DATA_INTEGRITY_VIOLATION`, `5xx`, network errors)
+      resolve through `getApiErrorMessage(error)` into `formError` for the toast.
   - **Field-level errors** must be mapped back to fields using `setErrorMap`.
+    In form hooks, run `splitMountedFormErrors(formApi, result.error)` before
+    `setErrorMap` so any field error targeting an unmounted or unrendered field
+    surfaces as `formError` (toast) instead of failing silently.
   - Use `getFieldSubmitChangeErrorText(meta, submissionAttempts)` when a field needs the standard
     behavior: submit/backend errors win, while change errors are shown only
     after blur or a submit attempt. Subscribe to `submissionAttempts` with
@@ -142,11 +157,6 @@ Treat client validation and backend/submit errors as separate concerns:
     checkbox agreement fields.
   - **Form-level errors** must use the shared toast surface. Persistent inline form-level error elements are discouraged unless explicitly required by the workflow design.
   - **Precedence**: When client and backend errors overlap, show the error message that best explains the current interactive state.
-
-> [!NOTE]
-> We do not yet define a shared backend submit adapter. Keep request-specific
-> backend error mapping in the feature, and use the shared form error helpers
-> only for common display/message behavior.
 
 ---
 
@@ -174,6 +184,9 @@ In `apps/store`, use the shared hooks in `src/lib/hooks/` instead of duplicating
   `hasOnlyBlankRow` helpers, and `clearSelection` from `useDataTableSelection`.
   Returned handlers (`appendRow`, `appendRowAndScroll`, `deleteRow`,
   `deleteRows`) keep stable references so memoized `columns` stay stable.
+  Disable controls while submitting and pass a live `isSubmitting` getter.
+  The hook checks it before starting an append or deletion. A blocked append
+  must leave both the row ID sequence and pending scroll untouched.
 - **`useScrollAfterAppend`** (`@/lib/hooks/useScrollAfterAppend`): Use directly
   when a non-table dynamic field section (such as `ProductAttributeValuesField`)
   needs to scroll an "Add" button into view (`block: 'center'`,
@@ -181,28 +194,66 @@ In `apps/store`, use the shared hooks in `src/lib/hooks/` instead of duplicating
 
 #### Large editable collections
 
-CreateSupply and UpdateSupply register `supplyEntries` as one TanStack Form field.
-Use the following conventions in the shared supply editor.
+For a measured bottleneck, use [EditableCollection](../apps/store/src/lib/components/EditableCollection)
+in Store. Supply, Surplus, Loss and Warehouse Transfer register one array field per editor. Each feature
+owns its columns, validation rules, blank-row predicate, totals, payload and
+conflict policy. See [SupplyEntries](../apps/store/src/features/supplies/shared/SupplyEditorForm/SupplyEntries.tsx)
+and [SurplusEntries](../apps/store/src/features/surpluses/shared/SurplusEditorForm/SurplusEntries.tsx).
+[LossEntries](../apps/store/src/features/losses/shared/LossEditorForm/LossEntries.tsx)
+and [TransferEntries](../apps/store/src/features/transfers/shared/TransferEditorForm/TransferEntries.tsx)
+use [stock selection helpers](../apps/store/src/lib/domain/warehouses/stockSelection.ts)
+to build one set of selected product and unit keys for all pickers. Rebuild the set
+when the stock selection or row structure changes. All four editors enable the shared
+[row virtualization](data-tables.md#row-virtualization) above 30 rows.
+Collection binding works independently of virtualization.
 
-- **Subscriptions.** Use `useSelector(form.store, selectRows, { compare: sameTableRows })`
-  for row identity and product changes. Keep quantity, price, comment and error
-  subscriptions [inside each cell](form-concepts.md#connecting-an-input-to-a-collection-field)
-  so typing does not rerender the table. Use client IDs for selection, blur history
-  and errors. Use indexes for input names such as `supplyEntries[0].quantity`.
-- **Edits.** Follow the [collection validation rules](form-concepts.md#editing-and-validating-a-collection)
-  for individual edits and full submission. Supply uses `removeRows(ids)` for both
-  single and bulk deletion.
-- **Server errors.** Map positions through the [submitted ID snapshot](form-concepts.md#what-happens-after-the-server-rejects-a-submission).
-  Ignore unmapped positions. Only product, unit, quantity, price and comment
-  have editable targets. Treat an unknown property on a mapped product as a row notice.
-- **Focus.** Check the supply information section first, then search within the
-  table body ref. Use the [error summary](form-concepts.md#error-summaries-and-focus-recovery)
-  to reach unmounted controls or receive focus if no control can take it.
-- **Rendering.** Both editors use `useSupplyRowVirtualization(entries)`. Render the
-  same rows on the server and initial client render, then adopt the restored
-  scroll offset on attachment. See the [current cutoff](data-tables.md#current-usage).
-- **Draft refresh.** When UpdateSupply accepts a revision or saves successfully,
-  use the supply form hook’s `reset` to install the accepted values and clear
+- **Columns.** Follow [column ownership](data-tables.md#column-ownership).
+  Keep business calculations in feature utilities and select their results in cells.
+- **Field binding.** Bind `createEditableCollection` in the feature's
+  `utils/entryCollection.ts`. Import it, `createCollectionBlurStore` and the
+  table components from `@/lib/components/EditableCollection`. Set `name` to the
+  top-level array field and pass typed `validate` and `isBlank` functions.
+  The factory infers the row type and validated keys, binds value and metadata
+  updates to that field and returns `selectErrors` for cells and the summary.
+  The `fields` map
+  must include every row property except `clientId`. Use `'validate'` for keys
+  in the feature validator and `'editOnly'` for the remaining keys, such as
+  comments. Register `validateEntries` on the array. Use
+  `editEntry` for targeted changes and `removeEntries` for deletion by ID.
+  Loss and Transfer record the IDs present at each submission with `blurredFields.actions.recordSubmission(rows)` so an earlier attempt cannot reveal a newly added row's untouched errors.
+  See [validation scopes](form-concepts.md#editing-and-validating-a-collection).
+- **Subscriptions.** Bind `createCollectionCells` once in the feature's
+  `columns.tsx`. Subscribe the table to row identity and the label source with
+  `compareCollectionRows`. Keep other [subscriptions inside the cells](form-concepts.md#connecting-an-input-to-a-collection-field).
+  Read live rows from the form for mutations, totals and serialization.
+- **Fixed rows.** Use `useFixedCollectionTable` for a known list with editable
+  cells, such as [transfer receiving](../apps/store/src/features/transfers/detail/TransferInProgressDetail/TransferInProgressDetail.tsx).
+  It provides row identity, the table body ref, error recovery and optional
+  virtualization. Pass structural rows with stable client IDs. Use
+  `data-entry-editor` on the container when the workflow uses explicit actions
+  outside a native form. For bulk edits, replace the array once and validate
+  the complete result. A missing required count must never be treated as a
+  blank placeholder.
+- **Mutable rows.** Use `useEditableCollectionTable` for selection, append, deletion and
+  optional virtualization. Use `appendRowAndScroll`, `deleteRow(id)` and
+  `deleteSelectedRows()` for row actions. Keep all rows in the table model.
+  Omit `virtualization` for full rendering. When [measurements justify it](form-performance.md#when-to-virtualize),
+  pass the feature's threshold and row height estimate. See the [current cutoff](data-tables.md#current-usage).
+- **Server errors.** The collection factory binds feature field names and aliases.
+  Its pure `mapCollectionFieldErrors` utility maps positions through the [submitted ID snapshot](form-concepts.md#what-happens-after-the-server-rejects-a-submission).
+  Ignore unmapped positions. Map aliases to the configured editable fields.
+  For Loss and Transfer, both product and unit IDs target the stock picker. Treat an
+  unknown property on a mapped product as a row notice.
+- **Recovery.** `getCollectionErrorSummary` derives structured notices and the
+  first invalid row in current table order. `CollectionErrorSummary` formats the
+  messages. `useCollectionErrorRecovery` coordinates focus and offscreen row mounting.
+  Pass the table hook's `bodyRef` to the table and spread its
+  `errorRecovery` props onto [CollectionErrorSummary](form-concepts.md#error-summaries-and-focus-recovery).
+  Pass the same `blurredFields` store to the summary and the cells.
+  Mark the header with `data-entry-information`. Keep the summary outside the
+  totals subscription and provide the form store, error selector and item label.
+- **Draft refresh.** When an editor accepts a revision or saves successfully,
+  use the form hook’s `reset` to install the accepted values and clear
   blur history and field metadata, even when IDs are reused. Replay merged differences without listeners
   or validation so local edits stay dirty against the accepted revision. Preserve
   the baseline and interaction history on failed saves or dismissed reviews.
@@ -361,6 +412,10 @@ predicate and notice copy. A read-only change shows a dismissible notice without
 a refresh action, preserving unsaved edits and the accepted baseline. It also
 replaces any open conflict choices. The shared module has no resource imports.
 
+For TanStack editors, import `useFormRefreshAdapter` from the same module.
+Pass `{ form, pendingIntent, reset }`. Supply the editor's reset callback so
+its interaction history is cleared before the resolver replays edits.
+
 The form adapter provides reactive pristine/submitting flags, a getter for current
 values, a reset function, and a field setter that restores edits without running
 change listeners or validation. The refresh hook does not import TanStack Form or
@@ -437,7 +492,7 @@ the editor. Mount a separate editor instance for each record identity, not each
 revision, so review state cannot carry over to another record and unsaved edits
 survive background updates.
 
-Store's Supply, Surplus, and Warehouse Transfer draft hooks use
+Store's Supply, Surplus, Loss, and Warehouse Transfer draft hooks use
 [`isApiConflict(result)`](../apps/store/src/lib/utils/apiError.ts) to detect a
 failed save with HTTP `409` and await the workflow's `onVersionConflict`
 callback. The workflow invalidates the exact detail query for the edited

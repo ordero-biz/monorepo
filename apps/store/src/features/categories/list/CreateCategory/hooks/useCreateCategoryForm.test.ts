@@ -61,6 +61,7 @@ describe('useCreateCategoryForm', () => {
         id: 3,
         name: 'Sneakers',
         sortOrder: 15,
+        status: 'ACTIVE',
         createdAt: '2026-07-01T11:22:53.562Z',
       },
     });

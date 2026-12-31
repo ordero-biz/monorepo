@@ -1,11 +1,13 @@
 'use client';
 
-import { PageHeader, Typography } from '@ordero/ui';
+import { Alert, PageHeader, Typography } from '@ordero/ui';
 import { useQueryClient } from '@tanstack/react-query';
-import { useSelector } from '@tanstack/react-store';
 import { useState } from 'react';
 import { AppBreadcrumbs } from '@/lib/components/AppBreadcrumbs';
-import { FormConflictResolver } from '@/lib/components/FormConflictResolver';
+import {
+  FormConflictResolver,
+  useFormRefreshAdapter,
+} from '@/lib/components/FormConflictResolver';
 import { SUPPLY_STATUS } from '@/lib/domain/supplies/constants';
 import type { SupplyDetails } from '@/lib/domain/supplies/types';
 import { suppliesQueryKeys } from '@/lib/query/supplies/suppliesQueryKeys';
@@ -63,7 +65,7 @@ export const UpdateSupply = ({ supply }: UpdateSupplyProps) => {
           exact: true,
         }),
     });
-  const isPristine = useSelector(form.store, (state) => state.isPristine);
+  const refreshAdapter = useFormRefreshAdapter({ form, pendingIntent, reset });
 
   if (baseline.status === SUPPLY_STATUS.COMPLETED) {
     return <SupplyReadOnly supply={baseline} />;
@@ -72,18 +74,7 @@ export const UpdateSupply = ({ supply }: UpdateSupplyProps) => {
   return (
     <FormConflictResolver.Provider
       baseline={baseline}
-      form={{
-        isPristine,
-        isSubmitting: pendingIntent !== null,
-        getValues: () => form.state.values,
-        reset,
-        setFieldValue: (field, value) => {
-          form.setFieldValue(field, value, {
-            dontRunListeners: true,
-            dontValidate: true,
-          });
-        },
-      }}
+      form={refreshAdapter}
       latest={supply}
       onBaselineChange={setBaseline}
       policy={supplyConflictPolicy}
@@ -110,6 +101,12 @@ export const UpdateSupply = ({ supply }: UpdateSupplyProps) => {
             </div>
           </PageHeader.Left>
         </PageHeader.Root>
+        {supply.status === SUPPLY_STATUS.DRAFT && (
+          <Alert severity="neutral">
+            <strong>Draft.</strong> Stock has not been added to the warehouse
+            yet. You can edit all details until you finalize this supply.
+          </Alert>
+        )}
         <SupplyEditorForm
           blurredFields={blurredFields}
           form={form}

@@ -78,7 +78,7 @@ export const CreateProductVariantDialog = ({
 
             <Dialog.Content scrollable>
               <div className="flex flex-col gap-[var(--space-2)]">
-                <Alert severity="neutral" variant="soft">
+                <Alert severity="neutral">
                   New variants start in Draft status so you can review them
                   before activating.
                 </Alert>

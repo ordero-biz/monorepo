@@ -8,25 +8,81 @@ import {
   NumericField,
 } from '@ordero/ui';
 import { Check } from 'lucide-react';
+import { createContext, use } from 'react';
+import {
+  type CollectionCellProps,
+  createCollectionCells,
+} from '@/lib/components/EditableCollection';
 import { ProductExtendedTableCell } from '@/lib/components/TableCell';
 import type { TransferEntry } from '@/lib/domain/transfers/types';
-import { getFieldSubmitChangeErrorText } from '@/lib/utils/form/error/field';
 import {
   getReceivedDifference,
   TransferReceivedDifference,
 } from '../TransferReceivedDifference';
-import type { ReceiveTransferForm } from './types';
-import { validateReceivedQuantity } from './validations';
+import type {
+  ReceiveTransferEntryFormValues,
+  ReceiveTransferForm,
+} from './types';
+import { selectErrors } from './utils/entryCollection';
 
-type GetColumnsArgs = {
+export const SentEntriesContext = createContext<readonly TransferEntry[]>([]);
+
+const createCell = createCollectionCells({
+  name: 'entries',
+  selectEntries: (state: ReceiveTransferForm['state']) => state.values.entries,
+  selectErrors,
+});
+
+const ReceivedQuantityCell = createCell(
+  'receivedQuantity',
+  ({ index, ...control }) => {
+    const entry = use(SentEntriesContext)[index];
+    return (
+      <div className="w-0 min-w-full">
+        <NumericField
+          {...control}
+          aria-label={`Received quantity of ${entry.productVariant.name}`}
+          endAdornment={
+            <IconButton
+              aria-label={`Match sent quantity for ${entry.productVariant.name}`}
+              disabled={control.disabled || control.value === entry.quantity}
+              onClick={() => control.onValueChange(entry.quantity)}
+              size="xs"
+              title="Match sent quantity"
+              type="button"
+            >
+              <Check aria-hidden="true" />
+            </IconButton>
+          }
+          invalid={Boolean(control.errorText)}
+          maxFractionDigits={3}
+          required
+          size="s"
+        />
+      </div>
+    );
+  }
+);
+
+type GetColumnsArgs = Omit<
+  CollectionCellProps<
+    ReceiveTransferForm['state'],
+    ReceiveTransferEntryFormValues
+  >,
+  'store'
+> & {
   form: ReceiveTransferForm;
   formatNumber: Localization['formatNumber'];
 };
 
 export const getColumns = ({
   form,
+  blurredFields,
+  onEdit,
   formatNumber,
-}: GetColumnsArgs): DataTableColumnDef<TransferEntry>[] => [
+}: GetColumnsArgs): DataTableColumnDef<
+  TransferEntry & { clientId: string }
+>[] => [
   {
     id: 'product',
     header: ({ column }) => (
@@ -89,54 +145,13 @@ export const getColumns = ({
     ),
     cell: ({ row }) => (
       <DataTableCell width="full">
-        <form.Field
-          name={`entries[${row.index}].receivedQuantity` as const}
-          validators={{
-            onChange: validateReceivedQuantity,
-            onSubmit: validateReceivedQuantity,
-          }}
-        >
-          {(field) => (
-            <form.Subscribe selector={(state) => state.submissionAttempts}>
-              {(submissionAttempts) => {
-                const errorText = getFieldSubmitChangeErrorText(
-                  field.state.meta,
-                  submissionAttempts
-                );
-                return (
-                  <div className="w-0 min-w-full">
-                    <NumericField
-                      aria-label={`Received quantity of ${row.original.productVariant.name}`}
-                      endAdornment={
-                        <IconButton
-                          aria-label={`Match sent quantity for ${row.original.productVariant.name}`}
-                          disabled={field.state.value === row.original.quantity}
-                          onClick={() =>
-                            field.handleChange(row.original.quantity)
-                          }
-                          size="xs"
-                          title="Match sent quantity"
-                          type="button"
-                        >
-                          <Check aria-hidden="true" />
-                        </IconButton>
-                      }
-                      errorText={errorText}
-                      invalid={Boolean(errorText)}
-                      maxFractionDigits={3}
-                      name={field.name}
-                      onBlur={field.handleBlur}
-                      onValueChange={(value) => field.handleChange(value)}
-                      required
-                      size="s"
-                      value={field.state.value}
-                    />
-                  </div>
-                );
-              }}
-            </form.Subscribe>
-          )}
-        </form.Field>
+        <ReceivedQuantityCell
+          store={form.store}
+          blurredFields={blurredFields}
+          clientId={row.original.clientId}
+          index={row.index}
+          onEdit={onEdit}
+        />
       </DataTableCell>
     ),
     meta: { width: 160, wrap: 'nowrap' },

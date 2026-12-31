@@ -70,6 +70,7 @@ describe('useCreateProductForm', () => {
         category: {
           id: 2,
           name: 'Footwear',
+          status: 'ACTIVE',
           createdAt: '2026-07-01T07:20:30.291Z',
         },
       },

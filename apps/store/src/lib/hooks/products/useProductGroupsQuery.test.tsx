@@ -33,6 +33,7 @@ describe('useProductGroupsQuery', () => {
           category: {
             id: 2,
             name: 'Bags',
+            status: 'ACTIVE' as const,
             createdAt: '2026-07-01T10:54:34.839Z',
           },
         },

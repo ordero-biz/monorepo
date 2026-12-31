@@ -105,19 +105,20 @@ describe('SupplierDetail', () => {
 
     setup();
 
-    await user.click(await screen.findByRole('button', { name: 'Publish' }));
+    await user.click(await screen.findByRole('button', { name: 'Activate' }));
     await user.click(
       within(
-        screen.getByRole('dialog', { name: 'Publish supplier' })
-      ).getByRole('button', { name: 'Publish' })
+        screen.getByRole('dialog', { name: 'Activate supplier' })
+      ).getByRole('button', { name: 'Activate' })
     );
 
     expect(await screen.findByText('Active')).toBeVisible();
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: 'Publish' })
+      screen.queryByRole('button', { name: 'Activate' })
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByRole('dialog', { name: 'Publish supplier' })
+      screen.queryByRole('dialog', { name: 'Activate supplier' })
     ).not.toBeInTheDocument();
     expect(updateSupplierMock).toHaveBeenCalledExactlyOnceWith({
       supplierId: 1,
@@ -136,6 +137,9 @@ describe('SupplierDetail', () => {
     expect(
       await screen.findByRole('heading', { name: 'Fresh Farms' })
     ).toBeVisible();
+    expect(screen.getByRole('note')).toHaveTextContent(
+      'Draft. This supplier is editable and cannot be used in supplies until you activate it.'
+    );
     expect(screen.getByText('Supplier details')).toBeVisible();
     expect(screen.getByText('orders@fresh.example')).toBeVisible();
   });

@@ -196,7 +196,7 @@ describe('product generation', () => {
         value: {
           attributes,
           attributeValues: { '1': ['11', '12'], '2': ['21'] },
-          category: { id: 3, name: 'Footwear' },
+          category: { id: 3, name: 'Footwear', status: 'ACTIVE' },
           description: 'Lightweight',
           name: 'Running Shoes',
           unitOfMeasurement: pieceUnit,
@@ -204,7 +204,7 @@ describe('product generation', () => {
       })
     ).toEqual({
       attributes,
-      category: { id: 3, name: 'Footwear' },
+      category: { id: 3, name: 'Footwear', status: 'ACTIVE' },
       description: 'Lightweight',
       name: 'Running Shoes',
       productVariants: [
@@ -237,7 +237,7 @@ describe('product generation', () => {
         value: {
           attributes,
           attributeValues: { '1': ['11'], '2': ['21'] },
-          category: { id: 3, name: 'Footwear' },
+          category: { id: 3, name: 'Footwear', status: 'ACTIVE' },
           description: '',
           name: 'Running Shoes',
           unitOfMeasurement: pieceUnit,
@@ -250,7 +250,7 @@ describe('product generation', () => {
         value: {
           attributes: [],
           attributeValues: {},
-          category: { id: 3, name: 'Footwear' },
+          category: { id: 3, name: 'Footwear', status: 'ACTIVE' },
           description: '',
           name: 'Running Shoes',
           unitOfMeasurement: pieceUnit,

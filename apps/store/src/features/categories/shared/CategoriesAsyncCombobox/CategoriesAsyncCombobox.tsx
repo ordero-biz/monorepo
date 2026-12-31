@@ -149,9 +149,18 @@ export const CategoriesAsyncCombobox = ({
       onKeyDown={onKeyDown}
       onListScroll={onListScroll}
       onOpenChange={onOpenChange}
-      onValueChange={(option, details) =>
-        onValueChange?.(option?.id === null ? null : option, details)
-      }
+      onValueChange={(option, details) => {
+        if (!option || option.id === null) {
+          onValueChange?.(null, details);
+          return;
+        }
+        if (option.status !== undefined) {
+          onValueChange?.(
+            { id: option.id, name: option.name, status: option.status },
+            details
+          );
+        }
+      }}
       open={open}
       pageSize={100}
       placeholder={placeholder}

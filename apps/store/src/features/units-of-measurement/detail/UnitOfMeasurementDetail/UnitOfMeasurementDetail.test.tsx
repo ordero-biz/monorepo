@@ -77,6 +77,7 @@ describe('UnitOfMeasurementDetail', () => {
     ).toBeVisible();
     expect(screen.getByText('Unit of measurement details')).toBeVisible();
     expect(screen.getByText('Active')).toBeVisible();
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
     expect(screen.getByText('kg')).toBeVisible();
     expect(screen.getByText('Weight unit')).toBeVisible();
     expect(
@@ -186,10 +187,18 @@ describe('UnitOfMeasurementDetail', () => {
 
     setup();
 
-    await user.click(await screen.findByRole('button', { name: 'Publish' }));
+    const activateButton = await screen.findByRole('button', {
+      name: 'Activate',
+    });
+
+    expect(screen.getByRole('note')).toHaveTextContent(
+      'Draft. This unit of measurement is editable and cannot be used in inventory documents until you activate it.'
+    );
+
+    await user.click(activateButton);
 
     expect(
-      screen.getByRole('dialog', { name: 'Publish unit of measurement' })
+      screen.getByRole('dialog', { name: 'Activate unit of measurement' })
     ).toBeVisible();
   });
 
@@ -267,20 +276,21 @@ describe('UnitOfMeasurementDetail', () => {
 
     setup();
 
-    await user.click(await screen.findByRole('button', { name: 'Publish' }));
+    await user.click(await screen.findByRole('button', { name: 'Activate' }));
 
     const dialog = screen.getByRole('dialog', {
-      name: 'Publish unit of measurement',
+      name: 'Activate unit of measurement',
     });
 
-    await user.click(within(dialog).getByRole('button', { name: 'Publish' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Activate' }));
 
     expect(await screen.findByText('Active')).toBeVisible();
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: 'Publish' })
+      screen.queryByRole('button', { name: 'Activate' })
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByRole('dialog', { name: 'Publish unit of measurement' })
+      screen.queryByRole('dialog', { name: 'Activate unit of measurement' })
     ).not.toBeInTheDocument();
     expect(updateUnitOfMeasurementMock).toHaveBeenCalledExactlyOnceWith({
       unitOfMeasurementId: 1,

@@ -2,6 +2,11 @@ import type {
   UnitOfMeasurement,
   UnitOfMeasurementSelection,
 } from '@/lib/domain/units-of-measurement/types';
+import type {
+  AttributeStatus,
+  AttributeValueStatus,
+} from '../attributes/types';
+import type { CategoryStatus } from '../categories/types';
 import type { PRODUCT_STATUS } from './constants';
 
 export type ProductStatus =
@@ -15,6 +20,7 @@ export type ProductsListFilter = {
 export type ProductCategory = {
   id: number;
   name: string;
+  status: CategoryStatus;
   createdAt: string;
 };
 
@@ -22,6 +28,7 @@ export type ProductVariantAttribute = {
   id: number;
   name: string;
   sortOrder: number;
+  status: AttributeStatus;
   createdAt: string;
 };
 
@@ -29,6 +36,7 @@ export type ProductVariantAttributeValue = {
   id: number;
   name: string;
   sortOrder: number;
+  status: AttributeValueStatus;
   createdAt: string;
 };
 

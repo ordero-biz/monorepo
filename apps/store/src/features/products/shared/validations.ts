@@ -30,7 +30,7 @@ export const productCategorySchema = z
   .object({
     id: z.number().int().positive(),
     name: z.string(),
-    status: z.enum([CATEGORY_STATUS.DRAFT, CATEGORY_STATUS.ACTIVE]).optional(),
+    status: z.enum([CATEGORY_STATUS.DRAFT, CATEGORY_STATUS.ACTIVE]),
   })
   .nullable()
   .refine((value) => value !== null, 'Category is required')
@@ -44,12 +44,10 @@ export const productUnitOfMeasurementSchema = z
     id: z.number().int().positive(),
     name: z.string(),
     symbol: z.string().nullable().optional(),
-    status: z
-      .enum([
-        UNIT_OF_MEASUREMENT_STATUS.DRAFT,
-        UNIT_OF_MEASUREMENT_STATUS.ACTIVE,
-      ])
-      .optional(),
+    status: z.enum([
+      UNIT_OF_MEASUREMENT_STATUS.DRAFT,
+      UNIT_OF_MEASUREMENT_STATUS.ACTIVE,
+    ]),
   })
   .nullable()
   .refine((value) => value !== null, 'Unit of measurement is required')

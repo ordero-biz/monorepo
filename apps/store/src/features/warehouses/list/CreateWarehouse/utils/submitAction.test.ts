@@ -1,4 +1,8 @@
 import { createWarehouse } from '@/lib/client/api/warehouses';
+import {
+  API_ERROR_CODES,
+  API_FIELD_ERROR_CODES,
+} from '@/lib/constants/apiErrorCodes';
 import { WAREHOUSE_STATUS } from '@/lib/domain/warehouses/constants';
 import { submitCreateWarehouse } from './submitAction';
 
@@ -52,14 +56,15 @@ describe('submitCreateWarehouse', () => {
     });
   });
 
-  it('maps backend errors to submit action errors', async () => {
+  it('maps WAREHOUSE_NAME_ALREADY_EXISTS to the name field error', async () => {
     createWarehouseMock.mockResolvedValue({
       ok: false,
       error: {
-        status: 422,
-        message: 'Warehouse creation failed.',
-        fieldErrors: {
-          name: 'Warehouse name already exists.',
+        status: 409,
+        code: API_ERROR_CODES.WAREHOUSE_NAME_ALREADY_EXISTS,
+        message: 'Warehouse with this name already exists.',
+        details: {
+          name: 'Main Warehouse',
         },
       },
     });
@@ -75,9 +80,66 @@ describe('submitCreateWarehouse', () => {
       ok: false,
       error: {
         fieldErrors: {
-          name: 'Warehouse name already exists.',
+          name: 'A warehouse with this name already exists',
         },
-        formError: 'Warehouse creation failed.',
+      },
+    });
+  });
+
+  it('maps VALIDATION_ERROR details to field errors', async () => {
+    createWarehouseMock.mockResolvedValue({
+      ok: false,
+      error: {
+        status: 400,
+        code: API_ERROR_CODES.VALIDATION_ERROR,
+        message: 'Bad Request',
+        details: {
+          name: {
+            code: API_FIELD_ERROR_CODES.WAREHOUSE_NAME_MUST_NOT_BE_BLANK,
+          },
+        },
+      },
+    });
+
+    await expect(
+      submitCreateWarehouse({
+        name: '',
+        address: '',
+        comment: '',
+        status: WAREHOUSE_STATUS.DRAFT,
+      })
+    ).resolves.toEqual({
+      ok: false,
+      error: {
+        fieldErrors: {
+          name: 'Warehouse name is required',
+        },
+      },
+    });
+  });
+
+  it('maps DATA_INTEGRITY_VIOLATION to a form-level toast error', async () => {
+    createWarehouseMock.mockResolvedValue({
+      ok: false,
+      error: {
+        status: 409,
+        code: API_ERROR_CODES.DATA_INTEGRITY_VIOLATION,
+        message: 'Request violates a database constraint.',
+      },
+    });
+
+    await expect(
+      submitCreateWarehouse({
+        name: 'a'.repeat(300),
+        address: '',
+        comment: '',
+        status: WAREHOUSE_STATUS.DRAFT,
+      })
+    ).resolves.toEqual({
+      ok: false,
+      error: {
+        formError:
+          'The submitted values violate a data constraint. Please review your input and try again.',
       },
     });
   });
