@@ -47,7 +47,7 @@ Use feature Zod schemas and typed field validators. Store's `lib/utils/form/vali
 ## Specialized paths
 
 - For new high-volume forms or changes to validation, subscriptions, draft loading or row operations, use the [interaction budgets and comparison procedure](../../../docs/form-performance.md). Measure affected actions at realistic sizes. Keep ordinary forms simple.
-- [Editable rows](references/editable-rows.md) for line items, stable IDs, dependent validation and indexed error mapping.
+- [Editable rows](references/editable-rows.md) for large collections, targeted validation before and after submission, cross-row dependencies and indexed error mapping.
 - [Versioned draft refresh](references/versioned-refresh.md) for baseline tracking, conflicts and remote finalization.
 - [Feature selectors](../feature-selectors/SKILL.md) for paged options and [localization](../localization-formatting/SKILL.md) for numeric input.
 - [Entity lifecycle workflows](../entity-lifecycle-workflows/SKILL.md) for status transitions, permanent activation, product setup, document completion and receiving.

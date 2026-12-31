@@ -16,11 +16,11 @@ import {
   REQUIRED_VARIANT_ATTRIBUTE_MESSAGE,
 } from '../constants';
 import type {
-  CreateProductVariantValues,
   ProductGenerationMode,
   ProductGenerationValues,
   ProductVariantsCreationValues,
 } from '../types';
+import { createDuplicateIndex } from './duplicateIndex';
 import {
   getGeneratedProductsCount,
   getSelectedAttributeValueGroups,
@@ -41,153 +41,19 @@ export const productStatusSchema = z.enum(
   }
 );
 
-type ProductVariantField =
-  | 'attributeValueIds'
-  | 'barcode'
-  | 'name'
-  | 'sku'
-  | 'status'
-  | 'unitOfMeasurement';
-
-type ProductVariantTextField = 'barcode' | 'name' | 'sku';
-
-type ProductVariantUniqueField = 'barcode' | 'sku';
-
-type ProductVariantFieldPath =
-  `productVariants[${number}].${ProductVariantField}`;
-
+const variantFields = [
+  'name',
+  'sku',
+  'barcode',
+  'status',
+  'unitOfMeasurement',
+  'attributeValueIds',
+] as const;
+type ProductVariantField = (typeof variantFields)[number];
 type ProductVariantFieldErrors = Partial<
-  Record<ProductVariantFieldPath, string>
+  Record<`productVariants[${number}].${ProductVariantField}`, string>
 >;
-
 type ProductTemplateFieldErrors = Partial<Record<'attributeValues', string>>;
-
-const getDuplicateVariantFieldIndexes = ({
-  fieldName,
-  productVariants,
-}: {
-  fieldName: ProductVariantUniqueField;
-  productVariants: CreateProductVariantValues[];
-}) => {
-  const firstIndexByValue = new Map<string, number>();
-  const duplicateIndexes = new Set<number>();
-
-  productVariants.forEach((productVariant, index) => {
-    const value = productVariant[fieldName].trim();
-
-    if (!value) {
-      return;
-    }
-
-    const firstIndex = firstIndexByValue.get(value);
-
-    if (firstIndex === undefined) {
-      firstIndexByValue.set(value, index);
-      return;
-    }
-
-    duplicateIndexes.add(firstIndex);
-    duplicateIndexes.add(index);
-  });
-
-  return duplicateIndexes;
-};
-
-const getAttributeValueIdsKey = (attributeValueIds: number[]) =>
-  [...new Set(attributeValueIds)]
-    .sort((firstId, secondId) => firstId - secondId)
-    .join('|');
-
-const getDuplicateAttributeValueIndexes = (
-  productVariants: CreateProductVariantValues[]
-) => {
-  const firstIndexByValue = new Map<string, number>();
-  const duplicateIndexes = new Set<number>();
-
-  productVariants.forEach((productVariant, index) => {
-    if (productVariant.attributeValueIds.length === 0) {
-      return;
-    }
-
-    const value = getAttributeValueIdsKey(productVariant.attributeValueIds);
-    const firstIndex = firstIndexByValue.get(value);
-
-    if (firstIndex === undefined) {
-      firstIndexByValue.set(value, index);
-      return;
-    }
-
-    duplicateIndexes.add(firstIndex);
-    duplicateIndexes.add(index);
-  });
-
-  return duplicateIndexes;
-};
-
-const addProductVariantFieldErrors = ({
-  duplicateIndexes = new Set<number>(),
-  errors,
-  fieldName,
-  productVariants,
-  requiredSchema,
-  uniqueMessage,
-}: {
-  duplicateIndexes?: Set<number>;
-  errors: ProductVariantFieldErrors;
-  fieldName: ProductVariantTextField;
-  productVariants: CreateProductVariantValues[];
-  requiredSchema: z.ZodString;
-  uniqueMessage?: string;
-}) => {
-  productVariants.forEach((productVariant, index) => {
-    const fieldPath = `productVariants[${index}].${fieldName}` as const;
-    const requiredMessage = getValidationMessage(
-      requiredSchema,
-      productVariant[fieldName]
-    );
-
-    if (requiredMessage) {
-      errors[fieldPath] = requiredMessage;
-      return;
-    }
-
-    if (uniqueMessage && duplicateIndexes.has(index)) {
-      errors[fieldPath] = uniqueMessage;
-    }
-  });
-};
-
-const addProductVariantAttributeValueErrors = ({
-  duplicateIndexes,
-  errors,
-  productVariants,
-  requireAttributeValueIds,
-}: {
-  duplicateIndexes: Set<number>;
-  errors: ProductVariantFieldErrors;
-  productVariants: CreateProductVariantValues[];
-  requireAttributeValueIds: boolean;
-}) => {
-  productVariants.forEach((productVariant, index) => {
-    const fieldPath = `productVariants[${index}].attributeValueIds` as const;
-
-    if (requireAttributeValueIds) {
-      const validationMessage = getValidationMessage(
-        productVariantAttributeValueIdsSchema,
-        productVariant.attributeValueIds
-      );
-
-      if (validationMessage) {
-        errors[fieldPath] = validationMessage;
-        return;
-      }
-    }
-
-    if (duplicateIndexes.has(index)) {
-      errors[fieldPath] = 'Attribute values must be unique across variants';
-    }
-  });
-};
 
 export const validateProductStatus = ({
   value,
@@ -290,71 +156,76 @@ export const validateProductTemplate = ({
     : undefined;
 };
 
-export const validateProductVariants = ({
-  requireAttributeValueIds,
-  value,
-}: ValidateProductVariantsArgs) => {
-  const errors: ProductVariantFieldErrors = {};
-  value.productVariants.forEach((variant, index) => {
-    const error = validateProductVariantStatus({
-      value: variant.status,
-      productStatus: value.status,
-    });
-    if (error) {
-      errors[`productVariants[${index}].status`] = error;
-    }
-    const unitError = validateProductUnitOfMeasurement({
-      value: variant.unitOfMeasurement,
-    });
-    if (unitError) {
-      errors[`productVariants[${index}].unitOfMeasurement`] = unitError;
-    }
-  });
-  const barcodeDuplicateIndexes = getDuplicateVariantFieldIndexes({
-    fieldName: 'barcode',
-    productVariants: value.productVariants,
-  });
-  const skuDuplicateIndexes = getDuplicateVariantFieldIndexes({
-    fieldName: 'sku',
-    productVariants: value.productVariants,
-  });
-  const attributeValueDuplicateIndexes = getDuplicateAttributeValueIndexes(
-    value.productVariants
-  );
-  addProductVariantAttributeValueErrors({
-    duplicateIndexes: attributeValueDuplicateIndexes,
-    errors,
-    productVariants: value.productVariants,
-    requireAttributeValueIds,
-  });
-  addProductVariantFieldErrors({
-    errors,
-    fieldName: 'name',
-    productVariants: value.productVariants,
-    requiredSchema: productVariantNameSchema,
-  });
-  addProductVariantFieldErrors({
-    duplicateIndexes: barcodeDuplicateIndexes,
-    errors,
-    fieldName: 'barcode',
-    productVariants: value.productVariants,
-    requiredSchema: productVariantBarcodeSchema,
-    uniqueMessage: 'Barcode must be unique across variants',
-  });
-  addProductVariantFieldErrors({
-    duplicateIndexes: skuDuplicateIndexes,
-    errors,
-    fieldName: 'sku',
-    productVariants: value.productVariants,
-    requiredSchema: productVariantSkuSchema,
-    uniqueMessage: 'SKU must be unique across variants',
-  });
+export const validateVariantCell = (
+  { value, requireAttributeValueIds }: ValidateProductVariantsArgs,
+  duplicates: ReturnType<typeof createDuplicateIndex>,
+  index: number,
+  field: ProductVariantField
+) => {
+  const row = value.productVariants[index];
+  switch (field) {
+    case 'status':
+      return validateProductVariantStatus({
+        value: row.status,
+        productStatus: value.status,
+      });
+    case 'unitOfMeasurement':
+      return validateProductUnitOfMeasurement({ value: row.unitOfMeasurement });
+    case 'name':
+      return getValidationMessage(productVariantNameSchema, row.name);
+    case 'attributeValueIds':
+      return (
+        (requireAttributeValueIds
+          ? getValidationMessage(
+              productVariantAttributeValueIdsSchema,
+              row.attributeValueIds
+            )
+          : undefined) ??
+        (duplicates.isDuplicate(field, row)
+          ? 'Attribute values must be unique across variants'
+          : undefined)
+      );
+    case 'sku':
+      return (
+        getValidationMessage(productVariantSkuSchema, row.sku) ??
+        (duplicates.isDuplicate(field, row)
+          ? 'SKU must be unique across variants'
+          : undefined)
+      );
+    case 'barcode':
+      return (
+        getValidationMessage(productVariantBarcodeSchema, row.barcode) ??
+        (duplicates.isDuplicate(field, row)
+          ? 'Barcode must be unique across variants'
+          : undefined)
+      );
+  }
+};
 
-  return Object.keys(errors).length > 0
-    ? {
-        fields: errors,
+export const validateProductVariants = (args: ValidateProductVariantsArgs) => {
+  const errors: ProductVariantFieldErrors = {};
+  const duplicates = createDuplicateIndex(args.value.productVariants);
+  // Generated identifiers start empty. Parse each empty column once per
+  // submission while still reporting its required error on every affected row.
+  const emptyErrors: Partial<Record<'sku' | 'barcode', string>> = {};
+  args.value.productVariants.forEach((row, index) => {
+    for (const field of variantFields) {
+      let error: string | undefined;
+      if ((field === 'sku' || field === 'barcode') && row[field] === '') {
+        emptyErrors[field] ??= validateVariantCell(
+          args,
+          duplicates,
+          index,
+          field
+        );
+        error = emptyErrors[field];
+      } else {
+        error = validateVariantCell(args, duplicates, index, field);
       }
-    : undefined;
+      if (error) errors[`productVariants[${index}].${field}`] = error;
+    }
+  });
+  return Object.keys(errors).length ? { fields: errors } : undefined;
 };
 
 export const validateProductConfiguration = ({

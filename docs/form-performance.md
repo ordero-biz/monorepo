@@ -17,7 +17,15 @@ Use these lab targets for supply editors and as starting points for comparable e
 | 100 | <100 | <100 | <200 | <200 | <500 |
 | 500 | <100 | <100 | <250 | <250 | <1,000 |
 
-Check first blur, repeat blur and correction separately when changing field metadata or error handling. Aim for the same <100 ms editing budget. For draft or virtualization changes, also record time until the restored row is usable and mounted row count at a fixed viewport. Compare with the base revision. Mounted rows should stay roughly constant as the dataset grows beyond the viewport and overscan.
+For large editable collections, report separate medians for initial typing,
+invalid submission, the keystroke that corrects an error, and the next keystroke
+in the same field. Use the same <100 ms editing target for both post-submit
+keystrokes. Check first and repeat blur separately when changing field metadata
+or error handling. If rows interact, include a correction that changes another
+row's validity. Verify affected errors update and unrelated errors remain.
+Compare against the base at 100 and 500 rows where supported.
+
+For draft or virtualization changes, also record time until the restored row is usable and mounted row count at a fixed viewport. Compare with the base revision. Mounted rows should stay roughly constant as the dataset grows beyond the viewport and overscan.
 
 ## When to virtualize
 

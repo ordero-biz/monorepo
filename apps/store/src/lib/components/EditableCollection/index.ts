@@ -14,7 +14,9 @@ export {
   createCollectionBlurStore,
 } from './utils/collectionBlur';
 export {
+  createEntryErrors,
   entryMessage,
+  hasEntryErrors,
   isEntryErrors,
   updateErrors,
 } from './utils/collectionErrors';

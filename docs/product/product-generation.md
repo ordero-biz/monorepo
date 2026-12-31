@@ -208,9 +208,9 @@ a variant cannot have several values of the same attribute.
 
 Changes stay local until **Apply changes**. Cancel discards them. Applying does
 not rename the variant, regenerate siblings, change the row count, or trigger
-whole-product validation. It also does not clear existing validation errors as a
-side effect. Those messages are reconsidered by a later normal validation event,
-such as **Create product**.
+whole-product validation. A nonempty selection clears the missing-value error
+immediately. Duplicate messages stay in place until the next ordinary variant
+edit after a submission attempt or the next **Create product**.
 
 The dialog does not enforce a valid final combination on Apply. In multiple mode,
 an empty selection shows the local **Select at least one attribute value** message
@@ -372,11 +372,19 @@ Review uses [one editable collection](../forms.md#large-editable-collections).
 TanStack Form registers `productVariants` once. Cells subscribe to their own values
 and errors. Each variant keeps its generation index as a local ID because order
 is fixed and every editable identifier can change. The ID stays out of requests.
-The product validator checks the entire configuration on submit and during
-correction, including duplicate values and product status. Applying an attribute
-draft with a nonempty selection immediately clears that variant’s missing-value
-error. The summary and focus target update without running validation. Duplicate
-checks and their existing errors wait for the next validation pass.
+Each submit checks the entire configuration with a fresh duplicate index.
+After the first attempt, the [variant editor](../../apps/store/src/features/products/add/CreateProduct/utils/variantCollection.ts)
+checks the changed cell and any peers whose duplicate status changed. The
+[duplicate index](../../apps/store/src/features/products/add/CreateProduct/utils/duplicateIndex.ts)
+groups row positions by trimmed SKU, trimmed barcode and normalized attribute
+set. It lives with the table, so scrolling cannot discard a group's members.
+It builds on the first correction and rebuilds after a bulk replacement.
+
+When a group shrinks from two rows to one, its remaining row loses the duplicate
+error. When it grows from one to two, its original row gains the error. Larger
+groups keep their existing errors. Applying an attribute draft updates membership
+and queues affected rows for the next validation event. Removing a chip directly
+runs the ordinary edit path. Client corrections retain unrelated errors.
 
 The table renders every variant through 30 rows. Above 30 it uses the
 [shared virtualizer](../data-tables.md#row-virtualization) with document scrolling.

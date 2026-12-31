@@ -18,7 +18,10 @@ import {
   getInvalidProductVariantIndexes,
   productVariantDetailFields,
 } from './utils/productVariantErrors';
-import { editVariant, selectVariantErrors } from './utils/variantCollection';
+import {
+  createVariantEditor,
+  selectVariantErrors,
+} from './utils/variantCollection';
 
 // Generated variants have a fixed order and no removal/reordering in this step.
 // Measured collapsed row at desktop density. Open details and errors resize dynamically.
@@ -86,13 +89,21 @@ export const ProductVariantsTable = ({
     { rows, virtualization: variantVirtualization }
   );
   const { pinRow } = errorRecovery;
+  const editor = useMemo(
+    () =>
+      createVariantEditor(
+        form,
+        generationMode === PRODUCT_GENERATION_MODE.many
+      ),
+    [form, generationMode]
+  );
   const cells = useMemo<VariantCells>(
     () => ({
       store: form.store,
       blurredFields,
-      onEdit: (change) => editVariant(form, change),
+      onEdit: editor.onEdit,
     }),
-    [form, blurredFields]
+    [form, blurredFields, editor]
   );
   const columns = useMemo(() => getColumns(cells), [cells]);
   // Expanded details insert additional table rows, so DOM offsets cannot identify a variant.
@@ -175,6 +186,7 @@ export const ProductVariantsTable = ({
         <EditGeneratedProductVariantAttributes
           attributes={getVariantAttributes(editingVariantIndex)}
           onAttributesUpdated={updateVariantAttributes}
+          onApply={editor.applyAttributes}
           productVariantsCreationForm={form}
           onOpenChange={(open) => {
             if (!open) setEditingVariantIndex(null);

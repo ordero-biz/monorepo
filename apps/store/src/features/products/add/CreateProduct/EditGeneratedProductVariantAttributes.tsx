@@ -4,9 +4,9 @@ import {
   type ProductVariantAttributesUpdate,
 } from '../../shared/EditProductVariantAttributesDialog';
 import type { EditGeneratedProductVariantAttributesProps } from './types';
-import { applyVariantAttributes } from './utils/variantCollection';
 
 export const EditGeneratedProductVariantAttributes = ({
+  onApply,
   onAttributesUpdated,
   attributes,
   productVariantsCreationForm,
@@ -33,11 +33,7 @@ export const EditGeneratedProductVariantAttributes = ({
     )
       return;
     onAttributesUpdated(variantIndex, updatedAttributes);
-    applyVariantAttributes(
-      productVariantsCreationForm,
-      variantIndex,
-      nextAttributeValueIds
-    );
+    onApply(variantIndex, nextAttributeValueIds);
   };
 
   return (

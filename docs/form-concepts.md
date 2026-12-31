@@ -181,6 +181,27 @@ List each affected field explicitly. Revalidation does not cascade.
 Copying the array still takes work
 proportional to its length, but unchanged items keep their object references.
 
+### How do cross-row rules work during correction?
+
+A failed submit changes which errors the user sees. It should not make every
+subsequent keystroke validate the entire collection. A write with
+`dontValidate: true` still incurs that cost if the edit handler then calls
+`form.validate('change')` and a form validator scans every row. Virtualization
+limits mounted controls, but the validator can still read the whole array.
+
+For a uniqueness rule, consider a row moving from code A to code B. Check the
+edited cell, the remaining A if it became unique, and the original B if it
+became a duplicate. Other rows retain their errors. For large lists, an index
+from normalized values to row IDs can identify those peers without scanning
+all rows on each edit. Keep the index outside virtualized cells and rebuild it
+when the collection is replaced. Use the same normalization and validation
+rules for edits and submission.
+
+If a dialog defers validation, remember the affected rows until the next
+validation event. Always check the complete current data on submit, even if
+the index or visible errors appear up to date. See the
+[generated variants example](product/product-generation.md#large-collections-and-accessibility).
+
 ### How can one field hold many errors?
 
 Each validation result is a plain object with three explicit scopes.

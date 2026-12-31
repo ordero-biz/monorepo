@@ -208,7 +208,9 @@ it('clears duplicate errors on both rows and returns to a collapsed error', asyn
   const duplicate = 'SKU must be unique across variants';
   expect(first).toHaveAccessibleDescription(duplicate);
   expect(second).toHaveAccessibleDescription(duplicate);
+  validateConfiguration.mockClear();
   await user.type(second, '2');
+  expect(validateConfiguration).not.toHaveBeenCalled();
   expect(screen.queryByText(duplicate)).not.toBeInTheDocument();
   expect(
     screen.getByLabelText('Barcode for variant 2')
@@ -425,6 +427,24 @@ it('applies attribute drafts without running validation, including after a faile
   expect(
     screen.queryByText('Attribute values must be unique across variants')
   ).not.toBeInTheDocument();
+
+  // The next ordinary edit flushes both ends of the deferred collision.
+  await user.type(screen.getByLabelText('SKU for variant 2'), 'x');
+  expect(validateConfiguration).not.toHaveBeenCalled();
+  expect(
+    screen.getAllByText('Attribute values must be unique across variants')
+  ).toHaveLength(2);
+  expect(screen.getByText('Barcode is required')).toBeVisible();
+  await user.click(
+    within(
+      screen.getByRole('group', { name: 'Attributes for Coffee' })
+    ).getByRole('button', { name: 'Remove Blue' })
+  );
+  expect(
+    screen.queryByText('Attribute values must be unique across variants')
+  ).not.toBeInTheDocument();
+  expect(screen.getByText('Select at least one attribute value')).toBeVisible();
+  expect(validateConfiguration).not.toHaveBeenCalled();
 });
 
 it('moves recovery past a corrected required attribute without revalidating other variants', async () => {
@@ -564,6 +584,77 @@ describe('virtualized variant rows', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+  });
+
+  it('updates all affected peers when moving between duplicate groups and revalidates on submit', async () => {
+    const user = userEvent.setup();
+    setupLargeTable();
+    const submit = screen.getByRole('button', { name: 'Create product' });
+    const sku = (n: number) => screen.getByLabelText(`SKU for variant ${n}`);
+    const change = (n: number, value: string) =>
+      fireEvent.change(sku(n), { target: { value } });
+    const duplicate = 'SKU must be unique across variants';
+    change(2, ' COFFEE-1 ');
+    change(3, 'COFFEE-1');
+    await user.click(submit);
+    await waitFor(() => expect(sku(1)).toHaveFocus());
+    expect(screen.getAllByText(duplicate)).toHaveLength(3);
+    change(3, 'COFFEE-4');
+    expect(screen.getAllByText(duplicate)).toHaveLength(4);
+    change(2, 'COFFEE-3');
+    expect(sku(1)).not.toHaveAttribute('aria-invalid', 'true');
+    expect(sku(2)).not.toHaveAttribute('aria-invalid', 'true');
+    expect(sku(3)).toHaveAccessibleDescription(duplicate);
+    expect(sku(4)).toHaveAccessibleDescription(duplicate);
+    change(3, ' COFFEE-3 ');
+    expect(sku(2)).toHaveAccessibleDescription(duplicate);
+    expect(sku(4)).not.toHaveAttribute('aria-invalid', 'true');
+    change(3, ' ');
+    expect(sku(3)).toHaveAccessibleDescription('SKU is required');
+    expect(screen.queryByText(duplicate)).not.toBeInTheDocument();
+    change(3, 'COFFEE-31');
+    change(2, 'COFFEE-2');
+    await user.click(submit);
+    await waitFor(() => expect(sku(31)).toHaveFocus());
+    expect(createProductGroup).not.toHaveBeenCalled();
+  });
+
+  it('adds and removes an offscreen barcode error without resubmitting', async () => {
+    const user = userEvent.setup();
+    setupLargeTable();
+    await user.click(screen.getByRole('button', { name: 'Create product' }));
+    await waitFor(() =>
+      expect(screen.getByLabelText('SKU for variant 31')).toHaveFocus()
+    );
+    expect(
+      screen.queryByLabelText('Barcode for variant 21')
+    ).not.toBeInTheDocument();
+    const barcode = screen.getByLabelText('Barcode for variant 31');
+    const duplicate = 'Barcode must be unique across variants';
+    await user.type(barcode, '100020');
+    expect(barcode).toHaveAccessibleDescription(duplicate);
+    await user.click(
+      screen.getByRole('button', { name: 'Go to first variant error' })
+    );
+    await waitFor(() =>
+      expect(screen.getByLabelText('Barcode for variant 21')).toHaveFocus()
+    );
+    expect(
+      screen.getByLabelText('Barcode for variant 21')
+    ).toHaveAccessibleDescription(duplicate);
+    await user.keyboard('7');
+    expect(screen.queryByText(duplicate)).not.toBeInTheDocument();
+    await user.click(
+      screen.getByRole('button', { name: 'Go to first variant error' })
+    );
+    await waitFor(() =>
+      expect(screen.getByLabelText('SKU for variant 31')).toHaveFocus()
+    );
+    expect(screen.getByLabelText('Barcode for variant 31')).not.toHaveAttribute(
+      'aria-invalid',
+      'true'
+    );
+    expect(createProductGroup).not.toHaveBeenCalled();
   });
 
   it('preserves focus and edits across scrolling and submits all variants', async () => {

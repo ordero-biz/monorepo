@@ -80,11 +80,8 @@ export type VariantCells = CollectionCellProps<
   ProductVariantsCreationFormApi['state'],
   ReviewVariant
 >;
-export type ProductVariantDetailsProps = ProductVariantAttributesProps & {
+export type ProductVariantDetailsProps = {
   cells: VariantCells;
-};
-
-export type ProductVariantAttributesProps = {
   attributes: AttributeDropdown[];
   productVariantsCreationForm: ProductVariantsCreationFormApi;
   onEditAttributes: (variantIndex: number) => void;
@@ -94,6 +91,7 @@ export type ProductVariantAttributesProps = {
 };
 
 export type EditGeneratedProductVariantAttributesProps = {
+  onApply: (index: number, ids: number[]) => void;
   onAttributesUpdated: (
     variantIndex: number,
     attributes: AttributeDropdown[]

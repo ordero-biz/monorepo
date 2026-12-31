@@ -207,6 +207,11 @@ when the stock selection or row structure changes. All four editors enable the s
 [row virtualization](data-tables.md#row-virtualization) above 30 rows.
 Collection binding works independently of virtualization.
 
+**Validation scope.** Before and after a failed submission, validate only the edited
+cell and affected dependencies, including peers in other rows. Keep full validation
+on submit, including unmounted rows. See [cross-row validation](form-concepts.md#how-do-cross-row-rules-work-during-correction)
+and [correction benchmarks](form-performance.md#interaction-budgets).
+
 - **Columns.** Follow [column ownership](data-tables.md#column-ownership).
   Keep business calculations in feature utilities and select their results in cells.
 - **Field binding.** Bind `createEditableCollection` in the feature's

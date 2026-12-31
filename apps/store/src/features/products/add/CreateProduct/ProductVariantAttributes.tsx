@@ -4,19 +4,20 @@ import { Pencil, Plus } from 'lucide-react';
 import { useId } from 'react';
 import { entryMessage } from '@/lib/components/EditableCollection';
 import { REQUIRED_VARIANT_ATTRIBUTE_MESSAGE } from './constants';
-import type { ProductVariantAttributesProps } from './types';
+import type { ProductVariantDetailsProps } from './types';
 import { getProductVariantAttributeValues } from './utils/productGeneration';
 import { variantControlId } from './utils/productVariantErrors';
-import { editVariant, selectVariantErrors } from './utils/variantCollection';
+import { selectVariantErrors } from './utils/variantCollection';
 
 export const ProductVariantAttributes = ({
+  cells,
   attributes,
   productVariantsCreationForm,
   onEditAttributes,
   requireAttributeValueIds,
   variantIndex,
   productVariantName,
-}: ProductVariantAttributesProps) => {
+}: ProductVariantDetailsProps) => {
   const errorId = useId();
   const pending = useSelector(
     productVariantsCreationForm.store,
@@ -66,7 +67,7 @@ export const ProductVariantAttributes = ({
             aria-label={attributeValue.name}
             key={attributeValue.id}
             onDelete={() => {
-              editVariant(productVariantsCreationForm, {
+              cells.onEdit({
                 clientId,
                 index: variantIndex,
                 field: 'attributeValueIds',

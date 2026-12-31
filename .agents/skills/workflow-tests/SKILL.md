@@ -18,6 +18,12 @@ Use [testing](../../../docs/testing.md) and the actual workspace scripts. Pick t
 
 Use Vitest globals, Testing Library roles/names, `userEvent.setup()` and awaited interactions. Destructure asserted prop overrides from `setup(...)`. Use `renderResult.rerender` for prop changes. One-off host markup can use `render`. Test visible outcomes, keyboard and accessible relationships. Avoid private DOM, SVG, token or class assertions. Mock the module the consumer actually imports, preserve neighboring exports via inline async `vi.importActual` and use `vi.hoisted` for shared mock functions. In feature tests mock the nearest app-owned helper.
 
+For changes to large collection validation, submit invalid data, correct a cell,
+then type again. Assert affected peer errors update, unrelated errors survive
+and resubmission checks offscreen rows. Where the full validator is observable,
+verify ordinary corrections skip it. Keep timing assertions in
+[production benchmarks](../../../docs/form-performance.md#interaction-budgets).
+
 ## Routed flows
 
 Use app Playwright specs for browser history, focus, cookie redirects and composed screens. Store's `playwright.config.ts` starts isolated Next on 3001 and `e2e/support/backend.mts` on 3101. Use `apps/store/e2e/fixtures` and per-test records for SSR plus browser requests. Browser `page.route` alone cannot intercept server prefetch. Platform has a separate config on 3000.

@@ -1,7 +1,9 @@
 import {
   type CollectionEdit,
   createEditableCollection,
+  createEntryErrors,
   type EditableKey,
+  hasEntryErrors,
   isEntryErrors,
   updateErrors,
 } from '@/lib/components/EditableCollection';
@@ -11,6 +13,8 @@ import type {
   ProductVariantsCreationFormApi,
   ReviewVariant,
 } from '../types';
+import { createDuplicateIndex } from './duplicateIndex';
+import { validateVariantCell } from './validations';
 
 // Review order is immutable. An attribute edit can change the combination,
 // so the identity comes from the original generation slot, never its values.
@@ -19,8 +23,7 @@ export const toReviewVariants = (
 ): ReviewVariant[] =>
   variants.map((variant, index) => ({ ...variant, clientId: String(index) }));
 
-// Product validation spans rows (duplicate identifiers and combinations)
-// and the parent status. The form validator owns all client errors.
+// Product-specific rules need peer values and the product status.
 const collection = createEditableCollection<
   'productVariants',
   ReviewVariant,
@@ -59,32 +62,110 @@ export const selectVariantErrors = (
   return { onChange: errors?.onDynamic, onSubmit: errors?.onSubmit };
 };
 
-export const editVariant = <Key extends EditableKey<ReviewVariant>>(
+// This state belongs to the mounted review, independent of virtual row lifetimes.
+export const createVariantEditor = (
   form: ProductVariantsCreationFormApi,
-  change: CollectionEdit<ReviewVariant, Key>
+  requireAttributeValueIds: boolean
 ) => {
-  if (form.state.isSubmitting) return;
-  collection.editEntry(form, change);
-  if (form.state.submissionAttempts) void form.validate('change');
+  let indexedRows = form.state.values.productVariants;
+  let duplicates: ReturnType<typeof createDuplicateIndex> | undefined;
+  const deferredAttributes = new Set<number>();
+  let lastAttempt = 0;
+
+  const edit = <Key extends EditableKey<ReviewVariant>>(
+    change: CollectionEdit<ReviewVariant, Key>,
+    defer = false
+  ) => {
+    const { field, index, clientId } = change;
+    const before = form.state.values.productVariants;
+    if (form.state.isSubmitting || before[index]?.clientId !== clientId) return;
+    collection.editEntry(form, change);
+    const value = form.state.values;
+    const rows = value.productVariants;
+    const attempts = form.state.submissionAttempts;
+    if (lastAttempt !== attempts) {
+      // Submission already checked every deferred attribute.
+      deferredAttributes.clear();
+      lastAttempt = attempts;
+    }
+    if (!attempts) {
+      duplicates = undefined;
+      indexedRows = rows;
+      return;
+    }
+
+    // Rebuild after a bulk replacement (for example, changing the product to Draft).
+    if (!duplicates || indexedRows !== before)
+      duplicates = createDuplicateIndex(before);
+    indexedRows = rows;
+    const indexForEdit = duplicates;
+    const affected =
+      field === 'sku' || field === 'barcode' || field === 'attributeValueIds'
+        ? duplicates.move(field, index, before[index], rows[index])
+        : [index];
+    if (field === 'attributeValueIds') {
+      for (const i of affected) deferredAttributes.add(i);
+      if (defer) return;
+    }
+    const current = form.getFieldMeta('productVariants')?.errorMap.onDynamic;
+    const errors = isEntryErrors(current) ? current : undefined;
+    let next: ReturnType<typeof createEntryErrors> | undefined;
+    const validate = (
+      i: number,
+      key: Exclude<EditableKey<ReviewVariant>, 'description'>
+    ) => {
+      const cell = `${rows[i].clientId}.${key}`;
+      const message = validateVariantCell(
+        { value, requireAttributeValueIds },
+        indexForEdit,
+        i,
+        key
+      );
+      if (errors?.cells.get(cell) === message) return;
+      next ??= createEntryErrors(errors);
+      if (message) next.cells.set(cell, message);
+      else next.cells.delete(cell);
+    };
+    if (field !== 'attributeValueIds' && field !== 'description') {
+      for (const i of affected) validate(i, field);
+    }
+    for (const i of deferredAttributes) validate(i, 'attributeValueIds');
+    deferredAttributes.clear();
+    if (next) {
+      const onDynamic = hasEntryErrors(next) ? next : undefined;
+      form.setFieldMeta('productVariants', (meta) => ({
+        ...meta,
+        errorMap: { ...meta.errorMap, onDynamic },
+      }));
+    }
+  };
+
+  const applyAttributes = (index: number, ids: number[]) => {
+    const variant = form.state.values.productVariants[index];
+    if (form.state.isSubmitting || !variant) return;
+    edit(
+      {
+        index,
+        clientId: variant.clientId,
+        field: 'attributeValueIds',
+        value: ids,
+      },
+      true
+    );
+    if (ids.length) clearRequiredAttributeError(form, variant.clientId);
+  };
+  return {
+    onEdit: <K extends EditableKey<ReviewVariant>>(
+      change: CollectionEdit<ReviewVariant, K>
+    ) => edit(change),
+    applyAttributes,
+  };
 };
 
-export const applyVariantAttributes = (
+const clearRequiredAttributeError = (
   form: ProductVariantsCreationFormApi,
-  index: number,
-  value: ReviewVariant['attributeValueIds']
+  clientId: string
 ) => {
-  const variant = form.state.values.productVariants[index];
-  if (form.state.isSubmitting || !variant) return;
-  const { clientId } = variant;
-  collection.editEntry(form, {
-    clientId,
-    index,
-    field: 'attributeValueIds',
-    value,
-  });
-
-  // Apply defers cross-row validation. Only the required error is known to be resolved.
-  if (!value.length) return;
   const key = `${clientId}.attributeValueIds`;
   const current = form.getFieldMeta('productVariants')?.errorMap.onDynamic;
   if (
