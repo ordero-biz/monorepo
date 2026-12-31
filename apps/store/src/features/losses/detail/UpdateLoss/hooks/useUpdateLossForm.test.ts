@@ -113,7 +113,7 @@ describe('useUpdateLossForm', () => {
     await user.click(screen.getByRole('button', { name: 'Submit' }));
 
     expect(
-      await screen.findByText('Add at least one product before completing.')
+      await screen.findByText('Add at least one product before finalizing.')
     ).toBeVisible();
     expect(submitUpdateLossMock).not.toHaveBeenCalled();
     expect(hookProps.onUpdated).not.toHaveBeenCalled();

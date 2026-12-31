@@ -3,23 +3,43 @@ import {
   type DataTableColumnDef,
   DataTableColumnHeader,
   ImagePlaceholder,
-  Menu,
   NumericField,
   TextField,
   Typography,
 } from '@ordero/ui';
-import { EllipsisVertical, Trash2 } from 'lucide-react';
+import { useSelector } from '@tanstack/react-store';
 import { ProductVariantsAsyncCombobox } from '@/features/products/shared/ProductVariantsAsyncCombobox';
 import { CurrencyValue } from '@/lib/components/CurrencyValue';
+import {
+  type CollectionCellProps,
+  CollectionRowActions,
+  createCollectionCells,
+} from '@/lib/components/EditableCollection';
 import { ProductImagePlaceholder } from '@/lib/components/TableCell';
 import {
   getUnitOfMeasurementLabel,
   getUnitOfMeasurementShortLabel,
 } from '@/lib/domain/units-of-measurement/utils';
-import { createEntryCell } from './CollectionCell';
-import type { GetColumnsArgs, SupplyTableRow } from './types';
-import { hasOnlyBlankSupplyEntry } from './utils/entries';
+import type {
+  SupplyTableRow as ProductRow,
+  SupplyEntriesProps,
+  SupplyEntryFormValues,
+} from './types';
+import { getSupplyEntryAmount, hasOnlyBlankSupplyEntry } from './utils/entries';
+import { selectErrors } from './utils/entryCollection';
 
+type State = SupplyEntriesProps['form']['state'];
+type Args = CollectionCellProps<State, SupplyEntryFormValues> & {
+  onDeleteEntry: (clientId: string) => void;
+};
+const selectEntries = (state: State) => state.values.supplyEntries;
+const selectDeleteDisabled = (state: State) =>
+  hasOnlyBlankSupplyEntry(selectEntries(state));
+const createEntryCell = createCollectionCells({
+  name: 'supplyEntries',
+  selectEntries,
+  selectErrors,
+});
 const ProductCell = createEntryCell(
   'productVariant',
   ({ index, ...control }) => (
@@ -63,11 +83,28 @@ const CommentCell = createEntryCell('comment', ({ index, ...control }) => (
   />
 ));
 
+const RowTotal = ({
+  store,
+  index,
+}: Pick<Args, 'store'> & { index: number }) => {
+  const total = useSelector(store, (state) =>
+    getSupplyEntryAmount(selectEntries(state)[index])
+  );
+  return <CurrencyValue currency="USD" value={total} />;
+};
 export const getColumns = ({
   blurredFields,
-  form,
+  store,
+  onEdit,
   onDeleteEntry,
-}: GetColumnsArgs): DataTableColumnDef<SupplyTableRow>[] => {
+}: Args): DataTableColumnDef<ProductRow>[] => {
+  const cellProps = (row: { index: number; original: ProductRow }) => ({
+    store,
+    blurredFields,
+    onEdit,
+    index: row.index,
+    clientId: row.original.clientId,
+  });
   return [
     {
       id: 'product',
@@ -83,12 +120,7 @@ export const getColumns = ({
                 <ProductImagePlaceholder />
               )}
               <div className="min-w-0 flex-1">
-                <ProductCell
-                  form={form}
-                  index={row.index}
-                  clientId={row.original.clientId}
-                  blurredFields={blurredFields}
-                />
+                <ProductCell {...cellProps(row)} />
               </div>
             </div>
           </DataTableCell>
@@ -101,38 +133,29 @@ export const getColumns = ({
     },
     {
       id: 'quantity',
-      cell: ({ row }) => (
-        <DataTableCell width="full">
-          <div className="flex items-start gap-[var(--space-2)]">
-            <div className="w-[88px] shrink-0">
-              <QuantityCell
-                form={form}
-                index={row.index}
-                clientId={row.original.clientId}
-                blurredFields={blurredFields}
-              />
+      cell: ({ row }) => {
+        const unit = row.original.productVariant?.unitOfMeasurement;
+
+        return (
+          <DataTableCell width="full">
+            <div className="flex items-start gap-[var(--space-2)]">
+              <div className="w-[88px] shrink-0">
+                <QuantityCell {...cellProps(row)} />
+              </div>
+              {unit && (
+                <span
+                  className="mt-[var(--space-1)] whitespace-nowrap"
+                  title={getUnitOfMeasurementLabel(unit)}
+                >
+                  <Typography color="text-secondary" variant="body2">
+                    {getUnitOfMeasurementShortLabel(unit)}
+                  </Typography>
+                </span>
+              )}
             </div>
-            <form.Subscribe
-              selector={(state) =>
-                state.values.supplyEntries[row.index]?.unitOfMeasurement
-              }
-            >
-              {(unit) =>
-                unit && (
-                  <span
-                    className="mt-[var(--space-1)] whitespace-nowrap"
-                    title={getUnitOfMeasurementLabel(unit)}
-                  >
-                    <Typography color="text-secondary" variant="body2">
-                      {getUnitOfMeasurementShortLabel(unit)}
-                    </Typography>
-                  </span>
-                )
-              }
-            </form.Subscribe>
-          </div>
-        </DataTableCell>
-      ),
+          </DataTableCell>
+        );
+      },
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title="Quantity" />
       ),
@@ -142,12 +165,7 @@ export const getColumns = ({
       id: 'unitPrice',
       cell: ({ row }) => (
         <DataTableCell width="full">
-          <PriceCell
-            form={form}
-            index={row.index}
-            clientId={row.original.clientId}
-            blurredFields={blurredFields}
-          />
+          <PriceCell {...cellProps(row)} />
         </DataTableCell>
       ),
       header: ({ column }) => (
@@ -160,16 +178,7 @@ export const getColumns = ({
       cell: ({ row }) => (
         <DataTableCell>
           <Typography variant="body2">
-            <form.Subscribe
-              selector={(state) => {
-                const entry = state.values.supplyEntries[row.index];
-                const total =
-                  Number(entry?.quantity) * Number(entry?.unitPrice);
-                return Number.isFinite(total) ? total : 0;
-              }}
-            >
-              {(total) => <CurrencyValue currency="USD" value={total} />}
-            </form.Subscribe>
+            <RowTotal store={store} index={row.index} />
           </Typography>
         </DataTableCell>
       ),
@@ -182,12 +191,7 @@ export const getColumns = ({
       id: 'comment',
       cell: ({ row }) => (
         <DataTableCell width="full">
-          <CommentCell
-            form={form}
-            index={row.index}
-            clientId={row.original.clientId}
-            blurredFields={blurredFields}
-          />
+          <CommentCell {...cellProps(row)} />
         </DataTableCell>
       ),
       header: ({ column }) => (
@@ -199,45 +203,12 @@ export const getColumns = ({
       id: 'actions',
       cell: ({ row }) => (
         <DataTableCell variant="actions">
-          <form.Subscribe selector={(state) => state.isSubmitting}>
-            {(disabled) => (
-              <Menu.Root>
-                <Menu.Trigger
-                  disabled={disabled}
-                  aria-label={`Actions for ${row.original.productVariant?.name || 'supply entry'}`}
-                  appearance="iconButton"
-                  size="xs"
-                >
-                  <EllipsisVertical aria-hidden="true" />
-                </Menu.Trigger>
-                <Menu.Portal>
-                  <Menu.Positioner align="end">
-                    <Menu.Popup>
-                      <form.Subscribe
-                        selector={(state) =>
-                          hasOnlyBlankSupplyEntry(state.values.supplyEntries)
-                        }
-                      >
-                        {(onlyBlank) => (
-                          <Menu.Item
-                            color="error"
-                            disabled={disabled || onlyBlank}
-                            onClick={() => onDeleteEntry(row.original.clientId)}
-                          >
-                            <Trash2
-                              aria-hidden="true"
-                              className="size-[var(--icon-button-xs-icon)]"
-                            />
-                            Delete
-                          </Menu.Item>
-                        )}
-                      </form.Subscribe>
-                    </Menu.Popup>
-                  </Menu.Positioner>
-                </Menu.Portal>
-              </Menu.Root>
-            )}
-          </form.Subscribe>
+          <CollectionRowActions
+            store={store}
+            label={row.original.productVariant?.name || 'supply entry'}
+            selectDeleteDisabled={selectDeleteDisabled}
+            onDelete={() => onDeleteEntry(row.original.clientId)}
+          />
         </DataTableCell>
       ),
       header: () => null,

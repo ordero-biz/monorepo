@@ -1,5 +1,6 @@
 import type { ApiResult } from '@ordero/api-types';
-import type { ReactNode, Ref } from 'react';
+import type { ReactNode, Ref, RefObject } from 'react';
+import type { CollectionBlurStore } from '@/lib/components/EditableCollection';
 import type {
   TransferDetails,
   TransferStatus,
@@ -45,13 +46,14 @@ export type UseSubmitTransferFormArgs = {
 };
 
 export type TransferEditorFormProps = {
+  blurredFields: CollectionBlurStore;
   form: TransferForm;
   submit: ReturnType<typeof useSubmitTransferForm>['submit'];
   pendingIntent: TransferSubmitIntent | null;
   onSourceWarehouseChange: (
     warehouse: TransferWarehouseSelection | null
   ) => void;
-  sourceWarehouseRef?: Ref<HTMLInputElement>;
+  sourceWarehouseRef: RefObject<HTMLInputElement | null>;
   /** Saved draft estimate; omitted while the transfer is being created. */
   estimatedValue?: TransferDetails['totalPrice'];
   created?: string | null;
@@ -88,15 +90,22 @@ export type StartTransferDialogProps = {
   onConfirm: () => void;
 };
 
+export type TransferTableRow = Pick<
+  TransferEntryFormValues,
+  'clientId' | 'stockItem'
+>;
+
 export type TransferEntriesProps = {
+  sourceWarehouseRef: TransferEditorFormProps['sourceWarehouseRef'];
   disabled: boolean;
-  entries: TransferEntryFormValues[];
+  blurredFields: CollectionBlurStore;
   form: TransferForm;
   pendingIntent: TransferSubmitIntent | null;
   onTransfer: () => void;
 };
 
 export type TransferActionsProps = {
+  errorSummary: ReactNode;
   deleteDisabled: boolean;
   selectedCount: number;
   onClearSelection: () => void;

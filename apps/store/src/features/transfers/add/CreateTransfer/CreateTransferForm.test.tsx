@@ -130,10 +130,8 @@ const openWithMainWarehouse = async () => {
 };
 
 const fillTransferInformation = async (user: User) => {
-  await user.type(
-    screen.getByRole('textbox', { name: /Name/ }),
-    ' Weekend restock '
-  );
+  await user.click(screen.getByRole('textbox', { name: /Name/ }));
+  await user.paste(' Weekend restock ');
   await pickOption(
     user,
     screen.getByRole('combobox', { name: /To warehouse/ }),
@@ -465,6 +463,85 @@ describe('CreateTransferForm', () => {
       screen.queryByRole('dialog', { name: 'Start transfer' })
     ).not.toBeInTheDocument();
     expect(createTransferMock).not.toHaveBeenCalled();
+  });
+
+  it('waits for blur to show a new row error after a submission attempt', async () => {
+    const user = userEvent.setup();
+    await openWithMainWarehouse();
+    await pickOption(user, getProduct(1), /Jasmine Rice/);
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+    await waitFor(() =>
+      expect(getQuantity(1)).toHaveAccessibleDescription('Quantity is required')
+    );
+    await user.type(getQuantity(1), '2');
+    await user.click(
+      screen.getByRole('button', { name: /Add another product/ })
+    );
+    await pickOption(user, getProduct(2), /Sunflower Oil/);
+    expect(getQuantity(2)).not.toHaveAttribute('aria-invalid', 'true');
+    expect(
+      screen.queryByRole('button', { name: 'Go to first product error' })
+    ).not.toBeInTheDocument();
+    await user.click(getQuantity(2));
+    await user.tab();
+    expect(getQuantity(2)).toHaveAccessibleDescription('Quantity is required');
+    expect(createTransferMock).not.toHaveBeenCalled();
+  });
+
+  it('resets rejected rows and interaction history after changing the source', async () => {
+    const user = userEvent.setup();
+    await openWithMainWarehouse();
+    await pickOption(user, getProduct(1), /Jasmine Rice/);
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+    await screen.findByText('Quantity is required');
+    await pickOption(
+      user,
+      screen.getByRole('combobox', { name: /From warehouse/ }),
+      /North Hub/
+    );
+    await user.click(
+      await screen.findByRole('button', { name: 'Change and remove products' })
+    );
+    expect(screen.queryByText('Quantity is required')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Go to first product error' })
+    ).not.toBeInTheDocument();
+    await pickOption(user, getProduct(1), /Penne Pasta/);
+    expect(getQuantity(1)).not.toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('rechecks quantity on a stock change without dropping a server comment error', async () => {
+    const user = userEvent.setup();
+    createTransferMock.mockResolvedValueOnce({
+      ok: false,
+      error: {
+        status: 400,
+        message: 'Validation failed.',
+        fieldErrors: {
+          'transferEntries[0].quantity': 'Previous stock rejection',
+          'transferEntries[0].comment': 'Check this note',
+        },
+      },
+    });
+    await openWithMainWarehouse();
+    await fillTransferInformation(user);
+    await pickOption(user, getProduct(1), /Jasmine Rice/);
+    await user.type(getQuantity(1), '90');
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+    await waitFor(() => expect(getQuantity(1)).toHaveFocus());
+    expect(getQuantity(1)).toHaveAccessibleDescription(
+      'Previous stock rejection'
+    );
+    await pickOption(user, getProduct(1), /Sunflower Oil/);
+    expect(getQuantity(1)).toHaveAccessibleDescription('Only 80 available');
+    expect(
+      screen.getByLabelText('Comment for row 1')
+    ).toHaveAccessibleDescription('Check this note');
+    await user.click(
+      screen.getByRole('button', { name: 'Use all available for row 1' })
+    );
+    expect(getQuantity(1)).toHaveValue('80');
+    expect(getQuantity(1)).not.toHaveAttribute('aria-invalid', 'true');
   });
 
   it('shows row errors returned by the backend on the submitted row', async () => {

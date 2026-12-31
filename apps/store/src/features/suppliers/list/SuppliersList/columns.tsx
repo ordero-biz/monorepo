@@ -1,5 +1,5 @@
-import Link from 'next/link';
 import { getSupplierDetailRoute } from '@/lib/client/routes';
+import { TableLink } from '@/lib/components/TableCell';
 import type { Supplier } from '@/lib/domain/suppliers/types';
 import { formatDate } from '@/lib/utils/formatDate';
 import {
@@ -14,12 +14,12 @@ export const columns: DataTableColumnDef<Supplier>[] = [
     accessorKey: 'name',
     cell: ({ row }) => (
       <DataTableCell>
-        <Link
-          className="w-full font-600 rounded-[var(--radius-sm)] outline-none transition-colors hover:text-[var(--color-text-body)] hover:underline"
+        <TableLink
+          className="w-full"
           href={getSupplierDetailRoute(row.original.id)}
         >
           {row.original.name}
-        </Link>
+        </TableLink>
       </DataTableCell>
     ),
     header: ({ column }) => (

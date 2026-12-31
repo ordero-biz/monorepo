@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type {
   TransferDetails,
   TransferEntry,
@@ -12,7 +13,7 @@ export type TransferInProgressDetailProps = {
 };
 
 export type ReceiveTransferEntryFormValues = {
-  entryId: number;
+  clientId: string;
   receivedQuantity: number | undefined;
 };
 
@@ -55,6 +56,7 @@ export type ReceiveTransferForm = ReturnType<
 >['form'];
 
 export type ReceiveTransferActionsProps = {
+  errorSummary: ReactNode;
   matchAllDisabled: boolean;
   pendingIntent: ReceiveTransferSubmitIntent | null;
   onMatchAllSent: () => void;

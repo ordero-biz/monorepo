@@ -82,10 +82,7 @@ export const buildVariantAttributesFromVariant = (
           (value) => value.id === attributeValue.id
         )
       ) {
-        existing.attributeValues.push({
-          ...attributeValue,
-          status: ATTRIBUTE_VALUE_STATUS.ACTIVE,
-        });
+        existing.attributeValues.push(attributeValue);
       }
       continue;
     }
@@ -99,26 +96,14 @@ export const buildVariantAttributesFromVariant = (
         ...fromDropdown,
         attributeValues: hasCurrentValue
           ? [...fromDropdown.attributeValues]
-          : [
-              ...fromDropdown.attributeValues,
-              {
-                ...attributeValue,
-                status: ATTRIBUTE_VALUE_STATUS.ACTIVE,
-              },
-            ],
+          : [...fromDropdown.attributeValues, attributeValue],
       });
       continue;
     }
 
     resolvedById.set(attribute.id, {
       ...attribute,
-      status: ATTRIBUTE_STATUS.ACTIVE,
-      attributeValues: [
-        {
-          ...attributeValue,
-          status: ATTRIBUTE_VALUE_STATUS.ACTIVE,
-        },
-      ],
+      attributeValues: [attributeValue],
     });
   }
 

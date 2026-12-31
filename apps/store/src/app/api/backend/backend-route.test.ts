@@ -1,21 +1,21 @@
 import { AUTH_TOKEN_COOKIE_NAME } from '@ordero/next-api/server';
 import { NextRequest } from 'next/server';
-import { fetchBackendResponse } from '@/lib/server/fetch';
+import { sendBackendRequest } from '@/lib/server/fetch';
 import { GET, POST } from './[...path]/route';
 
-const { fetchBackendResponseMock } = vi.hoisted(() => ({
-  fetchBackendResponseMock: vi.fn(),
+const { sendBackendRequestMock } = vi.hoisted(() => ({
+  sendBackendRequestMock: vi.fn(),
 }));
 
 vi.mock('@/lib/server/fetch', () => ({
-  fetchBackendResponse: fetchBackendResponseMock,
+  sendBackendRequest: sendBackendRequestMock,
 }));
 
-const fetchBackendResponseMocked = vi.mocked(fetchBackendResponse);
+const sendBackendRequestMocked = vi.mocked(sendBackendRequest);
 
 describe('backend proxy route handler', () => {
   beforeEach(() => {
-    fetchBackendResponseMocked.mockReset();
+    sendBackendRequestMocked.mockReset();
   });
 
   it('rejects unauthenticated requests without contacting the backend', async () => {
@@ -33,13 +33,13 @@ describe('backend proxy route handler', () => {
       status: 401,
       message: 'Authentication required.',
     });
-    expect(fetchBackendResponseMocked).not.toHaveBeenCalled();
+    expect(sendBackendRequestMocked).not.toHaveBeenCalled();
   });
 
   it('forwards authenticated requests to the backend helper', async () => {
-    fetchBackendResponseMocked.mockResolvedValue({
+    sendBackendRequestMocked.mockResolvedValue({
       ok: true,
-      data: new Response(
+      response: new Response(
         JSON.stringify({
           items: [],
         })
@@ -64,7 +64,7 @@ describe('backend proxy route handler', () => {
     await expect(response.json()).resolves.toStrictEqual({
       items: [],
     });
-    expect(fetchBackendResponseMocked).toHaveBeenCalledWith(
+    expect(sendBackendRequestMocked).toHaveBeenCalledWith(
       expect.objectContaining({
         path: 'orders',
         search: '?status=open',
@@ -76,7 +76,7 @@ describe('backend proxy route handler', () => {
         }),
       })
     );
-    const [backendRequest] = fetchBackendResponseMocked.mock.calls[0] ?? [];
+    const [backendRequest] = sendBackendRequestMocked.mock.calls[0] ?? [];
     const requestInit = backendRequest?.init;
 
     expect(requestInit).toBeDefined();
@@ -86,9 +86,9 @@ describe('backend proxy route handler', () => {
   });
 
   it('forwards request bodies for mutations', async () => {
-    fetchBackendResponseMocked.mockResolvedValue({
+    sendBackendRequestMocked.mockResolvedValue({
       ok: true,
-      data: new Response(
+      response: new Response(
         JSON.stringify({
           ok: true,
         })
@@ -112,7 +112,7 @@ describe('backend proxy route handler', () => {
         }),
       }
     );
-    const [backendRequest] = fetchBackendResponseMocked.mock.calls[0] ?? [];
+    const [backendRequest] = sendBackendRequestMocked.mock.calls[0] ?? [];
     const requestInit = backendRequest?.init;
 
     expect(requestInit).toBeDefined();
@@ -124,9 +124,9 @@ describe('backend proxy route handler', () => {
   });
 
   it('preserves successful backend status codes and headers', async () => {
-    fetchBackendResponseMocked.mockResolvedValue({
+    sendBackendRequestMocked.mockResolvedValue({
       ok: true,
-      data: new Response(
+      response: new Response(
         JSON.stringify({
           id: 'order-1',
         }),
@@ -167,12 +167,101 @@ describe('backend proxy route handler', () => {
     });
   });
 
-  it('clears the auth cookie when the backend returns 401', async () => {
-    fetchBackendResponseMocked.mockResolvedValue({
+  it('passes raw backend 4xx error responses through without stripping fields', async () => {
+    const rawProblemDetail = {
+      instance: '/api/v1/categories',
+      status: 400,
+      title: 'Bad Request',
+      code: 'VALIDATION_ERROR',
+      details: {
+        name: { code: 'CATEGORY_NAME_MUST_NOT_BE_BLANK' },
+      },
+    };
+
+    sendBackendRequestMocked.mockResolvedValue({
+      ok: true,
+      response: new Response(JSON.stringify(rawProblemDetail), {
+        status: 400,
+        headers: {
+          'content-type': 'application/problem+json',
+          'content-encoding': 'gzip',
+          'set-cookie': 'upstream_session=secret; Path=/',
+        },
+      }),
+    });
+
+    const response = await POST(
+      new NextRequest('http://localhost/api/backend/api/v1/categories', {
+        body: JSON.stringify({ name: '', status: 'DRAFT' }),
+        headers: {
+          'content-type': 'application/json',
+          cookie: `${AUTH_TOKEN_COOKIE_NAME}=jwt-token`,
+        },
+        method: 'POST',
+      }),
+      {
+        params: Promise.resolve({
+          path: ['api', 'v1', 'categories'],
+        }),
+      }
+    );
+
+    expect(response.status).toBe(400);
+    expect(response.headers.get('content-type')).toBe(
+      'application/problem+json'
+    );
+    expect(response.headers.get('content-encoding')).toBeNull();
+    expect(response.headers.get('set-cookie')).toBeNull();
+    await expect(response.json()).resolves.toStrictEqual(rawProblemDetail);
+  });
+
+  it('clears the auth cookie while preserving the raw body when the backend returns 401', async () => {
+    sendBackendRequestMocked.mockResolvedValue({
+      ok: true,
+      response: new Response(
+        JSON.stringify({
+          detail: 'Token expired.',
+          status: 401,
+        }),
+        {
+          status: 401,
+          headers: {
+            'content-type': 'application/json',
+          },
+        }
+      ),
+    });
+
+    const response = await GET(
+      new NextRequest('http://localhost/api/backend/orders', {
+        headers: {
+          cookie: `${AUTH_TOKEN_COOKIE_NAME}=jwt-token`,
+        },
+      }),
+      {
+        params: Promise.resolve({
+          path: ['orders'],
+        }),
+      }
+    );
+
+    expect(response.status).toBe(401);
+    await expect(response.json()).resolves.toStrictEqual({
+      detail: 'Token expired.',
+      status: 401,
+    });
+    expect(response.headers.get('set-cookie')).toContain(
+      `${AUTH_TOKEN_COOKIE_NAME}=`
+    );
+    expect(response.headers.get('set-cookie')).toContain('Max-Age=0');
+  });
+
+  it('returns a normalized 500 error when the backend cannot be reached', async () => {
+    sendBackendRequestMocked.mockResolvedValue({
       ok: false,
       error: {
-        message: 'Token expired.',
-        status: 401,
+        status: 500,
+        message: 'connect ECONNREFUSED',
       },
     });
 
@@ -189,13 +278,10 @@ describe('backend proxy route handler', () => {
       }
     );
 
+    expect(response.status).toBe(500);
     await expect(response.json()).resolves.toStrictEqual({
-      message: 'Token expired.',
-      status: 401,
+      status: 500,
+      message: 'connect ECONNREFUSED',
     });
-    expect(response.headers.get('set-cookie')).toContain(
-      `${AUTH_TOKEN_COOKIE_NAME}=`
-    );
-    expect(response.headers.get('set-cookie')).toContain('Max-Age=0');
   });
 });

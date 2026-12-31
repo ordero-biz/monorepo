@@ -24,6 +24,11 @@ a surplus number in `/warehouse/surpluses` navigates to the same detail route.
   Confirming sends `status: 'COMPLETED'` (along with any unsaved edits),
   invalidates the surpluses list plus the target warehouse's stock and detail
   queries, updates the detail cache, and switches the view to `SurplusReadOnly`.
+- **Product editing.** Create and edit use the [same collection field](../forms.md#large-editable-collections).
+  The product count includes partial rows. Totals include only complete rows.
+  A zero unit cost is valid. [Virtualized rows](../data-tables.md#current-usage)
+  still participate in selection, draft refresh, validation and saving. After rejection, the action bar links to the first
+  invalid product and displays notices without an editable target.
 - **Versioned refresh & conflicts:** `FormConflictResolver` compares the editor
   `baseline` against refreshed `surplus` versions. Untouched forms refresh
   silently; dirty forms preserve local edits and surface a dismissible

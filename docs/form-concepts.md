@@ -11,7 +11,9 @@ input to one property of one item without registering another form field.
 
 ### Why create a component for each column?
 
-`createEntryCell` is a function that returns a React component. Give it a
+At module scope, call `createCollectionCells({ name, selectEntries, selectErrors })`
+to bind the array name and its selectors. The returned `createEntryCell`
+function creates one React component per column. Give it a
 property name and a function that renders the input. For example, a list
 of items with a text property called `name` might define this column.
 
@@ -156,9 +158,27 @@ The editor can use two different scopes for validation.
 | Remove items | Filter the array once. Forget errors and blur flags for the removed IDs. |
 | Submit | Validate every applicable field in every nonblank item, including items with no mounted inputs. |
 
+The collection name binds three operations to the same top-level field.
+Edits and deletions read the latest array from the form, write the new array
+and merge changed error channels into its metadata. Cells and the summary
+use the returned `selectErrors` selector. Keeping this binding in
+`createEditableCollection` prevents editors from accidentally reading one
+field and clearing errors on another. The feature owns the validation rules.
+
 In TanStack Form, `dontValidate: true` skips automatic validation for that
-write. The edit handler must still run the relevant checks. If changing one
-field affects another, revalidate both. Copying the array still takes work
+write. The shared handler checks the edited field when its policy is
+`'validate'`. Fields marked `'editOnly'` still receive server messages and
+participate in blur tracking and cleanup. Editing either kind clears that
+field's server message and row notices while preserving other field errors.
+A blank placeholder clears the entire row. For coupled fields, declare direct dependencies
+with `revalidateOnChange`. For example, `{ stockItem: ['quantity'] }` checks the
+existing quantity against new stock availability. By default, revalidation keeps the dependent field's server error and blur history.
+Use `invalidateDependentError` when the server rejection refers to an identity that changed.
+For example, a different product or unit invalidates the old stock line's quantity
+rejection. A refreshed label or availability for the same IDs keeps it.
+List each affected field explicitly. Revalidation does not cascade.
+
+Copying the array still takes work
 proportional to its length, but unchanged items keep their object references.
 
 ### How can one field hold many errors?
@@ -384,8 +404,9 @@ heading far above the viewport. Keep the summary and its navigation
 button inline with the totals and commands in the fixed action bar.
 Allow them to wrap when space runs out so they stay visible while scrolling.
 When row selection replaces the save buttons with bulk actions, keep
-the same summary mounted. Remounting it can replay focus recovery for
-an earlier submission and pull the user away from their selection.
+the same summary mounted. The table hook keeps a reference to the last handled
+submission. The summary calls `useCollectionErrorRecovery` with this reference
+so corrections update the summary independently of the table. Selection changes must never send focus back to an earlier error.
 
 Reserve space below the table for the actual height of the bar. Messages
 and wrapped buttons can make it taller on small screens. Limit the height
@@ -415,14 +436,20 @@ A virtualized table renders only a subset of its rows. Searching the page
 for the first invalid input could skip row 120 entirely. Use form state to
 choose the row, then use the page to find the control inside it.
 
-1. After the submit attempt finishes and controls are enabled, check for
-   an invalid input in the current form's header. It takes priority.
-2. Otherwise, resolve the first invalid item's ID to its current index.
+1. On submission, give the first enabled invalid input in the form header
+   priority over row errors.
+   Explicit row navigation skips unrelated header errors. If a required
+   selection disables the row picker, pass its prerequisite control as
+   `prerequisiteRef` until the picker is enabled. For example, Transfer
+   directs the user to the source warehouse first.
+2. Resolve the first invalid item's ID to its current index.
    If the row is missing, ask the virtualizer to **pin** it. Pinning adds
    that row to the rendered set even outside the visible range.
-3. On the next animation frame, look inside that row for the first input
+3. On the next animation frame, look inside that row for the first enabled input
    marked `aria-invalid="true"`. This gives React a chance to mount the row
-   and a closing confirmation dialog a chance to release focus.
+   and a closing confirmation dialog a chance to release focus. Check
+   whether header and row controls are enabled in that frame, since a
+   combobox can still be disabled during the submit layout effect.
 4. Focus the control with `preventScroll: true`, then scroll it into view
    once. If the control is missing, cannot receive focus, or only notices
    remain, focus the summary instead.
@@ -508,13 +535,18 @@ The [validation visibility rules](forms.md#validation--ux-model) can be
 expressed as a simple decision for one input.
 
 ```ts
-const hasBlurred = useSelector(blurredFields, (keys) => keys.has(fieldKey));
-const showClientError = hasBlurred || submissionAttempts > 0;
+const hasBlurred = useSelector(blurredFields, (state) => state.blurred.has(fieldKey));
+const submitted = useSelector(blurredFields, (state) => state.submittedIds?.has(clientId));
+const showClientError = hasBlurred || (submitted ?? submissionAttempts > 0);
 const visibleError = serverError ?? (showClientError ? clientError : undefined);
 ```
 
 The form owns the values, validation messages and submit count.
-`blurredFields` stores only the keys of inputs that have blurred.
+Editors where changing one input can validate another can call
+`recordSubmission(rows)` before validation. This records the IDs present at
+that attempt, including unmounted rows. The cell and the summary both wait
+for blur or a new submission before revealing errors on later additions.
+Without this snapshot the editor uses its form-wide attempt count.
 Correcting a value clears its error while preserving its blur history.
 
 ### Why use a separate TanStack store?
@@ -543,13 +575,12 @@ tells React to render it again?
 | `useRef` in the form | Updating the ref silently records the key. The message can stay hidden until another render. | Data that doesn't need to update the screen |
 | TanStack Store with a selector per input | Each subscriber can check its flag. React only needs to render the subscribers whose result changed. | Repeating inputs that share history and can unmount |
 
-### What does `createEntryBlurStore` do?
+### What does `createCollectionBlurStore` do?
 
-This function creates a TanStack store containing a set of blurred input
-keys and three actions that update the set. Each form keeps its own instance.
+This function creates a TanStack store with blurred input keys and optional submitted row IDs. Each form keeps its own instance.
 
 ```ts
-const [blurredFields] = useState(createEntryBlurStore);
+const [blurredFields] = useState(createCollectionBlurStore);
 ```
 
 Here `useState` keeps the same store instance across renders. TanStack
@@ -558,7 +589,9 @@ store's `setState` function to record the first blur.
 
 ```ts
 function mark(key: string) {
-  setState((keys) => (keys.has(key) ? keys : new Set(keys).add(key)));
+  setState((state) => state.blurred.has(key)
+    ? state
+    : { ...state, blurred: new Set(state.blurred).add(key) });
 }
 ```
 
@@ -569,7 +602,7 @@ change. Repeated blurs return the original set because the flag is already true.
 ### How does each input subscribe?
 
 ```ts
-const hasBlurred = useSelector(blurredFields, (keys) => keys.has(fieldKey));
+const hasBlurred = useSelector(blurredFields, (state) => state.blurred.has(fieldKey));
 const onBlur = () => blurredFields.actions.mark(fieldKey);
 ```
 
@@ -593,7 +626,8 @@ custom `useEntryBlur` hook and a map of listeners are unnecessary. See the
 | Input mounts | Subscribe to the store and select its flag | Restore the current state and listen for changes |
 | Input loses focus | Call `actions.mark(key)` | Reveal this input’s errors after the first blur |
 | Input temporarily unmounts | Unsubscribe and keep the flag | Restore the same behavior when the input returns |
-| Item is deleted | Call `actions.forget(keys)` for its inputs | Remove obsolete history without affecting other items |
+| Submission starts in a row-scoped editor | Call `actions.recordSubmission(rows)` | Reveal errors only for the rows present at this attempt |
+| Item is deleted | Call `actions.forget(keys, ids)` for its inputs | Remove obsolete history without affecting other items |
 | Submission fails | Keep the flags | Let the user continue correcting the same values |
 | Form resets to a new starting point | Reset the store and the form together | Start fresh even when the new values reuse the same keys |
 

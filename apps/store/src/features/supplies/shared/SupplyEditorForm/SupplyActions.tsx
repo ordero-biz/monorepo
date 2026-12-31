@@ -123,7 +123,8 @@ export const SupplyActions = ({
                   </Typography>
                   <Typography variant="body1">
                     <strong>
-                      This action cannot be undone. The supply will no longer be
+                      This action cannot be undone. The products will be added
+                      to the warehouse stock and the supply will no longer be
                       editable.
                     </strong>
                   </Typography>

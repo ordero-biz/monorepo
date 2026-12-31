@@ -15,14 +15,18 @@ import type {
 export const getReceivedTransferEntries = (
   transferEntries: TransferEntry[],
   receivedEntries: ReceiveTransferEntryFormValues[]
-): ReceivedTransferEntry[] =>
-  receivedEntries.flatMap(({ entryId, receivedQuantity }) => {
-    const entry = transferEntries.find(({ id }) => id === entryId);
+): ReceivedTransferEntry[] => {
+  const byId = new Map(
+    transferEntries.map((entry) => [String(entry.id), entry])
+  );
+  return receivedEntries.flatMap(({ clientId, receivedQuantity }) => {
+    const entry = byId.get(clientId);
 
     return entry && receivedQuantity !== undefined
       ? [{ entry, receivedQuantity }]
       : [];
   });
+};
 
 export const getReceiveTransferEntries = (
   transfer: TransferDetails,
@@ -30,7 +34,7 @@ export const getReceiveTransferEntries = (
   surplusUnitCosts: ReceiveSurplusUnitCost[] = []
 ): AcceptTransferEntryData[] => {
   const receivedByEntryId = new Map(
-    value.entries.map((entry) => [entry.entryId, entry.receivedQuantity])
+    value.entries.map((entry) => [entry.clientId, entry.receivedQuantity])
   );
   const surplusUnitCostByEntryId = new Map(
     surplusUnitCosts.map((item) => [item.entryId, item.surplusUnitCost])
@@ -43,7 +47,7 @@ export const getReceiveTransferEntries = (
       transferEntryId: entry.id,
       sentQuantity: entry.quantity,
       // Submit validation guarantees a received quantity for every entry.
-      receivedQuantity: receivedByEntryId.get(entry.id) ?? 0,
+      receivedQuantity: receivedByEntryId.get(String(entry.id)) ?? 0,
       ...(surplusUnitCost === undefined ? {} : { surplusUnitCost }),
     };
   });

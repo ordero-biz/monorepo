@@ -11,6 +11,7 @@ const product: ProductGroupDetails = {
   category: {
     id: 2,
     name: 'Apparel',
+    status: 'ACTIVE',
     createdAt: '2026-07-01T07:20:30.291Z',
   },
 };
@@ -33,7 +34,7 @@ describe('getProductUpdateChanges', () => {
     expect(
       getProductUpdateChanges({
         formValue: {
-          category: { id: 2, name: 'Apparel' },
+          category: { id: 2, name: 'Apparel', status: 'ACTIVE' },
           description: '   ',
           name: product.name,
         },
@@ -62,7 +63,7 @@ describe('getProductUpdateChanges', () => {
     expect(
       getProductUpdateChanges({
         formValue: {
-          category: { id: 2, name: 'Apparel' },
+          category: { id: 2, name: 'Apparel', status: 'ACTIVE' },
           description: '   ',
           name: product.name,
         },

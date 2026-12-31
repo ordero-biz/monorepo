@@ -10,8 +10,12 @@ import {
 
 const rice: SurplusEntryFormValues = {
   clientId: 'existing-1',
-  productVariant: { id: 11, name: 'Rice', sku: 'RICE' },
-  unitOfMeasurement: { id: 3, name: 'Bag', symbol: 'bag', status: 'ACTIVE' },
+  productVariant: {
+    id: 11,
+    name: 'Rice',
+    sku: 'RICE',
+    unitOfMeasurement: { id: 3, name: 'Bag', symbol: 'bag', status: 'ACTIVE' },
+  },
   quantity: 2,
   unitCost: 5,
   comment: '',

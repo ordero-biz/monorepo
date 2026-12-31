@@ -1,5 +1,6 @@
 import type { ApiResult } from '@ordero/api-types';
 import type { ReactNode, Ref } from 'react';
+import type { CollectionBlurStore } from '@/lib/components/EditableCollection';
 import type { LossDetails, LossStatus } from '@/lib/domain/losses/types';
 import type {
   WarehouseProductSelection,
@@ -40,7 +41,9 @@ export type UseSubmitLossFormArgs = {
   onSaved: (loss: LossDetails) => Promise<void> | void;
 };
 
+export type LossTableRow = Pick<LossEntryFormValues, 'clientId' | 'stockItem'>;
 export type LossEditorFormProps = {
+  blurredFields: CollectionBlurStore;
   form: LossForm;
   submit: ReturnType<typeof useSubmitLossForm>['submit'];
   submitDisabled?: boolean;
@@ -69,7 +72,7 @@ export type WarehouseChangeDialogProps = {
 
 export type LossEntriesProps = {
   disabled: boolean;
-  entries: LossEntryFormValues[];
+  blurredFields: CollectionBlurStore;
   form: LossForm;
   pendingIntent: LossSubmitIntent | null;
   onComplete: () => void;
@@ -77,6 +80,7 @@ export type LossEntriesProps = {
 
 export type LossActionsProps = {
   count: number;
+  errorSummary?: ReactNode;
   deleteDisabled?: boolean;
   selectedCount: number;
   onClearSelection: () => void;

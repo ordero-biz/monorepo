@@ -1,7 +1,7 @@
 import type { TransferDetails } from '@/lib/domain/transfers/types';
+import { getStockItemKey } from '@/lib/domain/warehouses/stockSelection';
 import type { TransferEntryFormValues } from '../types';
 import {
-  getStockItemKey,
   getTransferEntriesPayload,
   getTransferFormDefaults,
   hasOnlyBlankTransferEntry,

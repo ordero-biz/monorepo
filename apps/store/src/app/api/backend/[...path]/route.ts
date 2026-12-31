@@ -1,6 +1,6 @@
 import { clearAuthCookie, getTokenFromRequest } from '@ordero/next-api/server';
 import { type NextRequest, NextResponse } from 'next/server';
-import { fetchBackendResponse } from '@/lib/server/fetch';
+import { sendBackendRequest } from '@/lib/server/fetch';
 
 type BackendRouteContext = {
   params: Promise<{
@@ -25,7 +25,7 @@ const handleBackendRequest = async (
   }
 
   const { path } = await context.params;
-  const result = await fetchBackendResponse({
+  const result = await sendBackendRequest({
     path: path.join('/'),
     search: request.nextUrl.search,
     token,
@@ -37,18 +37,33 @@ const handleBackendRequest = async (
   });
 
   if (!result.ok) {
-    const response = NextResponse.json(result.error, {
+    return NextResponse.json(result.error, {
       status: result.error.status,
     });
+  }
 
-    if (result.error.status === 401) {
+  if (!result.response.ok) {
+    const headers = new Headers();
+    const contentType = result.response.headers.get('content-type');
+
+    if (contentType) {
+      headers.set('content-type', contentType);
+    }
+
+    const response = new NextResponse(result.response.body, {
+      status: result.response.status,
+      statusText: result.response.statusText,
+      headers,
+    });
+
+    if (result.response.status === 401) {
       clearAuthCookie(response);
     }
 
     return response;
   }
 
-  return result.data;
+  return result.response;
 };
 
 export const GET = handleBackendRequest;

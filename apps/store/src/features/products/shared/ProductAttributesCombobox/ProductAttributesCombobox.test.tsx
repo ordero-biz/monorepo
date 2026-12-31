@@ -237,6 +237,26 @@ it('disables confirmation until values have loaded and keeps the warning visible
   );
 });
 
+it('explains and disables confirmation when the latest status is unsupported', async () => {
+  const user = userEvent.setup();
+  vi.mocked(getAttribute).mockResolvedValue({
+    ok: true,
+    data: {
+      ...draftDetails,
+      status: 'ARCHIVED' as typeof draftDetails.status,
+    },
+  });
+  const { onValueChange } = setup();
+  const dialog = await openReview(user);
+  expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+    'This attribute cannot be activated or selected here.'
+  );
+  expect(
+    within(dialog).getByRole('button', { name: 'Activate and select' })
+  ).toBeDisabled();
+  expect(onValueChange).not.toHaveBeenCalled();
+});
+
 it.each([
   'details',
   'values',

@@ -1,9 +1,14 @@
+import {
+  createAttributeValueWireFieldMapper,
+  mapAttributeValuesRowConflictError,
+} from '@/features/attributes/shared/errorMapping';
 import { createAttributeValues } from '@/lib/client/api/attributes';
 import {
   ATTRIBUTE_STATUS,
   ATTRIBUTE_VALUE_STATUS,
 } from '@/lib/domain/attributes/constants';
 import type { AttributeStatus } from '@/lib/domain/attributes/types';
+import { mapApiFormError } from '@/lib/utils/form/error/mapApiFormError';
 import type {
   AttributeValueFormValue,
   CreateAttributeValuesFormValues,
@@ -23,31 +28,30 @@ type NormalizeAttributeValuesArgs = {
 const normalizeAttributeValues = ({
   attributeStatus,
   attributeValues,
-}: NormalizeAttributeValuesArgs) =>
-  attributeValues
-    .map((attributeValue) => ({
-      name: attributeValue.value.trim(),
-      sortOrder: 0,
-      status:
-        attributeStatus === ATTRIBUTE_STATUS.DRAFT
-          ? ATTRIBUTE_VALUE_STATUS.DRAFT
-          : attributeValue.status,
-    }))
-    .filter((attributeValue) => attributeValue.name);
+}: NormalizeAttributeValuesArgs) => {
+  const submittedFormIndices: number[] = [];
+  const normalizedValues = attributeValues.flatMap((attributeValue, index) => {
+    const trimmedName = attributeValue.value.trim();
 
-const mapAttributeValueFieldErrors = (
-  fieldErrors: Record<string, string> | undefined
-) => {
-  if (!fieldErrors) {
-    return undefined;
-  }
+    if (!trimmedName) {
+      return [];
+    }
 
-  return Object.fromEntries(
-    Object.entries(fieldErrors).map(([fieldName, errorMessage]) => [
-      fieldName.replace(/^(attributeValues\[\d+\])\.name$/, '$1.value'),
-      errorMessage,
-    ])
-  );
+    submittedFormIndices.push(index);
+
+    return [
+      {
+        name: trimmedName,
+        sortOrder: 0,
+        status:
+          attributeStatus === ATTRIBUTE_STATUS.DRAFT
+            ? ATTRIBUTE_VALUE_STATUS.DRAFT
+            : attributeValue.status,
+      },
+    ];
+  });
+
+  return { normalizedValues, submittedFormIndices };
 };
 
 export const submitCreateAttributeValues = async ({
@@ -55,21 +59,29 @@ export const submitCreateAttributeValues = async ({
   attributeStatus,
   value,
 }: SubmitCreateAttributeValuesArgs) => {
+  const { normalizedValues, submittedFormIndices } = normalizeAttributeValues({
+    attributeStatus,
+    attributeValues: value.attributeValues,
+  });
   const result = await createAttributeValues({
     attributeId,
-    attributeValues: normalizeAttributeValues({
-      attributeStatus,
-      attributeValues: value.attributeValues,
-    }),
+    attributeValues: normalizedValues,
   });
 
   if (!result.ok) {
+    const rowConflictError = mapAttributeValuesRowConflictError(
+      result.error,
+      value.attributeValues
+    );
+
     return {
       ok: false,
-      error: {
-        fieldErrors: mapAttributeValueFieldErrors(result.error.fieldErrors),
-        formError: result.error.message,
-      },
+      error:
+        rowConflictError ??
+        mapApiFormError(result.error, {
+          fieldNameMap:
+            createAttributeValueWireFieldMapper(submittedFormIndices),
+        }),
     } as const;
   }
 

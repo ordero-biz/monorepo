@@ -63,6 +63,34 @@ describe('useEditableTableRows', () => {
     expect(result.current.deleteRows).toBe(initialDeleteRows);
   });
 
+  it('blocks both append actions without scheduling a scroll during submission', () => {
+    const pushRow = vi.fn();
+    const button = document.createElement('button');
+    button.scrollIntoView = vi.fn();
+    const { result, rerender } = renderHook(
+      ({ count, submitting }) =>
+        useEditableTableRows<TestRow>({
+          rowsCount: count,
+          getRows: () => [createEmptyRow('initial')],
+          isSubmitting: () => submitting,
+          pushRow,
+          removeRow: vi.fn(),
+          createEmptyRow,
+          hasOnlyBlankRow,
+          clearSelection: vi.fn(),
+        }),
+      { initialProps: { count: 1, submitting: true } }
+    );
+    result.current.addRowButtonRef.current = button;
+    result.current.appendRow();
+    result.current.appendRowAndScroll();
+    expect(pushRow).not.toHaveBeenCalled();
+    rerender({ count: 2, submitting: false });
+    expect(button.scrollIntoView).not.toHaveBeenCalled();
+    result.current.appendRow();
+    expect(pushRow).toHaveBeenCalledWith(createEmptyRow('new-0'));
+  });
+
   it('deletes multiple rows in reverse index order and clears selection', async () => {
     let rows: TestRow[] = [
       { clientId: 'a', label: 'Item A' },

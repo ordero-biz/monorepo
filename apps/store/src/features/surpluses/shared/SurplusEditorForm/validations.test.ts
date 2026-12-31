@@ -11,8 +11,12 @@ import {
 
 const completeEntry: SurplusEntryFormValues = {
   ...createEmptySurplusEntry('new-1'),
-  productVariant: { id: 11, name: 'Jasmine Rice 5kg', sku: 'RICE-5KG' },
-  unitOfMeasurement: { id: 2, name: 'Bag', symbol: 'bag', status: 'ACTIVE' },
+  productVariant: {
+    id: 11,
+    name: 'Jasmine Rice 5kg',
+    sku: 'RICE-5KG',
+    unitOfMeasurement: { id: 2, name: 'Bag', symbol: 'bag', status: 'ACTIVE' },
+  },
   quantity: 20,
   unitCost: 28,
   comment: ' New batch ',

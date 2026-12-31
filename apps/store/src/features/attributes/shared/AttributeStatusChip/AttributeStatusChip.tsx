@@ -7,18 +7,12 @@ const statusLabels = {
   [ATTRIBUTE_STATUS.DRAFT]: 'Draft',
 } as const;
 
-export const AttributeStatusChip = ({ status }: AttributeStatusChipProps) => {
-  if (!status) {
-    return null;
-  }
-
-  return (
-    <Chip
-      color={status === ATTRIBUTE_STATUS.ACTIVE ? 'primary' : 'warning'}
-      size="s"
-      variant="soft"
-    >
-      {statusLabels[status]}
-    </Chip>
-  );
-};
+export const AttributeStatusChip = ({ status }: AttributeStatusChipProps) => (
+  <Chip
+    color={status === ATTRIBUTE_STATUS.ACTIVE ? 'primary' : 'warning'}
+    size="s"
+    variant="soft"
+  >
+    {statusLabels[status]}
+  </Chip>
+);
