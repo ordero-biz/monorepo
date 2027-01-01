@@ -177,4 +177,57 @@ describe('useUpdateSupplyForm', () => {
     expect(await screen.findByText('Could not save the supply.')).toBeVisible();
     expect(hookProps.onUpdated).not.toHaveBeenCalled();
   });
+
+  it('skips onVersionConflict for non-version 409 domain errors like SUPPLY_NUMBER_ALREADY_EXISTS', async () => {
+    submitUpdateSupplyMock.mockResolvedValue({
+      ok: false,
+      error: {
+        status: 409,
+        message: 'Supply with this number already exists.',
+        code: 'SUPPLY_NUMBER_ALREADY_EXISTS',
+      },
+    });
+    const user = userEvent.setup();
+    const { hookProps } = setup({
+      hookProps: {
+        supply,
+        intent: 'draft',
+        supplyNumber: 'SUP-002',
+        onUpdated: vi.fn(),
+        onVersionConflict: vi.fn(),
+      },
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Submit' }));
+
+    await waitFor(() => expect(submitUpdateSupplyMock).toHaveBeenCalled());
+    expect(hookProps.onVersionConflict).not.toHaveBeenCalled();
+    expect(hookProps.onUpdated).not.toHaveBeenCalled();
+  });
+
+  it('calls onVersionConflict for version 409 conflicts', async () => {
+    submitUpdateSupplyMock.mockResolvedValue({
+      ok: false,
+      error: {
+        status: 409,
+        message: 'Supply was modified by another user.',
+        code: 'OPTIMISTIC_LOCK_CONFLICT',
+      },
+    });
+    const user = userEvent.setup();
+    const { hookProps } = setup({
+      hookProps: {
+        supply,
+        intent: 'draft',
+        supplyNumber: 'SUP-002',
+        onUpdated: vi.fn(),
+        onVersionConflict: vi.fn(),
+      },
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Submit' }));
+
+    await waitFor(() => expect(hookProps.onVersionConflict).toHaveBeenCalled());
+    expect(hookProps.onUpdated).not.toHaveBeenCalled();
+  });
 });

@@ -8,5 +8,10 @@ export {
   type CollectionBlurStore,
   createCollectionBlurStore,
 } from './utils/collectionBlur';
+export {
+  createEntryErrors,
+  hasEntryErrors,
+  isEntryErrors,
+} from './utils/collectionErrors';
 export { createEditableCollection } from './utils/createEditableCollection';
 export { compareCollectionRows } from './utils/sameRows';
