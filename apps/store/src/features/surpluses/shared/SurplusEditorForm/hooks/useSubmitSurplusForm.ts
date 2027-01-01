@@ -4,7 +4,14 @@ import type { ApiResult } from '@ordero/api-types';
 import { useToastManager } from '@ordero/ui';
 import { useForm } from '@tanstack/react-form';
 import { useState } from 'react';
-import { createCollectionBlurStore } from '@/lib/components/EditableCollection';
+import {
+  createCollectionBlurStore,
+  mapCollectionApiError,
+} from '@/lib/components/EditableCollection';
+import {
+  API_ERROR_CODES,
+  API_ERROR_MESSAGES,
+} from '@/lib/constants/apiErrorCodes';
 import { SURPLUS_STATUS } from '@/lib/domain/surpluses/constants';
 import type {
   SurplusDetails,
@@ -12,7 +19,21 @@ import type {
 } from '@/lib/domain/surpluses/types';
 import type { SurplusFormValues, SurplusSubmitIntent } from '../types';
 import { isBlankSurplusEntry } from '../utils/entries';
-import { mapSurplusFieldErrors } from '../utils/entryCollection';
+import {
+  getSurplusEntryVariantId,
+  mapSurplusFieldErrors,
+} from '../utils/entryCollection';
+
+const SURPLUS_CODE_MAP = {
+  [API_ERROR_CODES.INVENTORY_SURPLUS_NUMBER_ALREADY_EXISTS]: 'surplusNumber',
+} as const;
+
+const SURPLUS_DUPLICATE_ENTRY_ERROR = {
+  code: API_ERROR_CODES.INVENTORY_SURPLUS_ENTRY_DUPLICATED_IN_REQUEST,
+  field: 'productVariant',
+  getKey: getSurplusEntryVariantId,
+  message: API_ERROR_MESSAGES.INVENTORY_SURPLUS_ENTRY_DUPLICATED_IN_REQUEST,
+} as const;
 
 type UseSubmitSurplusFormArgs = {
   defaultValues: SurplusFormValues;
@@ -68,19 +89,21 @@ export const useSubmitSurplusForm = ({
       }
 
       if (!result.ok) {
-        formApi.setErrorMap({
-          onSubmit: {
-            fields: mapSurplusFieldErrors({
-              fieldErrors: result.error.fieldErrors,
-              submittedEntryIds,
-              currentEntries: formApi.state.values.surplusEntries,
-            }),
-          },
+        const { fields, formError } = mapCollectionApiError({
+          error: result.error,
+          formApi,
+          collectionName: 'surplusEntries',
+          mapFieldErrors: mapSurplusFieldErrors,
+          submittedEntryIds,
+          currentEntries: formApi.state.values.surplusEntries,
+          codeMap: SURPLUS_CODE_MAP,
+          duplicateEntry: SURPLUS_DUPLICATE_ENTRY_ERROR,
+          fallbackMessage: 'Could not save the surplus.',
         });
-        addToast({
-          description: result.error.message || 'Could not save the surplus.',
-          type: 'error',
-        });
+        formApi.setErrorMap({ onSubmit: { fields } });
+        if (formError) {
+          addToast({ description: formError, type: 'error' });
+        }
         return;
       }
 

@@ -21,6 +21,7 @@ import {
   isBlankSurplusEntry,
 } from './utils/entries';
 import {
+  clearResolvedDuplicateProductErrors,
   editEntry,
   removeEntries,
   selectErrors,
@@ -77,7 +78,10 @@ export const SurplusEntries = ({
     isSubmitting: () => form.state.isSubmitting,
     pushRow: (entry) =>
       form.pushFieldValue('surplusEntries', entry, { dontValidate: true }),
-    removeRows: (ids) => removeEntries({ form, ids, blurredFields }),
+    removeRows: (ids) => {
+      removeEntries({ form, ids, blurredFields });
+      clearResolvedDuplicateProductErrors(form);
+    },
     createEmptyRow: createEmptySurplusEntry,
     hasOnlyBlankRow: hasOnlyBlankSurplusEntry,
   });
@@ -87,7 +91,12 @@ export const SurplusEntries = ({
       getColumns({
         store: form.store,
         blurredFields,
-        onEdit: (change) => editEntry(form, change),
+        onEdit: (change) => {
+          editEntry(form, change);
+          if (change.field === 'productVariant') {
+            clearResolvedDuplicateProductErrors(form);
+          }
+        },
         onDeleteEntry: deleteEntry,
       }),
     [deleteEntry, form, blurredFields]
