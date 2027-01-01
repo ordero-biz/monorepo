@@ -6,7 +6,7 @@ import { entryMessage } from '@/lib/components/EditableCollection';
 import { REQUIRED_VARIANT_ATTRIBUTE_MESSAGE } from './constants';
 import type { ProductVariantDetailsProps } from './types';
 import { getProductVariantAttributeValues } from './utils/productGeneration';
-import { variantControlId } from './utils/productVariantErrors';
+import { variantControlId } from './utils/productVariantErrorRecovery';
 import { selectVariantErrors } from './utils/variantCollection';
 
 export const ProductVariantAttributes = ({

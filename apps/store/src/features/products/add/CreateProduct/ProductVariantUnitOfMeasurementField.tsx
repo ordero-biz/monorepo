@@ -1,5 +1,5 @@
 import { ProductUnitOfMeasurementCombobox } from '../../shared/ProductUnitOfMeasurementCombobox';
-import { variantControlId } from './utils/productVariantErrors';
+import { variantControlId } from './utils/productVariantErrorRecovery';
 import { createVariantCell } from './variantCells';
 
 export const ProductVariantUnitOfMeasurementField = createVariantCell(

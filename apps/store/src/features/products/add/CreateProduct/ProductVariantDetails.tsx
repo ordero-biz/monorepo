@@ -4,7 +4,7 @@ import { ProductImageDropzone } from './ProductImageDropzone';
 import { ProductVariantAttributes } from './ProductVariantAttributes';
 import type { ProductVariantDetailsProps } from './types';
 
-import { variantControlId } from './utils/productVariantErrors';
+import { variantControlId } from './utils/productVariantErrorRecovery';
 import { createVariantCell } from './variantCells';
 
 const Description = createVariantCell(

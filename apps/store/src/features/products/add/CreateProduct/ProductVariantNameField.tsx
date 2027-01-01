@@ -1,5 +1,5 @@
 import { TextField } from '@ordero/ui';
-import { variantControlId } from './utils/productVariantErrors';
+import { variantControlId } from './utils/productVariantErrorRecovery';
 import { createVariantCell } from './variantCells';
 
 export const ProductVariantNameField = createVariantCell(

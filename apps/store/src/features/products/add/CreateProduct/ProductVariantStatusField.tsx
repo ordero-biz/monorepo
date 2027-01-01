@@ -2,7 +2,7 @@ import { Select } from '@ordero/ui';
 import { createContext, use } from 'react';
 import { PRODUCT_STATUS } from '@/lib/domain/products/constants';
 import type { ProductStatus } from '@/lib/domain/products/types';
-import { variantControlId } from './utils/productVariantErrors';
+import { variantControlId } from './utils/productVariantErrorRecovery';
 import { createVariantCell } from './variantCells';
 
 export const ProductStatusContext = createContext<ProductStatus>(

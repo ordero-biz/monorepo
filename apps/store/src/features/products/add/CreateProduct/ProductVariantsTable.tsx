@@ -17,7 +17,7 @@ import {
   firstInvalidVariantControlId,
   getInvalidProductVariantIndexes,
   productVariantDetailFields,
-} from './utils/productVariantErrors';
+} from './utils/productVariantErrorRecovery';
 import {
   createVariantEditor,
   selectVariantErrors,

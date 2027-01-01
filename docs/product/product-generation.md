@@ -447,6 +447,11 @@ coverage; this documentation change does not represent a new test run.
   cover required fields, limits, and duplicates.
 - [Workflow tests](../../apps/store/src/features/products/add/CreateProduct/CreateProduct.test.tsx)
   cover generation modes, shared editing, cancellation, attribute changes, and submission.
+- [Variant error recovery](../../apps/store/src/features/products/add/CreateProduct/utils/productVariantErrorRecovery.ts)
+  identifies rows with hidden errors and resolves the first invalid control in
+  column order. Keep this order aligned with the table when changing columns.
+- [Recovery tests](../../apps/store/src/features/products/add/CreateProduct/utils/productVariantErrorRecovery.test.ts)
+  check which details open and which control receives focus.
 - [Variant table tests](../../apps/store/src/features/products/add/CreateProduct/ProductVariantsTable.test.tsx)
   cover hidden-error expansion, applying attributes without validation, virtualization,
   retained focus, and submission of the full collection.

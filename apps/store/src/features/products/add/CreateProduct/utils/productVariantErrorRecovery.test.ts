@@ -2,7 +2,7 @@ import {
   firstInvalidVariantControlId,
   getInvalidProductVariantIndexes,
   variantControlId,
-} from './productVariantErrors';
+} from './productVariantErrorRecovery';
 
 const group = (...keys: string[]) => ({
   cells: new Map(keys.map((key) => [key, 'Invalid'])),
