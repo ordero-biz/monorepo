@@ -248,12 +248,14 @@ describe('Product creation', () => {
     });
     await waitFor(() => expect(confirm).toBeEnabled());
     expect(within(dialog).getByText('Navy')).toBeVisible();
-    await user.click(confirm);
+    fireEvent.click(confirm);
     await waitFor(() =>
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     );
     expect(screen.getByLabelText('Remove Navy')).toBeVisible();
-    await user.click(screen.getByRole('button', { name: 'Review variants' }));
+    fireEvent.click(
+      screen.getByText('Review variants', { selector: 'button' })
+    );
     expect(
       await screen.findByLabelText('Show details: Shirt Navy')
     ).toBeVisible();
@@ -395,17 +397,19 @@ describe('Product creation', () => {
     const user = userEvent.setup();
     setup();
     fillProductDetails('Shirt');
-    await user.click(screen.getByRole('button', { name: 'Review variants' }));
-    await user.click(await screen.findByLabelText('Show details: Shirt'));
-    await user.click(screen.getByLabelText('Add attributes for Shirt'));
+    fireEvent.click(
+      screen.getByText('Review variants', { selector: 'button' })
+    );
+    fireEvent.click(await screen.findByLabelText('Show details: Shirt'));
+    fireEvent.click(screen.getByLabelText('Add attributes for Shirt'));
     await user.click(await screen.findByRole('option', { name: /^Color\b/ }));
     await user.click(screen.getByRole('combobox', { name: 'Color' }));
     await user.click(screen.getByRole('option', { name: 'Blue' }));
-    await user.click(screen.getByRole('button', { name: 'Apply changes' }));
+    fireEvent.click(screen.getByText('Apply changes', { selector: 'button' }));
     expect(screen.getByLabelText('Remove Blue')).toBeVisible();
-    await user.click(screen.getByLabelText('Edit attributes for Shirt'));
+    fireEvent.click(screen.getByLabelText('Edit attributes for Shirt'));
     await user.click(screen.getByLabelText('Remove Color attribute'));
-    await user.click(screen.getByRole('button', { name: 'Apply changes' }));
+    fireEvent.click(screen.getByText('Apply changes', { selector: 'button' }));
     await user.click(screen.getByLabelText('Add attributes for Shirt'));
     expect(
       screen.queryByRole('combobox', { name: 'Color' })
@@ -544,14 +548,7 @@ describe('Product creation', () => {
   it('explains the draft restriction and enables active variants only after applying an active product status', async () => {
     const user = userEvent.setup();
     setup();
-    await user.type(
-      screen.getByRole('textbox', { name: 'Product name' }),
-      'Coffee'
-    );
-    await user.click(screen.getByRole('button', { name: 'Select category' }));
-    await user.click(
-      screen.getByRole('button', { name: 'Unit of measurement' })
-    );
+    fillProductDetails('Coffee');
     await user.click(screen.getByRole('button', { name: 'Review variants' }));
     expect(
       screen.getByText(

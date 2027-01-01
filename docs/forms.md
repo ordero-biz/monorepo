@@ -223,8 +223,10 @@ and [correction benchmarks](form-performance.md#interaction-budgets).
   The `fields` map
   must include every row property except `clientId`. Use `'validate'` for keys
   in the feature validator and `'editOnly'` for the remaining keys, such as
-  comments. Register `validateEntries` on the array. Use
-  `editEntry` for targeted changes and `removeEntries` for deletion by ID.
+  comments. For row-local validation, register `validateEntries` on the array.
+  If a form-level `onDynamic` validator owns the errors, pair `selectFormErrors`
+  with [`updateFormErrors`](form-concepts.md#who-owns-incremental-form-errors).
+  Use `editEntry` for targeted changes and `removeEntries` for deletion by ID.
   Loss and Transfer record the IDs present at each submission with `blurredFields.actions.recordSubmission(rows)` so an earlier attempt cannot reveal a newly added row's untouched errors.
   See [validation scopes](form-concepts.md#editing-and-validating-a-collection).
 - **Subscriptions.** Bind `createCollectionCells` once in the feature's

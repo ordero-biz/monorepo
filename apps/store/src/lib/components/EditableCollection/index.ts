@@ -13,12 +13,6 @@ export {
   type CollectionBlurStore,
   createCollectionBlurStore,
 } from './utils/collectionBlur';
-export {
-  createEntryErrors,
-  entryMessage,
-  hasEntryErrors,
-  isEntryErrors,
-  updateErrors,
-} from './utils/collectionErrors';
+export { entryMessage, isEntryErrors } from './utils/collectionErrors';
 export { createEditableCollection } from './utils/createEditableCollection';
 export { compareCollectionRows } from './utils/sameRows';

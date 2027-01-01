@@ -3,7 +3,7 @@ import type {
   ProductCommonValues,
   ProductVariantsCreationFormApi,
 } from '../types';
-import { clearVariantStatusErrors } from './variantCollection';
+import { variantCollection } from './variantCollection';
 
 type UpdateProductDetailsArgs = {
   form: ProductVariantsCreationFormApi;
@@ -35,8 +35,9 @@ export const updateProductDetails = ({
         ),
         { dontValidate: true }
       );
-      clearVariantStatusErrors(
+      variantCollection.clearFieldErrors(
         form,
+        'status',
         variants
           .filter((v) => v.status === PRODUCT_STATUS.ACTIVE)
           .map((v) => v.clientId)

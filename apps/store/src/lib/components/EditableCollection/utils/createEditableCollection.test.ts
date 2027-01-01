@@ -61,6 +61,58 @@ describe('editable collection', () => {
     expectTypeOf(wrongRow).not.toExtend<BoundForm>();
   });
 
+  it('batches form-owned messages and clears their source with the last error', () => {
+    const { form, updateFormErrors, selectFormErrors } = setup();
+    const write = vi.spyOn(form, 'setFieldMeta');
+    updateFormErrors(form, (setError) => {
+      setError('a', 'amount', 'Duplicate');
+      setError('b', 'amount', 'Duplicate');
+    });
+    const original = selectFormErrors(form.state);
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(form.getFieldMeta('items')?.errorSourceMap.onDynamic).toBe('form');
+    updateFormErrors(form, (setError) => setError('a', 'amount', 'Duplicate'));
+    expect(write).toHaveBeenCalledTimes(1);
+    updateFormErrors(form, (setError) => setError('a', 'amount', undefined));
+    expect(entryMessage(original, 'a.amount')).toBe('Duplicate');
+    const current = selectFormErrors(form.state);
+    expect(entryMessage(current, 'a.amount')).toBeUndefined();
+    expect(entryMessage(current, 'b.amount')).toBe('Duplicate');
+    updateFormErrors(form, (setError) => setError('b', 'amount', undefined));
+    expect(selectFormErrors(form.state).onChange).toBeUndefined();
+    expect(
+      form.getFieldMeta('items')?.errorSourceMap.onDynamic
+    ).toBeUndefined();
+  });
+
+  it('keeps server errors separate from form validation and clears only edited rows', () => {
+    const {
+      form,
+      reject,
+      mapFieldErrors,
+      updateFormErrors,
+      selectFormErrors,
+      clearFieldErrors,
+    } = setup();
+    const server = mapFieldErrors({
+      fieldErrors: {
+        'items[0].amount': 'Rejected',
+        'items[1].amount': 'Other row',
+        'items[0].note': 'Other field',
+      },
+      submittedEntryIds: ['a', 'b'],
+      currentEntries: form.state.values.items,
+    }).items;
+    reject(server);
+    updateFormErrors(form, (setError) => setError('a', 'amount', 'Over limit'));
+    expect(selectFormErrors(form.state).onSubmit).toBe(server);
+    clearFieldErrors(form, 'amount', ['a']);
+    const errors = selectFormErrors(form.state);
+    expect(entryMessage(errors, 'a.amount')).toBe('Over limit');
+    expect(entryMessage(errors, 'b.amount')).toBe('Other row');
+    expect(entryMessage(errors, 'a.note')).toBe('Other field');
+  });
+
   it('selects errors on the same field as the targeted write', () => {
     const { form, editEntry, selectErrors } = setup();
     const write = vi.spyOn(form, 'setFieldValue');

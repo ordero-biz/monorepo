@@ -18,10 +18,8 @@ import {
   getInvalidProductVariantIndexes,
   productVariantDetailFields,
 } from './utils/productVariantErrorRecovery';
-import {
-  createVariantEditor,
-  selectVariantErrors,
-} from './utils/variantCollection';
+import { selectVariantErrors } from './utils/variantCollection';
+import { createVariantEditor } from './utils/variantValidation';
 
 // Generated variants have a fixed order and no removal/reordering in this step.
 // Measured collapsed row at desktop density. Open details and errors resize dynamically.

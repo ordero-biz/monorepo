@@ -202,6 +202,35 @@ validation event. Always check the complete current data on submit, even if
 the index or visible errors appear up to date. See the
 [generated variants example](product/product-generation.md#large-collections-and-accessibility).
 
+### Who owns incremental form errors?
+
+Use `selectErrors` for ordinary array validation. When the form validates
+multiple rows together through `onDynamic`, use `selectFormErrors` for both
+cells and the summary. It exposes the form's client errors as `onChange`
+and keeps server responses in `onSubmit`.
+
+The feature decides which cells to check. Pass their results to the same
+collection that handled the edit. For example, when two codes become unique,
+clear both messages in one synchronous update.
+
+```ts
+collection.updateFormErrors(form, (setError) => {
+  setError(editedId, 'code', undefined);
+  setError(peerId, 'code', undefined);
+});
+```
+
+Pass a message to report an error or `undefined` to remove it. The collection
+copies the error maps only when a message changes and writes metadata once.
+It marks the result as form-owned so TanStack can clear it on a valid submit.
+Without that ownership, a deferred correction can leave an old error blocking
+the next submit. Other cells, row notices and server messages survive this update.
+
+For a bulk value change, `clearFieldErrors(form, field, ids)` performs the
+ordinary edit cleanup for those rows. It clears the field's `onChange` and
+`onSubmit` messages and affected row notices. The form validator remains
+responsible for its own `onDynamic` results.
+
 ### How can one field hold many errors?
 
 Each validation result is a plain object with three explicit scopes.

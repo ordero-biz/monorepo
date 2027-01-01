@@ -369,13 +369,17 @@ selected entity's status on submission.
 ## Large collections and accessibility
 
 Review uses [one editable collection](../forms.md#large-editable-collections).
-TanStack Form registers `productVariants` once. Cells subscribe to their own values
-and errors. Each variant keeps its generation index as a local ID because order
-is fixed and every editable identifier can change. The ID stays out of requests.
+The [variant collection](../../apps/store/src/features/products/add/CreateProduct/utils/variantCollection.ts)
+binds the single `productVariants` field and maps indexed errors to variant IDs.
+Cells subscribe to their own values and errors. Each variant keeps its generation
+index as a local ID because order is fixed and every editable identifier can
+change. The ID stays out of requests.
 Each submit checks the entire configuration with a fresh duplicate index.
-After the first attempt, the [variant editor](../../apps/store/src/features/products/add/CreateProduct/utils/variantCollection.ts)
-checks the changed cell and any peers whose duplicate status changed. The
-[duplicate index](../../apps/store/src/features/products/add/CreateProduct/utils/duplicateIndex.ts)
+After the first attempt, [incremental validation](../../apps/store/src/features/products/add/CreateProduct/utils/variantValidation.ts)
+checks the changed cell and any peers whose duplicate status changed. It sends
+their messages to the [shared error handler](../form-concepts.md#who-owns-incremental-form-errors).
+This lets a valid retry clear stale duplicate messages immediately after Apply.
+The [duplicate index](../../apps/store/src/features/products/add/CreateProduct/utils/duplicateIndex.ts)
 groups row positions by trimmed SKU, trimmed barcode and normalized attribute
 set. It lives with the table, so scrolling cannot discard a group's members.
 It builds on the first correction and rebuilds after a bulk replacement.
