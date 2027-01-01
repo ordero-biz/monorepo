@@ -1,6 +1,6 @@
 import { useToastManager } from '@ordero/ui';
 import { useForm } from '@tanstack/react-form';
-import { splitMountedFormErrors } from '@/lib/utils/form/error/mapApiFormError';
+import { applyMountedFormErrors } from '@/lib/utils/form/error/mapApiFormError';
 import { createSupplierDefaultValues } from '../constants';
 import { submitCreateSupplier } from '../utils/submitAction';
 
@@ -18,24 +18,9 @@ export const useCreateSupplierForm = ({
       const result = await submitCreateSupplier(value);
 
       if (!result.ok) {
-        const { fieldErrors, formError } = splitMountedFormErrors(
-          formApi,
-          result.error
+        applyMountedFormErrors(formApi, result.error, (description) =>
+          addToast({ description, type: 'error' })
         );
-
-        formApi.setErrorMap({
-          onSubmit: {
-            fields: fieldErrors ?? {},
-          },
-        });
-
-        if (formError) {
-          addToast({
-            description: formError,
-            type: 'error',
-          });
-        }
-
         return;
       }
 

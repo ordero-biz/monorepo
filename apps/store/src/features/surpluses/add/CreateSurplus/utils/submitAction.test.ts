@@ -75,11 +75,11 @@ describe('submitCreateSurplus', () => {
     expect(result).toEqual({ ok: true, data: initialSurplus });
   });
 
-  it('preserves backend field errors on create failure', async () => {
+  it('preserves backend RFC 9457 errors on create failure', async () => {
     const error = {
-      status: 422,
+      status: 409,
       message: 'Surplus number is already used.',
-      fieldErrors: { surplusNumber: 'Already used' },
+      code: 'INVENTORY_SURPLUS_NUMBER_ALREADY_EXISTS',
     };
     createSurplusMock.mockResolvedValue({ ok: false, error });
 

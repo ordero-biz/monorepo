@@ -175,10 +175,45 @@ describe('useUpdateLossForm', () => {
     expect(hookProps.onVersionConflict).not.toHaveBeenCalled();
   });
 
-  it('notifies onVersionConflict when saving fails with a 409 conflict', async () => {
+  it.each([
+    'DATA_INTEGRITY_VIOLATION',
+    'INVENTORY_LOSS_NUMBER_ALREADY_EXISTS',
+    'INVENTORY_LOSS_REQUIRES_ENTRIES',
+  ])('skips onVersionConflict for non-version 409 domain error %s', async (code) => {
     submitUpdateLossMock.mockResolvedValue({
       ok: false,
-      error: { status: 409, message: 'Loss was modified by another request.' },
+      error: {
+        status: 409,
+        message: 'Domain conflict.',
+        code,
+      },
+    });
+    const user = userEvent.setup();
+    const { hookProps } = setup({
+      hookProps: {
+        loss,
+        intent: 'draft',
+        lossNumber: 'LOS-002',
+        onUpdated: vi.fn(),
+        onVersionConflict: vi.fn(),
+      },
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Submit' }));
+
+    await waitFor(() => expect(submitUpdateLossMock).toHaveBeenCalled());
+    expect(hookProps.onVersionConflict).not.toHaveBeenCalled();
+    expect(hookProps.onUpdated).not.toHaveBeenCalled();
+  });
+
+  it('notifies onVersionConflict when saving fails with a version 409 conflict', async () => {
+    submitUpdateLossMock.mockResolvedValue({
+      ok: false,
+      error: {
+        status: 409,
+        message: 'Loss was modified by another request.',
+        code: 'OPTIMISTIC_LOCK_CONFLICT',
+      },
     });
     const user = userEvent.setup();
     const { hookProps } = setup({

@@ -281,6 +281,7 @@ describe('UpdateLoss', () => {
       error: {
         status: 409,
         message: 'Loss was modified by another request.',
+        code: 'OPTIMISTIC_LOCK_CONFLICT',
       },
     });
     const { queryClient } = setup();
@@ -298,6 +299,33 @@ describe('UpdateLoss', () => {
       queryKey: lossesQueryKeys.detail(9),
       exact: true,
     });
+  });
+
+  it('binds INVENTORY_LOSS_NUMBER_ALREADY_EXISTS to lossNumber without refreshing on 409', async () => {
+    const user = userEvent.setup();
+    updateLossMock.mockResolvedValue({
+      ok: false,
+      error: {
+        status: 409,
+        message: 'Inventory loss with this number already exists.',
+        code: 'INVENTORY_LOSS_NUMBER_ALREADY_EXISTS',
+      },
+    });
+    const { queryClient } = setup();
+    const invalidateQueries = vi.spyOn(queryClient, 'invalidateQueries');
+
+    const lossNumber = screen.getByRole('textbox', { name: /Loss number/ });
+    await user.clear(lossNumber);
+    await user.type(lossNumber, 'LOS-010');
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+
+    expect(
+      await screen.findByText('A loss with this number already exists')
+    ).toBeVisible();
+    expect(lossNumber).toHaveAccessibleDescription(
+      'A loss with this number already exists'
+    );
+    expect(invalidateQueries).not.toHaveBeenCalled();
   });
 
   it('allows reviewing a newer remote draft version and saving against it', async () => {

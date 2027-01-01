@@ -86,18 +86,27 @@ export const LossInformation = ({
           </form.Field>
           <div className="sm:col-span-2">
             <form.Field name="comment">
-              {(field) => (
-                <Textarea
-                  disabled={disabled}
-                  label="Comment"
-                  name={field.name}
-                  onBlur={field.handleBlur}
-                  onValueChange={field.handleChange}
-                  resize="none"
-                  rows={2}
-                  value={field.state.value}
-                />
-              )}
+              {(field) => {
+                const errorText = getFieldSubmitChangeErrorText(
+                  field.state.meta,
+                  submissionAttempts
+                );
+
+                return (
+                  <Textarea
+                    disabled={disabled}
+                    errorText={errorText}
+                    invalid={Boolean(errorText)}
+                    label="Comment"
+                    name={field.name}
+                    onBlur={field.handleBlur}
+                    onValueChange={field.handleChange}
+                    resize="none"
+                    rows={2}
+                    value={field.state.value}
+                  />
+                );
+              }}
             </form.Field>
           </div>
         </div>
