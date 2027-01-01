@@ -142,9 +142,10 @@ Treat client validation and backend/submit errors as separate concerns:
     - Unmapped errors (e.g. `DATA_INTEGRITY_VIOLATION`, `5xx`, network errors)
       resolve through `getApiErrorMessage(error)` into `formError` for the toast.
   - **Field-level errors** must be mapped back to fields using `setErrorMap`.
-    In form hooks, run `splitMountedFormErrors(formApi, result.error)` before
-    `setErrorMap` so any field error targeting an unmounted or unrendered field
-    surfaces as `formError` (toast) instead of failing silently.
+    In form hooks, call `applyMountedFormErrors(formApi, result.error, (description) => addToast({ description, type: 'error' }))`
+    (which wraps `splitMountedFormErrors` + `setErrorMap`) so any field error
+    targeting an unmounted or unrendered field surfaces as `formError` (toast)
+    instead of failing silently.
   - Use `getFieldSubmitChangeErrorText(meta, submissionAttempts)` when a field needs the standard
     behavior: submit/backend errors win, while change errors are shown only
     after blur or a submit attempt. Subscribe to `submissionAttempts` with
@@ -493,10 +494,12 @@ revision, so review state cannot carry over to another record and unsaved edits
 survive background updates.
 
 Store's Supply, Surplus, Loss, and Warehouse Transfer draft hooks use
-[`isApiConflict(result)`](../apps/store/src/lib/utils/apiError.ts) to detect a
-failed save with HTTP `409` and await the workflow's `onVersionConflict`
-callback. The workflow invalidates the exact detail query for the edited
-record. The resolver compares the fetched record with the accepted baseline.
+[`isVersionConflict(result, nonVersionConflictCodes)`](../apps/store/src/lib/utils/apiError.ts)
+to detect a failed save with a version-conflict HTTP `409` (excluding
+`DATA_INTEGRITY_VIOLATION` and feature-specific non-version `409` domain codes)
+and await the workflow's `onVersionConflict` callback. The workflow invalidates
+the exact detail query for the edited record. The resolver compares the fetched
+record with the accepted baseline.
 If the record is newer, the user can review and apply the update, then retry
 with their unsaved edits and the accepted `expectedVersion`. If the record
 has moved to a read-only state, the resolver blocks submission and keeps dirty
