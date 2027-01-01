@@ -94,4 +94,30 @@ describe('useDeleteLoss', () => {
     expect(onDeleted).not.toHaveBeenCalled();
     expect(result.current.isDeleting).toBe(false);
   });
+
+  it('maps known RFC 9457 error codes via getApiErrorMessage when delete fails', async () => {
+    deleteLossMock.mockResolvedValue({
+      ok: false,
+      error: {
+        status: 409,
+        message: 'Raw backend message',
+        code: 'DATA_INTEGRITY_VIOLATION',
+      },
+    });
+    const { onDeleted, result } = setupDeleteLossHook();
+
+    act(() => {
+      result.current.handleDelete();
+    });
+
+    await waitFor(() =>
+      expect(addToastMock).toHaveBeenCalledWith({
+        description:
+          'The submitted values violate a data constraint. Please review your input and try again.',
+        type: 'error',
+      })
+    );
+    expect(onDeleted).not.toHaveBeenCalled();
+    expect(result.current.isDeleting).toBe(false);
+  });
 });

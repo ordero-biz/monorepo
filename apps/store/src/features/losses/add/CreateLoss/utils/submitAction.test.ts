@@ -56,11 +56,14 @@ describe('submitCreateLoss', () => {
     expect(result).toEqual({ ok: true, data: createdLoss });
   });
 
-  it('preserves backend field errors on create failure', async () => {
+  it('preserves backend RFC 9457 errors on create failure', async () => {
     const error = {
-      status: 422,
-      message: 'Loss number is already used.',
-      fieldErrors: { lossNumber: 'Already used' },
+      status: 400,
+      message: 'Bad Request',
+      code: 'VALIDATION_ERROR',
+      details: {
+        lossNumber: { code: 'INVENTORY_LOSS_NUMBER_MUST_NOT_BE_BLANK' },
+      },
     };
     createLossMock.mockResolvedValue({ ok: false, error });
 

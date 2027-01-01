@@ -3,11 +3,19 @@
 import { useToastManager } from '@ordero/ui';
 import { useForm } from '@tanstack/react-form';
 import { useState } from 'react';
-import { createCollectionBlurStore } from '@/lib/components/EditableCollection';
+import {
+  createCollectionBlurStore,
+  mapCollectionApiError,
+} from '@/lib/components/EditableCollection';
+import { API_ERROR_CODES } from '@/lib/constants/apiErrorCodes';
 import { LOSS_STATUS } from '@/lib/domain/losses/constants';
 import type { LossSubmitIntent, UseSubmitLossFormArgs } from '../types';
 import { isBlankLossEntry } from '../utils/entries';
 import { mapLossFieldErrors } from '../utils/entryCollection';
+
+const LOSS_CODE_MAP = {
+  [API_ERROR_CODES.INVENTORY_LOSS_NUMBER_ALREADY_EXISTS]: 'lossNumber',
+} as const;
 
 const defaultSubmitMeta: { intent: LossSubmitIntent } = { intent: 'draft' };
 
@@ -52,19 +60,20 @@ export const useSubmitLossForm = ({
       }
 
       if (!result.ok) {
-        formApi.setErrorMap({
-          onSubmit: {
-            fields: mapLossFieldErrors({
-              fieldErrors: result.error.fieldErrors,
-              submittedEntryIds,
-              currentEntries: formApi.state.values.lossEntries,
-            }),
-          },
+        const { fields, formError } = mapCollectionApiError({
+          error: result.error,
+          formApi,
+          collectionName: 'lossEntries',
+          mapFieldErrors: mapLossFieldErrors,
+          submittedEntryIds,
+          currentEntries: formApi.state.values.lossEntries,
+          codeMap: LOSS_CODE_MAP,
+          fallbackMessage: 'Could not save the loss.',
         });
-        addToast({
-          description: result.error.message || 'Could not save the loss.',
-          type: 'error',
-        });
+        formApi.setErrorMap({ onSubmit: { fields } });
+        if (formError) {
+          addToast({ description: formError, type: 'error' });
+        }
         return;
       }
 
