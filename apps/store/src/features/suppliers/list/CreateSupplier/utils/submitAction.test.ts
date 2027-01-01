@@ -1,4 +1,8 @@
 import { createSupplier } from '@/lib/client/api/suppliers';
+import {
+  API_ERROR_CODES,
+  API_FIELD_ERROR_CODES,
+} from '@/lib/constants/apiErrorCodes';
 import { SUPPLIER_STATUS } from '@/lib/domain/suppliers/constants';
 import { submitCreateSupplier } from './submitAction';
 
@@ -55,14 +59,15 @@ describe('submitCreateSupplier', () => {
     });
   });
 
-  it('maps backend errors to submit action errors', async () => {
+  it('maps SUPPLIER_NAME_ALREADY_EXISTS to the name field error', async () => {
     createSupplierMock.mockResolvedValue({
       ok: false,
       error: {
-        status: 422,
-        message: 'Supplier creation failed.',
-        fieldErrors: {
-          email: 'Supplier email already exists.',
+        status: 409,
+        code: API_ERROR_CODES.SUPPLIER_NAME_ALREADY_EXISTS,
+        message: 'Supplier with this name already exists.',
+        details: {
+          name: 'Fresh Farms',
         },
       },
     });
@@ -80,9 +85,70 @@ describe('submitCreateSupplier', () => {
       ok: false,
       error: {
         fieldErrors: {
-          email: 'Supplier email already exists.',
+          name: 'A supplier with this name already exists',
         },
-        formError: 'Supplier creation failed.',
+      },
+    });
+  });
+
+  it('maps VALIDATION_ERROR details to field errors', async () => {
+    createSupplierMock.mockResolvedValue({
+      ok: false,
+      error: {
+        status: 400,
+        code: API_ERROR_CODES.VALIDATION_ERROR,
+        message: 'Bad Request',
+        details: {
+          name: {
+            code: API_FIELD_ERROR_CODES.SUPPLIER_NAME_MUST_NOT_BE_BLANK,
+          },
+        },
+      },
+    });
+
+    await expect(
+      submitCreateSupplier({
+        name: '',
+        status: SUPPLIER_STATUS.DRAFT,
+        email: '',
+        phone: '',
+        address: '',
+        comment: '',
+      })
+    ).resolves.toEqual({
+      ok: false,
+      error: {
+        fieldErrors: {
+          name: 'Supplier name is required',
+        },
+      },
+    });
+  });
+
+  it('maps DATA_INTEGRITY_VIOLATION to a form-level toast error', async () => {
+    createSupplierMock.mockResolvedValue({
+      ok: false,
+      error: {
+        status: 409,
+        code: API_ERROR_CODES.DATA_INTEGRITY_VIOLATION,
+        message: 'Request violates a database constraint.',
+      },
+    });
+
+    await expect(
+      submitCreateSupplier({
+        name: 'a'.repeat(300),
+        status: SUPPLIER_STATUS.DRAFT,
+        email: '',
+        phone: '',
+        address: '',
+        comment: '',
+      })
+    ).resolves.toEqual({
+      ok: false,
+      error: {
+        formError:
+          'The submitted values violate a data constraint. Please review your input and try again.',
       },
     });
   });

@@ -113,10 +113,11 @@ describe('CreateSupplierDialog', () => {
     createSupplierMock.mockResolvedValue({
       ok: false,
       error: {
-        status: 422,
-        message: 'Supplier creation failed.',
-        fieldErrors: {
-          email: 'Supplier email already exists.',
+        status: 409,
+        code: 'SUPPLIER_NAME_ALREADY_EXISTS',
+        message: 'Supplier with this name already exists.',
+        details: {
+          name: 'Fresh Farms',
         },
       },
     });
@@ -124,13 +125,13 @@ describe('CreateSupplierDialog', () => {
     const { onOpenChange } = setup();
 
     const dialog = screen.getByRole('dialog', { name: 'Add supplier' });
-    const emailField = within(dialog).getByRole('textbox', {
-      name: 'Email',
+    const nameField = within(dialog).getByRole('textbox', {
+      name: 'Name',
     });
 
-    await user.click(within(dialog).getByRole('textbox', { name: 'Name' }));
+    await user.click(nameField);
     await user.paste('Fresh Farms');
-    await user.click(emailField);
+    await user.click(within(dialog).getByRole('textbox', { name: 'Email' }));
     await user.paste('orders@fresh.example');
     await user.click(within(dialog).getByRole('textbox', { name: 'Phone' }));
     await user.paste('+1 555 0100');
@@ -141,14 +142,23 @@ describe('CreateSupplierDialog', () => {
     );
 
     expect(
-      await within(dialog).findByText('Supplier email already exists.')
+      await within(dialog).findByText(
+        'A supplier with this name already exists'
+      )
     ).toBeVisible();
-    expect(emailField).toHaveAccessibleDescription(
-      'Supplier email already exists.'
+    expect(nameField).toHaveAccessibleDescription(
+      'A supplier with this name already exists'
     );
     expect(
-      await screen.findByRole('dialog', { name: 'Supplier creation failed.' })
-    ).toBeVisible();
+      screen.queryByRole('dialog', {
+        name: 'A supplier with this name already exists',
+      })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('dialog', {
+        name: 'Supplier with this name already exists.',
+      })
+    ).not.toBeInTheDocument();
     expect(screen.getByRole('dialog', { name: 'Add supplier' })).toBeVisible();
     expect(onOpenChange).not.toHaveBeenCalledWith(false);
   });

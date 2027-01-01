@@ -1,4 +1,8 @@
 import { updateSupplier } from '@/lib/client/api/suppliers';
+import {
+  API_ERROR_CODES,
+  API_FIELD_ERROR_CODES,
+} from '@/lib/constants/apiErrorCodes';
 import { SUPPLIER_STATUS } from '@/lib/domain/suppliers/constants';
 import { submitUpdateSupplier } from './submitAction';
 
@@ -56,14 +60,15 @@ describe('submitUpdateSupplier', () => {
     });
   });
 
-  it('maps backend errors to submit action errors', async () => {
+  it('maps SUPPLIER_NAME_ALREADY_EXISTS to the name field error', async () => {
     updateSupplierMock.mockResolvedValue({
       ok: false,
       error: {
-        status: 422,
-        message: 'Supplier update failed.',
-        fieldErrors: {
-          email: 'Supplier email already exists.',
+        status: 409,
+        code: API_ERROR_CODES.SUPPLIER_NAME_ALREADY_EXISTS,
+        message: 'Supplier with this name already exists.',
+        details: {
+          name: 'Fresh Farms',
         },
       },
     });
@@ -72,16 +77,73 @@ describe('submitUpdateSupplier', () => {
       submitUpdateSupplier({
         supplierId: 1,
         submitData: {
-          email: 'orders@fresh.example',
+          name: 'Fresh Farms',
         },
       })
     ).resolves.toEqual({
       ok: false,
       error: {
         fieldErrors: {
-          email: 'Supplier email already exists.',
+          name: 'A supplier with this name already exists',
         },
-        formError: 'Supplier update failed.',
+      },
+    });
+  });
+
+  it('maps VALIDATION_ERROR details to field errors', async () => {
+    updateSupplierMock.mockResolvedValue({
+      ok: false,
+      error: {
+        status: 400,
+        code: API_ERROR_CODES.VALIDATION_ERROR,
+        message: 'Bad Request',
+        details: {
+          name: {
+            code: API_FIELD_ERROR_CODES.SUPPLIER_NAME_MUST_NOT_BE_BLANK,
+          },
+        },
+      },
+    });
+
+    await expect(
+      submitUpdateSupplier({
+        supplierId: 1,
+        submitData: {
+          name: '',
+        },
+      })
+    ).resolves.toEqual({
+      ok: false,
+      error: {
+        fieldErrors: {
+          name: 'Supplier name is required',
+        },
+      },
+    });
+  });
+
+  it('maps SUPPLIER_MODIFICATION_NOT_ALLOWED to a form-level toast error', async () => {
+    updateSupplierMock.mockResolvedValue({
+      ok: false,
+      error: {
+        status: 409,
+        code: API_ERROR_CODES.SUPPLIER_MODIFICATION_NOT_ALLOWED,
+        message:
+          "Supplier's name or status cannot be modified after it has been activated.",
+      },
+    });
+
+    await expect(
+      submitUpdateSupplier({
+        supplierId: 1,
+        submitData: {
+          name: 'Fresh Farms Updated',
+        },
+      })
+    ).resolves.toEqual({
+      ok: false,
+      error: {
+        formError: 'Cannot edit name or status of an active supplier',
       },
     });
   });

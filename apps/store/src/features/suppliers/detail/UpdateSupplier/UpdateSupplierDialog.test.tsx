@@ -156,14 +156,15 @@ describe('UpdateSupplierDialog', () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
-  it('shows backend errors and keeps the dialog open when submit fails', async () => {
+  it('shows backend errors without a redundant toast and keeps the dialog open when submit fails', async () => {
     updateSupplierMock.mockResolvedValue({
       ok: false,
       error: {
-        status: 422,
-        message: 'Supplier update failed.',
-        fieldErrors: {
-          name: 'Supplier name already exists.',
+        status: 409,
+        code: 'SUPPLIER_NAME_ALREADY_EXISTS',
+        message: 'Supplier with this name already exists.',
+        details: {
+          name: 'Fresh Farms Updated',
         },
       },
     });
@@ -179,14 +180,23 @@ describe('UpdateSupplierDialog', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Save' }));
 
     expect(
-      await within(dialog).findByText('Supplier name already exists.')
+      await within(dialog).findByText(
+        'A supplier with this name already exists'
+      )
     ).toBeVisible();
     expect(nameField).toHaveAccessibleDescription(
-      'Supplier name already exists.'
+      'A supplier with this name already exists'
     );
     expect(
-      await screen.findByRole('dialog', { name: 'Supplier update failed.' })
-    ).toBeVisible();
+      screen.queryByRole('dialog', {
+        name: 'A supplier with this name already exists',
+      })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('dialog', {
+        name: 'Supplier with this name already exists.',
+      })
+    ).not.toBeInTheDocument();
     expect(screen.getByRole('dialog', { name: 'Edit supplier' })).toBeVisible();
     expect(onOpenChange).not.toHaveBeenCalledWith(false);
   });
@@ -260,5 +270,37 @@ describe('UpdateSupplierDialog', () => {
     });
 
     await screen.findByRole('button', { name: 'Save' });
+  });
+
+  it('surfaces a backend name error as a toast when editing an active supplier with name unmounted', async () => {
+    updateSupplierMock.mockResolvedValue({
+      ok: false,
+      error: {
+        status: 409,
+        code: 'SUPPLIER_NAME_ALREADY_EXISTS',
+        message: 'Supplier with this name already exists.',
+        details: { name: 'Fresh Farms' },
+      },
+    });
+    const user = userEvent.setup();
+    const { onOpenChange } = setup({
+      supplier: {
+        ...supplier,
+        status: SUPPLIER_STATUS.ACTIVE,
+      },
+    });
+    const dialog = screen.getByRole('dialog', { name: 'Edit supplier' });
+    const emailField = within(dialog).getByRole('textbox', { name: 'Email' });
+
+    await user.clear(emailField);
+    await user.type(emailField, 'updated@fresh.example');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+
+    expect(
+      await screen.findByRole('dialog', {
+        name: 'A supplier with this name already exists',
+      })
+    ).toBeVisible();
+    expect(onOpenChange).not.toHaveBeenCalledWith(false);
   });
 });
