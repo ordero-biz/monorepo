@@ -4,6 +4,7 @@ import type { ApiError } from '@ordero/api-types';
 import { useToastManager } from '@ordero/ui';
 import { useMutation } from '@tanstack/react-query';
 import { deleteLoss } from '@/lib/client/api/losses';
+import { getApiErrorMessage } from '@/lib/utils/apiError';
 
 type UseDeleteLossArgs = {
   lossId: number;
@@ -23,7 +24,7 @@ export const useDeleteLoss = ({ lossId, onDeleted }: UseDeleteLossArgs) => {
     },
     onError: (error) => {
       addToast({
-        description: error.message,
+        description: getApiErrorMessage(error),
         type: 'error',
       });
     },

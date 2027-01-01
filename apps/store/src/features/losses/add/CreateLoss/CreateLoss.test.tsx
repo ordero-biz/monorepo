@@ -420,9 +420,12 @@ describe('CreateLoss', () => {
     createLossMock.mockResolvedValue({
       ok: false,
       error: {
-        status: 409,
-        message: 'Insufficient stock',
-        fieldErrors: { 'lossEntries[0].quantity': 'Not enough bags' },
+        status: 400,
+        message: 'Bad Request',
+        code: 'VALIDATION_ERROR',
+        details: {
+          'lossEntries[0].quantity': { code: 'LOSS_ENTRY_INSUFFICIENT_STOCK' },
+        },
       },
     });
     setup();
@@ -435,7 +438,9 @@ describe('CreateLoss', () => {
     await user.type(getQuantity(1), '12');
     await user.click(screen.getByRole('button', { name: 'Save draft' }));
     await waitFor(() => expect(getQuantity(1)).toHaveFocus());
-    expect(getQuantity(1)).toHaveAccessibleDescription('Not enough bags');
+    expect(getQuantity(1)).toHaveAccessibleDescription(
+      'This field needs attention.'
+    );
     await pickOption(user, getProduct(1), /Box/);
     expect(getQuantity(1)).toHaveValue('12');
     expect(getQuantity(1)).not.toHaveAttribute('aria-invalid', 'true');
@@ -449,11 +454,12 @@ describe('CreateLoss', () => {
     createLossMock.mockResolvedValue({
       ok: false,
       error: {
-        status: 409,
-        message: 'The warehouse has insufficient stock.',
-        fieldErrors: {
-          'lossEntries[0].quantity': 'Not enough stock',
-          'lossEntries[0].comment': 'Invalid comment',
+        status: 400,
+        message: 'Bad Request',
+        code: 'VALIDATION_ERROR',
+        details: {
+          'lossEntries[0].quantity': { code: 'LOSS_ENTRY_INSUFFICIENT_STOCK' },
+          'lossEntries[0].comment': { code: 'LOSS_ENTRY_COMMENT_INVALID' },
         },
       },
     });
@@ -463,19 +469,49 @@ describe('CreateLoss', () => {
     await user.type(getQuantity(1), '95');
     await user.click(screen.getByRole('button', { name: 'Save draft' }));
 
-    expect(
-      await screen.findByText('The warehouse has insufficient stock.')
-    ).toBeVisible();
-    expect(getQuantity(1)).toHaveAccessibleDescription('Not enough stock');
     await waitFor(() => expect(getQuantity(1)).toHaveFocus());
+    expect(getQuantity(1)).toHaveAccessibleDescription(
+      'This field needs attention.'
+    );
+    expect(
+      screen.queryByRole('dialog', { name: 'Bad Request' })
+    ).not.toBeInTheDocument();
     await pickOption(user, getProduct(1), /Sunflower Oil/);
     expect(getQuantity(1)).toHaveAccessibleDescription('Only 80 available');
     expect(
       screen.getByLabelText('Comment for row 1')
-    ).toHaveAccessibleDescription('Invalid comment');
+    ).toHaveAccessibleDescription('This field needs attention.');
     await user.clear(getQuantity(1));
     await user.type(getQuantity(1), '4');
     expect(getQuantity(1)).not.toHaveAttribute('aria-invalid', 'true');
     expect(mocks.replace).not.toHaveBeenCalled();
+  });
+
+  it('binds INVENTORY_LOSS_NUMBER_ALREADY_EXISTS to lossNumber without a redundant toast', async () => {
+    const user = userEvent.setup();
+    createLossMock.mockResolvedValueOnce({
+      ok: false,
+      error: {
+        status: 409,
+        message: 'Inventory loss with this number already exists.',
+        code: 'INVENTORY_LOSS_NUMBER_ALREADY_EXISTS',
+      },
+    });
+    setup();
+    await fillLoss(user);
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+
+    const lossNumber = screen.getByRole('textbox', { name: /Loss number/ });
+    expect(
+      await screen.findByText('A loss with this number already exists')
+    ).toBeVisible();
+    expect(lossNumber).toHaveAccessibleDescription(
+      'A loss with this number already exists'
+    );
+    expect(
+      screen.queryByRole('dialog', {
+        name: 'A loss with this number already exists',
+      })
+    ).not.toBeInTheDocument();
   });
 });
