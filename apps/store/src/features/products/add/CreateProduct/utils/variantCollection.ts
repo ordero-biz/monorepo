@@ -62,6 +62,23 @@ export const selectVariantErrors = (
   return { onChange: errors?.onDynamic, onSubmit: errors?.onSubmit };
 };
 
+// These are the form validator's errors, even when an edit only recomputes
+// a few cells. TanStack preserves field-owned errors on a valid form pass.
+const setVariantClientErrors = (
+  form: ProductVariantsCreationFormApi,
+  errors: ReturnType<typeof createEntryErrors>
+) => {
+  const onDynamic = hasEntryErrors(errors) ? errors : undefined;
+  form.setFieldMeta('productVariants', (meta) => ({
+    ...meta,
+    errorMap: { ...meta.errorMap, onDynamic },
+    errorSourceMap: {
+      ...meta.errorSourceMap,
+      onDynamic: onDynamic ? 'form' : undefined,
+    },
+  }));
+};
+
 // This state belongs to the mounted review, independent of virtual row lifetimes.
 export const createVariantEditor = (
   form: ProductVariantsCreationFormApi,
@@ -131,13 +148,7 @@ export const createVariantEditor = (
     }
     for (const i of deferredAttributes) validate(i, 'attributeValueIds');
     deferredAttributes.clear();
-    if (next) {
-      const onDynamic = hasEntryErrors(next) ? next : undefined;
-      form.setFieldMeta('productVariants', (meta) => ({
-        ...meta,
-        errorMap: { ...meta.errorMap, onDynamic },
-      }));
-    }
+    if (next) setVariantClientErrors(form, next);
   };
 
   const applyAttributes = (index: number, ids: number[]) => {
@@ -173,16 +184,9 @@ const clearRequiredAttributeError = (
     current.cells.get(key) !== REQUIRED_VARIANT_ATTRIBUTE_MESSAGE
   )
     return;
-  const next = updateErrors({
-    current: { onChange: current },
-    keys: [key],
-    changedIds: [],
-  });
-  if (next)
-    form.setFieldMeta('productVariants', (meta) => ({
-      ...meta,
-      errorMap: { ...meta.errorMap, onDynamic: next.onChange },
-    }));
+  const next = createEntryErrors(current);
+  next.cells.delete(key);
+  setVariantClientErrors(form, next);
 };
 
 export const clearVariantStatusErrors = (

@@ -340,6 +340,49 @@ it.each([
   ).not.toBeInTheDocument();
 });
 
+it('retries immediately after correcting a deferred duplicate following a server failure', async () => {
+  const create = vi.mocked(createProductGroup);
+  create.mockReset();
+  create.mockResolvedValue({
+    ok: false,
+    error: { status: 500, message: 'Try again' },
+  });
+  const user = userEvent.setup();
+  setupValid();
+  const submit = screen.getByRole('button', { name: 'Create product' });
+  await user.click(submit);
+  await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
+  await user.click(screen.getByLabelText('Show details: Coffee'));
+
+  const applyColor = async (name: string) => {
+    await user.click(screen.getByLabelText('Edit attributes for Coffee'));
+    await user.click(screen.getByRole('combobox', { name: 'Color' }));
+    await user.click(screen.getByRole('option', { name }));
+    await user.click(screen.getByRole('button', { name: 'Apply changes' }));
+  };
+  const duplicate = 'Attribute values must be unique across variants';
+  validateConfiguration.mockClear();
+  await applyColor('Blue');
+  expect(screen.queryByText(duplicate)).not.toBeInTheDocument();
+  await user.type(screen.getByLabelText('SKU for variant 2'), 'X');
+  expect(screen.getAllByText(duplicate)).toHaveLength(2);
+  await applyColor('Red');
+  expect(validateConfiguration).not.toHaveBeenCalled();
+  expect(screen.getAllByText(duplicate)).toHaveLength(2);
+
+  await user.click(submit);
+  await waitFor(() => expect(create).toHaveBeenCalledTimes(2));
+  expect(screen.queryByText(duplicate)).not.toBeInTheDocument();
+  expect(create).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      productVariants: [
+        expect.objectContaining({ attributeValueIds: [2] }),
+        expect.objectContaining({ attributeValueIds: [1], sku: 'TEA-1X' }),
+      ],
+    })
+  );
+});
+
 it('keeps both duplicate errors when cancelling an attribute correction', async () => {
   const user = userEvent.setup();
   setupDuplicates();
