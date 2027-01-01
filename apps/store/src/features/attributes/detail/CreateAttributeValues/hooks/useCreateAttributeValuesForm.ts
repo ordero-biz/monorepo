@@ -1,7 +1,7 @@
 import { useToastManager } from '@ordero/ui';
 import { useForm } from '@tanstack/react-form';
 import type { AttributeStatus } from '@/lib/domain/attributes/types';
-import { splitMountedFormErrors } from '@/lib/utils/form/error/mapApiFormError';
+import { applyMountedFormErrors } from '@/lib/utils/form/error/mapApiFormError';
 import { createAttributeValuesDefaultValues } from '../constants';
 import { submitCreateAttributeValues } from '../utils/submitAction';
 
@@ -27,24 +27,9 @@ export const useCreateAttributeValuesForm = ({
       });
 
       if (!result.ok) {
-        const { fieldErrors, formError } = splitMountedFormErrors(
-          formApi,
-          result.error
+        applyMountedFormErrors(formApi, result.error, (description) =>
+          addToast({ description, type: 'error' })
         );
-
-        formApi.setErrorMap({
-          onSubmit: {
-            fields: fieldErrors ?? {},
-          },
-        });
-
-        if (formError) {
-          addToast({
-            description: formError,
-            type: 'error',
-          });
-        }
-
         return;
       }
 

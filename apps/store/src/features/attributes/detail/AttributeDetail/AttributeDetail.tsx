@@ -15,11 +15,12 @@ export const AttributeDetail = ({ attributeId }: AttributeDetailProps) => {
       <AttributeDetailHeader attributeId={attributeId} />
       {!attributeQuery.isError &&
         attributeQuery.data?.status === ATTRIBUTE_STATUS.DRAFT && (
-        <Alert severity="neutral">
-          <strong>Draft.</strong> This attribute cannot be assigned to products,
-          and its values cannot be activated until you activate the attribute.
-        </Alert>
-      )}
+          <Alert severity="neutral">
+            <strong>Draft.</strong> This attribute cannot be assigned to
+            products, and its values cannot be activated until you activate the
+            attribute.
+          </Alert>
+        )}
       <AttributeDetailValues attributeId={attributeId} />
     </div>
   );
