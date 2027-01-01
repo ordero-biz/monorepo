@@ -203,4 +203,61 @@ describe('useUpdateTransferForm', () => {
     ).toBeVisible();
     expect(hookProps.onUpdated).not.toHaveBeenCalled();
   });
+
+  it.each([
+    'DATA_INTEGRITY_VIOLATION',
+    'WAREHOUSE_TRANSFER_ENTRIES_REQUIRED',
+    'WAREHOUSE_TRANSFER_NUMBER_ALREADY_EXISTS',
+  ])('skips onVersionConflict for non-version 409 domain error %s', async (code) => {
+    submitUpdateTransferMock.mockResolvedValue({
+      ok: false,
+      error: {
+        status: 409,
+        message: 'Conflict',
+        code,
+      },
+    });
+    const user = userEvent.setup();
+    const { hookProps } = setup({
+      hookProps: {
+        transfer,
+        intent: 'draft',
+        transferNumber: 'Monday restock',
+        onUpdated: vi.fn(),
+        onVersionConflict: vi.fn(),
+      },
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Submit' }));
+
+    await waitFor(() => expect(submitUpdateTransferMock).toHaveBeenCalled());
+    expect(hookProps.onVersionConflict).not.toHaveBeenCalled();
+    expect(hookProps.onUpdated).not.toHaveBeenCalled();
+  });
+
+  it('calls onVersionConflict for version 409 conflicts', async () => {
+    submitUpdateTransferMock.mockResolvedValue({
+      ok: false,
+      error: {
+        status: 409,
+        message: 'Transfer was modified by another user.',
+        code: 'OPTIMISTIC_LOCK_CONFLICT',
+      },
+    });
+    const user = userEvent.setup();
+    const { hookProps } = setup({
+      hookProps: {
+        transfer,
+        intent: 'draft',
+        transferNumber: 'Monday restock',
+        onUpdated: vi.fn(),
+        onVersionConflict: vi.fn(),
+      },
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Submit' }));
+
+    await waitFor(() => expect(hookProps.onVersionConflict).toHaveBeenCalled());
+    expect(hookProps.onUpdated).not.toHaveBeenCalled();
+  });
 });

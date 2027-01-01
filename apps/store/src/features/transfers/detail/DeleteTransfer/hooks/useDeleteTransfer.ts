@@ -4,6 +4,7 @@ import type { ApiError } from '@ordero/api-types';
 import { useToastManager } from '@ordero/ui';
 import { useMutation } from '@tanstack/react-query';
 import { deleteTransfer } from '@/lib/client/api/transfers';
+import { getApiErrorMessage } from '@/lib/utils/apiError';
 
 type UseDeleteTransferArgs = {
   transferId: number;
@@ -26,7 +27,7 @@ export const useDeleteTransfer = ({
     },
     onError: (error) => {
       addToast({
-        description: error.message,
+        description: getApiErrorMessage(error),
         type: 'error',
       });
     },

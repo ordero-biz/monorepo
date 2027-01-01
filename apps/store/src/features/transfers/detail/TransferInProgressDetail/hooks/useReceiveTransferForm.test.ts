@@ -264,7 +264,10 @@ describe('useReceiveTransferForm', () => {
   it('shows the backend error, reports conflicts and keeps the transfer in transit when accepting fails', async () => {
     submitReceiveTransferMock.mockResolvedValue({
       ok: false,
-      error: { status: 409, message: 'Transfer was already received.' },
+      error: {
+        isConflict: true,
+        formError: 'Transfer was already received.',
+      },
     });
     const user = userEvent.setup();
     const { hookProps } = setup({

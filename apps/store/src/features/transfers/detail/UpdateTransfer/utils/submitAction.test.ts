@@ -74,11 +74,11 @@ describe('submitUpdateTransfer', () => {
     expect(result).toEqual({ ok: true, data: updatedTransfer });
   });
 
-  it('preserves backend version and field errors on update failure', async () => {
+  it('preserves backend conflict errors on update failure', async () => {
     const error = {
       status: 409,
       message: 'Transfer was changed by another user.',
-      fieldErrors: { expectedVersion: 'Version conflict' },
+      code: 'OPTIMISTIC_LOCK_CONFLICT',
     };
     updateTransferMock.mockResolvedValue({ ok: false, error });
 

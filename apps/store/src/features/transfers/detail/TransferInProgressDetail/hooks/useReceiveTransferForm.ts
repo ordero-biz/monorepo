@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { createCollectionBlurStore } from '@/lib/components/EditableCollection';
 import { TRANSFER_STATUS } from '@/lib/domain/transfers/constants';
 import type { TransferDetails } from '@/lib/domain/transfers/types';
-import { getApiErrorMessage, isApiConflict } from '@/lib/utils/apiError';
+import { splitMountedFormErrors } from '@/lib/utils/form/error/mapApiFormError';
 import type {
   ReceiveSurplusUnitCost,
   ReceiveTransferFormValues,
@@ -55,7 +55,7 @@ export const useReceiveTransferForm = ({
     canSubmitWhenInvalid: true,
     defaultValues: getReceiveTransferFormDefaults(transfer),
     onSubmitMeta: defaultSubmitMeta,
-    onSubmit: async ({ value, meta }) => {
+    onSubmit: async ({ formApi, value, meta }) => {
       const transferEntries = getReceiveTransferEntries(
         transfer,
         value,
@@ -93,14 +93,31 @@ export const useReceiveTransferForm = ({
       });
 
       if (!result.ok) {
-        addToast({
-          description:
-            getApiErrorMessage(result.error) ||
-            `Could not receive the ${isReturn ? 'return' : 'transfer'}.`,
-          type: 'error',
+        const { fieldErrors, formError } = splitMountedFormErrors(
+          formApi,
+          result.error
+        );
+
+        formApi.setErrorMap({
+          onSubmit: {
+            fields: fieldErrors ?? {},
+          },
         });
 
-        if (isApiConflict(result)) {
+        const toastMessage =
+          formError ||
+          (Object.keys(fieldErrors ?? {}).length === 0
+            ? `Could not receive the ${isReturn ? 'return' : 'transfer'}.`
+            : undefined);
+
+        if (toastMessage) {
+          addToast({
+            description: toastMessage,
+            type: 'error',
+          });
+        }
+
+        if (result.error.isConflict) {
           await onConflict?.();
         }
 

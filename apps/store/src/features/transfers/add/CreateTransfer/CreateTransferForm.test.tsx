@@ -516,10 +516,15 @@ describe('CreateTransferForm', () => {
       ok: false,
       error: {
         status: 400,
-        message: 'Validation failed.',
-        fieldErrors: {
-          'transferEntries[0].quantity': 'Previous stock rejection',
-          'transferEntries[0].comment': 'Check this note',
+        message: 'Bad Request',
+        code: 'VALIDATION_ERROR',
+        details: {
+          'transferEntries[0].quantity': {
+            code: 'TRANSFER_ENTRY_QTY_EXCEEDS_AVAILABLE',
+          },
+          'transferEntries[0].comment': {
+            code: 'TRANSFER_ENTRY_COMMENT_TOO_LONG',
+          },
         },
       },
     });
@@ -530,13 +535,13 @@ describe('CreateTransferForm', () => {
     await user.click(screen.getByRole('button', { name: 'Save draft' }));
     await waitFor(() => expect(getQuantity(1)).toHaveFocus());
     expect(getQuantity(1)).toHaveAccessibleDescription(
-      'Previous stock rejection'
+      'This field needs attention.'
     );
     await pickOption(user, getProduct(1), /Sunflower Oil/);
     expect(getQuantity(1)).toHaveAccessibleDescription('Only 80 available');
     expect(
       screen.getByLabelText('Comment for row 1')
-    ).toHaveAccessibleDescription('Check this note');
+    ).toHaveAccessibleDescription('This field needs attention.');
     await user.click(
       screen.getByRole('button', { name: 'Use all available for row 1' })
     );
@@ -550,10 +555,15 @@ describe('CreateTransferForm', () => {
       ok: false,
       error: {
         status: 400,
-        message: 'Validation failed.',
-        fieldErrors: {
-          'transferEntries.0.quantity': 'Not enough stock',
-          destinationWarehouseId: 'Warehouse is archived',
+        message: 'Bad Request',
+        code: 'VALIDATION_ERROR',
+        details: {
+          'transferEntries.0.quantity': {
+            code: 'TRANSFER_ENTRY_QTY_EXCEEDS_AVAILABLE',
+          },
+          destinationWarehouseId: {
+            code: 'WAREHOUSE_TRANSFER_DESTINATION_WAREHOUSE_ID_CANNOT_BE_NULL',
+          },
         },
       },
     });
@@ -565,9 +575,66 @@ describe('CreateTransferForm', () => {
     await user.click(screen.getByRole('button', { name: 'Save draft' }));
 
     await waitFor(() =>
-      expect(getQuantity(1)).toHaveAccessibleDescription('Not enough stock')
+      expect(getQuantity(1)).toHaveAccessibleDescription(
+        'This field needs attention.'
+      )
     );
-    expect(screen.getByText('Warehouse is archived')).toBeVisible();
+    expect(screen.getByText('Select a destination warehouse')).toBeVisible();
+    expect(screen.queryByText('Bad Request')).not.toBeInTheDocument();
+    expect(mocks.replace).not.toHaveBeenCalled();
+  });
+
+  it('binds WAREHOUSE_TRANSFER_NUMBER_ALREADY_EXISTS to transferNumber without a redundant toast', async () => {
+    const user = userEvent.setup();
+    createTransferMock.mockResolvedValueOnce({
+      ok: false,
+      error: {
+        status: 409,
+        message: 'Transfer with this number already exists.',
+        code: 'WAREHOUSE_TRANSFER_NUMBER_ALREADY_EXISTS',
+      },
+    });
+    await openWithMainWarehouse();
+    await fillTransferInformation(user);
+
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+
+    const transferNumber = screen.getByRole('textbox', { name: 'Name' });
+    expect(
+      await screen.findByText('A transfer with this number already exists')
+    ).toBeVisible();
+    expect(transferNumber).toHaveAccessibleDescription(
+      'A transfer with this number already exists'
+    );
+    expect(
+      screen.queryByText('Transfer with this number already exists.')
+    ).not.toBeInTheDocument();
+    expect(mocks.replace).not.toHaveBeenCalled();
+  });
+
+  it('binds WAREHOUSE_TRANSFER_WAREHOUSES_MUST_DIFFER to destinationWarehouse without a redundant toast', async () => {
+    const user = userEvent.setup();
+    createTransferMock.mockResolvedValueOnce({
+      ok: false,
+      error: {
+        status: 400,
+        message: 'Source and destination warehouses must differ.',
+        code: 'WAREHOUSE_TRANSFER_WAREHOUSES_MUST_DIFFER',
+      },
+    });
+    await openWithMainWarehouse();
+    await fillTransferInformation(user);
+
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+
+    expect(
+      await screen.findByText(
+        'Destination must differ from the source warehouse'
+      )
+    ).toBeVisible();
+    expect(
+      screen.queryByText('Source and destination warehouses must differ.')
+    ).not.toBeInTheDocument();
     expect(mocks.replace).not.toHaveBeenCalled();
   });
 });

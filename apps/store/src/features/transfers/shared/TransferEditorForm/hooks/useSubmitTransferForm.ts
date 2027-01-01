@@ -3,11 +3,21 @@
 import { useToastManager } from '@ordero/ui';
 import { useForm } from '@tanstack/react-form';
 import { useState } from 'react';
-import { createCollectionBlurStore } from '@/lib/components/EditableCollection';
+import {
+  createCollectionBlurStore,
+  mapCollectionApiError,
+} from '@/lib/components/EditableCollection';
+import { API_ERROR_CODES } from '@/lib/constants/apiErrorCodes';
 import { TRANSFER_STATUS } from '@/lib/domain/transfers/constants';
 import type { TransferSubmitIntent, UseSubmitTransferFormArgs } from '../types';
 import { isBlankTransferEntry } from '../utils/entries';
 import { mapTransferFieldErrors } from '../utils/entryCollection';
+
+const TRANSFER_CODE_MAP = {
+  [API_ERROR_CODES.WAREHOUSE_TRANSFER_NUMBER_ALREADY_EXISTS]: 'transferNumber',
+  [API_ERROR_CODES.WAREHOUSE_TRANSFER_WAREHOUSES_MUST_DIFFER]:
+    'destinationWarehouse',
+} as const;
 
 type TransferSubmitMeta = { intent: TransferSubmitIntent };
 
@@ -54,19 +64,20 @@ export const useSubmitTransferForm = ({
       }
 
       if (!result.ok) {
-        formApi.setErrorMap({
-          onSubmit: {
-            fields: mapTransferFieldErrors({
-              fieldErrors: result.error.fieldErrors,
-              submittedEntryIds,
-              currentEntries: formApi.state.values.transferEntries,
-            }),
-          },
+        const { fields, formError } = mapCollectionApiError({
+          error: result.error,
+          formApi,
+          collectionName: 'transferEntries',
+          mapFieldErrors: mapTransferFieldErrors,
+          submittedEntryIds,
+          currentEntries: formApi.state.values.transferEntries,
+          codeMap: TRANSFER_CODE_MAP,
+          fallbackMessage: 'Could not save the transfer.',
         });
-        addToast({
-          description: result.error.message || 'Could not save the transfer.',
-          type: 'error',
-        });
+        formApi.setErrorMap({ onSubmit: { fields } });
+        if (formError) {
+          addToast({ description: formError, type: 'error' });
+        }
         return;
       }
 
