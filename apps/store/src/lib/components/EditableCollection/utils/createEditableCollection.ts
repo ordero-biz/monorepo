@@ -117,6 +117,10 @@ export const createEditableCollection = <
       form.setFieldMeta(name, (prev) => ({
         ...prev,
         errorMap: { ...prev.errorMap, ...next },
+        errorSourceMap:
+          prev.errorMap.onDynamic !== undefined && next.onDynamic === undefined
+            ? { ...prev.errorSourceMap, onDynamic: undefined }
+            : prev.errorSourceMap,
       }));
     }
   };
@@ -172,7 +176,7 @@ export const createEditableCollection = <
     );
     const keys = Array.from(ids).flatMap(rowKeys);
     blurredFields.actions.forget(keys, ids);
-    patchErrors({ form, keys, changedIds: [...ids] });
+    patchErrors({ form, keys, changedIds: [...ids], removeRows: true });
   };
 
   const editEntry = <K extends EditableKey<Entry>>(

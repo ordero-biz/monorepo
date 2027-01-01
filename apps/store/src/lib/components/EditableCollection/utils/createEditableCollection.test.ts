@@ -229,6 +229,60 @@ describe('editable collection', () => {
     expect(validate).not.toHaveBeenCalled();
   });
 
+  it('clears form-owned cell errors when deleting rows and releases the last error', () => {
+    const { form, updateFormErrors, selectFormErrors, removeEntries } = setup();
+    const blurredFields = createCollectionBlurStore();
+    updateFormErrors(form, (setError) => {
+      setError('a', 'amount', 'First');
+      setError('b', 'limit', 'Second');
+    });
+    const original = selectFormErrors(form.state);
+    expect(form.state.isValid).toBe(false);
+
+    removeEntries({ form, ids: new Set(['a']), blurredFields });
+    const current = selectFormErrors(form.state);
+    expect(entryMessage(current, 'a.amount')).toBeUndefined();
+    expect(entryMessage(current, 'b.limit')).toBe('Second');
+    expect(entryMessage(original, 'a.amount')).toBe('First');
+    expect(form.getFieldMeta('items')?.errorSourceMap.onDynamic).toBe('form');
+
+    removeEntries({ form, ids: new Set(['b']), blurredFields });
+    expect(selectFormErrors(form.state).onChange).toBeUndefined();
+    expect(
+      form.getFieldMeta('items')?.errorSourceMap.onDynamic
+    ).toBeUndefined();
+    expect(form.state.isValid).toBe(true);
+  });
+
+  it('preserves collection notices when deleting rows with form-owned row errors', () => {
+    const { form, mapFieldErrors, selectFormErrors, removeEntries } = setup();
+    const errors = mapFieldErrors({
+      fieldErrors: {
+        'items[0]': 'Check first row',
+        'items[1]': 'Check second row',
+        items: 'Check list',
+      },
+      submittedEntryIds: ['a', 'b'],
+      currentEntries: form.state.values.items,
+    }).items;
+    form.setFieldMeta('items', (meta) => ({
+      ...meta,
+      errorMap: { ...meta?.errorMap, onDynamic: errors },
+      errorSourceMap: { ...meta?.errorSourceMap, onDynamic: 'form' },
+    }));
+
+    removeEntries({
+      form,
+      ids: new Set(['a', 'b']),
+      blurredFields: createCollectionBlurStore(),
+    });
+    expect(selectFormErrors(form.state).onChange).toMatchObject({
+      rows: new Map(),
+      collection: ['Check list'],
+    });
+    expect(form.getFieldMeta('items')?.errorSourceMap.onDynamic).toBe('form');
+  });
+
   it('keeps errors and blur state with surviving IDs across deletion', () => {
     const {
       form,
