@@ -2,7 +2,11 @@ import {
   API_ERROR_CODES,
   API_FIELD_ERROR_CODES,
 } from '@/lib/constants/apiErrorCodes';
-import { mapApiFormError, splitMountedFormErrors } from './mapApiFormError';
+import {
+  applyMountedFormErrors,
+  mapApiFormError,
+  splitMountedFormErrors,
+} from './mapApiFormError';
 
 describe('mapApiFormError', () => {
   it('maps VALIDATION_ERROR details to form fields without a generic toast', () => {
@@ -179,5 +183,40 @@ describe('splitMountedFormErrors', () => {
         name: 'Category name is required',
       },
     });
+  });
+});
+
+describe('applyMountedFormErrors', () => {
+  it('writes mounted field errors to the form and notifies only when formError is present', () => {
+    const setErrorMap = vi.fn();
+    const onFormError = vi.fn();
+    const formApi = {
+      fieldInfo: { name: { instance: {} } },
+      setErrorMap,
+    };
+
+    applyMountedFormErrors(
+      formApi,
+      { fieldErrors: { name: 'Category name is required' } },
+      onFormError
+    );
+
+    expect(setErrorMap).toHaveBeenCalledWith({
+      onSubmit: { fields: { name: 'Category name is required' } },
+    });
+    expect(onFormError).not.toHaveBeenCalled();
+
+    setErrorMap.mockClear();
+
+    applyMountedFormErrors(
+      formApi,
+      { fieldErrors: { parentCategory: 'Parent is invalid.' } },
+      onFormError
+    );
+
+    expect(setErrorMap).toHaveBeenCalledWith({
+      onSubmit: { fields: {} },
+    });
+    expect(onFormError).toHaveBeenCalledWith('Parent is invalid.');
   });
 });

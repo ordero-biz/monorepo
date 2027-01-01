@@ -1,5 +1,6 @@
 import type { ApiError, ApiResult } from '@ordero/api-types';
 import {
+  API_ERROR_CODES,
   API_ERROR_MESSAGES,
   API_FIELD_ERROR_MESSAGES,
   type ApiErrorCode,
@@ -19,3 +20,11 @@ export const getApiFieldErrorMessage = (
 
 export const isApiConflict = (result: ApiResult<unknown>) =>
   !result.ok && result.error.status === 409;
+
+export const isVersionConflict = (
+  result: ApiResult<unknown>,
+  nonVersionConflictCodes?: ReadonlySet<string>
+) =>
+  isApiConflict(result) &&
+  result.error.code !== API_ERROR_CODES.DATA_INTEGRITY_VIOLATION &&
+  !(result.error.code && nonVersionConflictCodes?.has(result.error.code));
