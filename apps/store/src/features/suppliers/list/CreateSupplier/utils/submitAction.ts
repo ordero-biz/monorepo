@@ -1,5 +1,13 @@
 import { createSupplier } from '@/lib/client/api/suppliers';
+import { API_ERROR_CODES } from '@/lib/constants/apiErrorCodes';
+import { mapApiFormError } from '@/lib/utils/form/error/mapApiFormError';
 import type { CreateSupplierFormValues } from './validations';
+
+type CreateSupplierFieldName = keyof CreateSupplierFormValues;
+
+const CREATE_SUPPLIER_CODE_MAP = {
+  [API_ERROR_CODES.SUPPLIER_NAME_ALREADY_EXISTS]: 'name',
+} as const;
 
 const normalizeCreateSupplierFormData = (data: CreateSupplierFormValues) => {
   const email = data.email?.trim();
@@ -24,10 +32,9 @@ export const submitCreateSupplier = async (value: CreateSupplierFormValues) => {
   if (!result.ok) {
     return {
       ok: false,
-      error: {
-        fieldErrors: result.error.fieldErrors,
-        formError: result.error.message,
-      },
+      error: mapApiFormError<CreateSupplierFieldName>(result.error, {
+        codeMap: CREATE_SUPPLIER_CODE_MAP,
+      }),
     } as const;
   }
 

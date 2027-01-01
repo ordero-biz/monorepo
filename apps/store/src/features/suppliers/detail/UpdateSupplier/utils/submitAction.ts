@@ -2,7 +2,15 @@ import {
   type UpdateSupplierFieldData,
   updateSupplier,
 } from '@/lib/client/api/suppliers';
-import { getApiErrorMessage } from '@/lib/utils/apiError';
+import { API_ERROR_CODES } from '@/lib/constants/apiErrorCodes';
+import { mapApiFormError } from '@/lib/utils/form/error/mapApiFormError';
+import type { UpdateSupplierFormValues } from './validations';
+
+type UpdateSupplierFieldName = keyof UpdateSupplierFormValues;
+
+const UPDATE_SUPPLIER_CODE_MAP = {
+  [API_ERROR_CODES.SUPPLIER_NAME_ALREADY_EXISTS]: 'name',
+} as const;
 
 type SubmitUpdateSupplierArgs = {
   supplierId: string | number;
@@ -18,10 +26,9 @@ export const submitUpdateSupplier = async ({
   if (!result.ok) {
     return {
       ok: false,
-      error: {
-        fieldErrors: result.error.fieldErrors,
-        formError: getApiErrorMessage(result.error),
-      },
+      error: mapApiFormError<UpdateSupplierFieldName>(result.error, {
+        codeMap: UPDATE_SUPPLIER_CODE_MAP,
+      }),
     } as const;
   }
 
