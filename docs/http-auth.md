@@ -482,7 +482,7 @@ flowchart LR
   backendError["Backend error response"]
   normalize["@ordero/api-client getApiError()<br/>or @ordero/next-api getApiErrorFromResponse()"]
   apiError["ApiError<br/>status, message, code?, details?"]
-  form["mapApiFormError() + splitMountedFormErrors()<br/>TanStack Form errors & toast"]
+  form["mapApiFormError() + applyMountedFormErrors()<br/>TanStack Form errors & toast"]
   client["Client caller"]
 
   backendError --> normalize
@@ -494,8 +494,9 @@ flowchart LR
 `details` is optional and shaped as `Record<string, unknown>`, preserving raw
 structured backend context untouched across the transport layer. Form submit
 actions interpret `code` and `details` on the client via `mapApiFormError`, and
-form hooks run `splitMountedFormErrors` before `setErrorMap` so errors targeting
-unmounted or unrendered fields fall back to a toast instead of failing silently.
+form hooks call `applyMountedFormErrors` (which wraps `splitMountedFormErrors`
+and `setErrorMap`) so errors targeting unmounted or unrendered fields fall back
+to a toast instead of failing silently.
 
 ## Review Checklist
 

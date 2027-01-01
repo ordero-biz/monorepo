@@ -131,3 +131,29 @@ export const splitMountedFormErrors = <TFieldName extends string>(
         : undefined),
   };
 };
+
+type FormApiWithErrorMap<TFieldName extends string> = FormApiWithFieldInfo & {
+  setErrorMap: (errorMap: {
+    onSubmit: { fields: Partial<Record<TFieldName, string>> };
+  }) => void;
+};
+
+export const applyMountedFormErrors = <TFieldName extends string>(
+  formApi: FormApiWithErrorMap<TFieldName>,
+  error: MappedFormApiError<TFieldName>,
+  onFormError?: (message: string) => void
+) => {
+  const { fieldErrors, formError } = splitMountedFormErrors(formApi, error);
+
+  formApi.setErrorMap({
+    onSubmit: {
+      fields: fieldErrors ?? {},
+    },
+  });
+
+  if (formError) {
+    onFormError?.(formError);
+  }
+
+  return { fieldErrors, formError };
+};

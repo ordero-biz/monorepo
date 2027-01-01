@@ -1,6 +1,6 @@
 import { useToastManager } from '@ordero/ui';
 import { useForm } from '@tanstack/react-form';
-import { splitMountedFormErrors } from '@/lib/utils/form/error/mapApiFormError';
+import { applyMountedFormErrors } from '@/lib/utils/form/error/mapApiFormError';
 import { createUnitOfMeasurementDefaultValues } from '../constants';
 import { submitCreateUnitOfMeasurement } from '../utils/submitAction';
 
@@ -18,24 +18,9 @@ export const useCreateUnitOfMeasurementForm = ({
       const result = await submitCreateUnitOfMeasurement(value);
 
       if (!result.ok) {
-        const { fieldErrors, formError } = splitMountedFormErrors(
-          formApi,
-          result.error
+        applyMountedFormErrors(formApi, result.error, (description) =>
+          addToast({ description, type: 'error' })
         );
-
-        formApi.setErrorMap({
-          onSubmit: {
-            fields: fieldErrors ?? {},
-          },
-        });
-
-        if (formError) {
-          addToast({
-            description: formError,
-            type: 'error',
-          });
-        }
-
         return;
       }
 

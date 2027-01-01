@@ -1,3 +1,4 @@
+import { API_ERROR_CODES } from '@/lib/constants/apiErrorCodes';
 import type { SurplusDetails } from '@/lib/domain/surpluses/types';
 import { isApiConflict } from '@/lib/utils/apiError';
 import {
@@ -6,6 +7,13 @@ import {
 } from '../../../shared/SurplusEditorForm';
 import { getSurplusUpdateChanges } from '../utils/getUpdateChanges';
 import { submitUpdateSurplus } from '../utils/submitAction';
+
+const NON_VERSION_CONFLICT_CODES = new Set<string>([
+  API_ERROR_CODES.DATA_INTEGRITY_VIOLATION,
+  API_ERROR_CODES.INVENTORY_SURPLUS_ENTRY_DUPLICATED_IN_REQUEST,
+  API_ERROR_CODES.INVENTORY_SURPLUS_NUMBER_ALREADY_EXISTS,
+  API_ERROR_CODES.INVENTORY_SURPLUS_REQUIRES_ENTRIES,
+]);
 
 type UseUpdateSurplusFormArgs = {
   surplus: SurplusDetails;
@@ -38,7 +46,12 @@ export const useUpdateSurplusForm = ({
         submitData: changes,
       });
 
-      if (isApiConflict(result)) {
+      if (
+        isApiConflict(result) &&
+        !(
+          result.error.code && NON_VERSION_CONFLICT_CODES.has(result.error.code)
+        )
+      ) {
         await onVersionConflict();
       }
 

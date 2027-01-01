@@ -1,6 +1,6 @@
 import { API_ERROR_CODES } from '@/lib/constants/apiErrorCodes';
 import type { SupplyDetails } from '@/lib/domain/supplies/types';
-import { isApiConflict } from '@/lib/utils/apiError';
+import { isVersionConflict } from '@/lib/utils/apiError';
 import {
   getSupplyFormDefaults,
   useSubmitSupplyForm,
@@ -9,7 +9,6 @@ import { getSupplyUpdateChanges } from '../utils/getUpdateChanges';
 import { submitUpdateSupply } from '../utils/submitAction';
 
 const NON_VERSION_CONFLICT_CODES = new Set<string>([
-  API_ERROR_CODES.DATA_INTEGRITY_VIOLATION,
   API_ERROR_CODES.SUPPLY_ENTRY_DUPLICATED_IN_REQUEST,
   API_ERROR_CODES.SUPPLY_NUMBER_ALREADY_EXISTS,
   API_ERROR_CODES.SUPPLY_REQUIRES_ENTRIES,
@@ -46,12 +45,7 @@ export const useUpdateSupplyForm = ({
         submitData: changes,
       });
 
-      if (
-        isApiConflict(result) &&
-        !(
-          result.error.code && NON_VERSION_CONFLICT_CODES.has(result.error.code)
-        )
-      ) {
+      if (isVersionConflict(result, NON_VERSION_CONFLICT_CODES)) {
         await onVersionConflict();
       }
 

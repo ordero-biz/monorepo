@@ -1,5 +1,5 @@
 import { API_ERROR_CODES } from '@/lib/constants/apiErrorCodes';
-import { getApiErrorMessage } from './apiError';
+import { getApiErrorMessage, isVersionConflict } from './apiError';
 
 describe('getApiErrorMessage', () => {
   it('returns the shared message for a known backend error code', () => {
@@ -63,5 +63,66 @@ describe('getApiErrorMessage', () => {
         message: 'Unexpected error',
       })
     ).toBe('Unexpected error');
+  });
+});
+
+describe('isVersionConflict', () => {
+  const excludedCodes = new Set<string>([
+    API_ERROR_CODES.SUPPLY_NUMBER_ALREADY_EXISTS,
+  ]);
+
+  it('returns true for uncoded or optimistic-lock 409 conflicts', () => {
+    expect(
+      isVersionConflict(
+        { ok: false, error: { status: 409, message: 'Conflict' } },
+        excludedCodes
+      )
+    ).toBe(true);
+    expect(
+      isVersionConflict(
+        {
+          ok: false,
+          error: {
+            status: 409,
+            message: 'Modified elsewhere',
+            code: 'OPTIMISTIC_LOCK_CONFLICT',
+          },
+        },
+        excludedCodes
+      )
+    ).toBe(true);
+  });
+
+  it('returns false for DATA_INTEGRITY_VIOLATION, excluded domain 409 codes, non-409 errors, and ok results', () => {
+    expect(
+      isVersionConflict({
+        ok: false,
+        error: {
+          status: 409,
+          message: 'Constraint',
+          code: API_ERROR_CODES.DATA_INTEGRITY_VIOLATION,
+        },
+      })
+    ).toBe(false);
+    expect(
+      isVersionConflict(
+        {
+          ok: false,
+          error: {
+            status: 409,
+            message: 'Duplicate',
+            code: API_ERROR_CODES.SUPPLY_NUMBER_ALREADY_EXISTS,
+          },
+        },
+        excludedCodes
+      )
+    ).toBe(false);
+    expect(
+      isVersionConflict({
+        ok: false,
+        error: { status: 400, message: 'Bad Request' },
+      })
+    ).toBe(false);
+    expect(isVersionConflict({ ok: true, data: {} })).toBe(false);
   });
 });
