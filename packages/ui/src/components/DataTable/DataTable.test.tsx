@@ -2,6 +2,7 @@ import { prepareSetup } from '@ordero/test-config/react';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useMemo, useState } from 'react';
+import { onTestFinished } from 'vitest';
 import { Checkbox } from '@/ui/components/Checkbox';
 import { DataTable } from './DataTable';
 import { DataTableColumnHeader } from './DataTableColumnHeader';
@@ -74,6 +75,24 @@ const sortableData: InvoiceRow[] = [
   },
 ];
 
+const stubRowObserver = () => {
+  const observes: ResizeObserverCallback[] = [];
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(callback: ResizeObserverCallback) {
+        observes.push(callback);
+      }
+      observe() {}
+      disconnect() {}
+    }
+  );
+  onTestFinished(() => {
+    vi.unstubAllGlobals();
+  });
+  return observes;
+};
+
 describe('DataTable', () => {
   const { setup } = prepareSetup<DataTableProps<InvoiceRow>>({
     component: DataTable<InvoiceRow>,
@@ -122,6 +141,7 @@ describe('DataTable', () => {
       },
       rowVirtualization: {
         measureRow,
+        resizeRow: vi.fn(),
         rows: [
           { index: 0, spacerHeightBefore: 0 },
           { index: 2, spacerHeightBefore: 60 },
@@ -149,23 +169,44 @@ describe('DataTable', () => {
       'INV-003': true,
     });
   });
-  it('counts offscreen details and measures an expanded row as one virtual item', ({
-    onTestFinished,
-  }) => {
-    const observes: ResizeObserverCallback[] = [];
-    vi.stubGlobal(
-      'ResizeObserver',
-      class {
-        constructor(callback: ResizeObserverCallback) {
-          observes.push(callback);
-        }
-        observe() {}
-        disconnect() {}
-      }
-    );
-    onTestFinished(() => {
-      vi.unstubAllGlobals();
+
+  it('updates virtual row and footer positions when the last open detail closes', async () => {
+    stubRowObserver();
+    const user = userEvent.setup();
+    setup({
+      getRowId: (row) => row.id,
+      footerColumns: { id: 'Total' },
+      rowDetails: {
+        getLabel: (row) => row.id,
+        render: (row) => `Details ${row.id}`,
+      },
+      rowVirtualization: {
+        measureRow: null,
+        resizeRow: vi.fn(),
+        rows: [
+          { index: 0, spacerHeightBefore: 0 },
+          { index: 1, spacerHeightBefore: 0 },
+        ],
+      },
     });
+    const table = screen.getByRole('table');
+    const second = screen.getByRole('row', { name: /INV-002/ });
+    const footer = screen.getByRole('row', { name: 'Total' });
+    const toggle = screen.getByRole('button', {
+      name: 'Show details: INV-001',
+    });
+    await user.click(toggle);
+    expect(table).toHaveAttribute('aria-rowcount', '5');
+    expect(second).toHaveAttribute('aria-rowindex', '4');
+    expect(footer).toHaveAttribute('aria-rowindex', '5');
+    await user.click(toggle);
+    expect(table).toHaveAttribute('aria-rowcount', '4');
+    expect(second).toHaveAttribute('aria-rowindex', '3');
+    expect(footer).toHaveAttribute('aria-rowindex', '4');
+  });
+
+  it('counts offscreen details and measures an expanded row as one virtual item', () => {
+    const observes = stubRowObserver();
     const resizeRow = vi.fn();
     setup({
       data: [...data, { ...data[0], id: 'INV-003' }],

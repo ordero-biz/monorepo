@@ -24,6 +24,7 @@ import type {
   DataTableRowSelectionState,
   DataTableSortingState,
 } from './types';
+import { useVirtualizedRowDetails } from './useVirtualizedRowDetails';
 
 const dataTableCellVariants = cva(
   'inline-flex items-center text-card-foreground',
@@ -319,39 +320,12 @@ export const DataTable = <TData,>({
     ? activeVirtualization.rows.map(({ index }) => rows[index])
     : rows;
   const headerCount = table.getHeaderGroups().length;
-  // A virtual item owns both physical rows. Count open details even in skipped ranges.
-  const resizeRow = rowDetails ? activeVirtualization?.resizeRow : undefined;
-  const detailsBefore = useMemo(() => {
-    if (!resizeRow) return;
-    const offsets = [0];
-    for (const row of rows)
-      offsets.push(
-        offsets[offsets.length - 1] + Number(!!expandedRows[row.id])
-      );
-    return offsets;
-  }, [resizeRow, rows, expandedRows]);
-  const bodyRowCount = rows.length + (detailsBefore?.[rows.length] ?? 0);
-  const measureGroup = useMemo(() => {
-    if (!resizeRow) return;
-    return (row: HTMLTableRowElement | null) => {
-      if (!row) return;
-      const index = Number(row.dataset.index);
-      const detail = expandedRows[rows[index].id]
-        ? row.nextElementSibling
-        : null;
-      const observer = new ResizeObserver(() => {
-        if (!row.isConnected) return;
-        resizeRow(
-          index,
-          row.getBoundingClientRect().height +
-            (detail?.getBoundingClientRect().height ?? 0)
-        );
-      });
-      observer.observe(row);
-      if (detail) observer.observe(detail);
-      return () => observer.disconnect();
-    };
-  }, [resizeRow, expandedRows, rows]);
+  const virtualDetails = useVirtualizedRowDetails(
+    rows,
+    expandedRows,
+    rowDetails ? activeVirtualization?.resizeRow : undefined
+  );
+  const bodyRowCount = virtualDetails?.bodyRowCount ?? rows.length;
   const footerCells = footerColumns
     ? table.getVisibleLeafColumns().map((column) => ({
         column,
@@ -440,7 +414,7 @@ export const DataTable = <TData,>({
                   ? headerCount +
                     virtualRow.index +
                     1 +
-                    (detailsBefore?.[virtualRow.index] ?? 0)
+                    (virtualDetails?.detailsBefore?.[virtualRow.index] ?? 0)
                   : undefined;
                 return (
                   <Fragment key={row.id}>
@@ -456,7 +430,10 @@ export const DataTable = <TData,>({
                       </tr>
                     ) : null}
                     <tr
-                      ref={measureGroup ?? activeVirtualization?.measureRow}
+                      ref={
+                        virtualDetails?.measureGroup ??
+                        activeVirtualization?.measureRow
+                      }
                       data-index={virtualRow?.index}
                       aria-rowindex={position}
                       className={dataTableRowVariants({

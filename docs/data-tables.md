@@ -381,6 +381,15 @@ detail pins its parent. Each open detail counts as a separate semantic row in
 `aria-rowcount` and `aria-rowindex`, even when skipped by the virtual range.
 Store edits and expansion state outside mounted cells.
 
+The internal [useVirtualizedRowDetails hook](../packages/ui/src/components/DataTable/useVirtualizedRowDetails.ts)
+runs detail measurement only for virtualized tables with expandable rows.
+When all details are collapsed, it skips the full row scan and uses the normal
+row count and positions. Mounted parents still need height measurement because
+wrapping and validation messages can resize them. Opening a detail computes
+the number of expanded rows before each parent in the final table order.
+The hook reuses those offsets while the row model, expansion state and
+resize callback stay the same.
+
 By default, collapsed details unmount. Set `keepMounted: true` for editors that
 must retain field registration and local state while hidden. Only rows rendered
 on the current page are mounted; the feature must own persistent form values
