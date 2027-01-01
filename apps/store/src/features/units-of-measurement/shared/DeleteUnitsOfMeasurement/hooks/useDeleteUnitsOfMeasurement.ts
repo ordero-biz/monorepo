@@ -3,6 +3,7 @@
 import type { ApiError } from '@ordero/api-types';
 import { useMutation } from '@tanstack/react-query';
 import { deleteUnitsOfMeasurement } from '@/lib/client/api/units-of-measurement';
+import { getApiErrorMessage } from '@/lib/utils/apiError';
 import { useToastManager } from '@/ui/index';
 
 type UseDeleteUnitsOfMeasurementArgs = {
@@ -34,7 +35,7 @@ export const useDeleteUnitsOfMeasurement = ({
     },
     onError: (error) => {
       addToast({
-        description: error.message,
+        description: getApiErrorMessage(error),
         type: 'error',
       });
     },

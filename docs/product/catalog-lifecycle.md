@@ -1,6 +1,6 @@
 # Catalog Entity Lifecycle Rules
 
-Status: accepted for the current implementation. Updated: 2026-12-30.
+Status: accepted for the current implementation. Updated: 2027-01-01.
 
 Categories, attributes, and attribute values have their own Draft / Active
 lifecycle. These rules apply to the catalog entity regardless of whether it is
@@ -78,6 +78,26 @@ Confirmed against `POST /api/v1/attributes`, `PATCH /api/v1/attributes/{id}`,
   with `409` (`ATTRIBUTE_ARCHIVE_NOT_ALLOWED`). Delete all values first.
 - **Name length constraint:** Overly long attribute or value names currently
   hit `409` (`DATA_INTEGRITY_VIOLATION`) and surface as a form-level error.
+
+## Unit of measurement business rules
+
+Confirmed against `POST /api/v1/units-of-measurement`,
+`PATCH /api/v1/units-of-measurement/{id}`, and
+`DELETE /api/v1/units-of-measurement`:
+
+- **Required, unique name:** Unit names must not be blank (`VALIDATION_ERROR` /
+  `UNIT_OF_MEASUREMENT_NAME_MUST_NOT_BE_BLANK`). Duplicate names return `409`
+  (`UNIT_OF_MEASUREMENT_NAME_ALREADY_EXISTS`). Symbols are not required to be
+  unique.
+- **Active edit restriction:** Active units cannot have their name or status
+  modified (`409` `UNIT_OF_MEASUREMENT_MODIFICATION_NOT_ALLOWED`); symbol and
+  comment remain editable.
+- **Deleting an in-use unit:** Deleting a unit assigned to any Draft or Active
+  product variant is rejected with `409` (`UNIT_OF_MEASUREMENT_IN_USE`), with
+  `details.productVariants` listing the referencing variants.
+- **Field length constraints:** Overly long `name` or `symbol` values currently
+  hit `409` (`DATA_INTEGRITY_VIOLATION`) and surface as a form-level error,
+  while `comment` has no enforced length limit.
 
 ## Activation contract
 

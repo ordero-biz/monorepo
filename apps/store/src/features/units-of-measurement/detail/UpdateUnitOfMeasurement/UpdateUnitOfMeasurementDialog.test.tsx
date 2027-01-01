@@ -296,15 +296,14 @@ describe('UpdateUnitOfMeasurementDialog', () => {
     await screen.findByRole('button', { name: 'Save' });
   });
 
-  it('shows backend errors and keeps the dialog open when submit fails', async () => {
+  it('shows inline field error without a redundant toast when name already exists', async () => {
     updateUnitOfMeasurementMock.mockResolvedValue({
       ok: false,
       error: {
-        status: 422,
-        message: 'Unit of measurement update failed.',
-        fieldErrors: {
-          name: 'Unit name already exists.',
-        },
+        status: 409,
+        message: 'Unit of measurement with this name already exists.',
+        code: 'UNIT_OF_MEASUREMENT_NAME_ALREADY_EXISTS',
+        details: {},
       },
     });
     const user = userEvent.setup();
@@ -319,12 +318,52 @@ describe('UpdateUnitOfMeasurementDialog', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Save' }));
 
     expect(
-      await within(dialog).findByText('Unit name already exists.')
+      await within(dialog).findByText(
+        'A unit of measurement with this name already exists'
+      )
     ).toBeVisible();
-    expect(nameField).toHaveAccessibleDescription('Unit name already exists.');
+    expect(nameField).toHaveAccessibleDescription(
+      'A unit of measurement with this name already exists'
+    );
+    expect(
+      screen.queryByRole('dialog', {
+        name: 'A unit of measurement with this name already exists',
+      })
+    ).not.toBeInTheDocument();
+    expect(onOpenChange).not.toHaveBeenCalledWith(false);
+  });
+
+  it('falls back to a toast when a name error targets an unmounted field on an active unit', async () => {
+    updateUnitOfMeasurementMock.mockResolvedValue({
+      ok: false,
+      error: {
+        status: 409,
+        message: 'Unit of measurement with this name already exists.',
+        code: 'UNIT_OF_MEASUREMENT_NAME_ALREADY_EXISTS',
+        details: {},
+      },
+    });
+    const user = userEvent.setup();
+    const { onOpenChange } = setup({
+      unitOfMeasurement: {
+        ...unitOfMeasurement,
+        status: UNIT_OF_MEASUREMENT_STATUS.ACTIVE,
+      },
+    });
+    const dialog = screen.getByRole('dialog', {
+      name: 'Edit unit of measurement',
+    });
+    const symbolField = within(dialog).getByRole('textbox', {
+      name: 'Symbol',
+    });
+
+    await user.clear(symbolField);
+    await user.type(symbolField, 'kilogram');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+
     expect(
       await screen.findByRole('dialog', {
-        name: 'Unit of measurement update failed.',
+        name: 'A unit of measurement with this name already exists',
       })
     ).toBeVisible();
     expect(onOpenChange).not.toHaveBeenCalledWith(false);

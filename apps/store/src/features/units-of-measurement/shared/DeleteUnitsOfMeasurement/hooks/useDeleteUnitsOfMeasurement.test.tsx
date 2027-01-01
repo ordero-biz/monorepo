@@ -120,4 +120,40 @@ describe('useDeleteUnitsOfMeasurement', () => {
     expect(onDeleted).not.toHaveBeenCalled();
     expect(result.current.isDeleting).toBe(false);
   });
+
+  it('maps UNIT_OF_MEASUREMENT_IN_USE via getApiErrorMessage when deletion fails', async () => {
+    deleteUnitsOfMeasurementMock.mockResolvedValue({
+      ok: false,
+      error: {
+        status: 409,
+        message:
+          'Units of measurement cannot be archived while assigned to draft or active product variants.',
+        code: 'UNIT_OF_MEASUREMENT_IN_USE',
+        details: {
+          productVariants: [
+            {
+              unitOfMeasurementId: 7,
+              productVariantId: 702,
+              name: 'Roastery Espresso No. 1',
+              status: 'ACTIVE',
+            },
+          ],
+        },
+      },
+    });
+    const { onDeleted, result } = setupDeleteUnitsOfMeasurementHook();
+
+    act(() => {
+      result.current.handleDelete();
+    });
+
+    await waitFor(() =>
+      expect(addToastMock).toHaveBeenCalledWith({
+        description:
+          'Cannot delete a unit of measurement while it is assigned to draft or active product variants',
+        type: 'error',
+      })
+    );
+    expect(onDeleted).not.toHaveBeenCalled();
+  });
 });

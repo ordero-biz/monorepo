@@ -81,9 +81,6 @@ describe('useCreateUnitOfMeasurementForm', () => {
     submitCreateUnitOfMeasurementMock.mockResolvedValue({
       ok: false,
       error: {
-        fieldErrors: {
-          code: 'Unit code already exists.',
-        },
         formError: 'Unit of measurement creation failed.',
       },
     });
