@@ -183,12 +183,13 @@ describe('CreateSurplus', () => {
       ok: false,
       error: {
         status: 400,
-        message: 'Review products',
-        fieldErrors: {
-          'surplusEntries[0].unitCost': 'Cost rejected',
-          'surplusEntries.0.comment': 'Explain the price',
-          'surplusEntries.0': 'Check this product',
-          surplusEntries: 'Review the list',
+        message: 'Bad Request',
+        code: 'VALIDATION_ERROR',
+        details: {
+          'surplusEntries[0].unitCost': { code: 'SURPLUS_ENTRY_COST_INVALID' },
+          'surplusEntries.0.comment': { code: 'SURPLUS_ENTRY_COMMENT_INVALID' },
+          'surplusEntries.0': { code: 'SURPLUS_ENTRY_INVALID' },
+          surplusEntries: { code: 'SURPLUS_ENTRIES_INVALID' },
         },
       },
     });
@@ -198,21 +199,25 @@ describe('CreateSurplus', () => {
     await user.click(screen.getByRole('button', { name: 'Save draft' }));
     const price = screen.getByLabelText('Unit price for row 1');
     await waitFor(() => expect(price).toHaveFocus());
-    expect(price).toHaveAccessibleDescription('Cost rejected');
-    expect(screen.getByText('Row 1: Check this product')).toBeVisible();
+    expect(price).toHaveAccessibleDescription('This field needs attention.');
+    expect(
+      screen.getByText('Row 1: This field needs attention.')
+    ).toBeVisible();
     await user.clear(price);
     await user.type(price, '0');
-    expect(screen.queryByText('Cost rejected')).not.toBeInTheDocument();
+    expect(price).toHaveAccessibleDescription('');
     expect(
-      screen.queryByText('Row 1: Check this product')
+      screen.queryByText('Row 1: This field needs attention.')
     ).not.toBeInTheDocument();
-    expect(screen.getByText('Review the list')).toBeVisible();
+    expect(
+      screen.getByRole('region', { name: 'Product notices' })
+    ).toHaveTextContent('This field needs attention.');
     await user.click(
       screen.getByRole('button', { name: 'Go to first product error' })
     );
     const comment = screen.getByLabelText('Comment for row 1');
     await waitFor(() => expect(comment).toHaveFocus());
-    expect(comment).toHaveAccessibleDescription('Explain the price');
+    expect(comment).toHaveAccessibleDescription('This field needs attention.');
   });
 
   it('validates surplus number after blur and clears the error when corrected', async () => {
@@ -865,5 +870,80 @@ describe('CreateSurplus', () => {
     expect(await screen.findByText('Surplus number is required')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Save draft' })).toBeEnabled();
     expect(createSurplusMock).not.toHaveBeenCalled();
+  });
+
+  it('binds INVENTORY_SURPLUS_NUMBER_ALREADY_EXISTS to surplusNumber without a redundant toast', async () => {
+    const user = userEvent.setup();
+    createSurplusMock.mockResolvedValueOnce({
+      ok: false,
+      error: {
+        status: 409,
+        message: 'Surplus with this number already exists.',
+        code: 'INVENTORY_SURPLUS_NUMBER_ALREADY_EXISTS',
+      },
+    });
+    setup();
+    await fillMetadata(user);
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+
+    const surplusNumber = screen.getByRole('textbox', {
+      name: /Surplus number/,
+    });
+    expect(
+      await screen.findByText('A surplus with this number already exists')
+    ).toBeVisible();
+    expect(surplusNumber).toHaveAccessibleDescription(
+      'A surplus with this number already exists'
+    );
+    expect(
+      screen.queryByRole('dialog', {
+        name: 'A surplus with this number already exists',
+      })
+    ).not.toBeInTheDocument();
+  });
+
+  it('highlights duplicate product rows on INVENTORY_SURPLUS_ENTRY_DUPLICATED_IN_REQUEST without a redundant toast', async () => {
+    const user = userEvent.setup();
+    createSurplusMock.mockResolvedValueOnce({
+      ok: false,
+      error: {
+        status: 409,
+        message:
+          'The same product variant cannot appear more than once in a surplus.',
+        code: 'INVENTORY_SURPLUS_ENTRY_DUPLICATED_IN_REQUEST',
+        details: {},
+      },
+    });
+    setup();
+    await fillMetadata(user);
+    await addCompleteEntry(user);
+    await user.click(
+      screen.getByRole('button', { name: '+ Add another product' })
+    );
+    await user.selectOptions(screen.getByLabelText('Product for row 2'), '11');
+    await user.type(screen.getByLabelText('Quantity for row 2'), '2');
+    await user.type(screen.getByLabelText('Unit price for row 2'), '10');
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+
+    const expectedMessage =
+      'The same product variant cannot appear more than once in a surplus';
+    await waitFor(() =>
+      expect(screen.getAllByText(expectedMessage)).toHaveLength(2)
+    );
+    expect(
+      screen.getByText('2 products need attention. First error in row 1.')
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('dialog', { name: expectedMessage })
+    ).not.toBeInTheDocument();
+
+    // Removing one duplicate row clears the stale error on the surviving row.
+    await user.click(
+      screen.getAllByRole('checkbox', { name: 'Select Jasmine Rice 5kg' })[1]
+    );
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    await waitFor(() =>
+      expect(screen.queryByText(expectedMessage)).not.toBeInTheDocument()
+    );
   });
 });

@@ -4,6 +4,7 @@ import type { ApiError } from '@ordero/api-types';
 import { useToastManager } from '@ordero/ui';
 import { useMutation } from '@tanstack/react-query';
 import { deleteSurplus } from '@/lib/client/api/surpluses';
+import { getApiErrorMessage } from '@/lib/utils/apiError';
 
 type UseDeleteSurplusArgs = {
   surplusId: number;
@@ -26,7 +27,7 @@ export const useDeleteSurplus = ({
     },
     onError: (error) => {
       addToast({
-        description: error.message,
+        description: getApiErrorMessage(error),
         type: 'error',
       });
     },

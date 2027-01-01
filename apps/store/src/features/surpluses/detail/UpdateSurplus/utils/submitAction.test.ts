@@ -81,11 +81,11 @@ describe('submitUpdateSurplus', () => {
     expect(result).toEqual({ ok: true, data: updatedSurplus });
   });
 
-  it('preserves backend version and field errors on update failure', async () => {
+  it('preserves backend RFC 9457 errors on update failure', async () => {
     const error = {
       status: 409,
       message: 'Surplus was changed by another user.',
-      fieldErrors: { expectedVersion: 'Version conflict' },
+      code: 'OPTIMISTIC_LOCK_CONFLICT',
     };
     updateSurplusMock.mockResolvedValue({ ok: false, error });
 

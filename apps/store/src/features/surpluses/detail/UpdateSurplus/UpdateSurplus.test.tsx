@@ -336,8 +336,13 @@ describe('UpdateSurplus', () => {
         ok: false,
         error: {
           status: 400,
-          message: 'Invalid warehouse',
-          fieldErrors: { warehouseId: 'Warehouse is unavailable' },
+          message: 'Bad Request',
+          code: 'VALIDATION_ERROR',
+          details: {
+            warehouseId: {
+              code: 'INVENTORY_SURPLUS_WAREHOUSE_ID_CANNOT_BE_NULL',
+            },
+          },
         },
       })
       .mockResolvedValueOnce({
@@ -357,8 +362,8 @@ describe('UpdateSurplus', () => {
     await user.clear(number);
     await user.type(number, 'SUR-002');
     await user.click(screen.getByRole('button', { name: 'Save draft' }));
-    expect(await screen.findByText('Warehouse is unavailable')).toBeVisible();
-    expect(warehouse).toHaveAccessibleDescription('Warehouse is unavailable');
+    expect(await screen.findByText('Select a warehouse')).toBeVisible();
+    expect(warehouse).toHaveAccessibleDescription('Select a warehouse');
     await user.click(warehouse);
     await user.clear(warehouse);
     await user.click(
@@ -374,9 +379,7 @@ describe('UpdateSurplus', () => {
       })
     );
     await waitFor(() =>
-      expect(
-        screen.queryByText('Warehouse is unavailable')
-      ).not.toBeInTheDocument()
+      expect(screen.queryByText('Select a warehouse')).not.toBeInTheDocument()
     );
   });
 
@@ -397,10 +400,13 @@ describe('UpdateSurplus', () => {
       ok: false,
       error: {
         status: 400,
-        message: 'Invalid surplus entries',
-        fieldErrors: {
-          [`${errorPath}.quantity`]: 'Quantity is unavailable',
-          [`${errorPath}.productVariantId`]: 'Product is unavailable',
+        message: 'Bad Request',
+        code: 'VALIDATION_ERROR',
+        details: {
+          [`${errorPath}.quantity`]: { code: 'SURPLUS_ENTRY_QTY_INVALID' },
+          [`${errorPath}.productVariantId`]: {
+            code: 'SURPLUS_ENTRY_PRODUCT_INVALID',
+          },
         },
       },
     });
@@ -442,11 +448,11 @@ describe('UpdateSurplus', () => {
     await waitFor(() =>
       expect(
         screen.getByRole('textbox', { name: 'Quantity for row 2' })
-      ).toHaveAccessibleDescription('Quantity is unavailable')
+      ).toHaveAccessibleDescription('This field needs attention.')
     );
     expect(
       screen.getByRole('combobox', { name: 'Product for row 2' })
-    ).toHaveAccessibleDescription('Product is unavailable');
+    ).toHaveAccessibleDescription('This field needs attention.');
     expect(
       screen.getByRole('textbox', { name: 'Quantity for row 1' })
     ).toHaveAccessibleDescription('');
@@ -505,8 +511,11 @@ describe('UpdateSurplus', () => {
         ok: false,
         error: {
           status: 400,
-          message: 'Invalid product',
-          fieldErrors: { [errorPath]: 'Product is unavailable' },
+          message: 'Bad Request',
+          code: 'VALIDATION_ERROR',
+          details: {
+            [errorPath]: { code: 'SURPLUS_ENTRY_PRODUCT_INVALID' },
+          },
         },
       })
       .mockResolvedValueOnce({
@@ -523,8 +532,10 @@ describe('UpdateSurplus', () => {
     await user.clear(quantity);
     await user.type(quantity, '25');
     await user.click(screen.getByRole('button', { name: 'Save draft' }));
-    expect(await screen.findByText('Product is unavailable')).toBeVisible();
-    expect(product).toHaveAccessibleDescription('Product is unavailable');
+    expect(
+      await screen.findByText('This field needs attention.')
+    ).toBeVisible();
+    expect(product).toHaveAccessibleDescription('This field needs attention.');
     await user.click(product);
     await user.clear(product);
     await user.click(await screen.findByRole('option', { name: 'Other rice' }));
@@ -554,7 +565,7 @@ describe('UpdateSurplus', () => {
     );
     await waitFor(() =>
       expect(
-        screen.queryByText('Product is unavailable')
+        screen.queryByText('This field needs attention.')
       ).not.toBeInTheDocument()
     );
   });
@@ -650,8 +661,11 @@ describe('UpdateSurplus', () => {
       ok: false,
       error: {
         status: 400,
-        message: 'Check prices',
-        fieldErrors: { 'surplusEntries.1.unitCost': 'Recheck this cost' },
+        message: 'Bad Request',
+        code: 'VALIDATION_ERROR',
+        details: {
+          'surplusEntries.1.unitCost': { code: 'SURPLUS_ENTRY_COST_INVALID' },
+        },
       },
     });
     setup({
@@ -682,7 +696,7 @@ describe('UpdateSurplus', () => {
     await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
     expect(
       screen.getByLabelText('Unit price for row 1')
-    ).toHaveAccessibleDescription('Recheck this cost');
+    ).toHaveAccessibleDescription('This field needs attention.');
     expect(
       screen.getByText('1 product needs attention. First error in row 1.')
     ).toBeVisible();
