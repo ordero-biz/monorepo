@@ -137,9 +137,9 @@ describe('WarehouseDetailProducts', () => {
     updateUnitOfMeasurementMock.mockResolvedValue({
       ok: false,
       error: {
-        status: 422,
-        message: 'Invalid symbol.',
-        fieldErrors: { symbol: 'Invalid symbol.' },
+        status: 409,
+        message: 'Request violates a database constraint.',
+        code: 'DATA_INTEGRITY_VIOLATION',
       },
     });
     const user = userEvent.setup();
@@ -159,9 +159,11 @@ describe('WarehouseDetailProducts', () => {
     await user.type(symbol, 'invalid');
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
-    await waitFor(() =>
-      expect(symbol).toHaveAccessibleDescription('Invalid symbol.')
-    );
+    expect(
+      await screen.findByRole('dialog', {
+        name: 'The submitted values violate a data constraint. Please review your input and try again.',
+      })
+    ).toBeVisible();
     expect(within(table).getByText('3 pc')).toBeVisible();
     expect(getWarehouseStockMock).toHaveBeenCalledTimes(1);
     expect(queryClient.getQueryState(cachedStockKey)?.isInvalidated).toBe(

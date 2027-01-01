@@ -1,5 +1,11 @@
 import { createUnitOfMeasurement } from '@/lib/client/api/units-of-measurement';
+import { API_ERROR_CODES } from '@/lib/constants/apiErrorCodes';
+import { mapApiFormError } from '@/lib/utils/form/error/mapApiFormError';
 import type { CreateUnitOfMeasurementFormValues } from './validations';
+
+const CREATE_UNIT_OF_MEASUREMENT_CODE_MAP = {
+  [API_ERROR_CODES.UNIT_OF_MEASUREMENT_NAME_ALREADY_EXISTS]: 'name',
+} as const;
 
 const normalizeCreateUnitOfMeasurementFormData = (
   data: CreateUnitOfMeasurementFormValues
@@ -24,10 +30,12 @@ export const submitCreateUnitOfMeasurement = async (
   if (!result.ok) {
     return {
       ok: false,
-      error: {
-        fieldErrors: result.error.fieldErrors,
-        formError: result.error.message,
-      },
+      error: mapApiFormError<keyof CreateUnitOfMeasurementFormValues>(
+        result.error,
+        {
+          codeMap: CREATE_UNIT_OF_MEASUREMENT_CODE_MAP,
+        }
+      ),
     } as const;
   }
 

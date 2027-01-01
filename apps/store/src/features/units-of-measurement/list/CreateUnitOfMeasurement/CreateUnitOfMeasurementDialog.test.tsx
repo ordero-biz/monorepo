@@ -132,16 +132,15 @@ describe('CreateUnitOfMeasurementDialog', () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
-  it('shows backend errors and keeps the dialog open when submit fails', async () => {
+  it('shows inline field error without a redundant toast when name already exists', async () => {
     const user = userEvent.setup();
     createUnitOfMeasurementMock.mockResolvedValue({
       ok: false,
       error: {
-        status: 422,
-        message: 'Unit of measurement creation failed.',
-        fieldErrors: {
-          name: 'Unit name already exists.',
-        },
+        status: 409,
+        message: 'Unit of measurement with this name already exists.',
+        code: 'UNIT_OF_MEASUREMENT_NAME_ALREADY_EXISTS',
+        details: {},
       },
     });
 
@@ -169,16 +168,53 @@ describe('CreateUnitOfMeasurementDialog', () => {
       symbol: 'kg',
     });
     expect(
-      await within(dialog).findByText('Unit name already exists.')
+      await within(dialog).findByText(
+        'A unit of measurement with this name already exists'
+      )
     ).toBeVisible();
-    expect(nameField).toHaveAccessibleDescription('Unit name already exists.');
+    expect(nameField).toHaveAccessibleDescription(
+      'A unit of measurement with this name already exists'
+    );
     expect(
-      await screen.findByRole('dialog', {
-        name: 'Unit of measurement creation failed.',
+      screen.queryByRole('dialog', {
+        name: 'A unit of measurement with this name already exists',
       })
-    ).toBeVisible();
+    ).not.toBeInTheDocument();
     expect(
       screen.getByRole('dialog', { name: 'Add unit of measurement' })
+    ).toBeVisible();
+    expect(onOpenChange).not.toHaveBeenCalledWith(false);
+  });
+
+  it('shows a form-level toast when submit fails with DATA_INTEGRITY_VIOLATION', async () => {
+    const user = userEvent.setup();
+    createUnitOfMeasurementMock.mockResolvedValue({
+      ok: false,
+      error: {
+        status: 409,
+        message: 'Request violates a database constraint.',
+        code: 'DATA_INTEGRITY_VIOLATION',
+      },
+    });
+
+    const { onOpenChange } = setup();
+
+    const dialog = screen.getByRole('dialog', {
+      name: 'Add unit of measurement',
+    });
+
+    await user.type(
+      within(dialog).getByRole('textbox', { name: 'Name' }),
+      'Kilogram'
+    );
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Save draft' })
+    );
+
+    expect(
+      await screen.findByRole('dialog', {
+        name: 'The submitted values violate a data constraint. Please review your input and try again.',
+      })
     ).toBeVisible();
     expect(onOpenChange).not.toHaveBeenCalledWith(false);
   });

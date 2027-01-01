@@ -131,9 +131,6 @@ describe('useUpdateUnitOfMeasurementForm', () => {
     submitUpdateUnitOfMeasurementMock.mockResolvedValue({
       ok: false,
       error: {
-        fieldErrors: {
-          code: 'Unit code already exists.',
-        },
         formError: 'Unit of measurement update failed.',
       },
     });

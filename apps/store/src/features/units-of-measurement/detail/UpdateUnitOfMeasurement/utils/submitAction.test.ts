@@ -49,13 +49,16 @@ describe('submitUpdateUnitOfMeasurement', () => {
     });
   });
 
-  it('maps backend errors to submit action errors', async () => {
+  it('maps VALIDATION_ERROR field codes to fieldErrors without formError', async () => {
     updateUnitOfMeasurementMock.mockResolvedValue({
       ok: false,
       error: {
-        status: 422,
-        message: 'Unit of measurement update failed.',
-        fieldErrors: { status: 'Invalid status.' },
+        status: 400,
+        message: 'Bad Request',
+        code: 'VALIDATION_ERROR',
+        details: {
+          name: { code: 'UNIT_OF_MEASUREMENT_NAME_MUST_NOT_BE_BLANK' },
+        },
       },
     });
 
@@ -63,14 +66,93 @@ describe('submitUpdateUnitOfMeasurement', () => {
       submitUpdateUnitOfMeasurement({
         unitOfMeasurementId: 1,
         submitData: {
-          comment: null,
+          name: '',
         },
       })
     ).resolves.toEqual({
       ok: false,
       error: {
-        fieldErrors: { status: 'Invalid status.' },
-        formError: 'Unit of measurement update failed.',
+        fieldErrors: { name: 'Unit name is required' },
+      },
+    });
+  });
+
+  it('maps UNIT_OF_MEASUREMENT_NAME_ALREADY_EXISTS to the name field', async () => {
+    updateUnitOfMeasurementMock.mockResolvedValue({
+      ok: false,
+      error: {
+        status: 409,
+        message: 'Unit of measurement with this name already exists.',
+        code: 'UNIT_OF_MEASUREMENT_NAME_ALREADY_EXISTS',
+        details: {},
+      },
+    });
+
+    await expect(
+      submitUpdateUnitOfMeasurement({
+        unitOfMeasurementId: 1,
+        submitData: {
+          name: 'Piece',
+        },
+      })
+    ).resolves.toEqual({
+      ok: false,
+      error: {
+        fieldErrors: {
+          name: 'A unit of measurement with this name already exists',
+        },
+      },
+    });
+  });
+
+  it('maps UNIT_OF_MEASUREMENT_MODIFICATION_NOT_ALLOWED to formError', async () => {
+    updateUnitOfMeasurementMock.mockResolvedValue({
+      ok: false,
+      error: {
+        status: 409,
+        message: 'Cannot edit name or status of an active unit of measurement.',
+        code: 'UNIT_OF_MEASUREMENT_MODIFICATION_NOT_ALLOWED',
+      },
+    });
+
+    await expect(
+      submitUpdateUnitOfMeasurement({
+        unitOfMeasurementId: 1,
+        submitData: {
+          name: 'Gram',
+        },
+      })
+    ).resolves.toEqual({
+      ok: false,
+      error: {
+        formError:
+          'Cannot edit name or status of an active unit of measurement',
+      },
+    });
+  });
+
+  it('maps DATA_INTEGRITY_VIOLATION to formError', async () => {
+    updateUnitOfMeasurementMock.mockResolvedValue({
+      ok: false,
+      error: {
+        status: 409,
+        message: 'Request violates a database constraint.',
+        code: 'DATA_INTEGRITY_VIOLATION',
+      },
+    });
+
+    await expect(
+      submitUpdateUnitOfMeasurement({
+        unitOfMeasurementId: 1,
+        submitData: {
+          symbol: 'S'.repeat(300),
+        },
+      })
+    ).resolves.toEqual({
+      ok: false,
+      error: {
+        formError:
+          'The submitted values violate a data constraint. Please review your input and try again.',
       },
     });
   });
