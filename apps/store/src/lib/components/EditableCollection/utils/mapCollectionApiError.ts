@@ -99,7 +99,7 @@ export const mapCollectionApiError = <
   const hasMappedErrors =
     Object.keys(headerErrors).length > 0 || Boolean(collectionErrors);
   const initialFormError =
-    mapped.formError ??
+    mapped.formError ||
     (hasRawFieldErrors && !hasMappedErrors
       ? API_ERROR_MESSAGES.VALIDATION_ERROR
       : undefined);
@@ -119,7 +119,7 @@ export const mapCollectionApiError = <
   return {
     fields,
     formError:
-      mountedHeaders.formError ??
+      mountedHeaders.formError ||
       (Object.keys(fields).length === 0
         ? error.message || fallbackMessage
         : undefined),

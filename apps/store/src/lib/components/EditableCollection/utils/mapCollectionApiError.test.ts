@@ -171,6 +171,26 @@ describe('mapCollectionApiError', () => {
       formError: 'Duplicate product',
     });
   });
+
+  it('uses fallbackMessage when error.message is empty and no fields are mapped', () => {
+    const result = mapCollectionApiError({
+      error: {
+        status: 500,
+        message: '',
+      },
+      formApi: mountedFormApi,
+      collectionName: 'entries',
+      mapFieldErrors: mapTestFieldErrors,
+      submittedEntryIds: ['row-1'],
+      currentEntries: [{ clientId: 'row-1', productVariant: { id: 10 } }],
+      fallbackMessage: 'Fallback error',
+    });
+
+    expect(result).toEqual({
+      fields: {},
+      formError: 'Fallback error',
+    });
+  });
 });
 
 describe('clearResolvedDuplicateCellErrors', () => {

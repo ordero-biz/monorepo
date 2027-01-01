@@ -140,4 +140,57 @@ describe('RejectTransferDialog', () => {
     expect(onRejected).not.toHaveBeenCalled();
     expect(onOpenChange).not.toHaveBeenCalled();
   });
+
+  it('binds mounted field VALIDATION_ERROR inline without a redundant toast', async () => {
+    rejectTransferMock.mockResolvedValueOnce({
+      ok: false,
+      error: {
+        status: 400,
+        message: 'Bad Request',
+        code: 'VALIDATION_ERROR',
+        details: {
+          rejectionComment: { code: 'REJECTION_COMMENT_TOO_LONG' },
+        },
+      },
+    });
+    const user = userEvent.setup();
+    setup({ onRejected: vi.fn(), onOpenChange: vi.fn() });
+
+    await user.click(
+      getDialog().getByRole('button', { name: 'Reject transfer' })
+    );
+
+    const commentField = getDialog().getByRole('textbox', { name: 'Comment' });
+    expect(
+      await getDialog().findByText('This field needs attention.')
+    ).toBeVisible();
+    expect(commentField).toHaveAccessibleDescription(
+      'This field needs attention.'
+    );
+    expect(screen.queryByText('Bad Request')).not.toBeInTheDocument();
+  });
+
+  it('promotes unmounted field VALIDATION_ERROR to a form-level toast', async () => {
+    rejectTransferMock.mockResolvedValueOnce({
+      ok: false,
+      error: {
+        status: 400,
+        message: 'Bad Request',
+        code: 'VALIDATION_ERROR',
+        details: {
+          transferId: { code: 'TRANSFER_ID_INVALID' },
+        },
+      },
+    });
+    const user = userEvent.setup();
+    setup({ onRejected: vi.fn(), onOpenChange: vi.fn() });
+
+    await user.click(
+      getDialog().getByRole('button', { name: 'Reject transfer' })
+    );
+
+    expect(
+      await screen.findByText('Please review your input and try again.')
+    ).toBeVisible();
+  });
 });

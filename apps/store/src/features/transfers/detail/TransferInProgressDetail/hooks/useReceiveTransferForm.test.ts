@@ -265,8 +265,8 @@ describe('useReceiveTransferForm', () => {
     submitReceiveTransferMock.mockResolvedValue({
       ok: false,
       error: {
-        isConflict: true,
-        formError: 'Transfer was already received.',
+        status: 409,
+        message: 'Transfer was already received.',
       },
     });
     const user = userEvent.setup();
@@ -289,6 +289,45 @@ describe('useReceiveTransferForm', () => {
     ).toBeVisible();
     expect(hookProps.onConflict).toHaveBeenCalledTimes(1);
     expect(hookProps.onReceived).not.toHaveBeenCalled();
+  });
+
+  it('binds transferEntries[i].receivedQuantity VALIDATION_ERROR onto the entries collection', async () => {
+    submitReceiveTransferMock.mockResolvedValue({
+      ok: false,
+      error: {
+        status: 400,
+        message: 'Bad Request',
+        code: 'VALIDATION_ERROR',
+        details: {
+          'transferEntries[0].receivedQuantity': {
+            code: 'RECEIVED_QUANTITY_INVALID',
+          },
+        },
+      },
+    });
+    const { result } = renderHook(
+      () =>
+        useReceiveTransferForm({
+          transfer,
+          onConfirmRequired: vi.fn(),
+          onDifferencesFound: vi.fn(),
+          onReceived: vi.fn(),
+        }),
+      { wrapper: createTestQueryProvider(createTestQueryClient()) }
+    );
+
+    act(() => result.current.matchAllSent());
+    await act(async () => {
+      await result.current.submit('receive');
+    });
+
+    expect(
+      result.current.form.getFieldMeta('entries')?.errorMap.onSubmit
+    ).toEqual({
+      cells: new Map([['17.receivedQuantity', 'This field needs attention.']]),
+      rows: new Map(),
+      collection: [],
+    });
   });
 
   it('reports received differences instead of confirming or accepting', async () => {

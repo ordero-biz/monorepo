@@ -62,48 +62,42 @@ describe('submitReceiveTransfer', () => {
     expect(result).toEqual({ ok: true, data: transfer });
   });
 
-  it('maps backend conflict errors on accept failure', async () => {
+  it('returns backend conflict errors on accept failure', async () => {
+    const error = { status: 409, message: 'Transfer was already received.' };
     acceptTransferMock.mockResolvedValue({
       ok: false,
-      error: { status: 409, message: 'Transfer was already received.' },
+      error,
     });
 
     const result = await submitReceiveTransfer(submitData);
 
     expect(result).toEqual({
       ok: false,
-      error: {
-        isConflict: true,
-        formError: 'Transfer was already received.',
-      },
+      error,
     });
   });
 
-  it('maps RFC 9457 validation details on accept failure', async () => {
-    acceptTransferMock.mockResolvedValue({
-      ok: false,
-      error: {
-        status: 400,
-        message: 'Bad Request',
-        code: 'VALIDATION_ERROR',
-        details: {
-          'transferEntries[0].receivedQuantity': {
-            code: 'RECEIVED_QUANTITY_INVALID',
-          },
+  it('forwards RFC 9457 validation errors on accept failure', async () => {
+    const error = {
+      status: 400,
+      message: 'Bad Request',
+      code: 'VALIDATION_ERROR',
+      details: {
+        'transferEntries[0].receivedQuantity': {
+          code: 'RECEIVED_QUANTITY_INVALID',
         },
       },
+    };
+    acceptTransferMock.mockResolvedValue({
+      ok: false,
+      error,
     });
 
     const result = await submitReceiveTransfer(submitData);
 
     expect(result).toEqual({
       ok: false,
-      error: {
-        isConflict: false,
-        fieldErrors: {
-          'transferEntries[0].receivedQuantity': 'This field needs attention.',
-        },
-      },
+      error,
     });
   });
 });
