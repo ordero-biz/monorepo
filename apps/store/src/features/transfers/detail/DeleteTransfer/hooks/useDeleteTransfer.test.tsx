@@ -94,4 +94,30 @@ describe('useDeleteTransfer', () => {
     expect(onDeleted).not.toHaveBeenCalled();
     expect(result.current.isDeleting).toBe(false);
   });
+
+  it('shows a mapped error toast when delete fails with a known RFC 9457 error code', async () => {
+    deleteTransferMock.mockResolvedValue({
+      ok: false,
+      error: {
+        status: 409,
+        message: 'Raw backend integrity error',
+        code: 'DATA_INTEGRITY_VIOLATION',
+      },
+    });
+    const { onDeleted, result } = setupDeleteTransferHook();
+
+    act(() => {
+      result.current.handleDelete();
+    });
+
+    await waitFor(() =>
+      expect(addToastMock).toHaveBeenCalledWith({
+        description:
+          'The submitted values violate a data constraint. Please review your input and try again.',
+        type: 'error',
+      })
+    );
+    expect(onDeleted).not.toHaveBeenCalled();
+    expect(result.current.isDeleting).toBe(false);
+  });
 });

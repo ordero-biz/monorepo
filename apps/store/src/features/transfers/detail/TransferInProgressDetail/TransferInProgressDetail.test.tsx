@@ -174,7 +174,10 @@ describe.each([
     renderResult.rerender({
       transfer: {
         ...initial,
-        transferEntries: [{ ...sample, id: rice.id }, { ...rice, id: 99 }],
+        transferEntries: [
+          { ...sample, id: rice.id },
+          { ...rice, id: 99 },
+        ],
       },
     });
     const required = 'Received quantity is required';

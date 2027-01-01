@@ -149,8 +149,13 @@ describe('UpdateTransfer', () => {
       ok: false,
       error: {
         status: 400,
-        message: 'Validation failed.',
-        fieldErrors: { 'transferEntries.1.quantity': 'Check oil stock' },
+        message: 'Bad Request',
+        code: 'VALIDATION_ERROR',
+        details: {
+          'transferEntries.1.quantity': {
+            code: 'TRANSFER_ENTRY_QTY_EXCEEDS_AVAILABLE',
+          },
+        },
       },
     });
     await user.type(screen.getByLabelText('Comment for row 2'), 'Check');
@@ -161,7 +166,7 @@ describe('UpdateTransfer', () => {
     await user.click(screen.getByRole('checkbox', { name: 'Select Rice' }));
     await user.click(screen.getByRole('button', { name: 'Delete' }));
     const quantity = screen.getByLabelText('Quantity for row 1');
-    expect(quantity).toHaveAccessibleDescription('Check oil stock');
+    expect(quantity).toHaveAccessibleDescription('This field needs attention.');
     expect(screen.getByLabelText('Comment for row 1')).toHaveValue('Check');
     await user.click(
       screen.getByRole('button', { name: 'Go to first product error' })
@@ -169,7 +174,9 @@ describe('UpdateTransfer', () => {
     await waitFor(() => expect(quantity).toHaveFocus());
     await user.clear(quantity);
     await user.type(quantity, '3');
-    expect(screen.queryByText('Check oil stock')).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('This field needs attention.')
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: 'Go to first product error' })
     ).not.toBeInTheDocument();

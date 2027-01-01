@@ -1,3 +1,4 @@
+import { API_ERROR_CODES } from '@/lib/constants/apiErrorCodes';
 import type { TransferDetails } from '@/lib/domain/transfers/types';
 import { isApiConflict } from '@/lib/utils/apiError';
 import {
@@ -6,6 +7,12 @@ import {
 } from '../../../shared/TransferEditorForm';
 import { getTransferUpdateChanges } from '../utils/getUpdateChanges';
 import { submitUpdateTransfer } from '../utils/submitAction';
+
+const NON_VERSION_CONFLICT_CODES = new Set<string>([
+  API_ERROR_CODES.DATA_INTEGRITY_VIOLATION,
+  API_ERROR_CODES.WAREHOUSE_TRANSFER_ENTRIES_REQUIRED,
+  API_ERROR_CODES.WAREHOUSE_TRANSFER_NUMBER_ALREADY_EXISTS,
+]);
 
 type UseUpdateTransferFormArgs = {
   transfer: TransferDetails;
@@ -38,7 +45,13 @@ export const useUpdateTransferForm = ({
         submitData: changes,
       });
 
-      if (isApiConflict(result)) {
+      if (
+        !result.ok &&
+        isApiConflict(result) &&
+        !(
+          result.error.code && NON_VERSION_CONFLICT_CODES.has(result.error.code)
+        )
+      ) {
         await onVersionConflict();
       }
 

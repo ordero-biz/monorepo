@@ -58,11 +58,16 @@ describe('submitCreateTransfer', () => {
     expect(result).toEqual({ ok: true, data: transfer });
   });
 
-  it('preserves backend field errors on create failure', async () => {
+  it('preserves backend validation errors on create failure', async () => {
     const error = {
-      status: 422,
-      message: 'Not enough stock.',
-      fieldErrors: { 'transferEntries.0.quantity': 'Not enough stock' },
+      status: 400,
+      message: 'Bad Request',
+      code: 'VALIDATION_ERROR',
+      details: {
+        'transferEntries.0.quantity': {
+          code: 'TRANSFER_ENTRY_QTY_EXCEEDS_AVAILABLE',
+        },
+      },
     };
     createTransferMock.mockResolvedValue({ ok: false, error });
 

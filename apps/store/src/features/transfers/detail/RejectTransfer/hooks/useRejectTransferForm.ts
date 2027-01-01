@@ -2,6 +2,7 @@
 
 import { useToastManager } from '@ordero/ui';
 import { useForm } from '@tanstack/react-form';
+import { splitMountedFormErrors } from '@/lib/utils/form/error/mapApiFormError';
 import type {
   RejectTransferFormValues,
   UseRejectTransferFormArgs,
@@ -29,15 +30,20 @@ export const useRejectTransferForm = ({
       });
 
       if (!result.ok) {
+        const { fieldErrors, formError } = splitMountedFormErrors(
+          formApi,
+          result.error
+        );
+
         formApi.setErrorMap({
           onSubmit: {
-            fields: result.error.fieldErrors ?? {},
+            fields: fieldErrors ?? {},
           },
         });
 
-        if (result.error.formError) {
+        if (formError) {
           addToast({
-            description: result.error.formError,
+            description: formError,
             type: 'error',
           });
         }

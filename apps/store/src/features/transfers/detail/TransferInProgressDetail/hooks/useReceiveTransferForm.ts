@@ -3,16 +3,20 @@
 import { useToastManager } from '@ordero/ui';
 import { useForm } from '@tanstack/react-form';
 import { useState } from 'react';
-import { createCollectionBlurStore } from '@/lib/components/EditableCollection';
+import {
+  createCollectionBlurStore,
+  mapCollectionApiError,
+} from '@/lib/components/EditableCollection';
 import { TRANSFER_STATUS } from '@/lib/domain/transfers/constants';
 import type { TransferDetails } from '@/lib/domain/transfers/types';
-import { getApiErrorMessage, isApiConflict } from '@/lib/utils/apiError';
+import { isApiConflict } from '@/lib/utils/apiError';
 import type {
   ReceiveSurplusUnitCost,
   ReceiveTransferFormValues,
   ReceiveTransferSubmitIntent,
   UseReceiveTransferFormArgs,
 } from '../types';
+import { mapReceiveFieldErrors } from '../utils/entryCollection';
 import {
   getReceiveTransferEntries,
   hasReceivedDifference,
@@ -55,7 +59,7 @@ export const useReceiveTransferForm = ({
     canSubmitWhenInvalid: true,
     defaultValues: getReceiveTransferFormDefaults(transfer),
     onSubmitMeta: defaultSubmitMeta,
-    onSubmit: async ({ value, meta }) => {
+    onSubmit: async ({ formApi, value, meta }) => {
       const transferEntries = getReceiveTransferEntries(
         transfer,
         value,
@@ -84,6 +88,9 @@ export const useReceiveTransferForm = ({
         return;
       }
 
+      const submittedEntryIds = transferEntries.map((entry) =>
+        String(entry.transferEntryId)
+      );
       const submitReceipt = isReturn
         ? submitReceiveReturn
         : submitReceiveTransfer;
@@ -93,12 +100,24 @@ export const useReceiveTransferForm = ({
       });
 
       if (!result.ok) {
-        addToast({
-          description:
-            getApiErrorMessage(result.error) ||
-            `Could not receive the ${isReturn ? 'return' : 'transfer'}.`,
-          type: 'error',
+        const { fields, formError } = mapCollectionApiError({
+          error: result.error,
+          formApi,
+          collectionName: 'entries',
+          mapFieldErrors: mapReceiveFieldErrors,
+          submittedEntryIds,
+          currentEntries: formApi.state.values.entries,
+          fallbackMessage: `Could not receive the ${isReturn ? 'return' : 'transfer'}.`,
         });
+
+        formApi.setErrorMap({ onSubmit: { fields } });
+
+        if (formError) {
+          addToast({
+            description: formError,
+            type: 'error',
+          });
+        }
 
         if (isApiConflict(result)) {
           await onConflict?.();
