@@ -1,12 +1,12 @@
 'use client';
 
-import type { ApiError, ApiResult } from '@ordero/api-types';
+import type { ApiResult } from '@ordero/api-types';
 import { useToastManager } from '@ordero/ui';
 import { useForm } from '@tanstack/react-form';
 import { useState } from 'react';
 import {
   createCollectionBlurStore,
-  createEntryErrors,
+  mapCollectionApiError,
 } from '@/lib/components/EditableCollection';
 import {
   API_ERROR_CODES,
@@ -14,95 +14,23 @@ import {
 } from '@/lib/constants/apiErrorCodes';
 import { SUPPLY_STATUS } from '@/lib/domain/supplies/constants';
 import type { SupplyDetails, SupplyStatus } from '@/lib/domain/supplies/types';
-import {
-  mapApiFormError,
-  splitMountedFormErrors,
-} from '@/lib/utils/form/error/mapApiFormError';
-import type {
-  SupplyEntryFormValues,
-  SupplyFormValues,
-  SupplySubmitIntent,
-} from '../types';
+import type { SupplyFormValues, SupplySubmitIntent } from '../types';
 import { isBlankSupplyEntry } from '../utils/entries';
-import { mapSupplyFieldErrors } from '../utils/entryCollection';
+import {
+  getSupplyEntryVariantId,
+  mapSupplyFieldErrors,
+} from '../utils/entryCollection';
 
 const SUPPLY_CODE_MAP = {
   [API_ERROR_CODES.SUPPLY_NUMBER_ALREADY_EXISTS]: 'supplyNumber',
 } as const;
 
-const mapDuplicateSupplyEntryErrors = (
-  currentEntries: readonly SupplyEntryFormValues[]
-) => {
-  const counts = new Map<number, number>();
-  for (const entry of currentEntries) {
-    const variantId = entry.productVariant?.id;
-    if (variantId !== undefined) {
-      counts.set(variantId, (counts.get(variantId) ?? 0) + 1);
-    }
-  }
-
-  const errors = createEntryErrors();
-  const message = API_ERROR_MESSAGES.SUPPLY_ENTRY_DUPLICATED_IN_REQUEST;
-  for (const entry of currentEntries) {
-    const variantId = entry.productVariant?.id;
-    if (variantId !== undefined && (counts.get(variantId) ?? 0) > 1) {
-      errors.cells.set(`${entry.clientId}.productVariant`, message);
-    }
-  }
-
-  return errors.cells.size > 0 ? errors : null;
-};
-
-const resolveSupplySubmitError = ({
-  error,
-  submittedEntryIds,
-  currentEntries,
-}: {
-  error: ApiError;
-  submittedEntryIds: readonly string[];
-  currentEntries: readonly SupplyEntryFormValues[];
-}) => {
-  if (error.code === API_ERROR_CODES.SUPPLY_ENTRY_DUPLICATED_IN_REQUEST) {
-    const duplicateEntryErrors = mapDuplicateSupplyEntryErrors(currentEntries);
-    if (duplicateEntryErrors) {
-      return {
-        headerErrors: {} as Record<string, string>,
-        supplyEntriesErrors: duplicateEntryErrors,
-        formError: undefined,
-      };
-    }
-
-    return {
-      headerErrors: {} as Record<string, string>,
-      supplyEntriesErrors: undefined,
-      formError: API_ERROR_MESSAGES.SUPPLY_ENTRY_DUPLICATED_IN_REQUEST,
-    };
-  }
-
-  const mapped = mapApiFormError(error, { codeMap: SUPPLY_CODE_MAP });
-  const { supplyEntries: supplyEntriesErrors, ...headerErrors } =
-    mapSupplyFieldErrors({
-      fieldErrors: mapped.fieldErrors as Record<string, string> | undefined,
-      submittedEntryIds,
-      currentEntries,
-    });
-
-  const hasRawFieldErrors = Boolean(
-    mapped.fieldErrors && Object.keys(mapped.fieldErrors).length > 0
-  );
-  const hasMappedErrors =
-    Object.keys(headerErrors).length > 0 || Boolean(supplyEntriesErrors);
-
-  return {
-    headerErrors: headerErrors as Record<string, string>,
-    supplyEntriesErrors,
-    formError:
-      mapped.formError ??
-      (hasRawFieldErrors && !hasMappedErrors
-        ? API_ERROR_MESSAGES.VALIDATION_ERROR
-        : undefined),
-  };
-};
+const SUPPLY_DUPLICATE_ENTRY_ERROR = {
+  code: API_ERROR_CODES.SUPPLY_ENTRY_DUPLICATED_IN_REQUEST,
+  field: 'productVariant',
+  getKey: getSupplyEntryVariantId,
+  message: API_ERROR_MESSAGES.SUPPLY_ENTRY_DUPLICATED_IN_REQUEST,
+} as const;
 
 type UseSubmitSupplyFormArgs = {
   defaultValues: SupplyFormValues;
@@ -159,39 +87,20 @@ export const useSubmitSupplyForm = ({
       }
 
       if (!result.ok) {
-        const { headerErrors, supplyEntriesErrors, formError } =
-          resolveSupplySubmitError({
-            error: result.error,
-            submittedEntryIds,
-            currentEntries: formApi.state.values.supplyEntries,
-          });
-        const mountedHeaders = splitMountedFormErrors(formApi, {
-          ...(Object.keys(headerErrors).length > 0
-            ? { fieldErrors: headerErrors }
-            : {}),
-          formError,
+        const { fields, formError } = mapCollectionApiError({
+          error: result.error,
+          formApi,
+          collectionName: 'supplyEntries',
+          mapFieldErrors: mapSupplyFieldErrors,
+          submittedEntryIds,
+          currentEntries: formApi.state.values.supplyEntries,
+          codeMap: SUPPLY_CODE_MAP,
+          duplicateEntry: SUPPLY_DUPLICATE_ENTRY_ERROR,
+          fallbackMessage: 'Could not save the supply.',
         });
-        const fields = {
-          ...(mountedHeaders.fieldErrors ?? {}),
-          ...(supplyEntriesErrors
-            ? { supplyEntries: supplyEntriesErrors }
-            : {}),
-        };
-        formApi.setErrorMap({
-          onSubmit: { fields },
-        });
-
-        const resolvedFormError =
-          mountedHeaders.formError ??
-          (Object.keys(fields).length === 0
-            ? result.error.message || 'Could not save the supply.'
-            : undefined);
-
-        if (resolvedFormError) {
-          addToast({
-            description: resolvedFormError,
-            type: 'error',
-          });
+        formApi.setErrorMap({ onSubmit: { fields } });
+        if (formError) {
+          addToast({ description: formError, type: 'error' });
         }
         return;
       }
