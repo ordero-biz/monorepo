@@ -17,6 +17,7 @@ contracts remain in their existing guides.
 - [Supplies list rules](warehouse/supplies-list.md)
 - [Transfer creation business rules and UX decisions](warehouse/transfer-creation.md)
 - [Surplus detail workflow and read-only rules](warehouse/surplus-detail.md)
+- [Inventory count rules and API](warehouse/inventory-counts.md)
 - [Inventory loss workflows and valuation rules](product/inventory-losses.md)
 - [Product generation business rules and UX decisions](product/product-generation.md)
 - [Products list rules](product/products-list.md)

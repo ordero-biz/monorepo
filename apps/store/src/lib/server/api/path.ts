@@ -14,6 +14,11 @@ export const BACKEND_CATEGORY_PATHS = {
   category: '/api/v1/categories/{id}',
 } as const;
 
+export const BACKEND_INVENTORY_COUNT_PATHS = {
+  inventoryCounts: '/api/v1/inventory-counts',
+  inventoryCount: '/api/v1/inventory-counts/{id}',
+} as const;
+
 export const BACKEND_LOSS_PATHS = {
   losses: '/api/v1/inventory-losses',
   loss: '/api/v1/inventory-losses/{id}',

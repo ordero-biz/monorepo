@@ -9,6 +9,7 @@ import type {
   UpdateTransferFieldData,
 } from '../../src/lib/client/api/transfers/index';
 import type { Category } from '../../src/lib/domain/categories/types';
+import type { InventoryCount } from '../../src/lib/domain/inventory-counts/types';
 import type { LossDetails } from '../../src/lib/domain/losses/types';
 import type {
   ProductGroupDetails,
@@ -28,6 +29,7 @@ import type {
 // including SSR requests, so tests can run independently and in parallel.
 type Session = {
   categories?: Category[];
+  inventoryCounts?: InventoryCount[];
   warehouses?: Warehouse[];
   warehouseStock?: WarehouseStockItem[];
   warehouseStockById?: Record<number, WarehouseStockItem[]>;
@@ -73,6 +75,20 @@ const filterByName = <T extends { name: string }>(
   items.filter(({ name }) =>
     name.toLowerCase().includes(search?.toLowerCase() ?? '')
   );
+
+const filterInventoryCounts = (
+  inventoryCounts: InventoryCount[],
+  searchParams: URLSearchParams
+) => {
+  const warehouseId = searchParams.get('warehouseId');
+  const status = searchParams.get('status');
+
+  return inventoryCounts.filter(
+    (inventoryCount) =>
+      (!warehouseId || inventoryCount.warehouse.id === Number(warehouseId)) &&
+      (!status || inventoryCount.status === status)
+  );
+};
 
 // The service also matches subcategories; test sessions have no category tree.
 const matchesCategory = (
@@ -683,6 +699,10 @@ const server = createServer(async (request, response) => {
       }
     }
     const lists: Record<string, unknown[]> = {
+      '/api/v1/inventory-counts': filterInventoryCounts(
+        session.inventoryCounts ?? [],
+        url.searchParams
+      ),
       '/api/v1/supplies': filterSuppliesByNumber(
         [saved],
         url.searchParams.get('search')

@@ -16,6 +16,7 @@ export const clientRoutes = {
   addSurplus: '/warehouse/surpluses/add',
   losses: '/warehouse/losses',
   addLoss: '/warehouse/losses/add',
+  inventoryCounts: '/warehouse/inventory-counts',
   transfers: '/warehouse/transfers',
   addTransfer: '/warehouse/transfers/add',
   unitsOfMeasurement: '/warehouse/units-of-measurement',
@@ -40,6 +41,10 @@ export const getAttributeDetailRoute = (attributeId: string | number) =>
 
 export const getCategoryDetailRoute = (categoryId: string | number) =>
   `/products/categories/${categoryId}`;
+
+export const getInventoryCountDetailRoute = (
+  inventoryCountId: string | number
+) => `/warehouse/inventory-counts/${inventoryCountId}`;
 
 export const getLossDetailRoute = (lossId: string | number) =>
   `/warehouse/losses/${lossId}`;

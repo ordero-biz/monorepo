@@ -8,15 +8,17 @@ import {
   type AsyncComboboxLoadOptionsResult,
 } from '@/lib/components/AsyncCombobox';
 import { WAREHOUSE_STATUS } from '@/lib/domain/warehouses/constants';
-import type { WarehouseSelection } from '@/lib/domain/warehouses/types';
 import { warehousesQueryKeys } from '@/lib/query/warehouses/warehousesQueryKeys';
-import type { WarehousesAsyncComboboxProps } from './types';
+import type {
+  WarehouseComboboxValue,
+  WarehousesAsyncComboboxProps,
+} from './types';
 
 const loadWarehouseOptions = async ({
   page,
   pageSize,
 }: AsyncComboboxLoadOptionsArgs): Promise<
-  AsyncComboboxLoadOptionsResult<WarehouseSelection>
+  AsyncComboboxLoadOptionsResult<WarehouseComboboxValue>
 > => {
   const result = await getWarehouses({
     page,
@@ -38,10 +40,10 @@ const loadWarehouseOptions = async ({
   };
 };
 
-const getWarehouseValue = (warehouse: WarehouseSelection) =>
+const getWarehouseValue = (warehouse: WarehouseComboboxValue) =>
   String(warehouse.id);
-const getWarehouseLabel = (warehouse: WarehouseSelection) => warehouse.name;
-const renderWarehouseOption = (warehouse: WarehouseSelection) => (
+const getWarehouseLabel = (warehouse: WarehouseComboboxValue) => warehouse.name;
+const renderWarehouseOption = (warehouse: WarehouseComboboxValue) => (
   <span className="flex min-w-0 items-center gap-[var(--space-1)]">
     <span className="truncate">{warehouse.name}</span>
     {warehouse.status === WAREHOUSE_STATUS.DRAFT ? (
@@ -90,11 +92,10 @@ export const WarehousesAsyncCombobox = ({
   size,
   startAdornment,
   startIcon,
-  staticOptions,
   value,
   variant,
 }: WarehousesAsyncComboboxProps) => (
-  <AsyncCombobox
+  <AsyncCombobox<WarehouseComboboxValue>
     aria-describedby={ariaDescribedBy}
     aria-label={ariaLabel}
     aria-labelledby={ariaLabelledBy}
@@ -123,7 +124,18 @@ export const WarehousesAsyncCombobox = ({
     onKeyDown={onKeyDown}
     onListScroll={onListScroll}
     onOpenChange={onOpenChange}
-    onValueChange={onValueChange}
+    onValueChange={(option, details) => {
+      if (!option) {
+        onValueChange?.(null, details);
+        return;
+      }
+      if (option.status !== undefined) {
+        onValueChange?.(
+          { id: option.id, name: option.name, status: option.status },
+          details
+        );
+      }
+    }}
     open={open}
     placeholder={placeholder}
     readOnly={readOnly}
@@ -132,7 +144,6 @@ export const WarehousesAsyncCombobox = ({
     size={size}
     startAdornment={startAdornment}
     startIcon={startIcon}
-    staticOptions={staticOptions}
     value={value}
     variant={variant}
     emptyText="No warehouses found"

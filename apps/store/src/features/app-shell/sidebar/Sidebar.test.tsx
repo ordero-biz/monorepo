@@ -99,6 +99,9 @@ describe('Store sidebar', () => {
       within(sidebar).getByRole('link', { name: 'Losses' })
     ).toHaveAttribute('href', '/warehouse/losses');
     expect(
+      within(sidebar).getByRole('link', { name: 'Inventory counts' })
+    ).toHaveAttribute('href', '/warehouse/inventory-counts');
+    expect(
       within(sidebar).getByRole('link', { name: 'Suppliers' })
     ).toHaveAttribute('href', '/warehouse/suppliers');
     expect(
@@ -111,6 +114,7 @@ describe('Store sidebar', () => {
       'Transfers',
       'Surpluses',
       'Losses',
+      'Inventory counts',
       'Suppliers',
       'Units of measurement',
     ]) {

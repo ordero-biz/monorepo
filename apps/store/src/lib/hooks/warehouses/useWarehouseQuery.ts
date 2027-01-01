@@ -4,5 +4,15 @@ import { useQuery } from '@tanstack/react-query';
 import { getWarehouse } from '@/lib/client/api/warehouses';
 import { warehouseQueryOptions } from '@/lib/query/warehouses/warehousesQueryOptions';
 
-export const useWarehouseQuery = (warehouseId: string | number) =>
-  useQuery(warehouseQueryOptions(warehouseId, getWarehouse));
+type WarehouseQueryOptions = {
+  enabled?: boolean;
+};
+
+export const useWarehouseQuery = (
+  warehouseId: string | number,
+  options?: WarehouseQueryOptions
+) =>
+  useQuery({
+    ...warehouseQueryOptions(warehouseId, getWarehouse),
+    enabled: options?.enabled,
+  });
