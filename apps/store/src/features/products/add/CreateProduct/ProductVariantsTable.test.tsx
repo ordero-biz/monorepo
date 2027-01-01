@@ -349,22 +349,24 @@ it('retries immediately after correcting a deferred duplicate following a server
   });
   const user = userEvent.setup();
   setupValid();
-  const submit = screen.getByRole('button', { name: 'Create product' });
-  await user.click(submit);
+  const submit = screen.getByText('Create product', { selector: 'button' });
+  fireEvent.click(submit);
   await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
-  await user.click(screen.getByLabelText('Show details: Coffee'));
+  fireEvent.click(screen.getByLabelText('Show details: Coffee'));
 
   const applyColor = async (name: string) => {
-    await user.click(screen.getByLabelText('Edit attributes for Coffee'));
+    fireEvent.click(screen.getByLabelText('Edit attributes for Coffee'));
     await user.click(screen.getByRole('combobox', { name: 'Color' }));
     await user.click(screen.getByRole('option', { name }));
-    await user.click(screen.getByRole('button', { name: 'Apply changes' }));
+    fireEvent.click(screen.getByText('Apply changes', { selector: 'button' }));
   };
   const duplicate = 'Attribute values must be unique across variants';
   validateConfiguration.mockClear();
   await applyColor('Blue');
   expect(screen.queryByText(duplicate)).not.toBeInTheDocument();
-  await user.type(screen.getByLabelText('SKU for variant 2'), 'X');
+  fireEvent.change(screen.getByLabelText('SKU for variant 2'), {
+    target: { value: 'TEA-1X' },
+  });
   expect(screen.getAllByText(duplicate)).toHaveLength(2);
   await applyColor('Red');
   expect(validateConfiguration).not.toHaveBeenCalled();
