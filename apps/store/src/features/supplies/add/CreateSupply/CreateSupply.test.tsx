@@ -938,10 +938,15 @@ describe('CreateSupply', () => {
       ok: false,
       error: {
         status: 400,
-        message: 'Review products',
-        fieldErrors: {
-          'supplyEntries[0].quantity': 'Quantity rejected',
-          'supplyEntries.0.unitPrice': 'Price rejected',
+        message: 'Bad Request',
+        code: 'VALIDATION_ERROR',
+        details: {
+          'supplyEntries[0].quantity': {
+            code: 'SUPPLY_ENTRY_QTY_MUST_BE_POSITIVE',
+          },
+          'supplyEntries.0.unitPrice': {
+            code: 'SUPPLY_ENTRY_UNIT_PRICE_MUST_NOT_BE_NEGATIVE',
+          },
         },
       },
     });
@@ -958,16 +963,24 @@ describe('CreateSupply', () => {
     await user.type(quantity, '2');
     await user.type(price, '3');
     await user.click(screen.getByRole('button', { name: 'Save draft' }));
-    expect(await screen.findByText('Review products')).toBeVisible();
     await waitFor(() => expect(quantity).toHaveFocus());
     expect(
       screen.getByText('1 product needs attention. First error in row 2.')
     ).toBeVisible();
-    expect(quantity).toHaveAccessibleDescription('Quantity rejected');
-    expect(price).toHaveAccessibleDescription('Price rejected');
+    expect(quantity).toHaveAccessibleDescription(
+      'Quantity must be greater than 0'
+    );
+    expect(price).toHaveAccessibleDescription(
+      'Unit price must be 0 or greater'
+    );
+    expect(
+      screen.queryByRole('dialog', { name: 'Bad Request' })
+    ).not.toBeInTheDocument();
     await user.type(quantity, '1');
-    expect(screen.queryByText('Quantity rejected')).not.toBeInTheDocument();
-    expect(price).toHaveAccessibleDescription('Price rejected');
+    expect(quantity).toHaveAccessibleDescription('');
+    expect(price).toHaveAccessibleDescription(
+      'Unit price must be 0 or greater'
+    );
   });
 
   it('focuses collection and row notices without offering a dead field link', async () => {
@@ -976,11 +989,14 @@ describe('CreateSupply', () => {
       ok: false,
       error: {
         status: 400,
-        message: 'Review products',
-        fieldErrors: {
-          supplyEntries: 'Review the product list',
-          'supplyEntries.0': 'Duplicate product',
-          'supplyEntries[0].rule.code': 'Selection unavailable',
+        message: 'Bad Request',
+        code: 'VALIDATION_ERROR',
+        details: {
+          supplyEntries: { code: 'SUPPLY_ENTRIES_INVALID' },
+          'supplyEntries.0': { code: 'SUPPLY_ENTRY_INVALID' },
+          'supplyEntries[0].rule.code': {
+            code: 'SUPPLY_ENTRY_RULE_INVALID',
+          },
         },
       },
     });
@@ -988,24 +1004,24 @@ describe('CreateSupply', () => {
     await fillMetadata(user);
     await addCompleteEntry(user);
     await user.click(screen.getByRole('button', { name: 'Save draft' }));
-    const notice = await screen.findByText('Review the product list');
+    const notice = await screen.findByText('This field needs attention.');
     const details = screen.getByRole('region', { name: 'Product notices' });
     await waitFor(() => expect(details).toHaveFocus());
     expect(details).toHaveAttribute('tabindex', '0');
     expect(details).toContainElement(notice);
     const announcement = within(details).getByRole('status');
-    expect(announcement).toHaveTextContent(/^3 product notices\.$/);
+    expect(announcement).toHaveTextContent(/^2 product notices\.$/);
     expect(
       screen.getByRole('complementary', { name: 'Supply creation actions' })
     ).toContainElement(notice);
-    expect(screen.getByText('Row 1: Duplicate product')).toBeVisible();
-    expect(screen.getByText('Row 1: Selection unavailable')).toBeVisible();
+    expect(
+      screen.getByText('Row 1: This field needs attention.')
+    ).toBeVisible();
     expect(
       screen.queryByRole('button', { name: 'Go to first product error' })
     ).toBeNull();
     await user.type(screen.getByLabelText('Quantity for row 1'), '1');
-    expect(screen.queryByText('Row 1: Duplicate product')).toBeNull();
-    expect(screen.queryByText('Row 1: Selection unavailable')).toBeNull();
+    expect(screen.queryByText('Row 1: This field needs attention.')).toBeNull();
     expect(notice).toBeVisible();
     expect(announcement).toHaveTextContent(/^1 product notice\.$/);
   });
@@ -1016,11 +1032,12 @@ describe('CreateSupply', () => {
       ok: false,
       error: {
         status: 400,
-        message: 'Review products',
-        fieldErrors: {
-          'supplyEntries[0].rule': 'Check product',
-          'supplyEntries.1': 'Check availability',
-          'supplyEntries[1].unitPrice': 'Price rejected',
+        message: 'Bad Request',
+        code: 'VALIDATION_ERROR',
+        details: {
+          'supplyEntries[0].rule': { code: 'SUPPLY_ENTRY_RULE_INVALID' },
+          'supplyEntries.1': { code: 'SUPPLY_ENTRY_INVALID' },
+          'supplyEntries[1].unitPrice': { code: 'SUPPLY_ENTRY_PRICE_INVALID' },
         },
       },
     });
@@ -1036,8 +1053,12 @@ describe('CreateSupply', () => {
     await user.type(price, '3');
     await user.click(screen.getByRole('button', { name: 'Save draft' }));
     await waitFor(() => expect(price).toHaveFocus());
-    expect(screen.getByText('Row 1: Check product')).toBeVisible();
-    expect(screen.getByText('Row 2: Check availability')).toBeVisible();
+    expect(
+      screen.getByText('Row 1: This field needs attention.')
+    ).toBeVisible();
+    expect(
+      screen.getByText('Row 2: This field needs attention.')
+    ).toBeVisible();
     const details = screen.getByRole('region', { name: 'Product notices' });
     expect(within(details).getByRole('status')).toHaveTextContent(
       /^2 product notices\. First editable error in row 2\.$/
@@ -1046,8 +1067,10 @@ describe('CreateSupply', () => {
       screen.getAllByRole('checkbox', { name: 'Select Jasmine Rice 5kg' })[0]
     );
     await user.click(screen.getByRole('button', { name: 'Delete' }));
-    expect(screen.queryByText('Row 1: Check product')).toBeNull();
-    expect(screen.getByText('Row 1: Check availability')).toBeVisible();
+    expect(screen.queryByText('Row 2: This field needs attention.')).toBeNull();
+    expect(
+      screen.getByText('Row 1: This field needs attention.')
+    ).toBeVisible();
     expect(within(details).getByRole('status')).toHaveTextContent(
       /^1 product notice\. First editable error in row 1\.$/
     );
@@ -1056,6 +1079,81 @@ describe('CreateSupply', () => {
     );
     await waitFor(() =>
       expect(screen.getByLabelText('Unit price for row 1')).toHaveFocus()
+    );
+  });
+
+  it('binds SUPPLY_NUMBER_ALREADY_EXISTS to supplyNumber without a redundant toast', async () => {
+    const user = userEvent.setup();
+    createSupplyMock.mockResolvedValueOnce({
+      ok: false,
+      error: {
+        status: 409,
+        message: 'Supply with this number already exists.',
+        code: 'SUPPLY_NUMBER_ALREADY_EXISTS',
+      },
+    });
+    setup();
+    await fillMetadata(user);
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+
+    const supplyNumber = screen.getByRole('textbox', {
+      name: /Supply number/,
+    });
+    expect(
+      await screen.findByText('A supply with this number already exists')
+    ).toBeVisible();
+    expect(supplyNumber).toHaveAccessibleDescription(
+      'A supply with this number already exists'
+    );
+    expect(
+      screen.queryByRole('dialog', {
+        name: 'A supply with this number already exists',
+      })
+    ).not.toBeInTheDocument();
+  });
+
+  it('highlights duplicate product rows on SUPPLY_ENTRY_DUPLICATED_IN_REQUEST without a redundant toast', async () => {
+    const user = userEvent.setup();
+    createSupplyMock.mockResolvedValueOnce({
+      ok: false,
+      error: {
+        status: 409,
+        message:
+          'The same product variant cannot appear more than once in a supply.',
+        code: 'SUPPLY_ENTRY_DUPLICATED_IN_REQUEST',
+        details: {},
+      },
+    });
+    setup();
+    await fillMetadata(user);
+    await addCompleteEntry(user);
+    await user.click(
+      screen.getByRole('button', { name: '+ Add another product' })
+    );
+    await user.selectOptions(screen.getByLabelText('Product for row 2'), '11');
+    await user.type(screen.getByLabelText('Quantity for row 2'), '2');
+    await user.type(screen.getByLabelText('Unit price for row 2'), '10');
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+
+    const expectedMessage =
+      'The same product variant cannot appear more than once in a supply';
+    await waitFor(() =>
+      expect(screen.getAllByText(expectedMessage)).toHaveLength(2)
+    );
+    expect(
+      screen.getByText('2 products need attention. First error in row 1.')
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('dialog', { name: expectedMessage })
+    ).not.toBeInTheDocument();
+
+    // Removing one duplicate row clears the stale error on the surviving row.
+    await user.click(
+      screen.getAllByRole('checkbox', { name: 'Select Jasmine Rice 5kg' })[1]
+    );
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    await waitFor(() =>
+      expect(screen.queryByText(expectedMessage)).not.toBeInTheDocument()
     );
   });
 

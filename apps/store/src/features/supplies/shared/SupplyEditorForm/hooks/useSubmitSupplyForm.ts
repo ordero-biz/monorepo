@@ -4,12 +4,33 @@ import type { ApiResult } from '@ordero/api-types';
 import { useToastManager } from '@ordero/ui';
 import { useForm } from '@tanstack/react-form';
 import { useState } from 'react';
-import { createCollectionBlurStore } from '@/lib/components/EditableCollection';
+import {
+  createCollectionBlurStore,
+  mapCollectionApiError,
+} from '@/lib/components/EditableCollection';
+import {
+  API_ERROR_CODES,
+  API_ERROR_MESSAGES,
+} from '@/lib/constants/apiErrorCodes';
 import { SUPPLY_STATUS } from '@/lib/domain/supplies/constants';
 import type { SupplyDetails, SupplyStatus } from '@/lib/domain/supplies/types';
 import type { SupplyFormValues, SupplySubmitIntent } from '../types';
 import { isBlankSupplyEntry } from '../utils/entries';
-import { mapSupplyFieldErrors } from '../utils/entryCollection';
+import {
+  getSupplyEntryVariantId,
+  mapSupplyFieldErrors,
+} from '../utils/entryCollection';
+
+const SUPPLY_CODE_MAP = {
+  [API_ERROR_CODES.SUPPLY_NUMBER_ALREADY_EXISTS]: 'supplyNumber',
+} as const;
+
+const SUPPLY_DUPLICATE_ENTRY_ERROR = {
+  code: API_ERROR_CODES.SUPPLY_ENTRY_DUPLICATED_IN_REQUEST,
+  field: 'productVariant',
+  getKey: getSupplyEntryVariantId,
+  message: API_ERROR_MESSAGES.SUPPLY_ENTRY_DUPLICATED_IN_REQUEST,
+} as const;
 
 type UseSubmitSupplyFormArgs = {
   defaultValues: SupplyFormValues;
@@ -66,18 +87,21 @@ export const useSubmitSupplyForm = ({
       }
 
       if (!result.ok) {
-        const fields = mapSupplyFieldErrors({
-          fieldErrors: result.error.fieldErrors,
+        const { fields, formError } = mapCollectionApiError({
+          error: result.error,
+          formApi,
+          collectionName: 'supplyEntries',
+          mapFieldErrors: mapSupplyFieldErrors,
           submittedEntryIds,
           currentEntries: formApi.state.values.supplyEntries,
+          codeMap: SUPPLY_CODE_MAP,
+          duplicateEntry: SUPPLY_DUPLICATE_ENTRY_ERROR,
+          fallbackMessage: 'Could not save the supply.',
         });
-        formApi.setErrorMap({
-          onSubmit: { fields },
-        });
-        addToast({
-          description: result.error.message || 'Could not save the supply.',
-          type: 'error',
-        });
+        formApi.setErrorMap({ onSubmit: { fields } });
+        if (formError) {
+          addToast({ description: formError, type: 'error' });
+        }
         return;
       }
 

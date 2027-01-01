@@ -9,4 +9,8 @@ export {
   createCollectionBlurStore,
 } from './utils/collectionBlur';
 export { createEditableCollection } from './utils/createEditableCollection';
+export {
+  clearResolvedDuplicateCellErrors,
+  mapCollectionApiError,
+} from './utils/mapCollectionApiError';
 export { compareCollectionRows } from './utils/sameRows';

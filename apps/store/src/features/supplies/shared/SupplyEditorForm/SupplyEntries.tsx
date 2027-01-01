@@ -17,6 +17,7 @@ import {
   hasOnlyBlankSupplyEntry,
 } from './utils/entries';
 import {
+  clearResolvedDuplicateProductErrors,
   editEntry,
   removeEntries,
   selectErrors,
@@ -69,7 +70,10 @@ export const SupplyEntries = ({
       form.pushFieldValue('supplyEntries', entry, {
         dontValidate: true,
       }),
-    removeRows: (ids) => removeEntries({ form, ids, blurredFields }),
+    removeRows: (ids) => {
+      removeEntries({ form, ids, blurredFields });
+      clearResolvedDuplicateProductErrors(form);
+    },
     createEmptyRow: createEmptySupplyEntry,
     hasOnlyBlankRow: hasOnlyBlankSupplyEntry,
   });
@@ -79,7 +83,12 @@ export const SupplyEntries = ({
       getColumns({
         store: form.store,
         blurredFields,
-        onEdit: (change) => editEntry(form, change),
+        onEdit: (change) => {
+          editEntry(form, change);
+          if (change.field === 'productVariant') {
+            clearResolvedDuplicateProductErrors(form);
+          }
+        },
         onDeleteEntry: deleteEntry,
       }),
     [deleteEntry, form, blurredFields]

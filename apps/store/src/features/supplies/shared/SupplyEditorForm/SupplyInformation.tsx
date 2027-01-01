@@ -115,32 +115,50 @@ export const SupplyInformation = ({
             }}
           </form.Field>
           <form.Field name="supplierInvoiceNumber">
-            {(field) => (
-              <TextField
-                disabled={disabled}
-                label="Supplier invoice number"
-                name={field.name}
-                onBlur={field.handleBlur}
-                onValueChange={field.handleChange}
-                size="s"
-                value={field.state.value}
-              />
-            )}
-          </form.Field>
-          <div className="md:col-span-2">
-            <form.Field name="comment">
-              {(field) => (
-                <Textarea
+            {(field) => {
+              const errorText = getFieldSubmitChangeErrorText(
+                field.state.meta,
+                submissionAttempts
+              );
+
+              return (
+                <TextField
                   disabled={disabled}
-                  label="Comment"
+                  errorText={errorText}
+                  invalid={Boolean(errorText)}
+                  label="Supplier invoice number"
                   name={field.name}
                   onBlur={field.handleBlur}
                   onValueChange={field.handleChange}
-                  resize="none"
-                  rows={2}
+                  size="s"
                   value={field.state.value}
                 />
-              )}
+              );
+            }}
+          </form.Field>
+          <div className="md:col-span-2">
+            <form.Field name="comment">
+              {(field) => {
+                const errorText = getFieldSubmitChangeErrorText(
+                  field.state.meta,
+                  submissionAttempts
+                );
+
+                return (
+                  <Textarea
+                    disabled={disabled}
+                    errorText={errorText}
+                    invalid={Boolean(errorText)}
+                    label="Comment"
+                    name={field.name}
+                    onBlur={field.handleBlur}
+                    onValueChange={field.handleChange}
+                    resize="none"
+                    rows={2}
+                    value={field.state.value}
+                  />
+                );
+              }}
             </form.Field>
           </div>
         </div>

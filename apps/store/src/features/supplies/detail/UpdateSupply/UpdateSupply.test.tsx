@@ -337,8 +337,11 @@ describe('UpdateSupply', () => {
         ok: false,
         error: {
           status: 400,
-          message: 'Invalid supplier',
-          fieldErrors: { supplierId: 'Supplier is unavailable' },
+          message: 'Bad Request',
+          code: 'VALIDATION_ERROR',
+          details: {
+            supplierId: { code: 'SUPPLY_SUPPLIER_ID_CANNOT_BE_NULL' },
+          },
         },
       })
       .mockResolvedValueOnce({
@@ -358,8 +361,8 @@ describe('UpdateSupply', () => {
     await user.clear(number);
     await user.type(number, 'SUP-002');
     await user.click(screen.getByRole('button', { name: 'Save draft' }));
-    expect(await screen.findByText('Supplier is unavailable')).toBeVisible();
-    expect(supplier).toHaveAccessibleDescription('Supplier is unavailable');
+    expect(await screen.findByText('Select a supplier')).toBeVisible();
+    expect(supplier).toHaveAccessibleDescription('Select a supplier');
     await user.click(supplier);
     await user.clear(supplier);
     await user.click(
@@ -375,9 +378,7 @@ describe('UpdateSupply', () => {
       })
     );
     await waitFor(() =>
-      expect(
-        screen.queryByText('Supplier is unavailable')
-      ).not.toBeInTheDocument()
+      expect(screen.queryByText('Select a supplier')).not.toBeInTheDocument()
     );
   });
 
@@ -409,8 +410,11 @@ describe('UpdateSupply', () => {
         ok: false,
         error: {
           status: 400,
-          message: 'Invalid warehouse',
-          fieldErrors: { warehouseId: 'Warehouse is unavailable' },
+          message: 'Bad Request',
+          code: 'VALIDATION_ERROR',
+          details: {
+            warehouseId: { code: 'SUPPLY_WAREHOUSE_ID_CANNOT_BE_NULL' },
+          },
         },
       })
       .mockResolvedValueOnce({
@@ -430,8 +434,8 @@ describe('UpdateSupply', () => {
     await user.clear(number);
     await user.type(number, 'SUP-002');
     await user.click(screen.getByRole('button', { name: 'Save draft' }));
-    expect(await screen.findByText('Warehouse is unavailable')).toBeVisible();
-    expect(warehouse).toHaveAccessibleDescription('Warehouse is unavailable');
+    expect(await screen.findByText('Select a warehouse')).toBeVisible();
+    expect(warehouse).toHaveAccessibleDescription('Select a warehouse');
     await user.click(warehouse);
     await user.clear(warehouse);
     await user.click(
@@ -447,9 +451,7 @@ describe('UpdateSupply', () => {
       })
     );
     await waitFor(() =>
-      expect(
-        screen.queryByText('Warehouse is unavailable')
-      ).not.toBeInTheDocument()
+      expect(screen.queryByText('Select a warehouse')).not.toBeInTheDocument()
     );
   });
 
@@ -470,10 +472,15 @@ describe('UpdateSupply', () => {
       ok: false,
       error: {
         status: 400,
-        message: 'Invalid supply entries',
-        fieldErrors: {
-          [`${errorPath}.quantity`]: 'Quantity is unavailable',
-          [`${errorPath}.productVariantId`]: 'Product is unavailable',
+        message: 'Bad Request',
+        code: 'VALIDATION_ERROR',
+        details: {
+          [`${errorPath}.quantity`]: {
+            code: 'SUPPLY_ENTRY_QTY_MUST_BE_POSITIVE',
+          },
+          [`${errorPath}.productVariantId`]: {
+            code: 'SUPPLY_ENTRY_PRODUCT_VARIANT_ID_CANNOT_BE_NULL',
+          },
         },
       },
     });
@@ -515,11 +522,11 @@ describe('UpdateSupply', () => {
     await waitFor(() =>
       expect(
         screen.getByRole('textbox', { name: 'Quantity for row 2' })
-      ).toHaveAccessibleDescription('Quantity is unavailable')
+      ).toHaveAccessibleDescription('Quantity must be greater than 0')
     );
     expect(
       screen.getByRole('combobox', { name: 'Product for row 2' })
-    ).toHaveAccessibleDescription('Product is unavailable');
+    ).toHaveAccessibleDescription('Select a product');
     expect(
       screen.getByRole('textbox', { name: 'Quantity for row 1' })
     ).toHaveAccessibleDescription('');
@@ -578,8 +585,13 @@ describe('UpdateSupply', () => {
         ok: false,
         error: {
           status: 400,
-          message: 'Invalid product',
-          fieldErrors: { [errorPath]: 'Product is unavailable' },
+          message: 'Bad Request',
+          code: 'VALIDATION_ERROR',
+          details: {
+            [errorPath]: {
+              code: 'SUPPLY_ENTRY_PRODUCT_VARIANT_ID_CANNOT_BE_NULL',
+            },
+          },
         },
       })
       .mockResolvedValueOnce({
@@ -596,8 +608,8 @@ describe('UpdateSupply', () => {
     await user.clear(quantity);
     await user.type(quantity, '25');
     await user.click(screen.getByRole('button', { name: 'Save draft' }));
-    expect(await screen.findByText('Product is unavailable')).toBeVisible();
-    expect(product).toHaveAccessibleDescription('Product is unavailable');
+    expect(await screen.findByText('Select a product')).toBeVisible();
+    expect(product).toHaveAccessibleDescription('Select a product');
     await user.click(product);
     await user.clear(product);
     await user.click(await screen.findByRole('option', { name: 'Other rice' }));
