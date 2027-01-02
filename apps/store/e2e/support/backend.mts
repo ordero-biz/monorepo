@@ -76,9 +76,11 @@ const filterByName = <T extends { name: string }>(
 
 // The service also matches subcategories; test sessions have no category tree.
 const matchesCategory = (
-  categoryId: string | null,
+  categoryIds: string[],
   productGroup: ProductGroupDetails | undefined
-) => !categoryId || productGroup?.category?.id === Number(categoryId);
+) =>
+  categoryIds.length === 0 ||
+  categoryIds.some((id) => productGroup?.category?.id === Number(id));
 
 const filterSuppliesByNumber = (
   supplies: SupplyDetails[],
@@ -695,13 +697,13 @@ const server = createServer(async (request, response) => {
         url.searchParams.get('search')
       ).filter(() =>
         matchesCategory(
-          url.searchParams.get('categoryId'),
+          url.searchParams.getAll('categoryIds'),
           session.productGroup
         )
       ),
       '/api/v1/products/variants': filterByName(
         matchesCategory(
-          url.searchParams.get('categoryId'),
+          url.searchParams.getAll('categoryIds'),
           session.productGroup
         )
           ? session.products

@@ -23,7 +23,7 @@ const createCategory = (id: number, name: string) => ({
   createdAt: '2026-07-01T00:00:00Z',
 });
 
-test('filters products by category through the panel, URL and reload', async ({
+test('filters products by categories through the panel, URL and reload', async ({
   context,
   page,
   request,
@@ -69,10 +69,22 @@ test('filters products by category through the panel, URL and reload', async ({
     await page.getByRole('combobox', { name: 'Category' }).click();
     await page.getByRole('option', { name: 'Oils' }).click();
 
-    await expect(page).toHaveURL(/\/products\?page=1&size=10&categoryId=2$/);
+    await expect(page).toHaveURL(/\/products\?page=1&size=10&categoryIds=2$/);
     await expect(
       page.getByText('No variants match these filters.')
     ).toBeVisible();
+
+    // The list stays open, so a second category adds to the first.
+    await page.getByRole('option', { name: 'Grains' }).click();
+    await expect(page).toHaveURL(
+      /\/products\?page=1&size=10&categoryIds=2&categoryIds=1$/
+    );
+    await expect(rice).toBeVisible();
+
+    const filtersPanel = page.getByRole('dialog', { name: 'Filters' });
+    await filtersPanel.getByRole('button', { name: 'Remove Grains' }).click();
+    await expect(page).toHaveURL(/\/products\?page=1&size=10&categoryIds=2$/);
+    await expect(rice).toHaveCount(0);
 
     await page.getByRole('button', { name: 'Close filters' }).click();
     await expect(
@@ -83,12 +95,17 @@ test('filters products by category through the panel, URL and reload', async ({
     await expect(appliedFilters).toContainText('Category:Oils');
 
     await page.goBack();
+    await expect(appliedFilters).toContainText('Category:OilsGrains');
+    await expect(rice).toBeVisible();
+    await page.goBack();
+    await expect(appliedFilters).toHaveText('Category:OilsClear all');
+    await page.goBack();
     await expect(page).toHaveURL(/\/products\?page=2&size=10$/);
     await expect(rice).toBeVisible();
     await expect(appliedFilters).toHaveCount(0);
 
     await page.goForward();
-    await expect(appliedFilters).toContainText('Oils');
+    await expect(appliedFilters).toContainText('Category:Oils');
     await expect(rice).toHaveCount(0);
 
     await page.reload();

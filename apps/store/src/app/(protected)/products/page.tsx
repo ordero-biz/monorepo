@@ -50,12 +50,12 @@ export default async function ProductsPage({
             filter
           )
         ),
-    // The applied filter chip shows the category name on the first render.
-    filter?.categoryId
-      ? queryClient.prefetchQuery(
-          categoryQueryOptions(filter.categoryId, getServerCategory)
-        )
-      : undefined,
+    // The applied filter chips show the category names on the first render.
+    ...(filter?.categoryIds ?? []).map((categoryId) =>
+      queryClient.prefetchQuery(
+        categoryQueryOptions(categoryId, getServerCategory)
+      )
+    ),
   ]);
 
   return (

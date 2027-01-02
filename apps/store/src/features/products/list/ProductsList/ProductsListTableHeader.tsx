@@ -25,7 +25,6 @@ export const ProductsListTableHeader = ({
   isFiltered = false,
   isPlaceholderData = false,
   listMode,
-  onClearCategory,
   onListModeChange,
   resultsCount = 0,
   search,
@@ -49,15 +48,14 @@ export const ProductsListTableHeader = ({
     {
       id: 'category',
       label: 'Category',
-      values: categoryFilter.value
-        ? [
-            {
-              id: String(categoryFilter.value.id),
-              label: categoryFilter.value.name,
-              onRemove: onClearCategory,
-            },
-          ]
-        : [],
+      values: categoryFilter.value.map(({ id, name }) => ({
+        id: String(id),
+        label: name,
+        onRemove: () =>
+          categoryFilter.onValueChange(
+            categoryFilter.value.filter((category) => category.id !== id)
+          ),
+      })),
     },
   ];
 
@@ -123,7 +121,7 @@ export const ProductsListTableHeader = ({
         <ListAppliedFilters
           filters={appliedFilters}
           focusTargetRef={isError ? headingRef : filtersButtonRef}
-          onClear={onClearCategory}
+          onClear={() => categoryFilter.onValueChange([])}
         />
       )}
     </div>

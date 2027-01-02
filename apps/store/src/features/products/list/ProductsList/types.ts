@@ -30,8 +30,8 @@ export type ProductsListCategoryFilterValue = Pick<
 };
 
 export type ProductsListCategoryFilterProps = {
-  onValueChange: (category: CategorySelection | null) => void;
-  value: ProductsListCategoryFilterValue | null;
+  onValueChange: (categories: ProductsListCategoryFilterValue[]) => void;
+  value: ProductsListCategoryFilterValue[];
 };
 
 export type ProductsListFiltersDrawerProps = {
@@ -47,7 +47,6 @@ export type ProductsListTableHeaderProps = {
   isFiltered?: boolean;
   isPlaceholderData?: boolean;
   listMode: ProductsListMode;
-  onClearCategory: () => void;
   onListModeChange: (listMode: ProductsListMode) => void;
   resultsCount?: number;
   search: ProductsListSearchProps;

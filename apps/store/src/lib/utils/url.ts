@@ -33,7 +33,10 @@ const hasUrlSearchParamsApi = (
   typeof (searchParams as Pick<URLSearchParams, 'get' | 'getAll'>).getAll ===
   'function';
 
-const getSearchParamValues = (searchParams: SearchParamsLike, key: string) => {
+export const getSearchParamValues = (
+  searchParams: SearchParamsLike,
+  key: string
+) => {
   if (hasUrlSearchParamsApi(searchParams)) {
     return searchParams.getAll(key);
   }

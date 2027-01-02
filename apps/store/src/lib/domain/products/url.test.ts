@@ -7,33 +7,44 @@ describe('getProductsListFilter', () => {
     });
   });
 
-  it('reads a positive category id', () => {
-    expect(getProductsListFilter({ categoryId: '4', search: 'rice' })).toEqual({
-      categoryId: 4,
-      search: 'rice',
-    });
+  it('reads positive category ids once each from repeated params', () => {
+    expect(
+      getProductsListFilter({ categoryIds: ['4', 'rice', '7', '4', '0'] })
+    ).toEqual({ categoryIds: [4, 7] });
+    expect(
+      getProductsListFilter(new URLSearchParams('categoryIds=4&categoryIds=7'))
+    ).toEqual({ categoryIds: [4, 7] });
+  });
+
+  it('reads a single category id with the search', () => {
+    expect(getProductsListFilter({ categoryIds: '4', search: 'rice' })).toEqual(
+      {
+        categoryIds: [4],
+        search: 'rice',
+      }
+    );
   });
 
   it.each([
     {},
     { search: '' },
     { search: '   ' },
-    { categoryId: '0' },
-    { categoryId: '-2' },
-    { categoryId: '2.5' },
-    { categoryId: 'rice' },
+    { categoryIds: '0' },
+    { categoryIds: '-2' },
+    { categoryIds: '2.5' },
+    { categoryIds: 'rice' },
   ])('returns no filter for %o', (searchParams) => {
     expect(getProductsListFilter(searchParams)).toBeUndefined();
   });
 });
 
 describe('getProductsSearch', () => {
-  it('adds the category id and search to the request query', () => {
+  it('adds the category ids and search to the request query', () => {
     expect(
       getProductsSearch(
         { page: 2, size: 10 },
-        { categoryId: 4, search: 'rice' }
+        { categoryIds: [4, 7], search: 'rice' }
       )
-    ).toBe('page=1&size=10&categoryId=4&search=rice');
+    ).toBe('page=1&size=10&categoryIds=4&categoryIds=7&search=rice');
   });
 });

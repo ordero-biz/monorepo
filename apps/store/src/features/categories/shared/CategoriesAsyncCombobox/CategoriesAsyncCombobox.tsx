@@ -13,6 +13,7 @@ import { categoriesQueryKeys } from '@/lib/query/categories/categoriesQueryKeys'
 import type {
   CategoriesAsyncComboboxProps,
   CategoryComboboxOption,
+  CategoryComboboxValue,
 } from './types';
 
 const noParentOption: CategoryComboboxOption = {
@@ -38,7 +39,7 @@ const loadCategoryOptions = async ({
   page,
   pageSize,
 }: AsyncComboboxLoadOptionsArgs): Promise<
-  AsyncComboboxLoadOptionsResult<CategoryComboboxOption>
+  AsyncComboboxLoadOptionsResult<CategoryComboboxValue>
 > => {
   const result = await getCategories({
     page,
@@ -60,95 +61,89 @@ const loadCategoryOptions = async ({
   };
 };
 
-export const CategoriesAsyncCombobox = ({
-  'aria-describedby': ariaDescribedBy,
-  'aria-label': ariaLabel,
-  'aria-labelledby': ariaLabelledBy,
-  allowNoParent,
-  autoComplete,
-  autoFocus,
-  defaultInputValue,
-  defaultOpen,
-  defaultValue,
-  disabled,
-  disabledCategoryIds,
-  endAdornment,
-  endIcon,
-  errorIcon,
-  errorText,
-  helperIcon,
-  helperText,
-  id,
-  inputValue,
-  invalid,
-  label,
-  name,
-  onBlur,
-  onFocus,
-  onInputValueChange,
-  onKeyDown,
-  onListScroll,
-  onOpenChange,
-  onValueChange,
-  open,
-  placeholder,
-  readOnly,
-  ref,
-  required,
-  size,
-  startAdornment,
-  startIcon,
-  value,
-  variant,
-}: CategoriesAsyncComboboxProps) => {
-  const disabledCategoryIdSet = useMemo(
-    () => new Set(disabledCategoryIds?.map(String)),
-    [disabledCategoryIds]
+export const CategoriesAsyncCombobox = (
+  props: CategoriesAsyncComboboxProps
+) => {
+  const disabledCategoryIds = useMemo(
+    () => new Set(props.disabledCategoryIds),
+    [props.disabledCategoryIds]
   );
   const isOptionDisabled = useCallback(
     (option: CategoryComboboxOption) =>
-      option.id !== null && disabledCategoryIdSet.has(String(option.id)),
-    [disabledCategoryIdSet]
+      option.id !== null && disabledCategoryIds.has(option.id),
+    [disabledCategoryIds]
   );
+
+  const commonProps = {
+    'aria-describedby': props['aria-describedby'],
+    'aria-label': props['aria-label'],
+    'aria-labelledby': props['aria-labelledby'],
+    autoComplete: props.autoComplete,
+    autoFocus: props.autoFocus,
+    defaultInputValue: props.defaultInputValue,
+    defaultOpen: props.defaultOpen,
+    disabled: props.disabled,
+    endAdornment: props.endAdornment,
+    endIcon: props.endIcon,
+    errorIcon: props.errorIcon,
+    errorText: props.errorText,
+    helperIcon: props.helperIcon,
+    helperText: props.helperText,
+    id: props.id,
+    inputValue: props.inputValue,
+    invalid: props.invalid,
+    label: props.label,
+    name: props.name,
+    onBlur: props.onBlur,
+    onFocus: props.onFocus,
+    onInputValueChange: props.onInputValueChange,
+    onKeyDown: props.onKeyDown,
+    onListScroll: props.onListScroll,
+    onOpenChange: props.onOpenChange,
+    open: props.open,
+    placeholder: props.placeholder,
+    readOnly: props.readOnly,
+    ref: props.ref,
+    required: props.required,
+    size: props.size,
+    startAdornment: props.startAdornment,
+    startIcon: props.startIcon,
+    variant: props.variant,
+    emptyText: 'No categories found',
+    getOptionLabel: getCategoryLabel,
+    getOptionValue: getCategoryValue,
+    renderOption: renderCategoryOption,
+    isOptionDisabled,
+    loadErrorText: "We couldn't load categories right now.",
+    loadingText: 'Loading categories...',
+    loadOptions: loadCategoryOptions,
+    pageSize: 100,
+    queryKey: [...categoriesQueryKeys.options(), 'combobox'],
+  };
+
+  if (props.multiple) {
+    return (
+      <AsyncCombobox<CategoryComboboxValue>
+        {...commonProps}
+        multiple
+        value={props.value}
+        defaultValue={props.defaultValue}
+        onValueChange={props.onValueChange}
+      />
+    );
+  }
+
+  const { allowNoParent, defaultValue, onValueChange, value } = props;
 
   return (
     <AsyncCombobox<CategoryComboboxOption>
-      aria-describedby={ariaDescribedBy}
-      aria-label={ariaLabel}
-      aria-labelledby={ariaLabelledBy}
-      autoComplete={autoComplete}
-      autoFocus={autoFocus}
-      defaultInputValue={defaultInputValue}
-      defaultOpen={defaultOpen}
+      {...commonProps}
+      multiple={false}
+      staticOptions={allowNoParent ? noParentOptions : undefined}
+      value={value === null && allowNoParent ? noParentOption : value}
       defaultValue={
         defaultValue === null && allowNoParent ? noParentOption : defaultValue
       }
-      disabled={disabled}
-      emptyText="No categories found"
-      endAdornment={endAdornment}
-      endIcon={endIcon}
-      errorIcon={errorIcon}
-      errorText={errorText}
-      getOptionLabel={getCategoryLabel}
-      getOptionValue={getCategoryValue}
-      renderOption={renderCategoryOption}
-      helperIcon={helperIcon}
-      helperText={helperText}
-      id={id}
-      inputValue={inputValue}
-      invalid={invalid}
-      isOptionDisabled={isOptionDisabled}
-      label={label}
-      loadErrorText="We couldn't load categories right now."
-      loadOptions={loadCategoryOptions}
-      loadingText="Loading categories..."
-      name={name}
-      onBlur={onBlur}
-      onFocus={onFocus}
-      onInputValueChange={onInputValueChange}
-      onKeyDown={onKeyDown}
-      onListScroll={onListScroll}
-      onOpenChange={onOpenChange}
       onValueChange={(option, details) => {
         if (!option || option.id === null) {
           onValueChange?.(null, details);
@@ -161,19 +156,6 @@ export const CategoriesAsyncCombobox = ({
           );
         }
       }}
-      open={open}
-      pageSize={100}
-      placeholder={placeholder}
-      queryKey={[...categoriesQueryKeys.options(), 'combobox']}
-      readOnly={readOnly}
-      ref={ref}
-      required={required}
-      size={size}
-      startAdornment={startAdornment}
-      startIcon={startIcon}
-      staticOptions={allowNoParent ? noParentOptions : undefined}
-      value={value === null && allowNoParent ? noParentOption : value}
-      variant={variant}
     />
   );
 };

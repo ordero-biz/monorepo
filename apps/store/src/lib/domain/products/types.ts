@@ -13,7 +13,7 @@ export type ProductStatus =
   (typeof PRODUCT_STATUS)[keyof typeof PRODUCT_STATUS];
 
 export type ProductsListFilter = {
-  categoryId?: number;
+  categoryIds?: number[];
   search?: string;
 };
 

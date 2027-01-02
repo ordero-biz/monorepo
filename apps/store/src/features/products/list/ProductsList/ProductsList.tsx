@@ -8,7 +8,10 @@ import { useControlledTablePagination } from '@/lib/hooks/useTablePagination';
 import { Button, Card, DataTable, Typography } from '@/ui/index';
 import { productGroupColumns, productVariantColumns } from './columns';
 import { ProductsListTableHeader } from './ProductsListTableHeader';
-import type { ProductsListProps } from './types';
+import type {
+  ProductsListCategoryFilterValue,
+  ProductsListProps,
+} from './types';
 
 const emptyMessages = {
   [PRODUCTS_LIST_MODE.products]: {
@@ -80,12 +83,13 @@ export const ProductsList = ({
     pagination,
   });
 
-  const clearCategory = () => categoryFilter.onValueChange(null);
-
-  const clearCategoryFromError = () => {
-    // Keep focus on the heading when clearing exits the error card and unmounts Retry.
-    restoreHeadingFocusRef.current = true;
-    clearCategory();
+  const categoryFilterFromError = {
+    ...categoryFilter,
+    onValueChange: (categories: ProductsListCategoryFilterValue[]) => {
+      // Keep focus on the heading when the change exits the error card and unmounts the focused control.
+      restoreHeadingFocusRef.current = true;
+      categoryFilter.onValueChange(categories);
+    },
   };
 
   if (selectedProductListQuery.isPending) {
@@ -96,7 +100,6 @@ export const ProductsList = ({
             categoryFilter={categoryFilter}
             headingRef={headingRef}
             listMode={listMode}
-            onClearCategory={clearCategory}
             onListModeChange={onListModeChange}
             search={search}
             status="pending"
@@ -116,10 +119,9 @@ export const ProductsList = ({
       <Card.Root variant="filled">
         <Card.Content>
           <ProductsListTableHeader
-            categoryFilter={categoryFilter}
+            categoryFilter={categoryFilterFromError}
             headingRef={headingRef}
             listMode={listMode}
-            onClearCategory={clearCategoryFromError}
             onListModeChange={onListModeChange}
             search={search}
             status="error"
@@ -151,7 +153,7 @@ export const ProductsList = ({
       return emptyMessages[listMode].search;
     }
 
-    if (filter?.categoryId) {
+    if (filter?.categoryIds) {
       return emptyMessages[listMode].filters;
     }
 
@@ -172,7 +174,6 @@ export const ProductsList = ({
       isFiltered={isFiltered}
       isPlaceholderData={isPlaceholderData}
       listMode={listMode}
-      onClearCategory={clearCategory}
       onListModeChange={onListModeChange}
       resultsCount={resultsCount}
       search={search}

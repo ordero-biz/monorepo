@@ -1,2 +1,6 @@
 export { CategoriesAsyncCombobox } from './CategoriesAsyncCombobox';
-export type { CategoriesAsyncComboboxProps } from './types';
+export type {
+  CategoriesAsyncComboboxMultipleProps,
+  CategoriesAsyncComboboxProps,
+  CategoriesAsyncComboboxSingleProps,
+} from './types';

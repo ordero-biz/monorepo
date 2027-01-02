@@ -3,7 +3,7 @@
 import { getProductsListFilter } from '@/lib/domain/products/url';
 import { useListSearch } from '@/lib/hooks/useListSearch';
 import { useListSearchParams } from '@/lib/hooks/useListSearchParams';
-import { useProductsListCategory } from './hooks/useProductsListCategory';
+import { useProductsListCategories } from './hooks/useProductsListCategories';
 import { useProductsListMode } from './hooks/useProductsListMode';
 import { ProductsList } from './ProductsList';
 import { ProductsListHeader } from './ProductsListHeader';
@@ -25,7 +25,7 @@ export const ProductsListView = ({
     resetPagination,
     searchParams,
   });
-  const { category, setCategory } = useProductsListCategory({
+  const { categories, setCategories } = useProductsListCategories({
     resetPagination,
     searchParams,
   });
@@ -46,8 +46,8 @@ export const ProductsListView = ({
   };
 
   const categoryFilter = {
-    onValueChange: setCategory,
-    value: category,
+    onValueChange: setCategories,
+    value: categories,
   };
 
   const filter = getProductsListFilter(searchParams);

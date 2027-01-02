@@ -81,7 +81,7 @@ const { setup } = prepareStoreSetup<ProductsListProps>({
   props: {
     categoryFilter: {
       onValueChange: onCategoryChangeMock,
-      value: null,
+      value: [],
     },
     listMode: PRODUCTS_LIST_MODE.variants,
     onListModeChange: vi.fn(),
@@ -397,9 +397,9 @@ describe('ProductsList', () => {
     setup({
       categoryFilter: {
         onValueChange: onCategoryChangeMock,
-        value: { id: 4, name: 'Grains' },
+        value: [{ id: 4, name: 'Grains' }],
       },
-      filter: { categoryId: 4 },
+      filter: { categoryIds: [4] },
     });
 
     expect(
@@ -416,7 +416,7 @@ describe('ProductsList', () => {
     await user.click(
       screen.getByRole('button', { name: 'Remove Category Grains' })
     );
-    expect(onCategoryChangeMock).toHaveBeenLastCalledWith(null);
+    expect(onCategoryChangeMock).toHaveBeenLastCalledWith([]);
     expect(
       screen.getByRole('button', { name: 'Filters, 1 applied' })
     ).toHaveFocus();
@@ -427,10 +427,44 @@ describe('ProductsList', () => {
     await user.click(
       screen.getByRole('button', { name: 'Filters, 1 applied' })
     );
-    await user.click(screen.getByRole('button', { name: 'Clear category' }));
+    await user.click(screen.getByRole('button', { name: 'Clear categories' }));
     expect(onCategoryChangeMock).toHaveBeenCalledTimes(3);
-    expect(onCategoryChangeMock).toHaveBeenLastCalledWith(null);
+    expect(onCategoryChangeMock).toHaveBeenLastCalledWith([]);
     expect(screen.getByRole('combobox', { name: 'Category' })).toHaveFocus();
+  });
+
+  it('removes one of several applied categories', async () => {
+    getProductVariantsMock.mockResolvedValue({
+      ok: true,
+      data: {
+        content: [productVariant],
+        page: { size: 10, number: 0, totalElements: 1, totalPages: 1 },
+      },
+    });
+    const user = userEvent.setup();
+
+    setup({
+      categoryFilter: {
+        onValueChange: onCategoryChangeMock,
+        value: [
+          { id: 4, name: 'Grains' },
+          { id: 7, name: 'Oils' },
+        ],
+      },
+      filter: { categoryIds: [4, 7] },
+    });
+
+    expect(
+      await screen.findByRole('button', { name: 'Filters, 2 applied' })
+    ).toBeVisible();
+    await user.click(
+      await screen.findByRole('button', { name: 'Remove Category Grains' })
+    );
+
+    expect(onCategoryChangeMock).toHaveBeenLastCalledWith([
+      { id: 7, name: 'Oils' },
+    ]);
+    expect(screen.getByRole('button', { name: 'Clear all' })).toHaveFocus();
   });
 
   it('delegates pagination changes to the supplied controller', async () => {
@@ -584,9 +618,9 @@ describe('ProductsList', () => {
     const { renderResult } = setup({
       categoryFilter: {
         onValueChange: onCategoryChangeMock,
-        value: { id: 4, name: 'Grains' },
+        value: [{ id: 4, name: 'Grains' }],
       },
-      filter: { categoryId: 4 },
+      filter: { categoryIds: [4] },
     });
 
     expect(
@@ -596,16 +630,58 @@ describe('ProductsList', () => {
       screen.getByRole('button', { name: 'Remove Category Grains' })
     );
 
-    expect(onCategoryChangeMock).toHaveBeenCalledWith(null);
+    expect(onCategoryChangeMock).toHaveBeenCalledWith([]);
     expect(screen.getByRole('heading', { name: 'Variants' })).toHaveFocus();
 
     // Even when clearing transitions straight to loaded data, focus lands on the heading.
     renderResult.rerender({
       categoryFilter: {
         onValueChange: onCategoryChangeMock,
-        value: null,
+        value: [],
       },
       filter: undefined,
+    });
+
+    expect(await screen.findByText('Running Shoes / Blue / 42')).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Variants' })).toHaveFocus();
+  });
+
+  it('focuses the heading when removing one of several categories exits the error card', async () => {
+    getProductVariantsMock
+      .mockResolvedValueOnce({
+        ok: false,
+        error: { status: 500, message: 'Could not load products.' },
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        data: {
+          content: [productVariant],
+          page: { size: 10, number: 0, totalElements: 1, totalPages: 1 },
+        },
+      });
+    const user = userEvent.setup();
+
+    const { renderResult } = setup({
+      categoryFilter: {
+        onValueChange: onCategoryChangeMock,
+        value: [
+          { id: 4, name: 'Grains' },
+          { id: 7, name: 'Oils' },
+        ],
+      },
+      filter: { categoryIds: [4, 7] },
+    });
+
+    await screen.findByText("We couldn't load your products right now.");
+    await user.click(
+      screen.getByRole('button', { name: 'Remove Category Grains' })
+    );
+    renderResult.rerender({
+      categoryFilter: {
+        onValueChange: onCategoryChangeMock,
+        value: [{ id: 7, name: 'Oils' }],
+      },
+      filter: { categoryIds: [7] },
     });
 
     expect(await screen.findByText('Running Shoes / Blue / 42')).toBeVisible();
@@ -675,9 +751,9 @@ describe('ProductsList', () => {
     setup({
       categoryFilter: {
         onValueChange: onCategoryChangeMock,
-        value: { id: 4, name: 'Grains' },
+        value: [{ id: 4, name: 'Grains' }],
       },
-      filter: { categoryId: 4, search: 'SKU-123' },
+      filter: { categoryIds: [4], search: 'SKU-123' },
       listMode: PRODUCTS_LIST_MODE.products,
     });
 

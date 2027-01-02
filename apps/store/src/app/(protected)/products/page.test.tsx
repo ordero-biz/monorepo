@@ -165,7 +165,7 @@ describe('ProductsPage', () => {
     ).toEqual(productVariants);
   });
 
-  it('prefetches the filtered list and the category named in the URL', async () => {
+  it('prefetches the filtered list and the categories named in the URL', async () => {
     const productVariants = {
       content: [],
       page: { size: 10, number: 0, totalElements: 0, totalPages: 0 },
@@ -184,23 +184,29 @@ describe('ProductsPage', () => {
       ok: true,
       data: productVariants,
     });
-    getServerCategoryMock.mockResolvedValue({ ok: true, data: category });
+    getServerCategoryMock.mockImplementation(async (id) => ({
+      ok: true,
+      data: { ...category, id: Number(id) },
+    }));
 
     render(
       await ProductsPage({
-        searchParams: Promise.resolve({ categoryId: '4' }),
+        searchParams: Promise.resolve({ categoryIds: ['4', '7'] }),
       }),
       { wrapper: TestQueryProvider }
     );
 
     expect(getServerProductVariantsMock).toHaveBeenCalledWith(
       { page: 1, size: 10 },
-      { categoryId: 4 }
+      { categoryIds: [4, 7] }
     );
-    expect(getServerCategoryMock).toHaveBeenCalledWith(4);
     expect(queryClient.getQueryData(categoriesQueryKeys.detail(4))).toEqual(
       category
     );
+    expect(queryClient.getQueryData(categoriesQueryKeys.detail(7))).toEqual({
+      ...category,
+      id: 7,
+    });
   });
 
   it('prefetches products when requested by the URL search params', async () => {

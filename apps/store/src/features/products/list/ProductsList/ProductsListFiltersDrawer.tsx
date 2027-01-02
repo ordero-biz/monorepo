@@ -20,9 +20,9 @@ export const ProductsListFiltersDrawer = ({
 
   return (
     <ListFiltersDrawer
-      activeCount={categoryFilter.value ? 1 : 0}
+      activeCount={categoryFilter.value.length}
       disabled={disabled}
-      onReset={() => categoryFilter.onValueChange(null)}
+      onReset={() => categoryFilter.onValueChange([])}
       resultsCount={resultsCount}
       triggerRef={triggerRef}
     >
@@ -30,13 +30,13 @@ export const ProductsListFiltersDrawer = ({
         <CategoriesAsyncCombobox
           aria-label="Category"
           endAdornment={
-            categoryFilter.value && (
+            categoryFilter.value.length > 0 && (
               <IconButton
-                aria-label="Clear category"
+                aria-label="Clear categories"
                 color="inherit"
                 onClick={(event) => {
                   event.stopPropagation();
-                  categoryFilter.onValueChange(null);
+                  categoryFilter.onValueChange([]);
                   categoryInputRef.current?.focus();
                 }}
                 onPointerDown={(event) => event.stopPropagation()}
@@ -49,6 +49,7 @@ export const ProductsListFiltersDrawer = ({
             )
           }
           helperText="Subcategories are included"
+          multiple
           onValueChange={categoryFilter.onValueChange}
           placeholder="All categories"
           ref={categoryInputRef}
