@@ -1,6 +1,9 @@
 import { act, renderHook } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
-import { useEditableRowVirtualization } from './useEditableRowVirtualization';
+import {
+  useContainedRowVirtualization,
+  useEditableRowVirtualization,
+} from './useEditableRowVirtualization';
 
 it('virtualizes only above 30 rows when adding and removing entries', ({
   onTestFinished,
@@ -77,4 +80,58 @@ it('renders every row when virtualization is omitted', () => {
   const rows = Array.from({ length: 500 }, (_, i) => ({ clientId: String(i) }));
   const { result } = renderHook(() => useEditableRowVirtualization(rows));
   expect(result.current.rowVirtualization).toBeUndefined();
+});
+
+it('uses the local viewport and the offset of each table in a shared scroll area', ({
+  onTestFinished,
+}) => {
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    }
+  );
+  onTestFinished(() => {
+    vi.unstubAllGlobals();
+  });
+  const viewport = document.createElement('div');
+  Object.defineProperty(viewport, 'clientHeight', { value: 300 });
+  const viewportRef = { current: viewport };
+  const rows = Array.from({ length: 100 }, (_, i) => ({ clientId: String(i) }));
+  const options = { threshold: 30, estimateRowHeight: () => 50 };
+  const { result, rerender } = renderHook(
+    (entries: typeof rows) => ({
+      first: useContainedRowVirtualization(entries, options, viewportRef),
+      second: useContainedRowVirtualization(entries, options, viewportRef),
+    }),
+    { initialProps: rows.slice(0, 30) }
+  );
+  expect(result.current.first.rowVirtualization).toBeUndefined();
+  const first = document.createElement('tbody');
+  const second = document.createElement('tbody');
+  viewport.append(first, second);
+  result.current.first.bodyRef.current = first;
+  result.current.second.bodyRef.current = second;
+  second.getBoundingClientRect = () =>
+    new DOMRect(0, 5000 - viewport.scrollTop, 300, 5000);
+  rerender(rows);
+  const mounted = (table: typeof result.current.first) =>
+    table.rowVirtualization?.rows.map((row) => row.index);
+  const scroll = (top: number) =>
+    act(() => {
+      viewport.scrollTop = top;
+      viewport.dispatchEvent(new Event('scroll'));
+    });
+  scroll(2500);
+  expect(mounted(result.current.first)).toContain(50);
+  expect(mounted(result.current.second)).not.toContain(50);
+  scroll(7500);
+  expect(mounted(result.current.first)).not.toContain(50);
+  expect(mounted(result.current.second)).toContain(50);
+  act(() => result.current.first.pinRow('50'));
+  expect(mounted(result.current.first)).toEqual(
+    expect.arrayContaining([0, 49, 50, 51, 99])
+  );
 });

@@ -374,6 +374,13 @@ is the page scroll position. In this example, they add up to
 amounts, so the hook does not need to remeasure on every scroll. The
 virtualizer tracks scrolling to decide which rows to mount.
 
+For a scrollable dialog, measure from the inside of its viewport instead.
+Subtract the viewport's top and top border from the body position, then add
+the viewport's own scroll offset. Two tables in the same dialog therefore
+have different margins. Observe the scrollable content for size changes so
+the second table tracks changes in the height of the first. See the
+[receiving example](data-tables.md#current-usage).
+
 ### Why watch both the form and the window for resizing?
 
 The hook measures once when virtualization starts. It then uses two signals

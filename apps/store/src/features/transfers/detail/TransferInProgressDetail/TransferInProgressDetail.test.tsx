@@ -10,7 +10,9 @@ import { getWarehouseDetailRoute } from '@/lib/client/routes';
 import { TRANSFER_STATUS } from '@/lib/domain/transfers/constants';
 import type { TransferDetails } from '@/lib/domain/transfers/types';
 import { WAREHOUSE_STATUS } from '@/lib/domain/warehouses/constants';
+import * as lossPreviewQuery from '@/lib/hooks/transfers/useTransferLossPreviewQuery';
 import { prepareStoreSetup } from '@/test/prepareSetup';
+import { ReceiveDiscrepancyDialog } from './ReceiveDiscrepancyDialog';
 import { TransferInProgressDetail } from './TransferInProgressDetail';
 
 vi.mock('@/lib/client/api/transfers', async () => ({
@@ -116,6 +118,120 @@ const { setup } = prepareStoreSetup({
   props: { transfer, onReceived: vi.fn(), onRejected: vi.fn() },
 });
 
+it('recovers an unmounted surplus price and confirms all prices with both tables virtualized', async ({
+  onTestFinished,
+}) => {
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    }
+  );
+  // JSDOM does not lay out the scroll viewport or run its animations.
+  const height = vi
+    .spyOn(Element.prototype, 'clientHeight', 'get')
+    .mockReturnValue(400);
+  const rowHeight = vi
+    .spyOn(HTMLTableRowElement.prototype, 'offsetHeight', 'get')
+    .mockReturnValue(77);
+  const animations = Object.getOwnPropertyDescriptor(
+    Element.prototype,
+    'getAnimations'
+  );
+  Object.defineProperty(Element.prototype, 'getAnimations', {
+    configurable: true,
+    value: () => [],
+  });
+  onTestFinished(() => {
+    if (animations)
+      Object.defineProperty(Element.prototype, 'getAnimations', animations);
+    else Reflect.deleteProperty(Element.prototype, 'getAnimations');
+    rowHeight.mockRestore();
+    height.mockRestore();
+    vi.unstubAllGlobals();
+  });
+  const makeRows = (difference: number, start: number) =>
+    Array.from({ length: 100 }, (_, index) => {
+      const id = start + index;
+      const item = transfer.transferEntries[1];
+      return {
+        entry: {
+          ...item,
+          id,
+          productVariant: { ...item.productVariant, id, name: `Item ${id}` },
+        },
+        receivedQuantity: item.quantity + difference,
+        difference,
+      };
+    });
+  const useLossPreview = vi.spyOn(
+    lossPreviewQuery,
+    'useTransferLossPreviewQuery'
+  );
+  onTestFinished(() => {
+    useLossPreview.mockRestore();
+  });
+  const surpluses = makeRows(1, 1);
+  const losses = makeRows(-1, 101);
+  previewTransferLossesMock.mockResolvedValueOnce({ ok: true, data: [] });
+  previewTransferSurplusesMock.mockResolvedValueOnce({
+    ok: true,
+    data: surpluses.map(({ entry }) => ({
+      transferEntryId: entry.id,
+      surplusQuantity: 1,
+      suggestedUnitCost: entry.id === 50 ? null : 4,
+    })),
+  });
+  const onConfirm = vi.fn();
+  const dialog = prepareStoreSetup({
+    component: ReceiveDiscrepancyDialog,
+    props: {
+      open: true,
+      disabled: false,
+      transferId: transfer.id,
+      description: 'Review prices',
+      discrepancies: { surpluses, losses },
+      onConfirm,
+      onOpenChange: vi.fn(),
+    },
+  });
+  const user = userEvent.setup();
+  dialog.setup();
+  const first = await screen.findByLabelText('Unit price for Item 1');
+  expect(first).toHaveValue('4');
+  expect(
+    screen.queryByLabelText('Unit price for Item 50')
+  ).not.toBeInTheDocument();
+  expect(screen.getByText('Item 200')).toBeInTheDocument();
+  expect(screen.queryByText('Item 150')).not.toBeInTheDocument();
+  // Pinning the focused price changes the virtual range without changing either preview.
+  useLossPreview.mockClear();
+  await user.click(first);
+  expect(first).toHaveFocus();
+  expect(useLossPreview).not.toHaveBeenCalled();
+  const confirm = screen.getByRole('button', {
+    name: 'Receive and create act',
+  });
+  await user.click(confirm);
+  expect(onConfirm).not.toHaveBeenCalled();
+  const invalid = await screen.findByLabelText('Unit price for Item 50');
+  await waitFor(() => expect(invalid).toHaveFocus());
+  await user.type(invalid, '0');
+  await user.click(first);
+  await waitFor(() => expect(invalid).not.toBeInTheDocument());
+  await user.click(confirm);
+  await waitFor(() =>
+    expect(onConfirm).toHaveBeenCalledExactlyOnceWith(
+      surpluses.map(({ entry }) => ({
+        entryId: entry.id,
+        surplusUnitCost: entry.id === 50 ? 0 : 4,
+      }))
+    )
+  );
+});
+
 describe.each([
   { status: TRANSFER_STATUS.IN_TRANSIT, action: 'Receive' },
   { status: TRANSFER_STATUS.REJECTED, action: 'Receive return' },
@@ -124,6 +240,97 @@ describe.each([
   const [rice, sample] = transfer.transferEntries;
   const quantity = (name: string) =>
     screen.getByLabelText(`Received quantity of ${name}`);
+
+  it('refreshes untouched prices but keeps all reviewed suggestions after blur without editing', async () => {
+    const preview = (price: number | null) => ({
+      ok: true as const,
+      data: [
+        {
+          transferEntryId: rice.id,
+          surplusQuantity: 2,
+          suggestedUnitCost: price,
+        },
+        {
+          transferEntryId: sample.id,
+          surplusQuantity: 3,
+          suggestedUnitCost: price === null ? null : price + 4,
+        },
+      ],
+    });
+    previewTransferSurplusesMock
+      .mockResolvedValueOnce(preview(1))
+      .mockResolvedValueOnce(preview(0))
+      .mockResolvedValueOnce(preview(null));
+    const user = userEvent.setup();
+    const { queryClient } = setup({ transfer: initial });
+    await user.type(quantity('Jasmine Rice 5kg'), '1202');
+    await user.type(quantity('Rice sample'), '8');
+    await user.click(screen.getByRole('button', { name: action }));
+    const dialog = within(await screen.findByRole('dialog'));
+    const first = await dialog.findByLabelText(
+      'Unit price for Jasmine Rice 5kg'
+    );
+    const second = dialog.getByLabelText('Unit price for Rice sample');
+    expect(first).toHaveValue('1');
+    await queryClient.refetchQueries({ type: 'active' });
+    await waitFor(() => expect(first).toHaveValue('0'));
+    expect(second).toHaveValue('4');
+    await user.click(first);
+    await user.tab();
+    expect(first).not.toHaveFocus();
+    await queryClient.refetchQueries({ type: 'active' });
+    await dialog.findByText(/set the price for the extra units/);
+    expect(first).toHaveValue('0');
+    expect(second).toHaveValue('4');
+    expect(dialog.getByText('$12.00')).toBeVisible();
+  });
+
+  it('recovers missing prices by row and keeps a corrected zero price', async () => {
+    previewTransferSurplusesMock.mockResolvedValueOnce({ ok: true, data: [] });
+    const user = userEvent.setup();
+    setup({ transfer: initial });
+    await user.type(quantity('Jasmine Rice 5kg'), '1202');
+    await user.type(quantity('Rice sample'), '8');
+    await user.click(screen.getByRole('button', { name: action }));
+    const dialog = within(await screen.findByRole('dialog'));
+    const first = await dialog.findByLabelText(
+      'Unit price for Jasmine Rice 5kg'
+    );
+    const second = dialog.getByLabelText('Unit price for Rice sample');
+    const submit = dialog.getByRole('button', {
+      name: 'Receive and create act',
+    });
+    await user.type(second, '4');
+    await user.clear(second);
+    expect(second).not.toHaveAttribute('aria-invalid', 'true');
+    await user.tab();
+    expect(second).toHaveAccessibleDescription('Unit price is required');
+    expect(first).not.toHaveAttribute('aria-invalid', 'true');
+
+    await user.click(submit);
+    await waitFor(() => expect(first).toHaveFocus());
+    expect(
+      dialog.getByText('2 prices need attention. First error in row 1.')
+    ).toBeVisible();
+    await user.type(first, '0');
+    expect(first).not.toHaveAttribute('aria-invalid', 'true');
+    expect(second).toHaveAttribute('aria-invalid', 'true');
+    await user.click(
+      dialog.getByRole('button', { name: 'Go to first price error' })
+    );
+    await waitFor(() => expect(second).toHaveFocus());
+    await user.click(submit);
+    await waitFor(() => expect(second).toHaveFocus());
+    await user.type(second, '3');
+    expect(
+      dialog.queryByRole('button', { name: 'Go to first price error' })
+    ).not.toBeInTheDocument();
+    expect(first).toHaveValue('0');
+    expect(dialog.getByText('$0.00')).toBeVisible();
+    expect(dialog.getByText('$9.00')).toBeVisible();
+    expect(acceptTransferMock).not.toHaveBeenCalled();
+    expect(receiveTransferReturnMock).not.toHaveBeenCalled();
+  });
 
   it('keeps counts and edits with their products after a reorder', async () => {
     const user = userEvent.setup();
@@ -488,6 +695,7 @@ describe('TransferInProgressDetail', () => {
       ],
     });
     expect(within(dialog).getAllByRole('textbox')).toHaveLength(1);
+    expect(within(rice).getByText('$0.00')).toBeVisible();
 
     await user.click(
       within(dialog).getByRole('button', { name: 'Receive and create act' })
