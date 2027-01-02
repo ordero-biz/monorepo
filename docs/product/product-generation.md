@@ -374,6 +374,14 @@ binds the single `productVariants` field and maps indexed errors to variant IDs.
 Cells subscribe to their own values and errors. Each variant keeps its generation
 index as a local ID because order is fixed and every editable identifier can
 change. The ID stays out of requests.
+
+The table, virtualizer and error recovery share one list of rows containing only
+`clientId`. The [columns](../../apps/store/src/features/products/add/CreateProduct/columns.tsx)
+bind each cell to the form position with `row.index` and to errors and blur history
+with `row.original.clientId`. Simple cells live alongside the columns. Status reads
+the parent product status separately. Columns and expanded details use the same
+[cell factory](../../apps/store/src/features/products/add/CreateProduct/variantCells.ts).
+
 Each submit checks the entire configuration with a fresh duplicate index.
 After the first attempt, [incremental validation](../../apps/store/src/features/products/add/CreateProduct/utils/variantValidation.ts)
 checks the changed cell and any peers whose duplicate status changed. It sends

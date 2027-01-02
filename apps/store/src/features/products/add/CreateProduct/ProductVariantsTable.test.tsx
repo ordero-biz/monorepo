@@ -137,6 +137,36 @@ const { setup: setupValid } = prepareStoreSetup({
   component: () => <VariantTableFixture scenario="valid" />,
 });
 
+it('keeps column edits and expanded details bound to the same variant', async () => {
+  const user = userEvent.setup();
+  setupValid();
+  await user.click(screen.getByLabelText('Show details: Tea'));
+  const name = screen.getByLabelText('Variant name for variant 2');
+  await user.clear(name);
+  await pasteValue(user, name, 'Green tea');
+  expect(name).toHaveFocus();
+  const barcode = screen.getByLabelText('Barcode for variant 2');
+  await user.clear(barcode);
+  await pasteValue(user, barcode, '987654');
+  await pasteValue(
+    user,
+    screen.getByRole('textbox', { name: 'Description' }),
+    'Fresh'
+  );
+  await user.click(screen.getByLabelText('Hide details: Green tea'));
+  await user.click(screen.getByLabelText('Show details: Coffee'));
+  expect(screen.getByLabelText('Barcode for variant 1')).toHaveValue('123456');
+  expect(screen.getByRole('textbox', { name: 'Description' })).toHaveValue(
+    'Preserved description'
+  );
+  await user.click(screen.getByLabelText('Hide details: Coffee'));
+  await user.click(screen.getByLabelText('Show details: Green tea'));
+  expect(screen.getByLabelText('Barcode for variant 2')).toHaveValue('987654');
+  expect(screen.getByRole('textbox', { name: 'Description' })).toHaveValue(
+    'Fresh'
+  );
+});
+
 const delaySubmission = () => {
   let rejectSubmission!: () => void;
   const result = new Promise<Awaited<ReturnType<typeof createProductGroup>>>(

@@ -24,7 +24,6 @@ import { createVariantEditor } from './utils/variantValidation';
 // Generated variants have a fixed order and no removal/reordering in this step.
 // Measured collapsed row at desktop density. Open details and errors resize dynamically.
 const variantVirtualization = { threshold: 30, estimateRowHeight: () => 73 };
-const getRowId = (variantIndex: number) => String(variantIndex);
 
 export const ProductVariantsTable = ({
   productVariantsCreationForm: form,
@@ -78,14 +77,12 @@ export const ProductVariantsTable = ({
   const rows = useMemo(
     () =>
       Array.from({ length: count }, (_, index) => ({
-        clientId: getRowId(index),
+        clientId: String(index),
       })),
     [count]
   );
-  const indexes = useMemo(() => rows.map((_, index) => index), [rows]);
-  const { bodyRef, errorRecovery, rowVirtualization } = useFixedCollectionTable(
-    { rows, virtualization: variantVirtualization }
-  );
+  const { getRowId, bodyRef, errorRecovery, rowVirtualization } =
+    useFixedCollectionTable({ rows, virtualization: variantVirtualization });
   const { pinRow } = errorRecovery;
   const editor = useMemo(
     () =>
@@ -157,14 +154,15 @@ export const ProductVariantsTable = ({
             </div>
           }
           columns={columns}
-          data={indexes}
+          data={rows}
           rowVirtualization={rowVirtualization}
           getRowId={getRowId}
           rowDetails={{
             expandedRows,
             onExpandedRowsChange: setExpandedRows,
-            getLabel: (index) => variantNames[index] || `Variant ${index + 1}`,
-            render: (index) => (
+            getLabel: (_, index) =>
+              variantNames[index] || `Variant ${index + 1}`,
+            render: (_, index) => (
               <ProductVariantDetails
                 cells={cells}
                 attributes={getVariantAttributes(index)}
