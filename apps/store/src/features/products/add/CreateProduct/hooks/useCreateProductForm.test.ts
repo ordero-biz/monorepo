@@ -1,6 +1,10 @@
+import { useField } from '@tanstack/react-form';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { createElement } from 'react';
 import { prepareFormHookTestSetup } from '@/test/prepareFormHookTestSetup';
+import { prepareStoreSetup } from '@/test/prepareSetup';
+import type { ProductVariantsCreationFormApi } from '../types';
 import { submitCreateProduct } from '../utils/submitAction';
 import { validateSingleProductConfiguration } from '../utils/validations';
 import { useCreateProductForm } from './useCreateProductForm';
@@ -90,9 +94,6 @@ describe('useCreateProductForm', () => {
     submitCreateProductMock.mockResolvedValue({
       ok: false,
       error: {
-        fieldErrors: {
-          name: 'Product name already exists.',
-        },
         formError: 'Product creation failed.',
       },
     });
@@ -107,6 +108,105 @@ describe('useCreateProductForm', () => {
       })
     );
     expect(onCreated).not.toHaveBeenCalled();
+  });
+
+  it('falls back to a toast for unmounted product-detail errors when onFieldErrors is omitted', async () => {
+    submitCreateProductMock.mockResolvedValue({
+      ok: false,
+      error: {
+        fieldErrors: {
+          name: 'A product with this name already exists',
+        },
+      },
+    });
+    const onCreated = vi.fn();
+    const TestComponent = () => {
+      const { form } = useCreateProductForm({
+        onCreated,
+        validateConfiguration,
+      });
+      useField({ form, name: 'productVariants' });
+
+      return createElement(
+        'form',
+        {
+          noValidate: true,
+          onSubmit: (event: Event) => {
+            event.preventDefault();
+            form.handleSubmit();
+          },
+        },
+        createElement('button', { type: 'submit' }, 'Submit')
+      );
+    };
+    const { setup: setupWithMountedVariants } = prepareStoreSetup({
+      component: TestComponent,
+      props: {},
+    });
+    const user = userEvent.setup();
+    setupWithMountedVariants();
+
+    await user.click(screen.getByRole('button', { name: 'Submit' }));
+
+    await waitFor(() =>
+      expect(addToastMock).toHaveBeenCalledWith({
+        description: 'A product with this name already exists',
+        type: 'error',
+      })
+    );
+    expect(onCreated).not.toHaveBeenCalled();
+  });
+
+  it('registers fieldMeta and notifies onFieldErrors for unmounted product-detail errors without showing a toast', async () => {
+    submitCreateProductMock.mockResolvedValue({
+      ok: false,
+      error: {
+        fieldErrors: {
+          name: 'A product with this name already exists',
+        },
+      },
+    });
+    let capturedForm: ProductVariantsCreationFormApi | undefined;
+    const onFieldErrors = vi.fn();
+    const TestComponent = () => {
+      const { form } = useCreateProductForm({
+        onCreated: vi.fn(),
+        onFieldErrors,
+        validateConfiguration,
+      });
+      useField({ form, name: 'productVariants' });
+      capturedForm = form;
+
+      return createElement(
+        'form',
+        {
+          noValidate: true,
+          onSubmit: (event: Event) => {
+            event.preventDefault();
+            form.handleSubmit();
+          },
+        },
+        createElement('button', { type: 'submit' }, 'Submit')
+      );
+    };
+    const { setup: setupWithMountedVariants } = prepareStoreSetup({
+      component: TestComponent,
+      props: {},
+    });
+    const user = userEvent.setup();
+    setupWithMountedVariants();
+
+    await user.click(screen.getByRole('button', { name: 'Submit' }));
+
+    await waitFor(() =>
+      expect(onFieldErrors).toHaveBeenCalledWith({
+        name: 'A product with this name already exists',
+      })
+    );
+    expect(capturedForm?.state.fieldMeta.name?.errorMap.onSubmit).toBe(
+      'A product with this name already exists'
+    );
+    expect(addToastMock).not.toHaveBeenCalled();
   });
 
   it('validates common details without mounted inputs before sending a request', async () => {

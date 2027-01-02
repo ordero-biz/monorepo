@@ -2,7 +2,10 @@ import { useToastManager } from '@ordero/ui';
 import { revalidateLogic, useForm } from '@tanstack/react-form';
 import { getFieldErrorMessages } from '@/lib/utils/form/error/getFieldErrorMessages';
 import { createProductVariantsCreationDefaultValues } from '../constants';
-import type { ProductVariantsCreationValues } from '../types';
+import type {
+  ProductCommonValues,
+  ProductVariantsCreationValues,
+} from '../types';
 import {
   mapVariantErrors,
   resolveCreateProductFormErrors,
@@ -47,12 +50,32 @@ export const useCreateProductForm = ({
           resolveCreateProductFormErrors({
             error: result.error,
             formApi,
+            preserveProductDetailsErrors: Boolean(onFieldErrors),
             variants: formApi.state.values.productVariants,
           });
 
+        const detailFields = Object.keys(productDetailsErrors) as Array<
+          keyof ProductCommonValues
+        >;
+        for (const field of detailFields) {
+          formApi.getFieldInfo(field);
+          if (!formApi.getFieldMeta(field)) {
+            formApi.setFieldMeta(field, {
+              isValidating: false,
+              isTouched: false,
+              isBlurred: false,
+              isDirty: false,
+              errorMap: {},
+              errorSourceMap: {},
+              _arrayVersion: 0,
+              _pendingValidationsCount: 0,
+            });
+          }
+        }
+
         formApi.setErrorMap({ onSubmit: { fields } });
 
-        if (Object.keys(productDetailsErrors).length > 0) {
+        if (detailFields.length > 0) {
           onFieldErrors?.(productDetailsErrors);
         }
 
