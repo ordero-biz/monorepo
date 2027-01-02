@@ -1,12 +1,12 @@
 import { useToastManager } from '@ordero/ui';
 import { revalidateLogic, useForm } from '@tanstack/react-form';
-import { API_ERROR_MESSAGES } from '@/lib/constants/apiErrorCodes';
 import { getFieldErrorMessages } from '@/lib/utils/form/error/getFieldErrorMessages';
-import { splitMountedFormErrors } from '@/lib/utils/form/error/mapApiFormError';
 import { createProductVariantsCreationDefaultValues } from '../constants';
 import type { ProductVariantsCreationValues } from '../types';
-import { mapVariantErrors } from '../utils/entryCollection';
-import { getProductDetailsErrors } from '../utils/getProductDetailsErrors';
+import {
+  mapVariantErrors,
+  resolveCreateProductFormErrors,
+} from '../utils/entryCollection';
 import { submitCreateProduct } from '../utils/submitAction';
 import type { validateProductConfiguration } from '../utils/validations';
 
@@ -43,58 +43,21 @@ export const useCreateProductForm = ({
       const result = await submitCreateProduct(value);
 
       if (!result.ok) {
-        const mappedFields = mapVariantErrors(
-          formApi.state.values.productVariants,
-          (result.error.fieldErrors ?? {}) as Record<string, string>
-        );
-        const { productVariants: variantErrors, ...headerErrors } =
-          mappedFields;
-        const hasRawFieldErrors = Boolean(
-          result.error.fieldErrors &&
-            Object.keys(result.error.fieldErrors).length > 0
-        );
-        const hasMappedErrors =
-          Object.keys(headerErrors).length > 0 || Boolean(variantErrors);
-        const initialFormError =
-          result.error.formError ||
-          (hasRawFieldErrors && !hasMappedErrors
-            ? API_ERROR_MESSAGES.VALIDATION_ERROR
-            : undefined);
+        const { fields, formError, productDetailsErrors } =
+          resolveCreateProductFormErrors({
+            error: result.error,
+            formApi,
+            variants: formApi.state.values.productVariants,
+          });
 
-        const productDetailsErrors = getProductDetailsErrors(
-          headerErrors as Record<string, string>
-        );
-        const remainingHeaderErrors = Object.fromEntries(
-          Object.entries(headerErrors as Record<string, string>).filter(
-            ([field]) => !(field in productDetailsErrors)
-          )
-        );
-
-        const mountedHeaders = splitMountedFormErrors(formApi, {
-          ...(Object.keys(remainingHeaderErrors).length > 0
-            ? { fieldErrors: remainingHeaderErrors }
-            : {}),
-          formError: initialFormError,
-        });
-        const fields = {
-          ...productDetailsErrors,
-          ...(mountedHeaders.fieldErrors ?? {}),
-          ...(variantErrors ? { productVariants: variantErrors } : {}),
-        };
-
-        formApi.setErrorMap({
-          onSubmit: { fields },
-        });
+        formApi.setErrorMap({ onSubmit: { fields } });
 
         if (Object.keys(productDetailsErrors).length > 0) {
           onFieldErrors?.(productDetailsErrors);
         }
 
-        if (mountedHeaders.formError) {
-          addToast({
-            description: mountedHeaders.formError,
-            type: 'error',
-          });
+        if (formError) {
+          addToast({ description: formError, type: 'error' });
         }
 
         return;
