@@ -1,5 +1,6 @@
 import {
   getAttributeDetailRoute,
+  getInventoryCountDetailRoute,
   getSupplierDetailRoute,
   getSupplyDetailRoute,
   getTransferDetailRoute,
@@ -10,6 +11,12 @@ describe('client detail routes', () => {
   it.each([
     ['attribute', getAttributeDetailRoute, 1, '/products/attributes/1'],
     ['attribute', getAttributeDetailRoute, 'size', '/products/attributes/size'],
+    [
+      'inventory count',
+      getInventoryCountDetailRoute,
+      1,
+      '/warehouse/inventory-counts/1',
+    ],
     ['supplier', getSupplierDetailRoute, 1, '/warehouse/suppliers/1'],
     ['supply', getSupplyDetailRoute, 1, '/warehouse/supplies/1'],
     [
