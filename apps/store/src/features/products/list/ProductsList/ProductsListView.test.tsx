@@ -235,7 +235,7 @@ describe('ProductsListView', () => {
     await user.click(await screen.findByRole('option', { name: 'Grains' }));
 
     expect(mocks.push).toHaveBeenCalledExactlyOnceWith(
-      '/products?page=1&size=25&categoryId=4',
+      '/products?page=1&size=25&categoryIds=4',
       { scroll: false }
     );
     expect(getProductVariantsMock).toHaveBeenLastCalledWith(

@@ -188,7 +188,7 @@ describe('ProductsPage', () => {
 
     render(
       await ProductsPage({
-        searchParams: Promise.resolve({ categoryId: '4' }),
+        searchParams: Promise.resolve({ categoryIds: '4' }),
       }),
       { wrapper: TestQueryProvider }
     );

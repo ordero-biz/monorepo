@@ -69,7 +69,7 @@ test('filters products by category through the panel, URL and reload', async ({
     await page.getByRole('combobox', { name: 'Category' }).click();
     await page.getByRole('option', { name: 'Oils' }).click();
 
-    await expect(page).toHaveURL(/\/products\?page=1&size=10&categoryId=2$/);
+    await expect(page).toHaveURL(/\/products\?page=1&size=10&categoryIds=2$/);
     await expect(
       page.getByText('No variants match these filters.')
     ).toBeVisible();

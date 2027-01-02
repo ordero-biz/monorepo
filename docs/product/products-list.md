@@ -69,17 +69,17 @@ mode has no matches, the empty state suggests switching to **Variants**.
   returns products of every subcategory, so the field says **Subcategories are
   included**. Status tabs, if added, stay outside the panel.
 - A choice applies at once, returns the list to the first page and is stored in
-  the URL as `categoryId`, pushing a history entry so Back undoes it. Reload and
-  shared links keep it. The category stays when the mode, search or page size
-  changes.
+  the URL as `categoryIds`, pushing a history entry so Back undoes it. Reload
+  and shared links keep it. The category stays when the mode, search or page
+  size changes.
 - While a category is set, the **Filters** button shows `1`, the panel footer
   enables **Clear all** and shows the matching count (**Show N results**), and
   `ListAppliedFilters` shows **Category: name** under the search field with a
   remove button and a neutral **Clear all** text button.
 - The page prefetches the category from the URL, so the applied filter shows
   its name on the first render. A category that cannot be loaded is shown as
-  **Unknown category**; the service then ignores the filter and returns every
-  product.
+  **Unknown category**; the service still applies the filter, so an id that
+  does not exist returns an empty list.
 - With a category set, the empty state reads **No products match these
   filters.** / **No variants match these filters.**, except in **Products**
   mode when a search is also active (which keeps the SKU/barcode hint).
@@ -93,7 +93,7 @@ Back/Forward navigation). It passes the controller's `searchParams` and
 `resetPagination` to `useProductsListMode`, `useProductsListCategory` and
 `useListSearch` (`searchValue`, `submittedSearch`, `hasPendingSearch`), and
 derives `filter` via `getProductsListFilter(searchParams)`. Accepted params
-(`categoryId`, `search`, `listMode`) are defined explicitly in
+(`categoryIds`, `search`, `listMode`) are defined explicitly in
 `lib/domain/products/{constants,types,url}.ts` using shared helpers from
 `lib/utils/url.ts`. `useListSearch` holds only local draft input state and
 submits through `resetPagination` via a ref so unrelated rerenders do not reset

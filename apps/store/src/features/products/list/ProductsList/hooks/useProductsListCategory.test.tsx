@@ -37,7 +37,7 @@ describe('useProductsListCategory', () => {
 
     const nextSearchParams = new URLSearchParams();
     resetPaginationMock.mock.calls[0][0].updateSearchParams(nextSearchParams);
-    expect(nextSearchParams.get('categoryId')).toBe('5');
+    expect(nextSearchParams.get('categoryIds')).toBe('5');
 
     rerender({ searchParams: nextSearchParams });
     expect(result.current.category).toEqual({
@@ -54,14 +54,14 @@ describe('useProductsListCategory', () => {
     resetPaginationMock.mock.calls[1][0].updateSearchParams(
       clearedSearchParams
     );
-    expect(clearedSearchParams.get('categoryId')).toBeNull();
+    expect(clearedSearchParams.get('categoryIds')).toBeNull();
   });
 
   it('skips updating when selecting the active category', () => {
     const { result } = renderHook(() =>
       useProductsListCategory({
         resetPagination: resetPaginationMock,
-        searchParams: new URLSearchParams('categoryId=5'),
+        searchParams: new URLSearchParams('categoryIds=5'),
       })
     );
 
@@ -76,7 +76,7 @@ describe('useProductsListCategory', () => {
     const { rerender, result } = renderHook(() =>
       useProductsListCategory({
         resetPagination: resetPaginationMock,
-        searchParams: new URLSearchParams('categoryId=9'),
+        searchParams: new URLSearchParams('categoryIds=9'),
       })
     );
 
@@ -113,7 +113,7 @@ describe('useProductsListCategory', () => {
       result.current.setCategory({ id: 5, name: 'Coffee', status: 'ACTIVE' });
     });
 
-    rerender({ searchParams: new URLSearchParams('categoryId=5') });
+    rerender({ searchParams: new URLSearchParams('categoryIds=5') });
     expect(result.current.category).toEqual({
       id: 5,
       name: 'Coffee',
@@ -121,7 +121,7 @@ describe('useProductsListCategory', () => {
     });
 
     categoryQueryMocks.isError = true;
-    rerender({ searchParams: new URLSearchParams('categoryId=5') });
+    rerender({ searchParams: new URLSearchParams('categoryIds=5') });
     expect(result.current.category).toEqual({
       id: 5,
       name: 'Unknown category',
@@ -134,7 +134,7 @@ describe('useProductsListCategory', () => {
     const { rerender, result } = renderHook(() =>
       useProductsListCategory({
         resetPagination: resetPaginationMock,
-        searchParams: new URLSearchParams('categoryId=9'),
+        searchParams: new URLSearchParams('categoryIds=9'),
       })
     );
 

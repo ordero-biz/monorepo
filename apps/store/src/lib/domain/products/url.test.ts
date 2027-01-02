@@ -8,20 +8,22 @@ describe('getProductsListFilter', () => {
   });
 
   it('reads a positive category id', () => {
-    expect(getProductsListFilter({ categoryId: '4', search: 'rice' })).toEqual({
-      categoryId: 4,
-      search: 'rice',
-    });
+    expect(getProductsListFilter({ categoryIds: '4', search: 'rice' })).toEqual(
+      {
+        categoryId: 4,
+        search: 'rice',
+      }
+    );
   });
 
   it.each([
     {},
     { search: '' },
     { search: '   ' },
-    { categoryId: '0' },
-    { categoryId: '-2' },
-    { categoryId: '2.5' },
-    { categoryId: 'rice' },
+    { categoryIds: '0' },
+    { categoryIds: '-2' },
+    { categoryIds: '2.5' },
+    { categoryIds: 'rice' },
   ])('returns no filter for %o', (searchParams) => {
     expect(getProductsListFilter(searchParams)).toBeUndefined();
   });
@@ -34,6 +36,6 @@ describe('getProductsSearch', () => {
         { page: 2, size: 10 },
         { categoryId: 4, search: 'rice' }
       )
-    ).toBe('page=1&size=10&categoryId=4&search=rice');
+    ).toBe('page=1&size=10&categoryIds=4&search=rice');
   });
 });
