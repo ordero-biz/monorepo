@@ -17,6 +17,7 @@ export const clientRoutes = {
   losses: '/warehouse/losses',
   addLoss: '/warehouse/losses/add',
   inventoryCounts: '/warehouse/inventory-counts',
+  addInventoryCount: '/warehouse/inventory-counts/add',
   transfers: '/warehouse/transfers',
   addTransfer: '/warehouse/transfers/add',
   unitsOfMeasurement: '/warehouse/units-of-measurement',

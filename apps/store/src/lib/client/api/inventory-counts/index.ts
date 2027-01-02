@@ -17,7 +17,8 @@ type InventoryCountsListResponse = PaginatedResponse<InventoryCount>;
 
 export type InventoryCountEntryData = {
   productVariantId: number;
-  actualQuantity: number;
+  /** Left out while the product is not counted yet. */
+  actualQuantity?: number;
   surplusUnitPrice?: number | null;
   comment?: string | null;
 };

@@ -16,6 +16,8 @@ export const API_ERROR_CODES = {
   CATEGORY_NOT_FOUND: 'CATEGORY_NOT_FOUND',
   DATA_INTEGRITY_VIOLATION: 'DATA_INTEGRITY_VIOLATION',
   INVALID_PARENT_CATEGORY: 'INVALID_PARENT_CATEGORY',
+  INVENTORY_COUNT_NUMBER_ALREADY_EXISTS:
+    'INVENTORY_COUNT_NUMBER_ALREADY_EXISTS',
   MULTIPLE_ATTRIBUTE_VALUES_FOR_SAME_ATTRIBUTE:
     'MULTIPLE_ATTRIBUTE_VALUES_FOR_SAME_ATTRIBUTE',
   SUPPLIER_MODIFICATION_NOT_ALLOWED: 'SUPPLIER_MODIFICATION_NOT_ALLOWED',
@@ -24,6 +26,7 @@ export const API_ERROR_CODES = {
   VALIDATION_ERROR: 'VALIDATION_ERROR',
   WAREHOUSE_MODIFICATION_NOT_ALLOWED: 'WAREHOUSE_MODIFICATION_NOT_ALLOWED',
   WAREHOUSE_NAME_ALREADY_EXISTS: 'WAREHOUSE_NAME_ALREADY_EXISTS',
+  WAREHOUSE_NOT_ACTIVE: 'WAREHOUSE_NOT_ACTIVE',
 } as const;
 
 export type ApiErrorCode =
@@ -55,6 +58,8 @@ export const API_ERROR_MESSAGES: Record<ApiErrorCode, string> = {
     'The submitted values violate a data constraint. Please review your input and try again.',
   [API_ERROR_CODES.INVALID_PARENT_CATEGORY]:
     'A category cannot be assigned to one of its subcategories',
+  [API_ERROR_CODES.INVENTORY_COUNT_NUMBER_ALREADY_EXISTS]:
+    'An inventory count with this number already exists',
   [API_ERROR_CODES.MULTIPLE_ATTRIBUTE_VALUES_FOR_SAME_ATTRIBUTE]:
     'A variant can have only one value per attribute',
   [API_ERROR_CODES.SUPPLIER_MODIFICATION_NOT_ALLOWED]:
@@ -66,6 +71,7 @@ export const API_ERROR_MESSAGES: Record<ApiErrorCode, string> = {
     'Cannot edit name or status of an active warehouse',
   [API_ERROR_CODES.WAREHOUSE_NAME_ALREADY_EXISTS]:
     'A warehouse with this name already exists',
+  [API_ERROR_CODES.WAREHOUSE_NOT_ACTIVE]: 'Select an active warehouse',
 };
 
 export const API_FIELD_ERROR_CODES = {

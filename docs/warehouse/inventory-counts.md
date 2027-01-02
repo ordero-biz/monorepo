@@ -7,8 +7,10 @@ inventory loss or adds them as an inventory surplus.
 ## Current state
 
 In Store, **Warehouse → Inventory counts** opens `/warehouse/inventory-counts`.
-The page lists saved counts. The detail, creation, counting and completion
-screens are not available yet, so count numbers are not links.
+The page lists saved counts. **Add inventory count** opens
+`/warehouse/inventory-counts/add`, where a draft can be created. The detail,
+counting and completion screens are not available yet, so count numbers are not
+links.
 
 ## Inventory counts list
 
@@ -29,6 +31,34 @@ calendar day.
   offers **Retry**.
 
 The service has no search by number, so the list has no search field.
+
+## Create an inventory count
+
+**Save draft** creates a `DRAFT` count, shows **Inventory count draft created.**
+and returns to the list. A saved draft cannot be opened yet.
+
+| Field | Rule |
+| --- | --- |
+| Warehouse | Required. Draft warehouses are listed but cannot be selected. |
+| Count number | Required, at most 255 characters after trimming. A number that is already used is reported on the field. |
+| Comment | Optional. |
+| Product | Chosen from the stock lines of the selected warehouse, including lines with zero stock. A product can be added once. |
+| Counted quantity | Optional in a draft. A whole number, zero or more, with no upper limit from stock. Zero means nothing was found, so an empty field is sent without a quantity. |
+| Row comment | Optional. |
+
+- A draft can be saved without products. An empty row is ignored.
+- **Waiting for the backend:** it still rejects a product without a counted
+  quantity. Until that changes, such a draft is not saved and the error is shown
+  on the quantity field.
+- **In stock** shows the quantity loaded with the picker. The backend sets the
+  expected quantity itself when the draft is saved.
+- Changing or clearing the warehouse after a product is picked asks for
+  confirmation, because it removes all rows.
+- Errors on a row are shown in its cells and summarized in the action bar.
+  Errors that do not belong to a field appear as a notification. Entered values
+  stay after a failed save.
+- The surplus unit price is not asked for here. It is needed only to complete a
+  count.
 
 ## Statuses
 
@@ -73,8 +103,10 @@ The service has no search by number, so the list has no search field.
 Complete and delete take the ID and version as query parameters and send no
 body, unlike the other warehouse documents.
 
-- [Route](../../apps/store/src/app/(protected)/warehouse/inventory-counts/page.tsx)
+- [List route](../../apps/store/src/app/(protected)/warehouse/inventory-counts/page.tsx) and [creation route](../../apps/store/src/app/(protected)/warehouse/inventory-counts/add/page.tsx)
 - [List view](../../apps/store/src/features/inventory-counts/list/InventoryCountsList/InventoryCountsListView.tsx), [behavior tests](../../apps/store/src/features/inventory-counts/list/InventoryCountsList/InventoryCountsListView.test.tsx) and [filter scenario](../../apps/store/e2e/InventoryCountsFilters.spec.ts)
+- [Creation page](../../apps/store/src/features/inventory-counts/add/CreateInventoryCount/CreateInventoryCount.tsx) and [behavior tests](../../apps/store/src/features/inventory-counts/add/CreateInventoryCount/CreateInventoryCount.test.tsx)
+- [Editor form](../../apps/store/src/features/inventory-counts/shared/InventoryCountEditorForm/InventoryCountEditorForm.tsx) and [validation](../../apps/store/src/features/inventory-counts/shared/InventoryCountEditorForm/validations.ts)
 - [Domain types](../../apps/store/src/lib/domain/inventory-counts/types.ts)
 - [Browser requests](../../apps/store/src/lib/client/api/inventory-counts/index.ts) and [contract tests](../../apps/store/src/lib/client/api/inventory-counts/index.test.ts)
 - [Server requests](../../apps/store/src/lib/server/api/inventory-counts/index.ts)

@@ -45,7 +45,7 @@ export type InventoryCountEntry = {
   productVariant: InventoryCountProductVariantSummary;
   unitOfMeasurement: UnitOfMeasurement;
   expectedQuantity: number;
-  actualQuantity: number;
+  actualQuantity: number | null;
   /** Set only when more was counted than expected. */
   surplusUnitPrice: number | null;
   comment: string | null;

@@ -5,7 +5,7 @@ const entryPath = /^(?:\[(\d+)\]|\.(\d+))(?:\.(.+))?$/;
 
 export type CollectionErrorInput<Entry extends CollectionRow = CollectionRow> =
   {
-    fieldErrors?: Record<string, string>;
+    fieldErrors?: Partial<Record<string, string>>;
     submittedEntryIds: readonly string[];
     currentEntries: readonly Entry[];
   };
@@ -29,6 +29,7 @@ export const mapCollectionFieldErrors = ({
   const currentIds = new Set(currentEntries.map((entry) => entry.clientId));
 
   for (const [path, message] of Object.entries(fieldErrors ?? {})) {
+    if (message === undefined) continue;
     if (path === name) {
       errors.collection.push(message);
       continue;

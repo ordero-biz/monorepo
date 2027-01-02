@@ -38,6 +38,7 @@ export const WarehouseProductsAsyncCombobox = ({
   disabledProductKeys,
   pickedProductKeys,
   errorText,
+  includeOutOfStock = false,
   invalid,
   name,
   onBlur,
@@ -87,7 +88,7 @@ export const WarehouseProductsAsyncCombobox = ({
       return {
         nextPage: page < result.data.page.totalPages ? page + 1 : undefined,
         options: result.data.content
-          .filter((stockItem) => stockItem.quantity > 0)
+          .filter((stockItem) => includeOutOfStock || stockItem.quantity > 0)
           .map(({ productVariant, unitOfMeasurement, quantity }) => ({
             productVariant: {
               id: productVariant.id,
@@ -104,7 +105,7 @@ export const WarehouseProductsAsyncCombobox = ({
           })),
       };
     },
-    [warehouseId]
+    [includeOutOfStock, warehouseId]
   );
 
   return (
@@ -128,6 +129,7 @@ export const WarehouseProductsAsyncCombobox = ({
       queryKey={[
         ...warehousesQueryKeys.stock(warehouseId ?? 'none'),
         'combobox',
+        { includeOutOfStock },
       ]}
       required={required}
       renderOption={renderWarehouseProductOption}

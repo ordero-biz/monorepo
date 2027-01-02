@@ -73,6 +73,24 @@ describe('WarehouseProductsAsyncCombobox', () => {
     });
   });
 
+  it('also lists empty stock lines when asked to', async () => {
+    getWarehouseStockMock.mockResolvedValue({
+      ok: true,
+      data: {
+        content: [stockItem(12, 'Sold Out Flour', 0)],
+        page: { number: 0, size: 100, totalElements: 1, totalPages: 1 },
+      },
+    });
+    const user = userEvent.setup();
+
+    setup({ includeOutOfStock: true });
+    await user.click(screen.getByRole('combobox', { name: 'Product' }));
+
+    expect(
+      await screen.findByRole('option', { name: /Sold Out Flour/ })
+    ).toBeVisible();
+  });
+
   it('shows the empty state when the warehouse has no stock', async () => {
     getWarehouseStockMock.mockResolvedValue({
       ok: true,

@@ -16,6 +16,8 @@ export type WarehouseProductsAsyncComboboxProps = Pick<
   | 'value'
 > & {
   disabledProductKeys?: readonly string[];
+  /** Also lists stock lines with zero quantity. */
+  includeOutOfStock?: boolean;
   pickedProductKeys?: ReadonlySet<string>;
   warehouseId: number | null;
 };
