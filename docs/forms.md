@@ -230,8 +230,10 @@ and [correction benchmarks](form-performance.md#interaction-budgets).
   Loss and Transfer record the IDs present at each submission with `blurredFields.actions.recordSubmission(rows)` so an earlier attempt cannot reveal a newly added row's untouched errors.
   See [validation scopes](form-concepts.md#editing-and-validating-a-collection).
 - **Subscriptions.** Bind `createCollectionCells` once in the feature's
-  `columns.tsx`. Subscribe the table to row identity and the label source with
-  `compareCollectionRows`. Keep other [subscriptions inside the cells](form-concepts.md#connecting-an-input-to-a-collection-field).
+  `columns.tsx` or in a sibling module when expanded details share the factory.
+  Subscribe to identity and labels with `compareCollectionRows`. If a label edit
+  would rebuild the virtualizer's row model, subscribe to IDs and labels separately.
+  Read only the properties covered by each comparison. Keep other [subscriptions inside the cells](form-concepts.md#connecting-an-input-to-a-collection-field).
   Read live rows from the form for mutations, totals and serialization.
 - **Fixed rows.** Use `useFixedCollectionTable` for a known list with editable
   cells, such as [transfer receiving](../apps/store/src/features/transfers/detail/TransferInProgressDetail/TransferInProgressDetail.tsx).

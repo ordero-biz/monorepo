@@ -3,7 +3,7 @@ import type {
   ProductCommonValues,
   ProductVariantsCreationFormApi,
 } from '../types';
-import { variantCollection } from './variantCollection';
+import { variantCollection } from './entryCollection';
 
 type UpdateProductDetailsArgs = {
   form: ProductVariantsCreationFormApi;

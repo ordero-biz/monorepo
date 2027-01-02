@@ -23,17 +23,13 @@ const Description = createVariantCell(
 
 export const ProductVariantDetails = memo(
   (props: ProductVariantDetailsProps) => {
-    const { cells, variantIndex } = props;
+    const { cells, clientId, variantIndex } = props;
 
     return (
       <div className="grid items-start gap-[var(--space-3)] md:grid-cols-[minmax(0,1fr)_var(--space-20)]">
         <div className="flex min-w-0 flex-col gap-[var(--space-2)]">
           <ProductVariantAttributes {...props} />
-          <Description
-            {...cells}
-            index={variantIndex}
-            clientId={String(variantIndex)}
-          />
+          <Description {...cells} index={variantIndex} clientId={clientId} />
         </div>
         <div className="flex w-[var(--space-20)] flex-col gap-[var(--space-0-5)]">
           <FieldLabel as="span">Variant image</FieldLabel>

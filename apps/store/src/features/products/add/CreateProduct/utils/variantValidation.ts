@@ -6,8 +6,8 @@ import {
 import { REQUIRED_VARIANT_ATTRIBUTE_MESSAGE } from '../constants';
 import type { ProductVariantsCreationFormApi, ReviewVariant } from '../types';
 import { createDuplicateIndex } from './duplicateIndex';
+import { variantCollection } from './entryCollection';
 import { validateVariantCell } from './validations';
-import { variantCollection } from './variantCollection';
 
 // This state belongs to the mounted review, independent of virtual row lifetimes.
 export const createVariantEditor = (

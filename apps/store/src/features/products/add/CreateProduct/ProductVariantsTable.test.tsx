@@ -13,8 +13,8 @@ import { prepareStoreSetup } from '@/test/prepareSetup';
 import { useCreateProductForm } from './hooks/useCreateProductForm';
 import { ProductVariantsTable } from './ProductVariantsTable';
 import type { CreateProductVariantValues } from './types';
+import { toReviewVariants } from './utils/entryCollection';
 import { validateMultipleProductsConfiguration } from './utils/validations';
-import { toReviewVariants } from './utils/variantCollection';
 
 vi.mock('@/lib/client/api/products', async () => ({
   ...(await vi.importActual<typeof import('@/lib/client/api/products')>(
@@ -593,7 +593,13 @@ const TableWithLargeVariants = () => {
       name: 'Coffee and tea',
       status: 'ACTIVE',
     });
-    form.setFieldValue('productVariants', toReviewVariants(largeVariants));
+    form.setFieldValue(
+      'productVariants',
+      largeVariants.map((variant, index) => ({
+        ...variant,
+        clientId: `slot-${index}`,
+      }))
+    );
     form.setFieldValue('status', 'ACTIVE');
     setReady(true);
   }, [form]);
@@ -627,12 +633,15 @@ const scrollTable = (offset: number) => {
   });
 };
 describe('virtualized variant rows', () => {
+  const observeRow = vi.fn();
   beforeEach(() => {
     vi.stubGlobal('scrollTo', vi.fn());
     vi.stubGlobal(
       'ResizeObserver',
       class {
-        observe() {}
+        observe(element: Element) {
+          if (element.matches('tr[data-index]')) observeRow(element);
+        }
         unobserve() {}
         disconnect() {}
       }
@@ -659,6 +668,18 @@ describe('virtualized variant rows', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+  });
+
+  it('renames a variant without replacing mounted row observers', async () => {
+    const user = userEvent.setup();
+    setupLargeTable();
+    const name = screen.getByLabelText('Variant name for variant 2');
+    await user.click(name);
+    observeRow.mockClear();
+    fireEvent.change(name, { target: { value: 'Renamed' } });
+    expect(screen.getByLabelText('Show details: Renamed')).toBeInTheDocument();
+    expect(name).toHaveFocus();
+    expect(observeRow).not.toHaveBeenCalled();
   });
 
   it('updates all affected peers when moving between duplicate groups and revalidates on submit', async () => {

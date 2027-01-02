@@ -1,11 +1,9 @@
 import { DataTableCell, type DataTableColumnDef, TextField } from '@ordero/ui';
 import { ProductUnitOfMeasurementCombobox } from '../../shared/ProductUnitOfMeasurementCombobox';
 import { ProductVariantStatusField } from './ProductVariantStatusField';
-import type { ReviewVariant, VariantCells } from './types';
+import type { VariantCells, VariantRow } from './types';
 import { variantControlId } from './utils/productVariantErrorRecovery';
 import { createVariantCell } from './variantCells';
-
-type VariantRow = Pick<ReviewVariant, 'clientId'>;
 
 const ProductVariantNameField = createVariantCell(
   'name',

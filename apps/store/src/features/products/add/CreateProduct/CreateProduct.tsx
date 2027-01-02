@@ -24,6 +24,7 @@ import type {
   ProductCommonValues,
   ProductVariantsGeneratedArgs,
 } from './types';
+import { toReviewVariants } from './utils/entryCollection';
 import {
   getProductDetailsErrors,
   getProductDetailsFormErrors,
@@ -33,7 +34,6 @@ import {
   validateMultipleProductsConfiguration,
   validateSingleProductConfiguration,
 } from './utils/validations';
-import { toReviewVariants } from './utils/variantCollection';
 
 export const CreateProduct = () => {
   const queryClient = useQueryClient();

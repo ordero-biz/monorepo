@@ -369,18 +369,27 @@ selected entity's status on submission.
 ## Large collections and accessibility
 
 Review uses [one editable collection](../forms.md#large-editable-collections).
-The [variant collection](../../apps/store/src/features/products/add/CreateProduct/utils/variantCollection.ts)
+The [variant collection](../../apps/store/src/features/products/add/CreateProduct/utils/entryCollection.ts)
 binds the single `productVariants` field and maps indexed errors to variant IDs.
-Cells subscribe to their own values and errors. Each variant keeps its generation
-index as a local ID because order is fixed and every editable identifier can
-change. The ID stays out of requests.
+Generation assigns each variant a `clientId` once, using its original position
+because the review order is fixed. The ID stays out of requests. The table,
+expanded details and error recovery use the stored ID even when a name or SKU
+changes. Recovery looks up the current form position by ID before focusing a
+control. It never parses the ID as a row number.
 
-The table, virtualizer and error recovery share one list of rows containing only
-`clientId`. The [columns](../../apps/store/src/features/products/add/CreateProduct/columns.tsx)
-bind each cell to the form position with `row.index` and to errors and blur history
-with `row.original.clientId`. Simple cells live alongside the columns. Status reads
-the parent product status separately. Columns and expanded details use the same
+The [table](../../apps/store/src/features/products/add/CreateProduct/ProductVariantsTable.tsx)
+uses `compareCollectionRows` for two subscriptions. The row model reads only IDs,
+so renaming a variant keeps mounted measurement observers attached. The label
+subscription also compares names so the toggle and expanded region update.
+Each cell subscribes to its own live value and errors.
+
+The [columns](../../apps/store/src/features/products/add/CreateProduct/columns.tsx)
+use `row.index` for the field position and `row.original.clientId` for errors and
+blur history. Columns and expanded details share a module-level
 [cell factory](../../apps/store/src/features/products/add/CreateProduct/variantCells.ts).
+The status selector, change handler and validator all use
+[canSetVariantStatus](../../apps/store/src/features/products/add/CreateProduct/utils/validations.ts)
+to enforce the parent product's status.
 
 Each submit checks the entire configuration with a fresh duplicate index.
 After the first attempt, [incremental validation](../../apps/store/src/features/products/add/CreateProduct/utils/variantValidation.ts)

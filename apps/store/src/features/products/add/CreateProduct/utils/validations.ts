@@ -60,6 +60,13 @@ export const validateProductStatus = ({
 }: ValidationArgs<ProductStatus>) =>
   getValidationMessage(productStatusSchema, value);
 
+export const canSetVariantStatus = (
+  productStatus: ProductStatus,
+  value: string | null
+): value is ProductStatus =>
+  value === PRODUCT_STATUS.DRAFT ||
+  (value === PRODUCT_STATUS.ACTIVE && productStatus === PRODUCT_STATUS.ACTIVE);
+
 export const validateProductVariantStatus = ({
   value,
   productStatus,
@@ -68,10 +75,7 @@ export const validateProductVariantStatus = ({
   if (statusError) {
     return statusError;
   }
-  if (
-    productStatus === PRODUCT_STATUS.DRAFT &&
-    value === PRODUCT_STATUS.ACTIVE
-  ) {
+  if (!canSetVariantStatus(productStatus, value)) {
     return 'Variants can be active only when the product is active';
   }
   return undefined;

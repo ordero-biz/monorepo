@@ -1,6 +1,6 @@
 import {
   firstInvalidVariantControlId,
-  getInvalidProductVariantIndexes,
+  getInvalidProductVariantIds,
   variantControlId,
 } from './productVariantErrorRecovery';
 
@@ -11,40 +11,49 @@ const group = (...keys: string[]) => ({
 });
 it('expands each affected detail once across validation and submission errors', () => {
   expect(
-    getInvalidProductVariantIndexes(
+    getInvalidProductVariantIds(
       {
-        onChange: group('0.sku', '1.description', '1.attributeValueIds'),
-        onSubmit: group('1.description', '2.attributeValueIds', '3.status'),
+        onChange: group(
+          '0.sku',
+          'tea.red.description',
+          'tea.red.attributeValueIds'
+        ),
+        onSubmit: group(
+          'tea.red.description',
+          '2.attributeValueIds',
+          '3.status'
+        ),
       },
       ['description', 'attributeValueIds']
     )
-  ).toEqual([1, 2]);
+  ).toEqual(['tea.red', '2']);
 });
 it('ignores channels without variant errors', () => {
   expect(
-    getInvalidProductVariantIndexes({ onSubmit: 'unrelated' }, ['description'])
+    getInvalidProductVariantIds({ onSubmit: 'unrelated' }, ['description'])
   ).toEqual([]);
 });
 
 it('resolves errors in visual order across channels without crossing variants', () => {
+  const rows = [{ clientId: 'coffee' }, { clientId: 'tea' }];
   const errors = {
-    onChange: group('4.description', '4.attributeValueIds', '2.name'),
-    onSubmit: group('4.status', '4.unitOfMeasurement', '4.barcode'),
+    onChange: group('tea.description', 'tea.attributeValueIds', '2.name'),
+    onSubmit: group('tea.status', 'tea.unitOfMeasurement', 'tea.barcode'),
   };
-  expect(firstInvalidVariantControlId(4, errors)).toBe(
-    variantControlId(4, 'barcode')
+  expect(firstInvalidVariantControlId(rows, 'tea', errors)).toBe(
+    variantControlId(1, 'barcode')
   );
-  errors.onSubmit.cells.delete('4.barcode');
-  expect(firstInvalidVariantControlId(4, errors)).toBe(
-    variantControlId(4, 'unitOfMeasurement')
+  errors.onSubmit.cells.delete('tea.barcode');
+  expect(firstInvalidVariantControlId(rows, 'tea', errors)).toBe(
+    variantControlId(1, 'unitOfMeasurement')
   );
   errors.onSubmit.cells.clear();
-  expect(firstInvalidVariantControlId(4, errors)).toBe(
-    variantControlId(4, 'attributeValueIds')
+  expect(firstInvalidVariantControlId(rows, 'tea', errors)).toBe(
+    variantControlId(1, 'attributeValueIds')
   );
-  errors.onChange.cells.delete('4.attributeValueIds');
-  expect(firstInvalidVariantControlId(4, errors)).toBe(
-    variantControlId(4, 'description')
+  errors.onChange.cells.delete('tea.attributeValueIds');
+  expect(firstInvalidVariantControlId(rows, 'tea', errors)).toBe(
+    variantControlId(1, 'description')
   );
-  expect(firstInvalidVariantControlId(5, errors)).toBeUndefined();
+  expect(firstInvalidVariantControlId(rows, 'missing', errors)).toBeUndefined();
 });

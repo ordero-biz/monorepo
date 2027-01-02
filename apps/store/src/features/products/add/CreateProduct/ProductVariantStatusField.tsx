@@ -3,23 +3,26 @@ import { createContext, use } from 'react';
 import { PRODUCT_STATUS } from '@/lib/domain/products/constants';
 import type { ProductStatus } from '@/lib/domain/products/types';
 import { variantControlId } from './utils/productVariantErrorRecovery';
+import { canSetVariantStatus } from './utils/validations';
 import { createVariantCell } from './variantCells';
 
 export const ProductStatusContext = createContext<ProductStatus>(
   PRODUCT_STATUS.DRAFT
 );
-const getOptions = (productStatus: ProductStatus) => [
-  { label: 'Draft', value: PRODUCT_STATUS.DRAFT },
-  {
-    label: 'Active',
-    description:
-      productStatus === PRODUCT_STATUS.DRAFT
+const getOptions = (productStatus: ProductStatus) => {
+  const disabled = !canSetVariantStatus(productStatus, PRODUCT_STATUS.ACTIVE);
+  return [
+    { label: 'Draft', value: PRODUCT_STATUS.DRAFT },
+    {
+      label: 'Active',
+      description: disabled
         ? 'Product is Draft. Change its status in Product details.'
         : undefined,
-    value: PRODUCT_STATUS.ACTIVE,
-    disabled: productStatus === PRODUCT_STATUS.DRAFT,
-  },
-];
+      value: PRODUCT_STATUS.ACTIVE,
+      disabled,
+    },
+  ];
+};
 const options = {
   DRAFT: getOptions(PRODUCT_STATUS.DRAFT),
   ACTIVE: getOptions(PRODUCT_STATUS.ACTIVE),
@@ -30,12 +33,7 @@ export const ProductVariantStatusField = createVariantCell(
     const productStatus = use(ProductStatusContext);
 
     const changeStatus = (value: string | null) => {
-      if (
-        value === PRODUCT_STATUS.DRAFT ||
-        (value === PRODUCT_STATUS.ACTIVE &&
-          productStatus === PRODUCT_STATUS.ACTIVE)
-      )
-        onValueChange(value);
+      if (canSetVariantStatus(productStatus, value)) onValueChange(value);
     };
     return (
       <Select

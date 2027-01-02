@@ -3,9 +3,9 @@ import { revalidateLogic, useForm } from '@tanstack/react-form';
 import { getFieldErrorMessages } from '@/lib/utils/form/error/getFieldErrorMessages';
 import { createProductVariantsCreationDefaultValues } from '../constants';
 import type { ProductVariantsCreationValues } from '../types';
+import { mapVariantErrors } from '../utils/entryCollection';
 import { submitCreateProduct } from '../utils/submitAction';
 import type { validateProductConfiguration } from '../utils/validations';
-import { mapVariantErrors } from '../utils/variantCollection';
 
 type UseCreateProductFormArgs = {
   onFieldErrors?: (errors: Record<string, string>) => void;

@@ -5,12 +5,13 @@ import { useId } from 'react';
 import { entryMessage } from '@/lib/components/EditableCollection';
 import { REQUIRED_VARIANT_ATTRIBUTE_MESSAGE } from './constants';
 import type { ProductVariantDetailsProps } from './types';
+import { selectVariantErrors } from './utils/entryCollection';
 import { getProductVariantAttributeValues } from './utils/productGeneration';
 import { variantControlId } from './utils/productVariantErrorRecovery';
-import { selectVariantErrors } from './utils/variantCollection';
 
 export const ProductVariantAttributes = ({
   cells,
+  clientId,
   attributes,
   productVariantsCreationForm,
   onEditAttributes,
@@ -23,7 +24,6 @@ export const ProductVariantAttributes = ({
     productVariantsCreationForm.store,
     (state) => state.isSubmitting
   );
-  const clientId = String(variantIndex);
   const attributeValueIds =
     useSelector(
       productVariantsCreationForm.store,

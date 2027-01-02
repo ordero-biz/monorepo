@@ -76,11 +76,12 @@ export type ProductVariantsTableProps = {
 };
 
 export type ReviewVariant = CreateProductVariantValues & { clientId: string };
+export type VariantRow = Pick<ReviewVariant, 'clientId'>;
 export type VariantCells = CollectionCellProps<
   ProductVariantsCreationFormApi['state'],
   ReviewVariant
 >;
-export type ProductVariantDetailsProps = {
+export type ProductVariantDetailsProps = VariantRow & {
   cells: VariantCells;
   attributes: AttributeDropdown[];
   productVariantsCreationForm: ProductVariantsCreationFormApi;

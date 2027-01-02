@@ -1,8 +1,9 @@
 import { DataTable, Typography } from '@ordero/ui';
-import { useSelector } from '@tanstack/react-store';
+import { shallow, useSelector } from '@tanstack/react-store';
 import { useCallback, useLayoutEffect, useMemo, useState } from 'react';
 import {
   CollectionErrorSummary,
+  compareCollectionRows,
   createCollectionBlurStore,
   useFixedCollectionTable,
 } from '@/lib/components/EditableCollection';
@@ -12,14 +13,24 @@ import { EditGeneratedProductVariantAttributes } from './EditGeneratedProductVar
 import { useProductVariantAttributes } from './hooks/useProductVariantAttributes';
 import { ProductVariantDetails } from './ProductVariantDetails';
 import { ProductStatusContext } from './ProductVariantStatusField';
-import type { ProductVariantsTableProps, VariantCells } from './types';
+import type {
+  ProductVariantsTableProps,
+  ReviewVariant,
+  VariantCells,
+  VariantRow,
+} from './types';
+import { selectVariantErrors } from './utils/entryCollection';
 import {
   firstInvalidVariantControlId,
-  getInvalidProductVariantIndexes,
+  getInvalidProductVariantIds,
   productVariantDetailFields,
 } from './utils/productVariantErrorRecovery';
-import { selectVariantErrors } from './utils/variantCollection';
 import { createVariantEditor } from './utils/variantValidation';
+
+const sameIds = compareCollectionRows<VariantRow>(() => undefined);
+const sameLabels = compareCollectionRows<ReviewVariant>(
+  (variant) => variant.name
+);
 
 // Generated variants have a fixed order and no removal/reordering in this step.
 // Measured collapsed row at desktop density. Open details and errors resize dynamically.
@@ -33,21 +44,25 @@ export const ProductVariantsTable = ({
 }: ProductVariantsTableProps) => {
   const { getVariantAttributes, updateVariantAttributes } =
     useProductVariantAttributes(generatedAttributes);
-  const variantNames = useSelector(
+  // Keep the virtualizer's row model stable when only a label changes.
+  const rows: VariantRow[] = useSelector(
     form.store,
-    (state) => state.values.productVariants.map((variant) => variant.name),
-    {
-      compare: (previous, next) =>
-        previous.length === next.length &&
-        previous.every((name, index) => name === next[index]),
-    }
+    (state) => state.values.productVariants,
+    { compare: sameIds }
   );
-
-  const invalidDetailIndexes = useSelector(form.store, (state) =>
-    getInvalidProductVariantIndexes(
-      selectVariantErrors(state),
-      productVariantDetailFields
-    ).join(',')
+  const labels: Pick<ReviewVariant, 'name'>[] = useSelector(
+    form.store,
+    (state) => state.values.productVariants,
+    { compare: sameLabels }
+  );
+  const invalidDetailIds = useSelector(
+    form.store,
+    (state) =>
+      getInvalidProductVariantIds(
+        selectVariantErrors(state),
+        productVariantDetailFields
+      ),
+    { compare: shallow }
   );
 
   const submissionAttempts = useSelector(
@@ -61,26 +76,16 @@ export const ProductVariantsTable = ({
   );
 
   useLayoutEffect(() => {
-    if (!invalidDetailIndexes || submissionAttempts === 0) return;
+    if (!invalidDetailIds.length || submissionAttempts === 0) return;
     setExpandedRows((current) => ({
       ...current,
-      ...Object.fromEntries(
-        invalidDetailIndexes.split(',').map((index) => [index, true])
-      ),
+      ...Object.fromEntries(invalidDetailIds.map((id) => [id, true])),
     }));
-  }, [invalidDetailIndexes, submissionAttempts]);
+  }, [invalidDetailIds, submissionAttempts]);
 
   const [blurredFields] = useState(createCollectionBlurStore);
   const status = useSelector(form.store, (state) => state.values.status);
   const pending = useSelector(form.store, (state) => state.isSubmitting);
-  const count = variantNames.length;
-  const rows = useMemo(
-    () =>
-      Array.from({ length: count }, (_, index) => ({
-        clientId: String(index),
-      })),
-    [count]
-  );
   const { getRowId, bodyRef, errorRecovery, rowVirtualization } =
     useFixedCollectionTable({ rows, virtualization: variantVirtualization });
   const { pinRow } = errorRecovery;
@@ -105,11 +110,12 @@ export const ProductVariantsTable = ({
   const revealInvalidCell = useCallback(
     (id: string) => {
       pinRow(id);
-      if (invalidDetailIndexes.split(',').includes(id))
+      if (invalidDetailIds.includes(id))
         setExpandedRows((current) => ({ ...current, [id]: true }));
       return () => {
         const targetId = firstInvalidVariantControlId(
-          Number(id),
+          rows,
+          id,
           selectVariantErrors(form.state)
         );
         return targetId
@@ -118,10 +124,10 @@ export const ProductVariantsTable = ({
           : null;
       };
     },
-    [bodyRef, form, invalidDetailIndexes, pinRow]
+    [bodyRef, form, invalidDetailIds, pinRow, rows]
   );
 
-  if (variantNames.length === 0) return null;
+  if (rows.length === 0) return null;
 
   return (
     <section
@@ -145,7 +151,7 @@ export const ProductVariantsTable = ({
           header={
             <div>
               <Typography variant="h5">
-                Product variants ({variantNames.length})
+                Product variants ({rows.length})
               </Typography>
               <Typography variant="body2" color="text-secondary">
                 Active variants can be supplied and sold; Draft variants cannot.
@@ -161,14 +167,15 @@ export const ProductVariantsTable = ({
             expandedRows,
             onExpandedRowsChange: setExpandedRows,
             getLabel: (_, index) =>
-              variantNames[index] || `Variant ${index + 1}`,
-            render: (_, index) => (
+              labels[index].name || `Variant ${index + 1}`,
+            render: ({ clientId }, index) => (
               <ProductVariantDetails
+                clientId={clientId}
                 cells={cells}
                 attributes={getVariantAttributes(index)}
                 productVariantsCreationForm={form}
                 variantIndex={index}
-                productVariantName={variantNames[index]}
+                productVariantName={labels[index].name}
                 requireAttributeValueIds={
                   generationMode === PRODUCT_GENERATION_MODE.many
                 }

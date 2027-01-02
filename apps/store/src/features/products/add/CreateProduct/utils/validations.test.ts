@@ -14,12 +14,33 @@ import type {
   ProductVariantsCreationValues,
 } from '../types';
 import {
+  canSetVariantStatus,
   validateProductAttributes,
   validateProductConfiguration,
   validateProductStatus,
   validateProductTemplate,
+  validateProductVariantStatus,
   validateProductVariants,
 } from './validations';
+
+it.each([
+  ['DRAFT', 'DRAFT', true],
+  ['DRAFT', 'ACTIVE', false],
+  ['ACTIVE', 'DRAFT', true],
+  ['ACTIVE', 'ACTIVE', true],
+] as const)('keeps %s product eligibility and %s variant validation aligned', (productStatus, value, allowed) => {
+  expect(canSetVariantStatus(productStatus, value)).toBe(allowed);
+  expect(validateProductVariantStatus({ productStatus, value })).toBe(
+    allowed
+      ? undefined
+      : 'Variants can be active only when the product is active'
+  );
+});
+
+it('ignores a cleared or unknown status from the selector', () => {
+  expect(canSetVariantStatus('ACTIVE', null)).toBe(false);
+  expect(canSetVariantStatus('ACTIVE', 'UNKNOWN')).toBe(false);
+});
 
 const pieceUnit = {
   id: 3,
