@@ -21,7 +21,7 @@ export const ReceiveDiscrepancyDialogForm = ({
     getPreviewEntries(discrepancies.surpluses)
   );
   const isSurplusPreviewLoading = isFetching && !surplusPreviews;
-  const { form } = useReceiveDiscrepancyForm({
+  const { form, surplusRows } = useReceiveDiscrepancyForm({
     discrepancies,
     surplusPreviews,
     onConfirm,
@@ -31,9 +31,23 @@ export const ReceiveDiscrepancyDialogForm = ({
     <form
       className="flex min-h-0 flex-col"
       noValidate
+      onBlur={(event) => {
+        // Per-cell blur tracks error visibility. TanStack also needs a
+        // touched collection to keep reviewed prices across refetches.
+        if (
+          event.target instanceof HTMLInputElement &&
+          event.target.name.startsWith('surpluses[') &&
+          !form.state.isTouched
+        ) {
+          form.setFieldMeta('surpluses', (meta) => ({
+            ...meta,
+            isTouched: true,
+          }));
+        }
+      }}
       onSubmit={(event) => {
         event.preventDefault();
-        form.handleSubmit();
+        if (!disabled && !isSurplusPreviewLoading) form.handleSubmit();
       }}
     >
       <Dialog.Header>
@@ -47,6 +61,7 @@ export const ReceiveDiscrepancyDialogForm = ({
         discrepancies={discrepancies}
         disabled={disabled}
         form={form}
+        surplusRows={surplusRows}
         isSurplusPreviewLoading={isSurplusPreviewLoading}
         surplusPreviews={surplusPreviews}
         transferId={transferId}

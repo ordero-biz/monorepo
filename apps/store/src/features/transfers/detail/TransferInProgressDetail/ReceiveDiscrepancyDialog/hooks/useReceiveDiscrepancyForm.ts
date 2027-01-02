@@ -1,43 +1,48 @@
 'use client';
 
 import { useForm } from '@tanstack/react-form';
+import { useMemo } from 'react';
 import type {
   ReceiveDiscrepancyFormValues,
   UseReceiveDiscrepancyFormArgs,
 } from '../types';
-
-const getReceiveDiscrepancyFormDefaults = ({
-  discrepancies,
-  surplusPreviews,
-}: Pick<
-  UseReceiveDiscrepancyFormArgs,
-  'discrepancies' | 'surplusPreviews'
->): ReceiveDiscrepancyFormValues => ({
-  surpluses: discrepancies.surpluses.map(({ entry }) => ({
-    entryId: entry.id,
-    surplusUnitCost:
-      surplusPreviews?.find(
-        ({ transferEntryId }) => transferEntryId === entry.id
-      )?.suggestedUnitCost ?? undefined,
-  })),
-});
+import { indexPreviews } from '../utils/preview';
 
 export const useReceiveDiscrepancyForm = ({
   discrepancies,
   surplusPreviews,
   onConfirm,
 }: UseReceiveDiscrepancyFormArgs) => {
+  const surplusRows = useMemo(
+    () =>
+      discrepancies.surpluses.map((row) => ({
+        ...row,
+        clientId: String(row.entry.id),
+      })),
+    [discrepancies.surpluses]
+  );
+
+  // TanStack applies new defaults when suggestions arrive only while untouched.
+  const defaultValues = useMemo<ReceiveDiscrepancyFormValues>(() => {
+    const previews = indexPreviews(surplusPreviews);
+    return {
+      surpluses: surplusRows.map(({ clientId, entry }) => ({
+        clientId,
+        surplusUnitCost: previews.get(entry.id)?.suggestedUnitCost ?? undefined,
+      })),
+    };
+  }, [surplusRows, surplusPreviews]);
+
   const form = useForm({
-    // Suggested prices arrive after mount and fill the form while it is untouched.
-    defaultValues: getReceiveDiscrepancyFormDefaults({
-      discrepancies,
-      surplusPreviews,
-    }),
+    defaultValues,
+    canSubmitWhenInvalid: true,
     onSubmit: ({ value }) => {
+      const prices = new Map(
+        value.surpluses.map((row) => [row.clientId, row.surplusUnitCost])
+      );
       onConfirm(
-        // Derive entryId from current discrepancies so re-opening after edits never sends stale ids.
-        discrepancies.surpluses.flatMap(({ entry }, index) => {
-          const surplusUnitCost = value.surpluses[index]?.surplusUnitCost;
+        surplusRows.flatMap(({ clientId, entry }) => {
+          const surplusUnitCost = prices.get(clientId);
           return surplusUnitCost === undefined
             ? []
             : [{ entryId: entry.id, surplusUnitCost }];
@@ -46,5 +51,5 @@ export const useReceiveDiscrepancyForm = ({
     },
   });
 
-  return { form };
+  return { form, surplusRows };
 };

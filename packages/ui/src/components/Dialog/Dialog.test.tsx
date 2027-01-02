@@ -1,7 +1,7 @@
 import { prepareSetup } from '@ordero/test-config/react';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { ReactNode } from 'react';
+import { createRef, type ReactNode } from 'react';
 import { Button } from '@/ui/components/Button';
 import { Dialog } from '.';
 import type { DialogFooterProps, DialogPopupProps } from './types';
@@ -164,6 +164,7 @@ describe('Dialog', () => {
   });
 
   it('renders scrollable content with the dialog actions', async () => {
+    const viewportRef = createRef<HTMLDivElement>();
     render(
       <Dialog.Root defaultOpen>
         <Dialog.Portal>
@@ -174,7 +175,7 @@ describe('Dialog', () => {
                 <Dialog.Title>Dialog</Dialog.Title>
                 <Dialog.Description>Scrollable body</Dialog.Description>
               </Dialog.Header>
-              <Dialog.Content scrollable>
+              <Dialog.Content scrollable viewportRef={viewportRef}>
                 {Array.from(
                   { length: 20 },
                   (_, rowNumber) => rowNumber + 1
@@ -194,7 +195,10 @@ describe('Dialog', () => {
         screen.getByRole('dialog', { name: 'Dialog' })
       ).toBeInTheDocument();
     });
-    expect(screen.getByText('Row 1')).toBeInTheDocument();
+    expect(viewportRef.current).toContainElement(screen.getByText('Row 1'));
+    expect(viewportRef.current).not.toContainElement(
+      screen.getByRole('button', { name: 'Close' })
+    );
     expect(screen.getByText('Row 20')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
   });

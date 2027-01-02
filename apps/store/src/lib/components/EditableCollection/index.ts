@@ -2,6 +2,7 @@ export { CollectionErrorSummary } from './CollectionErrorSummary';
 export { CollectionRowActions } from './CollectionRowActions';
 export { createCollectionCells } from './createCollectionCells';
 export { useEditableCollectionTable } from './hooks/useEditableCollectionTable';
+export { useContainedRowVirtualization } from './hooks/useEditableRowVirtualization';
 export { useFixedCollectionTable } from './hooks/useFixedCollectionTable';
 export type {
   CollectionCellProps,

@@ -133,6 +133,18 @@ that submission reveals the first invalid row. Keep the server and initial clien
 identical, then read the restored scroll position when the hook attaches.
 [Create Product](product/product-generation.md#large-collections-and-accessibility) uses
 the same cutoff for fixed rows with expandable details.
+
+For the [receiving discrepancy dialog](warehouse/transfer-creation.md),
+each table uses the same cutoff independently. Pass the same viewport ref
+from `Dialog.Content` to both `useContainedRowVirtualization` calls. They share
+range selection, focus retention and measurements with the document hook.
+Each table measures its own body offset relative to the viewport, including
+the height of any previous table and error summary. The dialog uses a 77 px
+initial row estimate. On invalid submission the virtualizer keeps the target
+centered while taller neighbors mount. Check a mixed dialog by scrolling into
+shortages, submitting with a missing surplus price, and confirming the corrected
+value survives scrolling back.
+
 Browser Find and assistive technology can only access mounted rows.
 See [how the hook selects rows to mount](form-concepts.md#virtualizing-table-rows).
 Verify Tab traversal, focus restoration, error recovery on unmounted rows, resizing,

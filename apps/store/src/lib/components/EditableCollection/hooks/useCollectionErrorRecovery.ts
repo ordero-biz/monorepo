@@ -21,6 +21,7 @@ export const useCollectionErrorRecovery = <State extends EditorState>({
   disabled,
   prerequisiteRef,
   revealInvalidCell,
+  scrollToRow,
   pinRow,
   bodyRef,
 }: RecoveryOptions<State>) => {
@@ -82,6 +83,9 @@ export const useCollectionErrorRecovery = <State extends EditorState>({
         control?.focus({ preventScroll: true });
         if (control && document.activeElement === control) {
           control.scrollIntoView?.({ block: 'center', inline: 'nearest' });
+          // Keep the target visible as newly mounted rows replace their estimated heights.
+          if (scrollToRow && first && bodyRef.current?.contains(control))
+            scrollToRow(rowNumber - 1);
         } else {
           summary.current?.focus({ preventScroll: true });
         }
@@ -90,6 +94,8 @@ export const useCollectionErrorRecovery = <State extends EditorState>({
     },
     [
       first,
+      scrollToRow,
+      rowNumber,
       revealInvalidCell,
       entries,
       pinRow,

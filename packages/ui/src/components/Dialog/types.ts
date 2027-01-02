@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import type { ButtonColor, ButtonSize, ButtonVariant } from '../Button';
 
 export type DialogPopupSize = 'xs' | 'sm' | 'md';
@@ -42,6 +42,7 @@ export type DialogContentProps = {
   children?: ReactNode;
   id?: string;
   scrollable?: boolean;
+  viewportRef?: Ref<HTMLDivElement>;
 };
 
 export type DialogTitleProps = {

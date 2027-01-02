@@ -340,7 +340,26 @@ and becomes the cost of the surplus stock.
 | No earlier cost exists, or the request fails | The price is empty and required. Receiving stays available. |
 
 If a price is unexpectedly empty, check the response of the suggestion request.
-The receiver can enter the price manually.
+The receiver can enter the price manually. Zero is valid. A missing or negative
+price blocks confirmation. After an invalid submission, the dialog focuses and
+scrolls to the first invalid price. **Go to first price error** returns to the
+first remaining error as prices are corrected.
+
+Receive Transfer and Receive Return share the same
+[discrepancy dialog](../../apps/store/src/features/transfers/detail/TransferInProgressDetail/ReceiveDiscrepancyDialog/).
+Surplus prices use one [editable collection](../forms.md#large-editable-collections)
+keyed by transfer entry ID. An edit validates that price and updates its amount.
+Confirmation validates every surplus. Shortages remain read-only. Each table independently
+uses [row virtualization](../data-tables.md#row-virtualization) above 30 rows.
+Both share the dialog scroll area. When a price is missing, the error summary
+mounts and focuses the first invalid input, even if it was outside the visible
+range. Scrolling it away preserves its corrected value and calculated amount.
+
+Preview prices are matched by entry ID, regardless of response order. Suggestions
+can refresh until the first price edit or blur. Tabbing out of a price without
+changing it also preserves all reviewed prices on subsequent preview refreshes.
+A failed receipt keeps edits in the open dialog.
+Cancel and reopen to start a fresh review of the current counts.
 
 ### Background refresh
 

@@ -119,6 +119,7 @@ export const DialogContent = ({
   children,
   id,
   scrollable = false,
+  viewportRef,
 }: DialogContentProps) => (
   <section
     className={cn(
@@ -133,7 +134,10 @@ export const DialogContent = ({
         className={contentScrollableRootClassName}
         data-scrollable="true"
       >
-        <ScrollArea.Viewport className={contentScrollableViewportClassName}>
+        <ScrollArea.Viewport
+          ref={viewportRef}
+          className={contentScrollableViewportClassName}
+        >
           <ScrollArea.Content className={contentScrollableBodyClassName}>
             {children}
           </ScrollArea.Content>
