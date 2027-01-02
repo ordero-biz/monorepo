@@ -64,23 +64,25 @@ mode has no matches, the empty state suggests switching to **Variants**.
 ## Filters
 
 - **Filters** opens the right filters panel (`ListFiltersDrawer`). Its only
-  section is **Category**, a single category picked with
-  `CategoriesAsyncCombobox` (**All categories** when empty). The service also
-  returns products of every subcategory, so the field says **Subcategories are
-  included**. Status tabs, if added, stay outside the panel.
+  section is **Category**, one or more categories picked with
+  `CategoriesAsyncCombobox` (**All categories** when empty). The service returns
+  products that belong to any of them or to their subcategories, so the field
+  says **Subcategories are included**. Status tabs, if added, stay outside the
+  panel.
 - A choice applies at once, returns the list to the first page and is stored in
-  the URL as `categoryIds`, pushing a history entry so Back undoes it. Reload
-  and shared links keep it. The category stays when the mode, search or page
-  size changes.
-- While a category is set, the **Filters** button shows `1`, the panel footer
-  enables **Clear all** and shows the matching count (**Show N results**), and
-  `ListAppliedFilters` shows **Category: name** under the search field with a
-  remove button and a neutral **Clear all** text button.
-- The page prefetches the category from the URL, so the applied filter shows
-  its name on the first render. A category that cannot be loaded is shown as
+  the URL as one `categoryIds` per category, pushing a history entry so Back
+  undoes it. Reload and shared links keep it. The categories stay when the mode,
+  search or page size changes.
+- While categories are set, the **Filters** button shows how many, the panel
+  footer enables **Clear all** and shows the matching count (**Show N
+  results**), and `ListAppliedFilters` shows **Category:** under the search
+  field with a removable chip per category and a neutral **Clear all** text
+  button.
+- The page prefetches the categories from the URL, so the applied filter shows
+  their names on the first render. A category that cannot be loaded is shown as
   **Unknown category**; the service still applies the filter, so an id that
-  does not exist returns an empty list.
-- With a category set, the empty state reads **No products match these
+  does not exist matches no products.
+- With categories set, the empty state reads **No products match these
   filters.** / **No variants match these filters.**, except in **Products**
   mode when a search is also active (which keeps the SKU/barcode hint).
 
@@ -90,7 +92,7 @@ mode has no matches, the empty state suggests switching to **Variants**.
 owner of the optimistic/in-flight `searchParams` snapshot (keeping newer intent
 when an earlier navigation settles and clearing pending state on external
 Back/Forward navigation). It passes the controller's `searchParams` and
-`resetPagination` to `useProductsListMode`, `useProductsListCategory` and
+`resetPagination` to `useProductsListMode`, `useProductsListCategories` and
 `useListSearch` (`searchValue`, `submittedSearch`, `hasPendingSearch`), and
 derives `filter` via `getProductsListFilter(searchParams)`. Accepted params
 (`categoryIds`, `search`, `listMode`) are defined explicitly in
@@ -106,8 +108,8 @@ screen-reader announcements) inside `DataTable`'s `header` slot. Unit tests cove
 `hasPendingSearch`, `isPending` disabled state, `isError` layout, and the
 count chip / live region. `apps/store/e2e/ProductsSearch.spec.ts` covers URL
 sync, reload, empty search, mode switching, and clear.
-`useProductsListCategory` derives `categoryId` from the controller's
-`searchParams` and resolves its name through `useCategoryQuery` (keeping the
-picked name visible until the request answers);
-`apps/store/e2e/ProductsFilters.spec.ts` covers the panel, first page, Back and
-Forward, reload and **Clear all**.
+`useProductsListCategories` derives `categoryIds` from the controller's
+`searchParams` and resolves their names through `useCategoryQueries` (keeping
+the picked names visible until the requests answer);
+`apps/store/e2e/ProductsFilters.spec.ts` covers the panel, several categories,
+first page, Back and Forward, reload and **Clear all**.

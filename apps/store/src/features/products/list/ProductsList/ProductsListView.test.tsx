@@ -199,7 +199,7 @@ describe('ProductsListView', () => {
     );
   });
 
-  it('filters by category from the first page and keeps it across list modes', async () => {
+  it('filters by several categories from the first page and keeps them across list modes', async () => {
     mocks.searchParams = new URLSearchParams('page=2&size=25');
     const emptyPage = {
       ok: true as const,
@@ -215,16 +215,20 @@ describe('ProductsListView', () => {
       sortOrder: 10,
       status: 'ACTIVE' as const,
     };
+    const oils = { ...grains, id: 7, name: 'Oils' };
     getProductVariantsMock.mockResolvedValue(emptyPage);
     getProductGroupsMock.mockResolvedValue(emptyPage);
     getCategoriesMock.mockResolvedValue({
       ok: true,
       data: {
-        content: [grains],
-        page: { number: 0, size: 100, totalElements: 1, totalPages: 1 },
+        content: [grains, oils],
+        page: { number: 0, size: 100, totalElements: 2, totalPages: 1 },
       },
     });
-    getCategoryMock.mockResolvedValue({ ok: true, data: grains });
+    getCategoryMock.mockImplementation(async (id) => ({
+      ok: true,
+      data: id === oils.id ? oils : grains,
+    }));
     const user = userEvent.setup();
 
     setup();
@@ -238,23 +242,29 @@ describe('ProductsListView', () => {
       '/products?page=1&size=25&categoryIds=4',
       { scroll: false }
     );
+    await user.click(screen.getByRole('option', { name: 'Oils' }));
+    expect(mocks.push).toHaveBeenLastCalledWith(
+      '/products?page=1&size=25&categoryIds=4&categoryIds=7',
+      { scroll: false }
+    );
     expect(getProductVariantsMock).toHaveBeenLastCalledWith(
       { page: 1, size: 25 },
-      { categoryId: 4 }
+      { categoryIds: [4, 7] }
     );
     expect(
       await screen.findByText('No variants match these filters.')
     ).toBeInTheDocument();
 
+    await user.keyboard('{Escape}');
     await user.click(screen.getByRole('button', { name: 'Close filters' }));
     expect(
       screen.getByRole('list', { name: 'Applied filters' })
-    ).toHaveTextContent('Category:Grains');
+    ).toHaveTextContent('Category:GrainsOils');
 
     await user.click(screen.getByRole('button', { name: 'Products' }));
     expect(getProductGroupsMock).toHaveBeenLastCalledWith(
       { page: 1, size: 25 },
-      { categoryId: 4 }
+      { categoryIds: [4, 7] }
     );
   });
 

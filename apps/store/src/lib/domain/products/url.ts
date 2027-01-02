@@ -1,8 +1,8 @@
 import {
   DEFAULT_PAGE,
-  getIntegerSearchParam,
   getListSearch,
   getQuerySearch,
+  getSearchParamValues,
   LIST_SEARCH_PARAM,
   type PaginationSearchInput,
   type SearchParamsLike,
@@ -21,22 +21,29 @@ export const getProductsListMode = (value?: string | string[] | null) => {
     : PRODUCTS_LIST_MODE.variants;
 };
 
+const getCategoryIds = (searchParams: SearchParamsLike) => {
+  const categoryIds = getSearchParamValues(
+    searchParams,
+    PRODUCTS_CATEGORY_SEARCH_PARAM
+  )
+    .map(Number)
+    .filter((id) => Number.isInteger(id) && id > 0);
+
+  return [...new Set(categoryIds)];
+};
+
 export const getProductsListFilter = (
   searchParams: SearchParamsLike = {}
 ): ProductsListFilter | undefined => {
-  const categoryId = getIntegerSearchParam(
-    searchParams,
-    PRODUCTS_CATEGORY_SEARCH_PARAM,
-    1
-  );
+  const categoryIds = getCategoryIds(searchParams);
   const search = getListSearch(searchParams);
 
-  if (!categoryId && !search) {
+  if (categoryIds.length === 0 && !search) {
     return undefined;
   }
 
   return {
-    ...(categoryId ? { categoryId } : {}),
+    ...(categoryIds.length > 0 ? { categoryIds } : {}),
     ...(search ? { search } : {}),
   };
 };
@@ -53,6 +60,6 @@ export const getProductsSearch = (
     page: Math.max(0, page - 1),
     size,
     sort,
-    [PRODUCTS_CATEGORY_SEARCH_PARAM]: filter?.categoryId,
+    [PRODUCTS_CATEGORY_SEARCH_PARAM]: filter?.categoryIds,
     [LIST_SEARCH_PARAM]: filter?.search,
   });

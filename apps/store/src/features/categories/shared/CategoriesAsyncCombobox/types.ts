@@ -1,4 +1,7 @@
-import type { AsyncComboboxSingleProps } from '@/lib/components/AsyncCombobox';
+import type {
+  AsyncComboboxMultipleProps,
+  AsyncComboboxSingleProps,
+} from '@/lib/components/AsyncCombobox';
 import type {
   Category,
   CategorySelection,
@@ -8,9 +11,7 @@ export type CategoryComboboxValue = Pick<CategorySelection, 'id' | 'name'> & {
   status?: CategorySelection['status'];
 };
 
-export type CategoriesAsyncComboboxProps = Omit<
-  AsyncComboboxSingleProps<CategorySelection>,
-  | 'defaultValue'
+type CategoryOwnedProps =
   | 'emptyText'
   | 'getOptionLabel'
   | 'getOptionValue'
@@ -21,14 +22,31 @@ export type CategoriesAsyncComboboxProps = Omit<
   | 'loadingText'
   | 'loadOptions'
   | 'pageSize'
-  | 'queryKey'
-  | 'value'
-> & {
-  allowNoParent?: boolean;
-  defaultValue?: CategoryComboboxValue | null;
+  | 'queryKey';
+
+type CategoryOptionsProps = {
   disabledCategoryIds?: readonly Category['id'][];
-  value?: CategoryComboboxValue | null;
 };
+
+export type CategoriesAsyncComboboxSingleProps = Omit<
+  AsyncComboboxSingleProps<CategorySelection>,
+  CategoryOwnedProps | 'defaultValue' | 'value'
+> &
+  CategoryOptionsProps & {
+    allowNoParent?: boolean;
+    defaultValue?: CategoryComboboxValue | null;
+    value?: CategoryComboboxValue | null;
+  };
+
+export type CategoriesAsyncComboboxMultipleProps = Omit<
+  AsyncComboboxMultipleProps<CategoryComboboxValue>,
+  CategoryOwnedProps
+> &
+  CategoryOptionsProps;
+
+export type CategoriesAsyncComboboxProps =
+  | CategoriesAsyncComboboxSingleProps
+  | CategoriesAsyncComboboxMultipleProps;
 
 export type CategoryComboboxOption =
   | CategoryComboboxValue

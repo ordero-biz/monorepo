@@ -175,9 +175,10 @@ vi.mock('@/features/categories', async () => ({
     value,
   }: Pick<
     ComponentProps<typeof CategoriesAsyncCombobox>,
-    'errorText' | 'invalid' | 'value'
+    'errorText' | 'invalid'
   > & {
     onValueChange: (value: CategorySelection | null) => void;
+    value?: CategorySelection | null;
   }) => (
     <>
       <button

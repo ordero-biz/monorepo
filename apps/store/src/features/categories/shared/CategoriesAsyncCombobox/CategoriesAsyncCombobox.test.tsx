@@ -79,6 +79,41 @@ describe('CategoriesAsyncCombobox', () => {
     );
   });
 
+  it('adds and removes categories with multiple selection, keeping values without a status', async () => {
+    const user = userEvent.setup();
+    const savedCategory = { id: 2, name: 'Saved category' };
+    const shoes = { id: 1, name: 'Shoes', status: 'ACTIVE' as const };
+    mockSuccessfulCategories();
+    const {
+      renderResult: { rerender },
+    } = setup({
+      multiple: true,
+      onValueChange: mocks.onValueChange,
+      value: [savedCategory],
+    });
+
+    await user.click(screen.getByRole('combobox', { name: 'Category' }));
+    await user.click(await screen.findByRole('option', { name: 'Shoes' }));
+    expect(mocks.onValueChange).toHaveBeenLastCalledWith(
+      [savedCategory, shoes],
+      expect.any(Object)
+    );
+
+    rerender({
+      multiple: true,
+      onValueChange: mocks.onValueChange,
+      value: [savedCategory, shoes],
+    });
+    await user.keyboard('{Escape}');
+    await user.click(
+      screen.getByRole('button', { name: 'Remove Saved category' })
+    );
+    expect(mocks.onValueChange).toHaveBeenLastCalledWith(
+      [shoes],
+      expect.any(Object)
+    );
+  });
+
   it('displays saved values before loading and responds to controlled resets', () => {
     const {
       renderResult: { rerender },
