@@ -326,6 +326,7 @@ describe.each([
       dialog.queryByRole('button', { name: 'Go to first price error' })
     ).not.toBeInTheDocument();
     expect(first).toHaveValue('0');
+    expect(dialog.getByText('$0.00')).toBeVisible();
     expect(dialog.getByText('$9.00')).toBeVisible();
     expect(acceptTransferMock).not.toHaveBeenCalled();
     expect(receiveTransferReturnMock).not.toHaveBeenCalled();
@@ -694,6 +695,7 @@ describe('TransferInProgressDetail', () => {
       ],
     });
     expect(within(dialog).getAllByRole('textbox')).toHaveLength(1);
+    expect(within(rice).getByText('$0.00')).toBeVisible();
 
     await user.click(
       within(dialog).getByRole('button', { name: 'Receive and create act' })

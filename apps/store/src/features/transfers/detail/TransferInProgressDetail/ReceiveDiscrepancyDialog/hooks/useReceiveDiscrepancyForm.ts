@@ -6,7 +6,7 @@ import type {
   ReceiveDiscrepancyFormValues,
   UseReceiveDiscrepancyFormArgs,
 } from '../types';
-import { indexPreviews } from '../utils/preview';
+import { indexPreviews } from '../utils/indexPreviews';
 
 export const useReceiveDiscrepancyForm = ({
   discrepancies,

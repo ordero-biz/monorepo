@@ -9,8 +9,3 @@ export const indexPreviews = <T extends { transferEntryId: number }>(
   }
   return byId;
 };
-
-export const getSurplusAmount = (
-  unitCost: number | undefined,
-  difference: number
-) => (unitCost ?? 0) * difference;

@@ -14,7 +14,7 @@ import {
 } from './columns';
 import type { ReceiveDiscrepancyDialogFormContentProps } from './types';
 import { selectErrors, validateEntries } from './utils/entryCollection';
-import { indexPreviews } from './utils/preview';
+import { indexPreviews } from './utils/indexPreviews';
 
 const virtualization = { threshold: 30, estimateRowHeight: () => 77 };
 const getRowId = ({ entry }: ReceiveDiscrepancy) => String(entry.id);

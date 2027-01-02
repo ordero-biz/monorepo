@@ -20,7 +20,6 @@ import { LossAmountCell } from './LossAmountCell';
 import { LossUnitPriceCell } from './LossUnitPriceCell';
 import type { ReceiveDiscrepancyForm, SurplusRow } from './types';
 import { editEntry, selectErrors } from './utils/entryCollection';
-import { getSurplusAmount } from './utils/preview';
 
 type GetColumnsArgs = {
   formatNumber: Localization['formatNumber'];
@@ -173,10 +172,7 @@ export const getSurplusColumns = ({
               {(surplusUnitCost) => (
                 <CurrencyValue
                   currency="USD"
-                  value={getSurplusAmount(
-                    surplusUnitCost,
-                    row.original.difference
-                  )}
+                  value={(surplusUnitCost ?? 0) * row.original.difference}
                 />
               )}
             </form.Subscribe>
