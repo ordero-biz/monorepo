@@ -28,12 +28,13 @@ export type ReceiveDiscrepancyDialogFormProps = {
 };
 
 export type ReceiveDiscrepancyDialogFormContentProps = {
-  transferId: number;
-  discrepancies: ReceiveDiscrepancies;
+  losses: ReceiveDiscrepancy[];
+  lossPreviews: TransferLossPreview[] | undefined;
+  isLossPreviewLoading: boolean;
   disabled: boolean;
   form: ReceiveDiscrepancyForm;
   surplusRows: SurplusRow[];
-  surplusPreviews: TransferSurplusPreview[] | undefined;
+  hasSuggestedPrice: boolean;
   isSurplusPreviewLoading: boolean;
 };
 

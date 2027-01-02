@@ -6,7 +6,6 @@ import {
   createCollectionBlurStore,
   useContainedRowVirtualization,
 } from '@/lib/components/EditableCollection';
-import { useTransferLossPreviewQuery } from '@/lib/hooks/transfers/useTransferLossPreviewQuery';
 import type { ReceiveDiscrepancy } from '../types';
 import {
   getLossColumns,
@@ -15,28 +14,22 @@ import {
 } from './columns';
 import type { ReceiveDiscrepancyDialogFormContentProps } from './types';
 import { selectErrors, validateEntries } from './utils/entryCollection';
-import { getPreviewEntries } from './utils/getPreviewEntries';
 import { indexPreviews } from './utils/preview';
 
 const virtualization = { threshold: 30, estimateRowHeight: () => 77 };
 const getRowId = ({ entry }: ReceiveDiscrepancy) => String(entry.id);
 
 export const ReceiveDiscrepancyDialogFormContent = ({
-  transferId,
-  discrepancies: { losses },
+  losses,
+  lossPreviews,
+  isLossPreviewLoading,
   surplusRows,
   disabled,
   form,
-  surplusPreviews,
+  hasSuggestedPrice,
   isSurplusPreviewLoading,
 }: ReceiveDiscrepancyDialogFormContentProps) => {
   const { formatNumber } = useLocalization();
-  const {
-    data: lossPreviews,
-    isPending,
-    isFetching,
-  } = useTransferLossPreviewQuery(transferId, getPreviewEntries(losses));
-  const isLossPreviewLoading = isPending || (isFetching && !lossPreviews);
   const [blurredFields] = useState(createCollectionBlurStore);
   const viewportRef = useRef<HTMLDivElement>(null);
   const handledAttempt = useRef(0);
@@ -63,9 +56,6 @@ export const ReceiveDiscrepancyDialogFormContent = ({
         loading: isSurplusPreviewLoading,
       }),
     [form, blurredFields, formatNumber, isSurplusPreviewLoading]
-  );
-  const hasSuggestedPrice = surplusPreviews?.some(
-    ({ suggestedUnitCost }) => suggestedUnitCost !== null
   );
   const lossColumns = useMemo(
     () =>

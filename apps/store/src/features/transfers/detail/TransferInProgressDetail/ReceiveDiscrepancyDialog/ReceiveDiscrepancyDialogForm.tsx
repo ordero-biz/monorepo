@@ -1,6 +1,7 @@
 'use client';
 
 import { Dialog } from '@ordero/ui';
+import { useTransferLossPreviewQuery } from '@/lib/hooks/transfers/useTransferLossPreviewQuery';
 import { useTransferSurplusPreviewQuery } from '@/lib/hooks/transfers/useTransferSurplusPreviewQuery';
 import { useReceiveDiscrepancyForm } from './hooks/useReceiveDiscrepancyForm';
 import { ReceiveDiscrepancyDialogFormContent } from './ReceiveDiscrepancyDialogFormContent';
@@ -16,11 +17,26 @@ export const ReceiveDiscrepancyDialogForm = ({
   disabled,
   onConfirm,
 }: ReceiveDiscrepancyDialogFormProps) => {
+  // Keep preview query hashing and scans outside the scrolling component.
+  const {
+    data: lossPreviews,
+    isPending: isLossPending,
+    isFetching: isLossFetching,
+  } = useTransferLossPreviewQuery(
+    transferId,
+    getPreviewEntries(discrepancies.losses)
+  );
+  const isLossPreviewLoading =
+    isLossPending || (isLossFetching && !lossPreviews);
   const { data: surplusPreviews, isFetching } = useTransferSurplusPreviewQuery(
     transferId,
     getPreviewEntries(discrepancies.surpluses)
   );
   const isSurplusPreviewLoading = isFetching && !surplusPreviews;
+  const hasSuggestedPrice =
+    surplusPreviews?.some(
+      ({ suggestedUnitCost }) => suggestedUnitCost !== null
+    ) ?? false;
   const { form, surplusRows } = useReceiveDiscrepancyForm({
     discrepancies,
     surplusPreviews,
@@ -58,13 +74,14 @@ export const ReceiveDiscrepancyDialogForm = ({
       </Dialog.Header>
 
       <ReceiveDiscrepancyDialogFormContent
-        discrepancies={discrepancies}
+        losses={discrepancies.losses}
+        lossPreviews={lossPreviews}
+        isLossPreviewLoading={isLossPreviewLoading}
         disabled={disabled}
         form={form}
         surplusRows={surplusRows}
         isSurplusPreviewLoading={isSurplusPreviewLoading}
-        surplusPreviews={surplusPreviews}
-        transferId={transferId}
+        hasSuggestedPrice={hasSuggestedPrice}
       />
     </form>
   );

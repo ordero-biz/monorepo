@@ -10,6 +10,7 @@ import { getWarehouseDetailRoute } from '@/lib/client/routes';
 import { TRANSFER_STATUS } from '@/lib/domain/transfers/constants';
 import type { TransferDetails } from '@/lib/domain/transfers/types';
 import { WAREHOUSE_STATUS } from '@/lib/domain/warehouses/constants';
+import * as lossPreviewQuery from '@/lib/hooks/transfers/useTransferLossPreviewQuery';
 import { prepareStoreSetup } from '@/test/prepareSetup';
 import { ReceiveDiscrepancyDialog } from './ReceiveDiscrepancyDialog';
 import { TransferInProgressDetail } from './TransferInProgressDetail';
@@ -165,6 +166,13 @@ it('recovers an unmounted surplus price and confirms all prices with both tables
         difference,
       };
     });
+  const useLossPreview = vi.spyOn(
+    lossPreviewQuery,
+    'useTransferLossPreviewQuery'
+  );
+  onTestFinished(() => {
+    useLossPreview.mockRestore();
+  });
   const surpluses = makeRows(1, 1);
   const losses = makeRows(-1, 101);
   previewTransferLossesMock.mockResolvedValueOnce({ ok: true, data: [] });
@@ -198,6 +206,11 @@ it('recovers an unmounted surplus price and confirms all prices with both tables
   ).not.toBeInTheDocument();
   expect(screen.getByText('Item 200')).toBeInTheDocument();
   expect(screen.queryByText('Item 150')).not.toBeInTheDocument();
+  // Pinning the focused price changes the virtual range without changing either preview.
+  useLossPreview.mockClear();
+  await user.click(first);
+  expect(first).toHaveFocus();
+  expect(useLossPreview).not.toHaveBeenCalled();
   const confirm = screen.getByRole('button', {
     name: 'Receive and create act',
   });

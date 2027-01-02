@@ -355,7 +355,9 @@ Both share the dialog scroll area. When a price is missing, the error summary
 mounts and focuses the first invalid input, even if it was outside the visible
 range. Scrolling it away preserves its corrected value and calculated amount.
 
-Preview prices are matched by entry ID, regardless of response order. Suggestions
+The parent form owns both previews so scrolling and focus changes do not
+rebuild query keys or scan suggestions. Preview prices are matched by entry
+ID, regardless of response order. Suggestions
 can refresh until the first price edit or blur. Tabbing out of a price without
 changing it also preserves all reviewed prices on subsequent preview refreshes.
 A failed receipt keeps edits in the open dialog.
