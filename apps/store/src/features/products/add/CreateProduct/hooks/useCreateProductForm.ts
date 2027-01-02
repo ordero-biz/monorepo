@@ -3,7 +3,10 @@ import { revalidateLogic, useForm } from '@tanstack/react-form';
 import { getFieldErrorMessages } from '@/lib/utils/form/error/getFieldErrorMessages';
 import { createProductVariantsCreationDefaultValues } from '../constants';
 import type { ProductVariantsCreationValues } from '../types';
-import { mapVariantErrors } from '../utils/entryCollection';
+import {
+  mapVariantErrors,
+  resolveCreateProductFormErrors,
+} from '../utils/entryCollection';
 import { submitCreateProduct } from '../utils/submitAction';
 import type { validateProductConfiguration } from '../utils/validations';
 
@@ -40,20 +43,21 @@ export const useCreateProductForm = ({
       const result = await submitCreateProduct(value);
 
       if (!result.ok) {
-        formApi.setErrorMap({
-          onSubmit: {
-            fields: mapVariantErrors(
-              value.productVariants,
-              result.error.fieldErrors ?? {}
-            ),
-          },
-        });
-
-        if (result.error.formError) {
-          addToast({
-            description: result.error.formError,
-            type: 'error',
+        const { fields, formError, productDetailsErrors } =
+          resolveCreateProductFormErrors({
+            error: result.error,
+            formApi,
+            variants: formApi.state.values.productVariants,
           });
+
+        formApi.setErrorMap({ onSubmit: { fields } });
+
+        if (Object.keys(productDetailsErrors).length > 0) {
+          onFieldErrors?.(productDetailsErrors);
+        }
+
+        if (formError) {
+          addToast({ description: formError, type: 'error' });
         }
 
         return;

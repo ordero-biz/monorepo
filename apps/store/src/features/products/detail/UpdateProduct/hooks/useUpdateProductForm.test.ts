@@ -135,8 +135,8 @@ describe('useUpdateProductForm', () => {
       ok: false,
       error: {
         fieldErrors: {
-          categoryId: 'Category must be active',
-          name: 'Product name already exists',
+          category: 'Category must be active',
+          name: 'A product with this name already exists',
         },
         formError: 'Could not update product.',
       },

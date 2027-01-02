@@ -243,10 +243,11 @@ describe('ProductDetail', () => {
       ok: false,
       error: {
         status: 400,
-        message: 'Could not update product.',
-        fieldErrors: {
-          categoryId: 'Category must be active',
-          name: 'Product name already exists',
+        message: 'Bad Request',
+        code: 'VALIDATION_ERROR',
+        details: {
+          categoryId: { code: 'CATEGORY_INVALID' },
+          name: { code: 'PRODUCT_NAME_MUST_NOT_BE_BLANK' },
         },
       },
     });
@@ -266,8 +267,13 @@ describe('ProductDetail', () => {
     await user.type(nameInput, 'Duplicate Tee');
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
 
-    expect(await screen.findByText('Category must be active')).toBeVisible();
-    expect(screen.getByText('Product name already exists')).toBeVisible();
+    expect(
+      await screen.findByText('This field needs attention.')
+    ).toBeVisible();
+    expect(screen.getByText('Product name is required')).toBeVisible();
+    expect(
+      screen.queryByRole('dialog', { name: 'Bad Request' })
+    ).not.toBeInTheDocument();
   });
 
   it('closes the inline editor without sending a PATCH when no fields changed and restores focus', async () => {

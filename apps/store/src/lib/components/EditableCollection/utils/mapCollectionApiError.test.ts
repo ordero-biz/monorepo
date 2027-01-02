@@ -1,3 +1,4 @@
+import type { AnyFieldLikeMetaBase } from '@tanstack/react-form';
 import { API_ERROR_CODES } from '@/lib/constants/apiErrorCodes';
 import { createEntryErrors } from './collectionErrors';
 import {
@@ -198,7 +199,9 @@ describe('clearResolvedDuplicateCellErrors', () => {
     const onSubmit = createEntryErrors();
     onSubmit.cells.set('row-1.productVariant', 'Duplicate product');
     onSubmit.cells.set('row-2.productVariant', 'Duplicate product');
-    let meta = { errorMap: { onSubmit } as Record<string, unknown> };
+    let meta = {
+      errorMap: { onSubmit },
+    } as unknown as AnyFieldLikeMetaBase;
 
     const form = {
       state: {

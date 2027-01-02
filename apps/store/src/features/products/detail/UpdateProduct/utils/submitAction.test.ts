@@ -53,15 +53,16 @@ describe('submitUpdateProduct', () => {
     });
   });
 
-  it('maps backend field errors and form error message on failure', async () => {
+  it('maps VALIDATION_ERROR field codes and categoryId to form field names', async () => {
     updateProductGroupMock.mockResolvedValue({
       ok: false,
       error: {
         status: 400,
-        message: 'Validation failed',
-        fieldErrors: {
-          categoryId: 'Category must be active',
-          name: 'Product name already exists',
+        message: 'Bad Request',
+        code: 'VALIDATION_ERROR',
+        details: {
+          categoryId: { code: 'CATEGORY_INVALID' },
+          name: { code: 'PRODUCT_NAME_MUST_NOT_BE_BLANK' },
         },
       },
     });
@@ -69,16 +70,41 @@ describe('submitUpdateProduct', () => {
     await expect(
       submitUpdateProduct({
         productId: 42,
-        submitData: { categoryId: 9, name: 'Classic Cotton Tee' },
+        submitData: { categoryId: 9, name: '' },
       })
     ).resolves.toEqual({
       ok: false,
       error: {
         fieldErrors: {
-          categoryId: 'Category must be active',
-          name: 'Product name already exists',
+          category: 'This field needs attention.',
+          name: 'Product name is required',
         },
-        formError: 'Validation failed',
+      },
+    });
+  });
+
+  it('maps PRODUCT_NAME_ALREADY_EXISTS to name without formError', async () => {
+    updateProductGroupMock.mockResolvedValue({
+      ok: false,
+      error: {
+        status: 409,
+        message: 'Product with this name already exists.',
+        code: 'PRODUCT_NAME_ALREADY_EXISTS',
+        details: { name: 'Classic Cotton Tee' },
+      },
+    });
+
+    await expect(
+      submitUpdateProduct({
+        productId: 42,
+        submitData: { name: 'Classic Cotton Tee' },
+      })
+    ).resolves.toEqual({
+      ok: false,
+      error: {
+        fieldErrors: {
+          name: 'A product with this name already exists',
+        },
       },
     });
   });
