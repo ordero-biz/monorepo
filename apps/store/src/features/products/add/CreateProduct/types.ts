@@ -47,6 +47,7 @@ export type ProductAttributeValuesFieldProps = {
 };
 
 export type CommonProductDataProps = {
+  disabled?: boolean;
   isEditing: boolean;
   onEditingChange: (isEditing: boolean) => void;
   values: ProductCommonValues;

@@ -50,10 +50,12 @@ export const mapVariantErrors = (
 export const resolveCreateProductFormErrors = ({
   error,
   formApi,
+  preserveProductDetailsErrors = false,
   variants,
 }: {
   error: MappedFormApiError;
   formApi: Parameters<typeof splitMountedFormErrors>[0];
+  preserveProductDetailsErrors?: boolean;
   variants: ReviewVariant[];
 }) => {
   const mappedFields = mapVariantErrors(
@@ -72,9 +74,9 @@ export const resolveCreateProductFormErrors = ({
       ? API_ERROR_MESSAGES.VALIDATION_ERROR
       : undefined);
 
-  const productDetailsErrors = getProductDetailsErrors(
-    headerErrors as Record<string, string>
-  );
+  const productDetailsErrors = preserveProductDetailsErrors
+    ? getProductDetailsErrors(headerErrors as Record<string, string>)
+    : {};
   const remainingHeaderErrors = Object.fromEntries(
     Object.entries(headerErrors as Record<string, string>).filter(
       ([field]) => !(field in productDetailsErrors)

@@ -1861,4 +1861,63 @@ describe('Product creation', () => {
       })
     );
   }, 15000);
+
+  it('disables Edit details while product creation is in flight and reopens it with server errors on failure', async () => {
+    let rejectRequest!: (
+      value: Awaited<ReturnType<typeof createProductGroup>>
+    ) => void;
+    vi.mocked(createProductGroup).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          rejectRequest = resolve;
+        })
+    );
+    const user = userEvent.setup();
+    setup();
+
+    await user.type(
+      screen.getByRole('textbox', { name: 'Product name' }),
+      'Coffee'
+    );
+    await user.click(screen.getByRole('button', { name: 'Select category' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Unit of measurement' })
+    );
+    await user.click(screen.getByRole('button', { name: 'Review variants' }));
+    await user.type(
+      screen.getByRole('textbox', { name: 'SKU for variant 1' }),
+      'COFFEE-1'
+    );
+    await user.type(
+      screen.getByRole('textbox', { name: 'Barcode for variant 1' }),
+      '1001'
+    );
+
+    const editDetailsButton = screen.getByRole('button', {
+      name: 'Edit details',
+    });
+    expect(editDetailsButton).toBeEnabled();
+
+    await user.click(screen.getByRole('button', { name: 'Create product' }));
+
+    await waitFor(() => expect(editDetailsButton).toBeDisabled());
+
+    act(() => {
+      rejectRequest({
+        ok: false,
+        error: {
+          status: 409,
+          code: 'PRODUCT_NAME_ALREADY_EXISTS',
+          message: 'Product with this name already exists',
+        },
+      });
+    });
+
+    const details = screen.getByRole('region', { name: 'Product details' });
+    expect(
+      await within(details).findByText(
+        'A product with this name already exists'
+      )
+    ).toBeVisible();
+  }, 15000);
 });

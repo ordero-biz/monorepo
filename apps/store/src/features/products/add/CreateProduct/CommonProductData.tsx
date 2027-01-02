@@ -5,6 +5,7 @@ import { ProductDetailsEditor } from './ProductDetailsEditor';
 import type { CommonProductDataProps } from './types';
 
 export const CommonProductData = ({
+  disabled = false,
   isEditing,
   onEditingChange,
   values,
@@ -42,6 +43,7 @@ export const CommonProductData = ({
                   aria-controls={`${id}-fields`}
                   aria-expanded={isEditing}
                   color="primary"
+                  disabled={disabled}
                   onClick={() => onEditingChange(true)}
                   ref={editButtonRef}
                   size="s"
