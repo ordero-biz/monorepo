@@ -3,6 +3,7 @@ import { revalidateLogic, useForm } from '@tanstack/react-form';
 import { getFieldErrorMessages } from '@/lib/utils/form/error/getFieldErrorMessages';
 import { createProductVariantsCreationDefaultValues } from '../constants';
 import type { ProductVariantsCreationValues } from '../types';
+import { mapVariantErrors } from '../utils/entryCollection';
 import { submitCreateProduct } from '../utils/submitAction';
 import type { validateProductConfiguration } from '../utils/validations';
 
@@ -24,7 +25,12 @@ export const useCreateProductForm = ({
     defaultValues: createProductVariantsCreationDefaultValues,
     validationLogic: revalidateLogic(),
     validators: {
-      onDynamic: ({ value }) => validateConfiguration(value),
+      onDynamic: ({ value }) => {
+        const errors = validateConfiguration(value);
+        return errors
+          ? { fields: mapVariantErrors(value.productVariants, errors.fields) }
+          : undefined;
+      },
     },
     onSubmitInvalid: ({ formApi }) => {
       if (!onFieldErrors) return;
@@ -36,7 +42,10 @@ export const useCreateProductForm = ({
       if (!result.ok) {
         formApi.setErrorMap({
           onSubmit: {
-            fields: result.error.fieldErrors ?? {},
+            fields: mapVariantErrors(
+              value.productVariants,
+              result.error.fieldErrors ?? {}
+            ),
           },
         });
 

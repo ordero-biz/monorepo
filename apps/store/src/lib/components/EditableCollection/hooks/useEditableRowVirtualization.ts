@@ -77,7 +77,8 @@ export const useEditableRowVirtualization = <Row extends CollectionRow>(
     window.addEventListener('resize', updateMargin);
     const rememberRow = (event: FocusEvent) => {
       if (!(event.target instanceof Element)) return;
-      const index = event.target.closest('tr')?.dataset.index;
+      const row = event.target.closest('tr');
+      const index = row?.dataset.index ?? row?.dataset.detailIndex;
       if (index !== undefined) setFocusedId(entries[Number(index)]?.clientId);
     };
     body.addEventListener('focusin', rememberRow);
@@ -96,7 +97,11 @@ export const useEditableRowVirtualization = <Row extends CollectionRow>(
     bodyRef,
     pinRow: setFocusedId,
     rowVirtualization: enabled
-      ? { measureRow: virtualizer.measureElement, rows: virtualRows }
+      ? {
+          measureRow: virtualizer.measureElement,
+          resizeRow: virtualizer.resizeItem,
+          rows: virtualRows,
+        }
       : undefined,
   };
 };

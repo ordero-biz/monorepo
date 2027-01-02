@@ -1,87 +1,52 @@
 import { Select } from '@ordero/ui';
-import { useStore } from '@tanstack/react-form';
-import { memo, useMemo } from 'react';
+import { createContext, use } from 'react';
 import { PRODUCT_STATUS } from '@/lib/domain/products/constants';
 import type { ProductStatus } from '@/lib/domain/products/types';
-import { getFieldSubmitChangeErrorText } from '@/lib/utils/form/error/field';
-import type { ValidationArgs } from '@/lib/utils/form/validation/types';
-import type { ProductVariantStatusFieldProps } from './types';
-import { validateProductVariantStatus } from './utils/validations';
+import { variantControlId } from './utils/productVariantErrorRecovery';
+import { canSetVariantStatus } from './utils/validations';
+import { createVariantCell } from './variantCells';
 
-export const ProductVariantStatusField = memo(
-  ({ form, variantIndex }: ProductVariantStatusFieldProps) => {
-    const productStatus = useStore(form.store, (state) => state.values.status);
-    const statusOptions = useMemo(
-      () => [
-        { label: 'Draft', value: PRODUCT_STATUS.DRAFT },
-        {
-          label: 'Active',
-          description:
-            productStatus === PRODUCT_STATUS.DRAFT
-              ? 'Product is Draft. Change its status in Product details.'
-              : undefined,
-          value: PRODUCT_STATUS.ACTIVE,
-          disabled: productStatus === PRODUCT_STATUS.DRAFT,
-        },
-      ],
-      [productStatus]
-    );
-    const validateStatus = ({ value }: ValidationArgs<ProductStatus>) =>
-      validateProductVariantStatus({
-        value,
-        productStatus: form.getFieldValue('status'),
-      });
+export const ProductStatusContext = createContext<ProductStatus>(
+  PRODUCT_STATUS.DRAFT
+);
+const getOptions = (productStatus: ProductStatus) => {
+  const disabled = !canSetVariantStatus(productStatus, PRODUCT_STATUS.ACTIVE);
+  return [
+    { label: 'Draft', value: PRODUCT_STATUS.DRAFT },
+    {
+      label: 'Active',
+      description: disabled
+        ? 'Product is Draft. Change its status in Product details.'
+        : undefined,
+      value: PRODUCT_STATUS.ACTIVE,
+      disabled,
+    },
+  ];
+};
+const options = {
+  DRAFT: getOptions(PRODUCT_STATUS.DRAFT),
+  ACTIVE: getOptions(PRODUCT_STATUS.ACTIVE),
+};
+export const ProductVariantStatusField = createVariantCell(
+  'status',
+  ({ index, onValueChange, ...control }) => {
+    const productStatus = use(ProductStatusContext);
+
     const changeStatus = (value: string | null) => {
-      if (value !== PRODUCT_STATUS.DRAFT && value !== PRODUCT_STATUS.ACTIVE) {
-        return;
-      }
-      if (
-        value === PRODUCT_STATUS.ACTIVE &&
-        form.getFieldValue('status') === PRODUCT_STATUS.DRAFT
-      ) {
-        return;
-      }
-      form.setFieldValue(`productVariants[${variantIndex}].status`, value);
+      if (canSetVariantStatus(productStatus, value)) onValueChange(value);
     };
-    const submissionAttempts = useStore(
-      form.store,
-      (state) => state.submissionAttempts
-    );
-
     return (
-      <form.Field
-        name={`productVariants[${variantIndex}].status`}
-        validators={{
-          onChangeListenTo: ['status'],
-          onChange: validateStatus,
-          onSubmit: validateStatus,
-        }}
-      >
-        {(field) => {
-          const errorText = getFieldSubmitChangeErrorText(
-            field.state.meta,
-            submissionAttempts
-          );
-
-          return (
-            <Select
-              aria-label={`Status for variant ${variantIndex + 1}`}
-              name={field.name}
-              value={field.state.value}
-              options={statusOptions}
-              onValueChange={changeStatus}
-              onBlur={field.handleBlur}
-              errorText={errorText}
-              invalid={Boolean(errorText)}
-              required
-              size="s"
-              width="full"
-            />
-          );
-        }}
-      </form.Field>
+      <Select
+        {...control}
+        id={variantControlId(index, 'status')}
+        aria-label={`Status for variant ${index + 1}`}
+        options={options[productStatus]}
+        onValueChange={changeStatus}
+        invalid={Boolean(control.errorText)}
+        required
+        size="s"
+        width="full"
+      />
     );
   }
 );
-
-ProductVariantStatusField.displayName = 'ProductVariantStatusField';

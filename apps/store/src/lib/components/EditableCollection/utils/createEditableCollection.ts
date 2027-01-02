@@ -4,6 +4,7 @@ import type { CollectionBlurStore } from './collectionBlur';
 import {
   createEntryErrors,
   hasEntryErrors,
+  isEntryErrors,
   updateErrors,
 } from './collectionErrors';
 import {
@@ -56,9 +57,50 @@ export const createEditableCollection = <
   mapHeader: (path: string) => string;
 }) => {
   type Form = CollectionForm<Name, Entry>;
-  const selectErrors = (state: {
+  type State = {
     fieldMeta: Partial<Record<Name, Pick<AnyFieldLikeMetaBase, 'errorMap'>>>;
-  }) => state.fieldMeta[name]?.errorMap;
+  };
+  type SetCellError = (
+    clientId: string,
+    field: EditableKey<Entry>,
+    message: string | undefined
+  ) => void;
+
+  const selectErrors = (state: State) => state.fieldMeta[name]?.errorMap;
+
+  // Form-level revalidateLogic stores client errors under onDynamic.
+  const selectFormErrors = (state: State) => {
+    const errors = selectErrors(state);
+    return { onChange: errors?.onDynamic, onSubmit: errors?.onSubmit };
+  };
+
+  const updateFormErrors = (
+    form: Form,
+    update: (setError: SetCellError) => void
+  ) => {
+    const current = form.getFieldMeta(name)?.errorMap.onDynamic;
+    const previous = isEntryErrors(current) ? current : undefined;
+    let next: ReturnType<typeof createEntryErrors> | undefined;
+    update((clientId, field, message) => {
+      const key = `${clientId}.${field}`;
+      if ((next ?? previous)?.cells.get(key) === message) return;
+      next ??= createEntryErrors(previous);
+      if (message === undefined) next.cells.delete(key);
+      else next.cells.set(key, message);
+    });
+    if (!next) return;
+    const onDynamic = hasEntryErrors(next) ? next : undefined;
+    // A valid form pass only clears errors owned by the form validator.
+    form.setFieldMeta(name, (meta) => ({
+      ...meta,
+      errorMap: { ...meta?.errorMap, onDynamic },
+      errorSourceMap: {
+        ...meta?.errorSourceMap,
+        onDynamic: onDynamic ? 'form' : undefined,
+      },
+    }));
+  };
+
   const readEntries = (form: Form) => form.state.values[name];
   const writeEntries = (form: Form, entries: Entry[]) =>
     form.setFieldValue(name, entries, { dontValidate: true });
@@ -75,9 +117,26 @@ export const createEditableCollection = <
       form.setFieldMeta(name, (prev) => ({
         ...prev,
         errorMap: { ...prev.errorMap, ...next },
+        errorSourceMap:
+          prev.errorMap.onDynamic !== undefined && next.onDynamic === undefined
+            ? { ...prev.errorSourceMap, onDynamic: undefined }
+            : prev.errorSourceMap,
       }));
     }
   };
+
+  // Bulk edits clear the same onChange and onSubmit errors as individual edits.
+  const clearFieldErrors = (
+    form: Form,
+    field: EditableKey<Entry>,
+    ids: string[]
+  ) =>
+    patchErrors({
+      form,
+      keys: ids.map((id) => `${id}.${field}`),
+      changedIds: ids,
+    });
+
   // All editable keys participate in error mapping and cleanup, even without a client validator.
   const editableFields = Object.keys(fields) as EditableKey<Entry>[];
   const isValidated = (key: EditableKey<Entry>): key is Field =>
@@ -117,7 +176,7 @@ export const createEditableCollection = <
     );
     const keys = Array.from(ids).flatMap(rowKeys);
     blurredFields.actions.forget(keys, ids);
-    patchErrors({ form, keys, changedIds: [...ids] });
+    patchErrors({ form, keys, changedIds: [...ids], removeRows: true });
   };
 
   const editEntry = <K extends EditableKey<Entry>>(
@@ -163,6 +222,9 @@ export const createEditableCollection = <
 
   return {
     selectErrors,
+    selectFormErrors,
+    updateFormErrors,
+    clearFieldErrors,
     validateEntries,
     mapFieldErrors,
     removeEntries,

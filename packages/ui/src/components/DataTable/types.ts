@@ -107,6 +107,8 @@ export type DataTableProps<TData> = {
   /** Rows to mount from the final flat model, including both endpoints and every visible row. */
   rowVirtualization?: {
     measureRow: Ref<HTMLTableRowElement>;
+    /** Opt in to expandable rows. Receives the combined data and detail height. */
+    resizeRow?: (index: number, height: number) => void;
     rows: readonly { index: number; spacerHeightBefore: number }[];
   };
   columns: DataTableColumnDef<TData>[];

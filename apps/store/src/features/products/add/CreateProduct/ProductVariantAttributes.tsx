@@ -1,48 +1,51 @@
 import { Chip, FieldHelperText, FieldLabel, IconButton } from '@ordero/ui';
-import { useStore } from '@tanstack/react-form';
+import { useSelector } from '@tanstack/react-store';
 import { Pencil, Plus } from 'lucide-react';
-import { getFieldSubmitChangeErrorText } from '@/lib/utils/form/error/field';
-import type { ProductVariantAttributesProps } from './types';
+import { useId } from 'react';
+import { entryMessage } from '@/lib/components/EditableCollection';
+import { REQUIRED_VARIANT_ATTRIBUTE_MESSAGE } from './constants';
+import type { ProductVariantDetailsProps } from './types';
+import { selectVariantErrors } from './utils/entryCollection';
 import { getProductVariantAttributeValues } from './utils/productGeneration';
+import { variantControlId } from './utils/productVariantErrorRecovery';
 
 export const ProductVariantAttributes = ({
+  cells,
+  clientId,
   attributes,
   productVariantsCreationForm,
   onEditAttributes,
   requireAttributeValueIds,
   variantIndex,
   productVariantName,
-}: ProductVariantAttributesProps) => {
-  const submissionAttempts = useStore(
+}: ProductVariantDetailsProps) => {
+  const errorId = useId();
+  const pending = useSelector(
     productVariantsCreationForm.store,
-    (state) => state.submissionAttempts
+    (state) => state.isSubmitting
   );
-
-  // Collapsing details must not unregister the field and clear its form errors.
-  const fieldName =
-    `productVariants[${variantIndex}].attributeValueIds` as const;
   const attributeValueIds =
-    useStore(
+    useSelector(
       productVariantsCreationForm.store,
       (state) => state.values.productVariants[variantIndex]?.attributeValueIds
     ) ?? [];
-  const meta = useStore(
+  const validationErrorText = useSelector(
     productVariantsCreationForm.store,
-    (state) => state.fieldMeta[fieldName]
+    (state) =>
+      entryMessage(selectVariantErrors(state), `${clientId}.attributeValueIds`)
   );
-  const validationErrorText = meta
-    ? getFieldSubmitChangeErrorText(meta, submissionAttempts)
-    : undefined;
   const errorText =
     validationErrorText ??
     (requireAttributeValueIds && attributeValueIds.length === 0
-      ? 'Select at least one attribute value'
+      ? REQUIRED_VARIANT_ATTRIBUTE_MESSAGE
       : undefined);
   const selectedAttributeValues = getProductVariantAttributeValues(
     attributes,
     attributeValueIds
   );
 
+  const hasValues = selectedAttributeValues.length > 0;
+  const actionLabel = `${hasValues ? 'Edit' : 'Add'} attributes for ${productVariantName}`;
   return (
     <div className="flex flex-col gap-[var(--space-0-5)]">
       <FieldLabel
@@ -52,23 +55,26 @@ export const ProductVariantAttributes = ({
       >
         Attributes
       </FieldLabel>
-      <div
+      <fieldset
         aria-label={`Attributes for ${productVariantName}`}
-        className="flex flex-wrap items-center gap-[var(--space-1)]"
-        role="treegrid"
+        className="flex min-w-0 flex-wrap items-center gap-[var(--space-1)]"
+        aria-invalid={Boolean(errorText)}
+        aria-describedby={errorText ? errorId : undefined}
       >
         {selectedAttributeValues.map((attributeValue) => (
           <Chip
+            disabled={pending}
             aria-label={attributeValue.name}
             key={attributeValue.id}
             onDelete={() => {
-              productVariantsCreationForm.setFieldValue(
-                fieldName,
-                attributeValueIds.filter(
-                  (selectedAttributeValueId) =>
-                    selectedAttributeValueId !== attributeValue.id
-                )
-              );
+              cells.onEdit({
+                clientId,
+                index: variantIndex,
+                field: 'attributeValueIds',
+                value: attributeValueIds.filter(
+                  (id) => id !== attributeValue.id
+                ),
+              });
             }}
             size="s"
             variant="soft"
@@ -76,31 +82,30 @@ export const ProductVariantAttributes = ({
             {attributeValue.name}
           </Chip>
         ))}
-        {selectedAttributeValues.length === 0 ? (
-          <IconButton
-            aria-label={`Add attributes for ${productVariantName}`}
-            onClick={() => onEditAttributes(variantIndex)}
-            size="xs"
-            title={`Add attributes for ${productVariantName}`}
-            type="button"
-          >
-            <Plus aria-hidden="true" />
-          </IconButton>
-        ) : null}
-        {selectedAttributeValues.length > 0 ? (
-          <IconButton
-            aria-label={`Edit attributes for ${productVariantName}`}
-            onClick={() => onEditAttributes(variantIndex)}
-            size="xs"
-            title={`Edit attributes for ${productVariantName}`}
-            type="button"
-          >
+        <IconButton
+          id={variantControlId(variantIndex, 'attributeValueIds')}
+          disabled={pending}
+          aria-describedby={errorText ? errorId : undefined}
+          aria-label={actionLabel}
+          onClick={() => {
+            if (!productVariantsCreationForm.state.isSubmitting)
+              onEditAttributes(variantIndex);
+          }}
+          size="xs"
+          title={actionLabel}
+          type="button"
+        >
+          {hasValues ? (
             <Pencil aria-hidden="true" />
-          </IconButton>
-        ) : null}
-      </div>
+          ) : (
+            <Plus aria-hidden="true" />
+          )}
+        </IconButton>
+      </fieldset>
       {errorText ? (
-        <FieldHelperText invalid>{errorText}</FieldHelperText>
+        <FieldHelperText id={errorId} invalid>
+          {errorText}
+        </FieldHelperText>
       ) : null}
     </div>
   );

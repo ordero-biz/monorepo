@@ -12,6 +12,7 @@ import { mergeVariantAttributesWithDropdown } from './resolveVariantAttributes';
 import type { EditProductVariantAttributesDialogProps } from './types';
 
 export const EditProductVariantAttributesDialog = ({
+  applyDisabled = false,
   attributes,
   attributeValueIds,
   onOpenChange,
@@ -109,6 +110,7 @@ export const EditProductVariantAttributesDialog = ({
 
             <Dialog.Footer closeButtonLabel="Cancel">
               <Button
+                disabled={applyDisabled}
                 color="primary"
                 onClick={() => {
                   onUpdate({

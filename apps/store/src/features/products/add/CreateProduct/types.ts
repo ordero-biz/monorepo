@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import type { CollectionCellProps } from '@/lib/components/EditableCollection';
 import type { AttributeDropdown } from '@/lib/domain/attributes/types';
 import type { CategorySelection } from '@/lib/domain/categories/types';
 import type { ProductStatus } from '@/lib/domain/products/types';
@@ -68,29 +69,20 @@ export type ProductDetailsEditorProps = {
 };
 
 export type ProductVariantsTableProps = {
+  isEditingProductDetails?: boolean;
   productVariantsCreationForm: ProductVariantsCreationFormApi;
   generatedAttributes: AttributeDropdown[];
   generationMode: ProductGenerationMode;
 };
 
-type ProductVariantFieldProps = {
-  form: ProductVariantsCreationFormApi;
-  variantIndex: number;
-};
-
-export type ProductVariantDetailsProps = ProductVariantAttributesProps;
-export type ProductVariantNameFieldProps = ProductVariantFieldProps;
-export type ProductVariantSkuFieldProps = ProductVariantFieldProps;
-export type ProductVariantBarcodeFieldProps = ProductVariantFieldProps;
-export type ProductVariantUnitOfMeasurementFieldProps =
-  ProductVariantFieldProps;
-export type ProductVariantStatusFieldProps = ProductVariantFieldProps;
-
-export type GetColumnsArgs = {
-  form: ProductVariantsCreationFormApi;
-};
-
-export type ProductVariantAttributesProps = {
+export type ReviewVariant = CreateProductVariantValues & { clientId: string };
+export type VariantRow = Pick<ReviewVariant, 'clientId'>;
+export type VariantCells = CollectionCellProps<
+  ProductVariantsCreationFormApi['state'],
+  ReviewVariant
+>;
+export type ProductVariantDetailsProps = VariantRow & {
+  cells: VariantCells;
   attributes: AttributeDropdown[];
   productVariantsCreationForm: ProductVariantsCreationFormApi;
   onEditAttributes: (variantIndex: number) => void;
@@ -100,6 +92,7 @@ export type ProductVariantAttributesProps = {
 };
 
 export type EditGeneratedProductVariantAttributesProps = {
+  onApply: (index: number, ids: number[]) => void;
   onAttributesUpdated: (
     variantIndex: number,
     attributes: AttributeDropdown[]

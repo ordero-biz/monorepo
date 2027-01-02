@@ -6,6 +6,7 @@ export type ProductVariantAttributesUpdate = {
 };
 
 export type EditProductVariantAttributesDialogProps = {
+  applyDisabled?: boolean;
   attributeValueIds: number[];
   attributes: AttributeDropdown[];
   onOpenChange: (open: boolean) => void;

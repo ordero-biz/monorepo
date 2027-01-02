@@ -98,8 +98,9 @@ change which records the header checkbox selects.
 | `bodyRef` | Pass this ref directly to `DataTable` to access the `<tbody>` for measurement and focus recovery with or without virtualization. |
 | `rowVirtualization.rows` | List the rows to mount in table order. Each item has a zero-based `index` and the height in pixels of skipped rows before it (`spacerHeightBefore`). |
 | `rowVirtualization.measureRow` | Attach a measurement ref to each mounted data row. Its `data-index` identifies the row in the full model. |
+| `rowVirtualization.resizeRow` | Optional callback for [expandable details](#expandable-row-details). Receives the parent index and measured height of its whole group in pixels. |
 
-Use `rowVirtualization` only with a flat row model. Supply unique, increasing indexes
+Use a flat record model, including for expandable tables. Supply unique, increasing indexes
 into `table.getRowModel().rows` after sorting and pagination. Include both
 endpoints, the viewport and the rows needed for keyboard navigation.
 
@@ -117,8 +118,9 @@ also counts as a row when present. These attributes describe logical
 positions to assistive technology. They cannot expose unmounted controls.
 
 Without `rowVirtualization`, the table renders the full current row model.
-It also falls back to full rendering when row details are configured,
-the list of virtual rows is empty or an index is out of bounds. This can
+The table also falls back to full rendering when details lack `resizeRow`,
+when `keepMounted` is requested, when the virtual range is empty or when
+an index is out of bounds. This can
 happen just after deletion, before the caller recalculates the rows to render.
 
 ### Current usage
@@ -129,6 +131,8 @@ the 31st row and removing it again. Receive Transfer and Receive Return use
 the same cutoff for fixed lists. Verify that a count survives unmounting and
 that submission reveals the first invalid row. Keep the server and initial client range
 identical, then read the restored scroll position when the hook attaches.
+[Create Product](product/product-generation.md#large-collections-and-accessibility) uses
+the same cutoff for fixed rows with expandable details.
 Browser Find and assistive technology can only access mounted rows.
 See [how the hook selects rows to mount](form-concepts.md#virtualizing-table-rows).
 Verify Tab traversal, focus restoration, error recovery on unmounted rows, resizing,
@@ -369,6 +373,26 @@ to booleans) and `onExpandedRowsChange` when the feature must reveal a row after
 validation. Use the same stable `getRowId` across updates, sorting, and pagination.
 Multiple rows can be expanded independently. Details follow their parent rows
 and do not count as separate records for selection or pagination.
+
+With virtualization, the shared hook supplies `resizeRow`. The table observes
+the parent and its open detail row together, using their combined height for
+one virtual item. This replaces the normal single-row measurement. Focus in a
+detail pins its parent. Each open detail counts as a separate semantic row in
+`aria-rowcount` and `aria-rowindex`, even when skipped by the virtual range.
+Store edits and expansion state outside mounted cells.
+
+The internal [useVirtualizedRowDetails hook](../packages/ui/src/components/DataTable/useVirtualizedRowDetails.ts)
+runs detail measurement only for virtualized tables with expandable rows.
+When all details are collapsed, it skips the full row scan and uses the normal
+row count and positions. Mounted parents still need height measurement because
+wrapping and validation messages can resize them. Opening a detail computes
+the number of expanded rows before each parent in the final table order.
+The hook stops checking expansion flags at the first open row and reuses
+offsets while the row model, expansion state and resize callback stay the same.
+With a stable row model and resize callback, only the toggled parent replaces
+its observer among rows that stay mounted. Rows entering or leaving the
+virtual range attach or release their own observers. Reordering the model
+rebinds measurements to the new indexes.
 
 By default, collapsed details unmount. Set `keepMounted: true` for editors that
 must retain field registration and local state while hidden. Only rows rendered

@@ -3,6 +3,7 @@ import type {
   ProductCommonValues,
   ProductVariantsCreationFormApi,
 } from '../types';
+import { variantCollection } from './entryCollection';
 
 type UpdateProductDetailsArgs = {
   form: ProductVariantsCreationFormApi;
@@ -13,10 +14,12 @@ export const updateProductDetails = ({
   form,
   values,
 }: UpdateProductDetailsArgs) => {
-  const appliedFields: (
-    | keyof ProductCommonValues
-    | `productVariants[${number}].status`
-  )[] = ['name', 'category', 'description', 'status'];
+  const appliedFields: (keyof ProductCommonValues)[] = [
+    'name',
+    'category',
+    'description',
+    'status',
+  ];
 
   if (values.status === PRODUCT_STATUS.DRAFT) {
     // The editor explicitly confirms this change before applying its snapshot.
@@ -32,11 +35,13 @@ export const updateProductDetails = ({
         ),
         { dontValidate: true }
       );
-      variants.forEach((variant, index) => {
-        if (variant.status === PRODUCT_STATUS.ACTIVE) {
-          appliedFields.push(`productVariants[${index}].status`);
-        }
-      });
+      variantCollection.clearFieldErrors(
+        form,
+        'status',
+        variants
+          .filter((v) => v.status === PRODUCT_STATUS.ACTIVE)
+          .map((v) => v.clientId)
+      );
     }
   }
   form.setFieldValue('name', values.name);

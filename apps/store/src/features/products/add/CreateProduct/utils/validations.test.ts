@@ -14,12 +14,33 @@ import type {
   ProductVariantsCreationValues,
 } from '../types';
 import {
+  canSetVariantStatus,
   validateProductAttributes,
   validateProductConfiguration,
   validateProductStatus,
   validateProductTemplate,
+  validateProductVariantStatus,
   validateProductVariants,
 } from './validations';
+
+it.each([
+  ['DRAFT', 'DRAFT', true],
+  ['DRAFT', 'ACTIVE', false],
+  ['ACTIVE', 'DRAFT', true],
+  ['ACTIVE', 'ACTIVE', true],
+] as const)('keeps %s product eligibility and %s variant validation aligned', (productStatus, value, allowed) => {
+  expect(canSetVariantStatus(productStatus, value)).toBe(allowed);
+  expect(validateProductVariantStatus({ productStatus, value })).toBe(
+    allowed
+      ? undefined
+      : 'Variants can be active only when the product is active'
+  );
+});
+
+it('ignores a cleared or unknown status from the selector', () => {
+  expect(canSetVariantStatus('ACTIVE', null)).toBe(false);
+  expect(canSetVariantStatus('ACTIVE', 'UNKNOWN')).toBe(false);
+});
 
 const pieceUnit = {
   id: 3,
@@ -360,6 +381,35 @@ describe('validateProductVariants', () => {
         ]),
       })
     ).toBeUndefined();
+  });
+
+  it('keeps repeated missing identifiers separate and recomputes them on resubmission', () => {
+    const value = getProductVariantsCreationValues(
+      [1, 2].map((id) => ({
+        sku: '',
+        barcode: '',
+        name: 'Shirt',
+        description: '',
+        status: PRODUCT_STATUS.DRAFT,
+        attributeValueIds: [id],
+        unitOfMeasurement: pieceUnit,
+      }))
+    );
+    const validate = () =>
+      validateProductVariants({ value, requireAttributeValueIds: true })
+        ?.fields;
+    expect(validate()).toEqual({
+      'productVariants[0].sku': 'SKU is required',
+      'productVariants[0].barcode': 'Barcode is required',
+      'productVariants[1].sku': 'SKU is required',
+      'productVariants[1].barcode': 'Barcode is required',
+    });
+    value.productVariants[0].sku = 'A';
+    value.productVariants[1].barcode = '123';
+    expect(validate()).toEqual({
+      'productVariants[0].barcode': 'Barcode is required',
+      'productVariants[1].sku': 'SKU is required',
+    });
   });
 
   it('requires unique barcodes and SKUs across variants', () => {

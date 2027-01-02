@@ -1,13 +1,17 @@
 import { PRODUCT_STATUS } from '@/lib/domain/products/constants';
 import type {
+  ProductCommonValues,
   ProductGenerationValues,
-  ProductVariantsCreationValues,
+  ReviewVariant,
 } from './types';
 
 export const PRODUCT_GENERATION_MODE = {
   one: 'one',
   many: 'many',
 } as const;
+
+export const REQUIRED_VARIANT_ATTRIBUTE_MESSAGE =
+  'Select at least one attribute value';
 
 export const DEFAULT_MAX_GENERATED_PRODUCT_VARIANTS = 500;
 
@@ -27,11 +31,12 @@ export const createProductGenerationDefaultValues: ProductGenerationValues = {
   unitOfMeasurement: null,
 };
 
-export const createProductVariantsCreationDefaultValues: ProductVariantsCreationValues =
-  {
-    category: null,
-    description: '',
-    name: '',
-    productVariants: [],
-    status: PRODUCT_STATUS.DRAFT,
-  };
+export const createProductVariantsCreationDefaultValues: ProductCommonValues & {
+  productVariants: ReviewVariant[];
+} = {
+  category: null,
+  description: '',
+  name: '',
+  productVariants: [],
+  status: PRODUCT_STATUS.DRAFT,
+};

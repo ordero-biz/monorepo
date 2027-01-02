@@ -2,6 +2,7 @@ import { prepareSetup } from '@ordero/test-config/react';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useMemo, useState } from 'react';
+import { onTestFinished } from 'vitest';
 import { Checkbox } from '@/ui/components/Checkbox';
 import { DataTable } from './DataTable';
 import { DataTableColumnHeader } from './DataTableColumnHeader';
@@ -74,6 +75,24 @@ const sortableData: InvoiceRow[] = [
   },
 ];
 
+const stubRowObserver = (disconnect = vi.fn()) => {
+  const observes: ResizeObserverCallback[] = [];
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(callback: ResizeObserverCallback) {
+        observes.push(callback);
+      }
+      observe() {}
+      disconnect = disconnect;
+    }
+  );
+  onTestFinished(() => {
+    vi.unstubAllGlobals();
+  });
+  return observes;
+};
+
 describe('DataTable', () => {
   const { setup } = prepareSetup<DataTableProps<InvoiceRow>>({
     component: DataTable<InvoiceRow>,
@@ -122,6 +141,7 @@ describe('DataTable', () => {
       },
       rowVirtualization: {
         measureRow,
+        resizeRow: vi.fn(),
         rows: [
           { index: 0, spacerHeightBefore: 0 },
           { index: 2, spacerHeightBefore: 60 },
@@ -149,6 +169,131 @@ describe('DataTable', () => {
       'INV-003': true,
     });
   });
+
+  it('updates virtual row and footer positions when the last open detail closes', async () => {
+    const disconnect = vi.fn();
+    const observes = stubRowObserver(disconnect);
+    const user = userEvent.setup();
+    setup({
+      getRowId: (row) => row.id,
+      footerColumns: { id: 'Total' },
+      rowDetails: {
+        getLabel: (row) => row.id,
+        render: (row) => `Details ${row.id}`,
+      },
+      rowVirtualization: {
+        measureRow: null,
+        resizeRow: vi.fn(),
+        rows: [
+          { index: 0, spacerHeightBefore: 0 },
+          { index: 1, spacerHeightBefore: 0 },
+        ],
+      },
+    });
+    const table = screen.getByRole('table');
+    const second = screen.getByRole('row', { name: /INV-002/ });
+    const footer = screen.getByRole('row', { name: 'Total' });
+    const toggle = screen.getByRole('button', {
+      name: 'Show details: INV-001',
+    });
+    const initial = observes.length;
+    const disconnected = disconnect.mock.calls.length;
+    await user.click(toggle);
+    expect(observes).toHaveLength(initial + 1);
+    expect(disconnect).toHaveBeenCalledTimes(disconnected + 1);
+    expect(table).toHaveAttribute('aria-rowcount', '5');
+    expect(second).toHaveAttribute('aria-rowindex', '4');
+    expect(footer).toHaveAttribute('aria-rowindex', '5');
+    await user.click(toggle);
+    expect(observes).toHaveLength(initial + 2);
+    expect(disconnect).toHaveBeenCalledTimes(disconnected + 2);
+    expect(table).toHaveAttribute('aria-rowcount', '4');
+    expect(second).toHaveAttribute('aria-rowindex', '3');
+    expect(footer).toHaveAttribute('aria-rowindex', '4');
+  });
+
+  it('measures a moved detail at its new index and releases observers on unmount', () => {
+    const disconnect = vi.fn();
+    const observes = stubRowObserver(disconnect);
+    const resizeRow = vi.fn();
+    const props: DataTableProps<InvoiceRow> = {
+      ariaLabel: 'Invoices',
+      columns,
+      data,
+      getRowId: (row) => row.id,
+      rowDetails: {
+        getLabel: (row) => row.id,
+        render: (row) => row.status,
+        expandedRows: { 'INV-001': true },
+      },
+      rowVirtualization: {
+        measureRow: null,
+        resizeRow,
+        rows: [
+          { index: 0, spacerHeightBefore: 0 },
+          { index: 1, spacerHeightBefore: 0 },
+        ],
+      },
+    };
+    const { rerender, unmount } = render(<DataTable {...props} />);
+    const previous = observes.length;
+    rerender(<DataTable {...props} data={[...data].reverse()} />);
+    const detail = screen
+      .getByRole('region', { name: 'INV-001' })
+      .closest('tr');
+    if (!detail) throw Error('Missing detail row');
+    expect(detail).toHaveAttribute('data-detail-index', '1');
+    const height = vi.spyOn(detail, 'getBoundingClientRect');
+    for (const size of [90, 140]) {
+      height.mockReturnValue(new DOMRect(0, 0, 200, size));
+      for (const callback of observes.slice(previous))
+        callback([], {} as ResizeObserver);
+      expect(resizeRow).toHaveBeenCalledWith(1, size);
+    }
+    unmount();
+    expect(disconnect).toHaveBeenCalledTimes(observes.length);
+  });
+
+  it('counts offscreen details and measures an expanded row as one virtual item', () => {
+    const observes = stubRowObserver();
+    const resizeRow = vi.fn();
+    setup({
+      data: [...data, { ...data[0], id: 'INV-003' }],
+      getRowId: (row) => row.id,
+      rowDetails: {
+        expandedRows: { 'INV-001': true, 'INV-002': true },
+        getLabel: (row) => row.id,
+        render: (row) => `Details ${row.id}`,
+      },
+      rowVirtualization: {
+        measureRow: null,
+        resizeRow,
+        rows: [
+          { index: 0, spacerHeightBefore: 0 },
+          { index: 2, spacerHeightBefore: 60 },
+        ],
+      },
+    });
+    expect(screen.getByRole('table')).toHaveAttribute('aria-rowcount', '6');
+    const main = screen.getByRole('row', { name: /INV-003/ });
+    expect(main).toHaveAttribute('aria-rowindex', '6');
+    const detail = screen
+      .getByRole('region', { name: 'INV-001' })
+      .closest('tr');
+    expect(detail).toHaveAttribute('aria-rowindex', '3');
+    expect(screen.queryByText('INV-002')).not.toBeInTheDocument();
+    const first = screen.getByRole('row', { name: /Hide details.*INV-001/ });
+    vi.spyOn(first, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, 0, 200, 60)
+    );
+    if (!detail) throw Error('Missing detail row');
+    vi.spyOn(detail, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, 60, 200, 100)
+    );
+    for (const callback of observes) callback([], {} as ResizeObserver);
+    expect(resizeRow).toHaveBeenCalledWith(0, 160);
+  });
+
   it('expands details with the keyboard and preserves edits when kept mounted', async () => {
     const user = userEvent.setup();
     setup({

@@ -167,7 +167,7 @@ Apply changes the product and affected variants together, including variants not
 yet rendered. Cancel preserves the previous values. Switching the radio back to
 Active removes the notice and restores **Apply changes**. Other variant fields
 remain untouched. Final configuration validation also rejects Active variants
-under a Draft product, including collapsed or not-yet-rendered rows.
+under a Draft product, including collapsed or offscreen rows.
 
 The table restriction and inline confirmation belong to the redesigned route;
 both routes share final validation. Availability descriptions express status
@@ -208,9 +208,9 @@ a variant cannot have several values of the same attribute.
 
 Changes stay local until **Apply changes**. Cancel discards them. Applying does
 not rename the variant, regenerate siblings, change the row count, or trigger
-whole-product validation. It also does not clear existing validation errors as a
-side effect. Those messages are reconsidered by a later normal validation event,
-such as **Create product**.
+whole-product validation. A nonempty selection clears the missing-value error
+immediately. Duplicate messages stay in place until the next ordinary variant
+edit after a submission attempt or the next **Create product**.
 
 The dialog does not enforce a valid final combination on Apply. In multiple mode,
 an empty selection shows the local **Select at least one attribute value** message
@@ -313,7 +313,7 @@ enforcement.
 | Variant unit of measurement | Required. Explicitly Draft units are rejected until activated. |
 | Attribute values | At least one per variant in multiple mode; optional in single mode. At most one value per attribute in each variant. The service rejects several with `MULTIPLE_ATTRIBUTE_VALUES_FOR_SAME_ATTRIBUTE`. Non-empty value sets must be unique across variants, ignoring ID order and repeated IDs. |
 | Description | Optional for the product and each variant. |
-| Validation scope | All variant values, including collapsed and not-yet-rendered rows. |
+| Validation scope | All variant values, including collapsed and offscreen rows. |
 
 Setup and editor fields reveal required errors on blur or submission and update
 them during correction. Final validation runs again because values can change
@@ -321,14 +321,21 @@ after generation. An earlier successful setup or Apply is not a substitute for
 checking the current configuration.
 
 On a failed creation attempt, rows with errors in hidden detail fields open;
-errors confined to name, SKU, barcode, unit, or status do not expand a row. Already open rows
-stay open. Later-rendered rows retain errors from the same submission. There is
-no automatic scrolling when the user opens details.
+errors confined to name, SKU, barcode, unit, or status do not expand a row.
+Already open rows stay open. The error summary counts affected variants. A failed submit and
+**Go to first variant error** pin the first invalid variant, open its details
+if needed and focus the control. After the row mounts, recovery uses the current
+errors in visual order and the target control's stable ID. An attribute error
+describes both the labelled group and its Add or Edit button. Unmounted variants
+retain their errors. Opening details manually does not scroll the page.
 
 While the creation request runs, the action reads **Creating product...** and is
-disabled. Submission trims product and variant names, SKUs, barcodes, and
-descriptions. Blank descriptions are omitted. The payload contains the category ID, product fields, and every variant with
-its `unitOfMeasurementId` and `attributeValueIds`.
+disabled. Adding, editing and removing variant attributes is disabled too.
+An open attribute draft can be cancelled, but Apply waits until the request
+finishes so the option list and selected IDs stay in sync. Submission trims product and variant names, SKUs, barcodes, and
+descriptions. Blank descriptions are omitted. The payload contains the category
+ID, product fields, and every variant with its `unitOfMeasurementId` and
+`attributeValueIds`.
 
 A service failure keeps the review and entered values available. The existing
 general error toast and legacy field-error mapping remain. A complete policy for
@@ -361,11 +368,56 @@ selected entity's status on submission.
 
 ## Large collections and accessibility
 
-The table initially renders up to 20 variants and appends rows in batches of 20
-as the user approaches the end. Generation, counts, validation, and submission
-still cover the entire collection. This is incremental rendering of local data,
-not server pagination; existing rows are retained so their focus and edits survive
-when more rows appear. Without IntersectionObserver, all rows render.
+Review uses [one editable collection](../forms.md#large-editable-collections).
+The [variant collection](../../apps/store/src/features/products/add/CreateProduct/utils/entryCollection.ts)
+binds the single `productVariants` field and maps indexed errors to variant IDs.
+Generation assigns each variant a `clientId` once, using its original position
+because the review order is fixed. The ID stays out of requests. The table,
+expanded details and error recovery use the stored ID even when a name or SKU
+changes. Recovery looks up the current form position by ID before focusing a
+control. It never parses the ID as a row number.
+
+The [table](../../apps/store/src/features/products/add/CreateProduct/ProductVariantsTable.tsx)
+uses `compareCollectionRows` for two subscriptions. The row model reads only IDs,
+so renaming a variant keeps mounted measurement observers attached. The label
+subscription also compares names so the toggle and expanded region update.
+Each cell subscribes to its own live value and errors.
+
+The [columns](../../apps/store/src/features/products/add/CreateProduct/columns.tsx)
+use `row.index` for the field position and `row.original.clientId` for errors and
+blur history. Columns and expanded details share a module-level
+[cell factory](../../apps/store/src/features/products/add/CreateProduct/variantCells.ts).
+The status selector, change handler and validator all use
+[canSetVariantStatus](../../apps/store/src/features/products/add/CreateProduct/utils/validations.ts)
+to enforce the parent product's status.
+
+Each submit checks the entire configuration with a fresh duplicate index.
+After the first attempt, [incremental validation](../../apps/store/src/features/products/add/CreateProduct/utils/variantValidation.ts)
+checks the changed cell and any peers whose duplicate status changed. It sends
+their messages to the [shared error handler](../form-concepts.md#who-owns-incremental-form-errors).
+This lets a valid retry clear stale duplicate messages immediately after Apply.
+The [duplicate index](../../apps/store/src/features/products/add/CreateProduct/utils/duplicateIndex.ts)
+groups row positions by trimmed SKU, trimmed barcode and normalized attribute
+set. It lives with the table, so scrolling cannot discard a group's members.
+It builds on the first correction and rebuilds after a bulk replacement.
+
+When a group shrinks from two rows to one, its remaining row loses the duplicate
+error. When it grows from one to two, its original row gains the error. Larger
+groups keep their existing errors. Applying an attribute draft updates membership
+and queues affected rows for the next validation event. Removing a chip directly
+runs the ordinary edit path. Client corrections retain unrelated errors.
+
+The table renders every variant through 30 rows. Above 30 it uses the
+[shared virtualizer](../data-tables.md#row-virtualization) with document scrolling.
+Only the viewport, overscan, endpoints and focus neighborhood stay mounted.
+Generation, counts, validation and submission still cover the entire collection.
+Browser Find and screen reader browse mode can only reach mounted content.
+Tab and Shift+Tab traverse the collection by keeping adjacent rows available.
+
+The initial estimate is 73 px per collapsed row. The table measures both rows
+of each open variant together, including any error text. Expansion state and
+attribute selections live outside mounted cells. Scrolling away and back
+restores the same details and values. Focus inside details pins the parent.
 
 Collapsed detail content mounts when opened and unmounts when closed. Values
 remain in the form and must survive reopening. Row order is fixed; there is no
@@ -416,9 +468,14 @@ coverage; this documentation change does not represent a new test run.
   cover required fields, limits, and duplicates.
 - [Workflow tests](../../apps/store/src/features/products/add/CreateProduct/CreateProduct.test.tsx)
   cover generation modes, shared editing, cancellation, attribute changes, and submission.
+- [Variant error recovery](../../apps/store/src/features/products/add/CreateProduct/utils/productVariantErrorRecovery.ts)
+  identifies rows with hidden errors and resolves the first invalid control in
+  column order. Keep this order aligned with the table when changing columns.
+- [Recovery tests](../../apps/store/src/features/products/add/CreateProduct/utils/productVariantErrorRecovery.test.ts)
+  check which details open and which control receives focus.
 - [Variant table tests](../../apps/store/src/features/products/add/CreateProduct/ProductVariantsTable.test.tsx)
-  cover hidden-error expansion, applying attributes without validation, incremental
-  rendering, retained focus, and submission of the full collection.
+  cover hidden-error expansion, applying attributes without validation, virtualization,
+  retained focus, and submission of the full collection.
 - [Attribute editor tests](../../apps/store/src/features/products/shared/EditProductVariantAttributesDialog/EditProductVariantAttributesDialog.test.tsx)
   cover local selection and nested activation reviews.
 - [Category review tests](../../apps/store/src/features/products/shared/ProductCategoryCombobox/ProductCategoryCombobox.test.tsx),

@@ -36,6 +36,7 @@ export type RecoveryOptions<State> = {
   entries: readonly CollectionRow[];
   disabled: boolean;
   prerequisiteRef?: RefObject<HTMLElement | null>;
+  revealInvalidCell?: (id: string) => () => HTMLElement | null;
   pinRow: (id: string) => void;
   bodyRef: RefObject<HTMLTableSectionElement | null>;
 };

@@ -45,17 +45,23 @@ export const updateErrors = ({
   keys,
   changedIds,
   clientOnly = false,
+  removeRows = false,
   message,
 }: {
-  current: ErrorChannels | undefined;
+  current: (ErrorChannels & { onDynamic?: unknown }) | undefined;
   keys: string[];
   changedIds: string[];
   clientOnly?: boolean;
+  removeRows?: boolean;
   message?: string;
 }) => {
   const next = { ...current };
   let changed = false;
-  for (const cause of ['onChange', 'onSubmit'] as const) {
+  // Ordinary edits can defer form validation. Only deletion invalidates every channel.
+  const causes = removeRows
+    ? (['onChange', 'onSubmit', 'onDynamic'] as const)
+    : (['onChange', 'onSubmit'] as const);
+  for (const cause of causes) {
     if (clientOnly && cause === 'onSubmit') continue;
     const previous = current[cause];
     const errors = isEntryErrors(previous) ? previous : undefined;

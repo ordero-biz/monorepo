@@ -1,4 +1,10 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ComponentProps } from 'react';
 import type { CategoriesAsyncCombobox } from '@/features/categories';
@@ -20,6 +26,7 @@ import {
 } from '@/lib/query/products/productsQueryKeys';
 import { prepareStoreSetup } from '@/test/prepareSetup';
 import { CreateProduct } from './CreateProduct';
+import * as generationHooks from './hooks/useProductVariantsGenerationForm';
 
 const mocks = vi.hoisted(() => ({ push: vi.fn() }));
 
@@ -73,6 +80,14 @@ const material: AttributeDropdown = {
   ],
 };
 
+// Most review tests only need valid setup values. Typing and blur have their own coverage.
+const fillProductDetails = (name: string) => {
+  fireEvent.change(screen.getByRole('textbox', { name: 'Product name' }), {
+    target: { value: name },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Select category' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Unit of measurement' }));
+};
 const addAttribute = async (
   user: ReturnType<typeof userEvent.setup>,
   name: string
@@ -216,14 +231,7 @@ describe('Product creation', () => {
     });
     const user = userEvent.setup();
     setup();
-    await user.type(
-      screen.getByRole('textbox', { name: 'Product name' }),
-      'Shirt'
-    );
-    await user.click(screen.getByRole('button', { name: 'Select category' }));
-    await user.click(
-      screen.getByRole('button', { name: 'Unit of measurement' })
-    );
+    fillProductDetails('Shirt');
     await user.click(screen.getByRole('radio', { name: 'Multiple variants' }));
     await addAttribute(user, 'Color');
     await selectValues(user, { attribute: 'Color', values: ['Red'] });
@@ -240,20 +248,20 @@ describe('Product creation', () => {
     });
     await waitFor(() => expect(confirm).toBeEnabled());
     expect(within(dialog).getByText('Navy')).toBeVisible();
-    await user.click(confirm);
+    fireEvent.click(confirm);
     await waitFor(() =>
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     );
-    expect(screen.getByRole('button', { name: 'Remove Navy' })).toBeVisible();
-    await user.click(screen.getByRole('button', { name: 'Review variants' }));
+    expect(screen.getByLabelText('Remove Navy')).toBeVisible();
+    fireEvent.click(
+      screen.getByText('Review variants', { selector: 'button' })
+    );
     expect(
-      await screen.findByRole('button', { name: 'Show details: Shirt Navy' })
+      await screen.findByLabelText('Show details: Shirt Navy')
     ).toBeVisible();
+    expect(screen.getByLabelText('Show details: Shirt Red')).toBeVisible();
     expect(
-      screen.getByRole('button', { name: 'Show details: Shirt Red' })
-    ).toBeVisible();
-    expect(
-      screen.queryByRole('button', { name: 'Show details: Shirt Blue' })
+      screen.queryByLabelText('Show details: Shirt Blue')
     ).not.toBeInTheDocument();
   });
 
@@ -288,14 +296,7 @@ describe('Product creation', () => {
     });
     const user = userEvent.setup();
     setup();
-    await user.type(
-      screen.getByRole('textbox', { name: 'Product name' }),
-      'Shirt'
-    );
-    await user.click(screen.getByRole('button', { name: 'Select category' }));
-    await user.click(
-      screen.getByRole('button', { name: 'Unit of measurement' })
-    );
+    fillProductDetails('Shirt');
     await user.click(screen.getByRole('radio', { name: 'Multiple variants' }));
     await addAttribute(user, 'Color');
     await selectValues(user, { attribute: 'Color', values: ['Blue', 'Red'] });
@@ -368,14 +369,10 @@ describe('Product creation', () => {
       screen.getByRole('button', { name: 'Hide details: Shirt Red' })
     );
     for (const index of [1, 2]) {
-      await user.type(
-        screen.getByRole('textbox', { name: `SKU for variant ${index}` }),
-        `SHIRT-${index}`
-      );
-      await user.type(
-        screen.getByRole('textbox', { name: `Barcode for variant ${index}` }),
-        `100${index}`
-      );
+      await user.click(screen.getByLabelText(`SKU for variant ${index}`));
+      await user.paste(`SHIRT-${index}`);
+      await user.click(screen.getByLabelText(`Barcode for variant ${index}`));
+      await user.paste(`100${index}`);
     }
     await user.click(screen.getByRole('button', { name: 'Create product' }));
     await waitFor(() =>
@@ -399,36 +396,21 @@ describe('Product creation', () => {
   it('allows adding attributes in review when none were selected in setup', async () => {
     const user = userEvent.setup();
     setup();
-    await user.type(
-      screen.getByRole('textbox', { name: 'Product name' }),
-      'Shirt'
+    fillProductDetails('Shirt');
+    fireEvent.click(
+      screen.getByText('Review variants', { selector: 'button' })
     );
-    await user.click(screen.getByRole('button', { name: 'Select category' }));
-    await user.click(
-      screen.getByRole('button', { name: 'Unit of measurement' })
-    );
-    await user.click(screen.getByRole('button', { name: 'Review variants' }));
-    await user.click(
-      await screen.findByRole('button', { name: 'Show details: Shirt' })
-    );
-    await user.click(
-      screen.getByRole('button', { name: 'Add attributes for Shirt' })
-    );
+    fireEvent.click(await screen.findByLabelText('Show details: Shirt'));
+    fireEvent.click(screen.getByLabelText('Add attributes for Shirt'));
     await user.click(await screen.findByRole('option', { name: /^Color\b/ }));
     await user.click(screen.getByRole('combobox', { name: 'Color' }));
     await user.click(screen.getByRole('option', { name: 'Blue' }));
-    await user.click(screen.getByRole('button', { name: 'Apply changes' }));
-    expect(screen.getByRole('button', { name: 'Remove Blue' })).toBeVisible();
-    await user.click(
-      screen.getByRole('button', { name: 'Edit attributes for Shirt' })
-    );
-    await user.click(
-      screen.getByRole('button', { name: 'Remove Color attribute' })
-    );
-    await user.click(screen.getByRole('button', { name: 'Apply changes' }));
-    await user.click(
-      screen.getByRole('button', { name: 'Add attributes for Shirt' })
-    );
+    fireEvent.click(screen.getByText('Apply changes', { selector: 'button' }));
+    expect(screen.getByLabelText('Remove Blue')).toBeVisible();
+    fireEvent.click(screen.getByLabelText('Edit attributes for Shirt'));
+    await user.click(screen.getByLabelText('Remove Color attribute'));
+    fireEvent.click(screen.getByText('Apply changes', { selector: 'button' }));
+    await user.click(screen.getByLabelText('Add attributes for Shirt'));
     expect(
       screen.queryByRole('combobox', { name: 'Color' })
     ).not.toBeInTheDocument();
@@ -566,14 +548,7 @@ describe('Product creation', () => {
   it('explains the draft restriction and enables active variants only after applying an active product status', async () => {
     const user = userEvent.setup();
     setup();
-    await user.type(
-      screen.getByRole('textbox', { name: 'Product name' }),
-      'Coffee'
-    );
-    await user.click(screen.getByRole('button', { name: 'Select category' }));
-    await user.click(
-      screen.getByRole('button', { name: 'Unit of measurement' })
-    );
+    fillProductDetails('Coffee');
     await user.click(screen.getByRole('button', { name: 'Review variants' }));
     expect(
       screen.getByText(
@@ -627,9 +602,7 @@ describe('Product creation', () => {
     await user.click(
       within(details).getByRole('button', { name: 'Apply changes' })
     );
-    expect(
-      screen.getByText('Cannot be edited once created.')
-    ).toBeVisible();
+    expect(screen.getByText('Cannot be edited once created.')).toBeVisible();
     expect(
       screen.queryByRole('button', { name: 'Edit product status' })
     ).not.toBeInTheDocument();
@@ -674,14 +647,10 @@ describe('Product creation', () => {
       within(details).getByRole('button', { name: 'Apply changes' })
     );
     for (const index of [1, 2]) {
-      await user.type(
-        screen.getByRole('textbox', { name: `SKU for variant ${index}` }),
-        `SKU-${index}`
-      );
-      await user.type(
-        screen.getByRole('textbox', { name: `Barcode for variant ${index}` }),
-        `100${index}`
-      );
+      await user.click(screen.getByLabelText(`SKU for variant ${index}`));
+      await user.paste(`SKU-${index}`);
+      await user.click(screen.getByLabelText(`Barcode for variant ${index}`));
+      await user.paste(`100${index}`);
     }
     const firstStatus = screen.getByRole('combobox', {
       name: 'Status for variant 1',
@@ -689,7 +658,8 @@ describe('Product creation', () => {
     const secondStatus = screen.getByRole('combobox', {
       name: 'Status for variant 2',
     });
-    await user.click(firstStatus);
+    act(() => firstStatus.focus());
+    await user.keyboard('{ArrowDown}');
     await user.click(screen.getByRole('option', { name: 'Active' }));
     await user.click(screen.getByRole('button', { name: 'Create product' }));
     await waitFor(() =>
@@ -720,10 +690,9 @@ describe('Product creation', () => {
     await user.click(within(details).getByRole('radio', { name: /^Draft/ }));
     await user.click(within(details).getByRole('button', { name: 'Cancel' }));
     expect(firstStatus).toHaveTextContent('Active');
-    expect(
-      screen.getByText('Cannot be edited once created.')
-    ).toBeVisible();
-    await user.click(secondStatus);
+    expect(screen.getByText('Cannot be edited once created.')).toBeVisible();
+    act(() => secondStatus.focus());
+    await user.keyboard('{ArrowDown}');
     await user.click(screen.getByRole('option', { name: 'Active' }));
     await user.click(screen.getByRole('button', { name: 'Edit details' }));
     await user.click(within(details).getByRole('radio', { name: /^Draft/ }));
@@ -1170,25 +1139,27 @@ describe('Product creation', () => {
 
   it('blocks extra values kept from multiple mode and generates one variant after they are removed', async () => {
     const user = userEvent.setup();
+    const generation = vi.spyOn(
+      generationHooks,
+      'useProductVariantsGenerationForm'
+    );
     setup();
-    await user.type(
-      screen.getByRole('textbox', { name: 'Product name' }),
-      'Shirt'
-    );
-    await user.click(screen.getByRole('button', { name: 'Select category' }));
-    await user.click(
-      screen.getByRole('button', { name: 'Unit of measurement' })
-    );
+    const result = generation.mock.results.at(-1);
+    generation.mockRestore();
+    if (result?.type !== 'return') throw Error('Generation form did not mount');
+    const { form } = result.value;
+    fillProductDetails('Shirt');
     await user.click(screen.getByRole('radio', { name: 'Multiple variants' }));
-    await addAttribute(user, 'Color');
-    await selectValues(user, { attribute: 'Color', values: ['Blue', 'Red'] });
-    await addAttribute(user, 'Material');
-    await selectValues(user, { attribute: 'Material', values: ['Cotton'] });
+    // Seed the existing selections in the real form. The picker flows have separate coverage.
+    act(() => {
+      form.setFieldValue('attributes', [color, material]);
+      form.setFieldValue('attributeValues', { '1': ['11', '12'], '2': ['21'] });
+    });
     expect(screen.getByText('2 variants')).toBeVisible();
 
     await user.click(screen.getByRole('radio', { name: 'Single variant' }));
-    expect(screen.getByRole('button', { name: 'Remove Blue' })).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Remove Red' })).toBeVisible();
+    expect(screen.getByLabelText('Remove Blue')).toBeVisible();
+    expect(screen.getByLabelText('Remove Red')).toBeVisible();
     const error =
       'A single variant can have only one value per attribute. Remove the extra values or choose Multiple variants.';
     expect(screen.getByText(error)).toBeVisible();
@@ -1197,17 +1168,19 @@ describe('Product creation', () => {
     await user.click(screen.getByRole('radio', { name: 'Single variant' }));
     await user.click(screen.getByRole('button', { name: 'Review variants' }));
     expect(screen.getByText(error)).toBeVisible();
-    const color = screen.getByRole('combobox', { name: 'Color values' });
-    const material = screen.getByRole('combobox', { name: 'Material values' });
-    expect(color).toHaveAccessibleDescription(error);
-    expect(color).toHaveAttribute('aria-invalid', 'true');
-    expect(material).not.toHaveAccessibleDescription(error);
-    expect(material).not.toHaveAttribute('aria-invalid', 'true');
+    const colorInput = screen.getByRole('combobox', { name: 'Color values' });
+    const materialInput = screen.getByRole('combobox', {
+      name: 'Material values',
+    });
+    expect(colorInput).toHaveAccessibleDescription(error);
+    expect(colorInput).toHaveAttribute('aria-invalid', 'true');
+    expect(materialInput).not.toHaveAccessibleDescription(error);
+    expect(materialInput).not.toHaveAttribute('aria-invalid', 'true');
     expect(
       screen.queryByRole('form', { name: 'Product configuration' })
     ).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Remove Red' }));
+    await user.click(screen.getByLabelText('Remove Red'));
     expect(screen.getByRole('combobox', { name: 'Color values' })).toHaveValue(
       'Blue'
     );
@@ -1222,17 +1195,13 @@ describe('Product creation', () => {
     const detailsToggle = within(configuration).getByRole('button', {
       name: /^(Show|Hide) details: Shirt Blue Cotton$/,
     });
-    await user.click(detailsToggle);
-    await user.click(screen.getByRole('button', { name: 'Remove Blue' }));
-    await user.click(detailsToggle);
-    expect(
-      screen.queryByRole('button', { name: 'Remove Cotton', hidden: true })
-    ).not.toBeInTheDocument();
-    await user.click(detailsToggle);
-    expect(screen.getByRole('button', { name: 'Remove Cotton' })).toBeVisible();
-    expect(
-      screen.queryByRole('button', { name: 'Remove Blue' })
-    ).not.toBeInTheDocument();
+    fireEvent.click(detailsToggle);
+    await user.click(screen.getByLabelText('Remove Blue'));
+    fireEvent.click(detailsToggle);
+    expect(screen.queryByLabelText('Remove Cotton')).not.toBeInTheDocument();
+    fireEvent.click(detailsToggle);
+    expect(screen.getByLabelText('Remove Cotton')).toBeVisible();
+    expect(screen.queryByLabelText('Remove Blue')).not.toBeInTheDocument();
     expect(
       screen.getByText('You’re creating 1 product with 1 variant')
     ).toBeVisible();

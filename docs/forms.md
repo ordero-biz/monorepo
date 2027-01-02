@@ -208,6 +208,11 @@ when the stock selection or row structure changes. All four editors enable the s
 [row virtualization](data-tables.md#row-virtualization) above 30 rows.
 Collection binding works independently of virtualization.
 
+**Validation scope.** Before and after a failed submission, validate only the edited
+cell and affected dependencies, including peers in other rows. Keep full validation
+on submit, including unmounted rows. See [cross-row validation](form-concepts.md#how-do-cross-row-rules-work-during-correction)
+and [correction benchmarks](form-performance.md#interaction-budgets).
+
 - **Columns.** Follow [column ownership](data-tables.md#column-ownership).
   Keep business calculations in feature utilities and select their results in cells.
 - **Field binding.** Bind `createEditableCollection` in the feature's
@@ -219,18 +224,22 @@ Collection binding works independently of virtualization.
   The `fields` map
   must include every row property except `clientId`. Use `'validate'` for keys
   in the feature validator and `'editOnly'` for the remaining keys, such as
-  comments. Register `validateEntries` on the array. Use
-  `editEntry` for targeted changes and `removeEntries` for deletion by ID.
+  comments. For row-local validation, register `validateEntries` on the array.
+  If a form-level `onDynamic` validator owns the errors, pair `selectFormErrors`
+  with [`updateFormErrors`](form-concepts.md#who-owns-incremental-form-errors).
+  Use `editEntry` for targeted changes and `removeEntries` for deletion by ID.
   Loss and Transfer record the IDs present at each submission with `blurredFields.actions.recordSubmission(rows)` so an earlier attempt cannot reveal a newly added row's untouched errors.
   See [validation scopes](form-concepts.md#editing-and-validating-a-collection).
 - **Subscriptions.** Bind `createCollectionCells` once in the feature's
-  `columns.tsx`. Subscribe the table to row identity and the label source with
-  `compareCollectionRows`. Keep other [subscriptions inside the cells](form-concepts.md#connecting-an-input-to-a-collection-field).
+  `columns.tsx` or in a sibling module when expanded details share the factory.
+  Subscribe to identity and labels with `compareCollectionRows`. If a label edit
+  would rebuild the virtualizer's row model, subscribe to IDs and labels separately.
+  Read only the properties covered by each comparison. Keep other [subscriptions inside the cells](form-concepts.md#connecting-an-input-to-a-collection-field).
   Read live rows from the form for mutations, totals and serialization.
 - **Fixed rows.** Use `useFixedCollectionTable` for a known list with editable
   cells, such as [transfer receiving](../apps/store/src/features/transfers/detail/TransferInProgressDetail/TransferInProgressDetail.tsx).
   It provides row identity, the table body ref, error recovery and optional
-  virtualization. Pass structural rows with stable client IDs. Use
+  virtualization. Pass structural rows with stable client IDs. For [expandable details](data-tables.md#expandable-row-details), keep expansion state in the editor and pass the complete row model to the table. Use
   `data-entry-editor` on the container when the workflow uses explicit actions
   outside a native form. For bulk edits, replace the array once and validate
   the complete result. A missing required count must never be treated as a
@@ -251,6 +260,9 @@ Collection binding works independently of virtualization.
   Pass the table hook's `bodyRef` to the table and spread its
   `errorRecovery` props onto [CollectionErrorSummary](form-concepts.md#error-summaries-and-focus-recovery).
   Pass the same `blurredFields` store to the summary and the cells.
+  If a record spans multiple table rows, supply `revealInvalidCell`. Pin the
+  record, open any invalid details and return a function that locates the
+  control after React mounts it. See [Create Product](product/product-generation.md#large-collections-and-accessibility).
   Mark the header with `data-entry-information`. Keep the summary outside the
   totals subscription and provide the form store, error selector and item label.
 - **Draft refresh.** When an editor accepts a revision or saves successfully,

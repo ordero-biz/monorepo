@@ -24,6 +24,7 @@ import type {
   DataTableRowSelectionState,
   DataTableSortingState,
 } from './types';
+import { useVirtualizedRowDetails } from './useVirtualizedRowDetails';
 
 const dataTableCellVariants = cva(
   'inline-flex items-center text-card-foreground',
@@ -309,7 +310,8 @@ export const DataTable = <TData,>({
   const rows = table.getRowModel().rows;
   // After deletion the virtualizer may still reference rows that no longer exist.
   const activeVirtualization =
-    !rowDetails &&
+    (!rowDetails ||
+      (!rowDetails.keepMounted && rowVirtualization?.resizeRow)) &&
     rowVirtualization?.rows.length &&
     rowVirtualization.rows.every(({ index }) => rows[index] !== undefined)
       ? rowVirtualization
@@ -318,6 +320,12 @@ export const DataTable = <TData,>({
     ? activeVirtualization.rows.map(({ index }) => rows[index])
     : rows;
   const headerCount = table.getHeaderGroups().length;
+  const virtualDetails = useVirtualizedRowDetails(
+    rows,
+    expandedRows,
+    rowDetails ? activeVirtualization?.resizeRow : undefined
+  );
+  const bodyRowCount = virtualDetails?.bodyRowCount ?? rows.length;
   const footerCells = footerColumns
     ? table.getVisibleLeafColumns().map((column) => ({
         column,
@@ -346,7 +354,7 @@ export const DataTable = <TData,>({
           aria-label={ariaLabel}
           aria-rowcount={
             activeVirtualization
-              ? rows.length + headerCount + Number(hasFooterColumns)
+              ? bodyRowCount + headerCount + Number(hasFooterColumns)
               : undefined
           }
           className="min-w-full w-max border-collapse border-spacing-0"
@@ -402,25 +410,32 @@ export const DataTable = <TData,>({
             {rows.length > 0 ? (
               rowsToRender.map((row, rowIndex) => {
                 const virtualRow = activeVirtualization?.rows[rowIndex];
+                const position = virtualRow
+                  ? headerCount +
+                    virtualRow.index +
+                    1 +
+                    (virtualDetails?.detailsBefore?.[virtualRow.index] ?? 0)
+                  : undefined;
                 return (
                   <Fragment key={row.id}>
                     {virtualRow && virtualRow.spacerHeightBefore > 0 ? (
                       <tr inert>
                         <td
-                          colSpan={row.getVisibleCells().length}
+                          colSpan={
+                            row.getVisibleCells().length + Number(!!rowDetails)
+                          }
                           className="p-0"
                           style={{ height: virtualRow.spacerHeightBefore }}
                         />
                       </tr>
                     ) : null}
                     <tr
-                      ref={activeVirtualization?.measureRow}
-                      data-index={virtualRow?.index}
-                      aria-rowindex={
-                        virtualRow
-                          ? headerCount + virtualRow.index + 1
-                          : undefined
+                      ref={
+                        virtualDetails?.getMeasureRef(row.id) ??
+                        activeVirtualization?.measureRow
                       }
+                      data-index={virtualRow?.index}
+                      aria-rowindex={position}
                       className={dataTableRowVariants({
                         tone: getRowTone?.(row.original, row.index),
                       })}
@@ -485,12 +500,19 @@ export const DataTable = <TData,>({
                     </tr>
                     {rowDetails &&
                     (expandedRows[row.id] || rowDetails.keepMounted) ? (
-                      <tr hidden={!expandedRows[row.id]} className="bg-card">
+                      <tr
+                        data-detail-index={virtualRow?.index}
+                        aria-rowindex={
+                          position === undefined ? undefined : position + 1
+                        }
+                        hidden={!expandedRows[row.id]}
+                        className="bg-card"
+                      >
                         <td
                           colSpan={row.getVisibleCells().length + 1}
                           className={cn(
                             'border-b border-dashed border-[var(--color-divider)] border-l-[length:var(--space-2px)] [border-left-style:solid] border-l-primary p-[var(--spacing-2)]',
-                            rowIndex < table.getRowModel().rows.length - 1 &&
+                            (virtualRow?.index ?? rowIndex) < rows.length - 1 &&
                               'border-b-[length:var(--spacing-0-5)] [border-bottom-style:solid] border-b-muted'
                           )}
                         >
@@ -527,7 +549,7 @@ export const DataTable = <TData,>({
               <tr
                 aria-rowindex={
                   activeVirtualization
-                    ? headerCount + rows.length + 1
+                    ? headerCount + bodyRowCount + 1
                     : undefined
                 }
                 className="bg-card"
