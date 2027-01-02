@@ -43,30 +43,83 @@ describe('submitSignIn', () => {
     });
   });
 
-  it('maps backend errors to submit action errors', async () => {
+  it('maps VALIDATION_ERROR field codes to fieldErrors without formError', async () => {
     signInMock.mockResolvedValue({
       ok: false,
       error: {
-        status: 422,
-        message: 'Sign-in failed.',
-        fieldErrors: {
-          email: 'Use a gmail.com email address.',
+        status: 400,
+        message: 'Bad Request',
+        code: 'VALIDATION_ERROR',
+        details: {
+          email: { code: 'EMAIL_IS_REQUIRED' },
+          password: { code: 'PASSWORD_IS_REQUIRED' },
         },
       },
     });
 
     await expect(
       submitSignIn({
-        email: 'admin@mail.com',
-        password: '123456',
+        email: '',
+        password: '',
       })
     ).resolves.toEqual({
       ok: false,
       error: {
         fieldErrors: {
-          email: 'Use a gmail.com email address.',
+          email: 'Email address is required.',
+          password: 'Password is required.',
         },
-        formError: 'Sign-in failed.',
+      },
+    });
+  });
+
+  it('maps INVALID_EMAIL_FORMAT to the email field', async () => {
+    signInMock.mockResolvedValue({
+      ok: false,
+      error: {
+        status: 400,
+        message: 'Bad Request',
+        code: 'VALIDATION_ERROR',
+        details: {
+          email: { code: 'INVALID_EMAIL_FORMAT' },
+        },
+      },
+    });
+
+    await expect(
+      submitSignIn({
+        email: 'not-an-email',
+        password: '123',
+      })
+    ).resolves.toEqual({
+      ok: false,
+      error: {
+        fieldErrors: {
+          email: 'Enter a valid email address.',
+        },
+      },
+    });
+  });
+
+  it('maps EMPLOYEE_INVALID_CREDENTIALS to formError', async () => {
+    signInMock.mockResolvedValue({
+      ok: false,
+      error: {
+        status: 401,
+        message: 'Invalid email or password.',
+        code: 'EMPLOYEE_INVALID_CREDENTIALS',
+      },
+    });
+
+    await expect(
+      submitSignIn({
+        email: 'admin@mail.com',
+        password: 'wrongpassword',
+      })
+    ).resolves.toEqual({
+      ok: false,
+      error: {
+        formError: 'Invalid email or password.',
       },
     });
   });
