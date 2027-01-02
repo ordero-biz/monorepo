@@ -758,12 +758,17 @@ describe('Product creation', () => {
     vi.mocked(createProductGroup).mockResolvedValueOnce({
       ok: false,
       error: {
-        status: 422,
-        message: 'Product creation failed.',
-        fieldErrors: {
-          'productVariants[0].status': 'Variant cannot be activated.',
+        status: 400,
+        message: 'Bad Request',
+        code: 'VALIDATION_ERROR',
+        details: {
+          'productVariants[0].status': { code: 'VARIANT_CANNOT_BE_ACTIVATED' },
           ...(hasSkuError
-            ? { 'productVariants[0].sku': 'SKU already exists.' }
+            ? {
+                'productVariants[0].sku': {
+                  code: 'PRODUCT_VARIANT_SKU_MUST_NOT_BE_BLANK',
+                },
+              }
             : {}),
         },
       },
@@ -797,7 +802,7 @@ describe('Product creation', () => {
     await user.click(screen.getByRole('option', { name: 'Active' }));
     await user.click(screen.getByRole('button', { name: 'Create product' }));
     expect(
-      await screen.findByText('Variant cannot be activated.')
+      await screen.findByText('This field needs attention.')
     ).toBeVisible();
 
     await user.click(screen.getByRole('button', { name: 'Edit details' }));
@@ -810,10 +815,10 @@ describe('Product creation', () => {
     );
     expect(variantStatus).toHaveTextContent('Draft');
     expect(
-      screen.queryByText('Variant cannot be activated.')
+      screen.queryByText('This field needs attention.')
     ).not.toBeInTheDocument();
     if (hasSkuError) {
-      expect(screen.getByText('SKU already exists.')).toBeVisible();
+      expect(screen.getByText('SKU is required')).toBeVisible();
       await user.click(screen.getByRole('button', { name: 'Create product' }));
       expect(createProductGroup).toHaveBeenCalledTimes(1);
       await user.type(sku, '-NEW');
@@ -925,13 +930,14 @@ describe('Product creation', () => {
     });
   }, 15000);
 
-  it('keeps the review open and shows backend field errors when saving fails', async () => {
+  it('keeps the review open and shows backend variant SKU conflict without a redundant toast', async () => {
     vi.mocked(createProductGroup).mockResolvedValue({
       ok: false,
       error: {
-        status: 422,
-        message: 'Product creation failed.',
-        fieldErrors: { 'productVariants[0].sku': 'SKU already exists.' },
+        status: 409,
+        message: 'Product variant with this SKU already exists.',
+        code: 'PRODUCT_VARIANT_SKU_ALREADY_EXISTS',
+        details: { SKU: 'SHIRT-1' },
       },
     });
     const user = userEvent.setup();
@@ -955,7 +961,14 @@ describe('Product creation', () => {
       '123456'
     );
     await user.click(screen.getByRole('button', { name: 'Create product' }));
-    expect(await screen.findByText('SKU already exists.')).toBeVisible();
+    expect(
+      await screen.findByText('A product variant with this SKU already exists')
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('dialog', {
+        name: 'A product variant with this SKU already exists',
+      })
+    ).not.toBeInTheDocument();
     expect(
       screen.getByRole('form', { name: 'Product configuration' })
     ).toBeVisible();
@@ -1432,6 +1445,53 @@ describe('Product creation', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('opens ProductDetailsEditor with inline error and no redundant toast on PRODUCT_NAME_ALREADY_EXISTS', async () => {
+    vi.mocked(createProductGroup).mockResolvedValueOnce({
+      ok: false,
+      error: {
+        status: 409,
+        message: 'Product with this name already exists.',
+        code: 'PRODUCT_NAME_ALREADY_EXISTS',
+        details: { name: 'Shirt' },
+      },
+    });
+    const user = userEvent.setup();
+    setup();
+    await user.type(
+      screen.getByRole('textbox', { name: 'Product name' }),
+      'Shirt'
+    );
+    await user.click(screen.getByRole('button', { name: 'Select category' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Unit of measurement' })
+    );
+    await user.click(screen.getByRole('button', { name: 'Review variants' }));
+    await screen.findByRole('form', { name: 'Product configuration' });
+    await user.type(
+      screen.getByRole('textbox', { name: 'SKU for variant 1' }),
+      'SHIRT-1'
+    );
+    await user.type(
+      screen.getByRole('textbox', { name: 'Barcode for variant 1' }),
+      '123456'
+    );
+    await user.click(screen.getByRole('button', { name: 'Create product' }));
+
+    const details = await screen.findByRole('region', {
+      name: 'Product details',
+    });
+    expect(
+      await within(details).findByText(
+        'A product with this name already exists'
+      )
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('dialog', {
+        name: 'A product with this name already exists',
+      })
+    ).not.toBeInTheDocument();
+  });
+
   it('updates shared details without regenerating variants and keeps invalid fields open', async () => {
     const user = userEvent.setup();
     setup();
@@ -1800,5 +1860,64 @@ describe('Product creation', () => {
         ],
       })
     );
+  }, 15000);
+
+  it('disables Edit details while product creation is in flight and reopens it with server errors on failure', async () => {
+    let rejectRequest!: (
+      value: Awaited<ReturnType<typeof createProductGroup>>
+    ) => void;
+    vi.mocked(createProductGroup).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          rejectRequest = resolve;
+        })
+    );
+    const user = userEvent.setup();
+    setup();
+
+    await user.type(
+      screen.getByRole('textbox', { name: 'Product name' }),
+      'Coffee'
+    );
+    await user.click(screen.getByRole('button', { name: 'Select category' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Unit of measurement' })
+    );
+    await user.click(screen.getByRole('button', { name: 'Review variants' }));
+    await user.type(
+      screen.getByRole('textbox', { name: 'SKU for variant 1' }),
+      'COFFEE-1'
+    );
+    await user.type(
+      screen.getByRole('textbox', { name: 'Barcode for variant 1' }),
+      '1001'
+    );
+
+    const editDetailsButton = screen.getByRole('button', {
+      name: 'Edit details',
+    });
+    expect(editDetailsButton).toBeEnabled();
+
+    await user.click(screen.getByRole('button', { name: 'Create product' }));
+
+    await waitFor(() => expect(editDetailsButton).toBeDisabled());
+
+    act(() => {
+      rejectRequest({
+        ok: false,
+        error: {
+          status: 409,
+          code: 'PRODUCT_NAME_ALREADY_EXISTS',
+          message: 'Product with this name already exists',
+        },
+      });
+    });
+
+    const details = screen.getByRole('region', { name: 'Product details' });
+    expect(
+      await within(details).findByText(
+        'A product with this name already exists'
+      )
+    ).toBeVisible();
   }, 15000);
 });

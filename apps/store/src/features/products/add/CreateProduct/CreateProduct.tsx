@@ -158,6 +158,7 @@ export const CreateProduct = () => {
                   state.fieldMeta.description,
                   state.fieldMeta.status,
                   state.submissionAttempts,
+                  state.isSubmitting,
                 ] as const
               }
             >
@@ -173,8 +174,10 @@ export const CreateProduct = () => {
                 descriptionMeta,
                 statusMeta,
                 submissionAttempts,
+                isSubmitting,
               ]) => (
                 <CommonProductData
+                  disabled={isSubmitting}
                   values={{ name, category, description, status }}
                   variantCount={variantCount}
                   activeVariantCount={activeVariantCount}

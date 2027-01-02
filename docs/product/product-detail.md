@@ -57,7 +57,7 @@ Filtering runs synchronously in memory against `product.productVariants` (`filte
 
 ## Request failures
 
-- **Create and edit:** the form stays open with the entered values. Field errors appear beside their inputs and the general message appears in a toast.
+- **Create and edit:** the form stays open with the entered values. Mapped RFC 9457 `VALIDATION_ERROR` responses and domain conflict codes (`PRODUCT_NAME_ALREADY_EXISTS`, `PRODUCT_VARIANT_SKU_ALREADY_EXISTS`, `PRODUCT_VARIANT_BARCODE_ALREADY_EXISTS`, `MULTIPLE_ATTRIBUTE_VALUES_FOR_SAME_ATTRIBUTE`) render inline beside their inputs and suppress redundant toasts; unmapped or non-field failures appear in a toast.
 - **Activate and delete:** the dialog stays open, the record is unchanged on screen, and a toast explains the failure so the user can retry. Activation also fails when the response does not confirm `ACTIVE`.
 - **Loading the product:** the page shows an error card with **Retry**.
 

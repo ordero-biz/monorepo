@@ -193,11 +193,13 @@ validates that editor and stays open if invalid. **Cancel** discards its local
 edits and editor errors without changing the applied product or variants.
 
 Errors belong inside the editor, not in the read summary. A final client-side
-validation failure affecting shared details opens the editor. Initial focus
-prefers an invalid field; otherwise it goes to the first focusable control.
-Leaving the editor restores focus to **Edit details**. **Create product** is
-disabled while shared details are being edited, preventing submission of older
-applied values while newer changes are still visible.
+validation failure or server error affecting shared details (`name`, `category`,
+`status`, or `description`) opens the editor. Initial focus prefers an invalid
+field; otherwise it goes to the first focusable control. Leaving the editor
+restores focus to **Edit details**. **Create product** is disabled while shared
+details are being edited, preventing submission of older applied values while
+newer changes are still visible, and **Edit details** is disabled while a
+creation request is in flight.
 
 ### Variant attributes dialog
 
@@ -337,14 +339,18 @@ descriptions. Blank descriptions are omitted. The payload contains the category
 ID, product fields, and every variant with its `unitOfMeasurementId` and
 `attributeValueIds`.
 
-A service failure keeps the review and entered values available. The existing
-general error toast and legacy field-error mapping remain. A complete policy for
-server errors on unmounted shared fields, editor reopening, and error clearing is
-explicitly deferred; do not assume all server errors follow the client-validation
-flow. See [product creation server errors](../todos/product-creation-server-errors.md).
-Catalog-wide identifier uniqueness and final eligibility remain server concerns;
-client checks only compare the variants in this form and do not re-fetch every
-selected entity's status on submission.
+A service failure keeps the review and entered values available. Mapped RFC 9457
+`VALIDATION_ERROR` responses and domain conflict codes
+(`PRODUCT_NAME_ALREADY_EXISTS`, `PRODUCT_VARIANT_SKU_ALREADY_EXISTS`,
+`PRODUCT_VARIANT_BARCODE_ALREADY_EXISTS`) attach inline to shared product
+details (reopening **Product details** automatically) or to matching variant
+rows and suppress redundant error toasts. Unmapped, unmounted, or non-field
+failures fall back to an error toast. See
+[product creation server errors](../todos/product-creation-server-errors.md) for
+remaining cross-app validation policy items. Catalog-wide identifier uniqueness
+and final eligibility remain server concerns; client checks only compare the
+variants in this form and do not re-fetch every selected entity's status on
+submission.
 
 ## UX decisions and rationale
 
@@ -446,8 +452,6 @@ This does not establish complete mobile usability for the surrounding app shell.
 - **Validation architecture:** the existing submission-attempt visibility mechanism
   remains temporarily. Follow the [application-wide validation TODO](../todos/form-validation.md)
   after the product creation work rather than introducing a separate policy here.
-- **Server errors:** complete the deferred server-error contract before promising
-  automatic recovery for every rejected field.
 - **Legacy parity and cleanup:** decide when the new route replaces the old one,
   migrate remaining selectors, and consolidate the incremental composition.
 

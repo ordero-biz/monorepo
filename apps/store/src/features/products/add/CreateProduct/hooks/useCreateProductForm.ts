@@ -2,8 +2,14 @@ import { useToastManager } from '@ordero/ui';
 import { revalidateLogic, useForm } from '@tanstack/react-form';
 import { getFieldErrorMessages } from '@/lib/utils/form/error/getFieldErrorMessages';
 import { createProductVariantsCreationDefaultValues } from '../constants';
-import type { ProductVariantsCreationValues } from '../types';
-import { mapVariantErrors } from '../utils/entryCollection';
+import type {
+  ProductCommonValues,
+  ProductVariantsCreationValues,
+} from '../types';
+import {
+  mapVariantErrors,
+  resolveCreateProductFormErrors,
+} from '../utils/entryCollection';
 import { submitCreateProduct } from '../utils/submitAction';
 import type { validateProductConfiguration } from '../utils/validations';
 
@@ -40,20 +46,41 @@ export const useCreateProductForm = ({
       const result = await submitCreateProduct(value);
 
       if (!result.ok) {
-        formApi.setErrorMap({
-          onSubmit: {
-            fields: mapVariantErrors(
-              value.productVariants,
-              result.error.fieldErrors ?? {}
-            ),
-          },
-        });
-
-        if (result.error.formError) {
-          addToast({
-            description: result.error.formError,
-            type: 'error',
+        const { fields, formError, productDetailsErrors } =
+          resolveCreateProductFormErrors({
+            error: result.error,
+            formApi,
+            preserveProductDetailsErrors: Boolean(onFieldErrors),
+            variants: formApi.state.values.productVariants,
           });
+
+        const detailFields = Object.keys(productDetailsErrors) as Array<
+          keyof ProductCommonValues
+        >;
+        for (const field of detailFields) {
+          formApi.getFieldInfo(field);
+          if (!formApi.getFieldMeta(field)) {
+            formApi.setFieldMeta(field, {
+              isValidating: false,
+              isTouched: false,
+              isBlurred: false,
+              isDirty: false,
+              errorMap: {},
+              errorSourceMap: {},
+              _arrayVersion: 0,
+              _pendingValidationsCount: 0,
+            });
+          }
+        }
+
+        formApi.setErrorMap({ onSubmit: { fields } });
+
+        if (detailFields.length > 0) {
+          onFieldErrors?.(productDetailsErrors);
+        }
+
+        if (formError) {
+          addToast({ description: formError, type: 'error' });
         }
 
         return;

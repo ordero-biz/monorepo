@@ -2,6 +2,7 @@ import { useToastManager } from '@ordero/ui';
 import { useForm } from '@tanstack/react-form';
 import { useState } from 'react';
 import type { ProductVariant } from '@/lib/domain/products/types';
+import { applyMountedFormErrors } from '@/lib/utils/form/error/mapApiFormError';
 import { getProductVariantDefaultValues } from '../utils/fields';
 import { getProductVariantUpdateChanges } from '../utils/getUpdateChanges';
 import { submitUpdateProductVariant } from '../utils/submitAction';
@@ -41,19 +42,9 @@ export const useUpdateProductVariantForm = ({
       });
 
       if (!result.ok) {
-        formApi.setErrorMap({
-          onSubmit: {
-            fields: result.error.fieldErrors ?? {},
-          },
-        });
-
-        if (result.error.formError) {
-          addToast({
-            description: result.error.formError,
-            type: 'error',
-          });
-        }
-
+        applyMountedFormErrors(formApi, result.error, (description) =>
+          addToast({ description, type: 'error' })
+        );
         return;
       }
 

@@ -1,6 +1,59 @@
+import type { ApiError } from '@ordero/api-types';
 import { createProductGroup } from '@/lib/client/api/products';
-import { getApiErrorMessage } from '@/lib/utils/apiError';
-import type { ProductVariantsCreationValues } from '../types';
+import {
+  API_ERROR_CODES,
+  API_ERROR_MESSAGES,
+} from '@/lib/constants/apiErrorCodes';
+import {
+  type MappedFormApiError,
+  mapApiFormError,
+} from '@/lib/utils/form/error/mapApiFormError';
+import type {
+  CreateProductVariantValues,
+  ProductVariantsCreationValues,
+} from '../types';
+
+const CREATE_PRODUCT_CODE_MAP = {
+  [API_ERROR_CODES.PRODUCT_NAME_ALREADY_EXISTS]: 'name',
+} as const;
+
+const VARIANT_CONFLICT_CONFIG = {
+  [API_ERROR_CODES.PRODUCT_VARIANT_SKU_ALREADY_EXISTS]: {
+    field: 'sku',
+    getValue: (details: Record<string, unknown>) => details.SKU ?? details.sku,
+    message: API_ERROR_MESSAGES.PRODUCT_VARIANT_SKU_ALREADY_EXISTS,
+  },
+  [API_ERROR_CODES.PRODUCT_VARIANT_BARCODE_ALREADY_EXISTS]: {
+    field: 'barcode',
+    getValue: (details: Record<string, unknown>) => details.barcode,
+    message: API_ERROR_MESSAGES.PRODUCT_VARIANT_BARCODE_ALREADY_EXISTS,
+  },
+} as const;
+
+const mapProductVariantConflictError = (
+  error: ApiError,
+  variants: readonly CreateProductVariantValues[]
+): MappedFormApiError | null => {
+  const config =
+    error.code && error.code in VARIANT_CONFLICT_CONFIG
+      ? VARIANT_CONFLICT_CONFIG[
+          error.code as keyof typeof VARIANT_CONFLICT_CONFIG
+        ]
+      : undefined;
+  const rawValue =
+    config && error.details ? config.getValue(error.details) : undefined;
+  if (!config || typeof rawValue !== 'string' || !rawValue.trim()) return null;
+
+  const conflictValue = rawValue.trim();
+  const fieldErrors: Record<string, string> = {};
+  variants.forEach((variant, index) => {
+    if (variant[config.field].trim() === conflictValue) {
+      fieldErrors[`productVariants[${index}].${config.field}`] = config.message;
+    }
+  });
+
+  return Object.keys(fieldErrors).length > 0 ? { fieldErrors } : null;
+};
 
 const getOptionalDescription = (value: string) => {
   const description = value.trim();
@@ -33,12 +86,13 @@ export const submitCreateProduct = async (
   const result = await createProductGroup(normalizedFormData);
 
   if (!result.ok) {
+    const mappedError =
+      mapProductVariantConflictError(result.error, value.productVariants) ??
+      mapApiFormError(result.error, { codeMap: CREATE_PRODUCT_CODE_MAP });
+
     return {
       ok: false,
-      error: {
-        fieldErrors: result.error.fieldErrors,
-        formError: getApiErrorMessage(result.error),
-      },
+      error: mappedError,
     } as const;
   }
 
