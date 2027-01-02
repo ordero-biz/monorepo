@@ -31,7 +31,17 @@ describe('Store sidebar', () => {
       isLoggingOut: false,
       logOut: mocks.logOut,
     });
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      }
+    );
   });
+
+  afterEach(() => vi.unstubAllGlobals());
 
   it('opens product navigation without selecting a child', async () => {
     const user = userEvent.setup();

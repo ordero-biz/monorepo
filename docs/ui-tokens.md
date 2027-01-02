@@ -95,7 +95,7 @@ This keeps the component radius behavior aligned with Figma while preserving sha
 
 ## Dark Theme
 
-The dark theme reuses the same token layers. Figma dark-mode values override the raw `--figma-*` tokens in the `.dark` block of `tokens-colors.css`, and `globals.css` adjusts the few shadcn semantic tokens that differ. Components never branch on the theme themselves.
+The dark theme reuses the same token layers. Figma dark-mode values override the raw `--figma-*` tokens in the `.dark` block of `tokens-colors.css` (component-level raw tokens in the `.dark` block of `component-tokens.css`, which loads later), and `globals.css` adjusts the few shadcn semantic tokens that differ. Components never branch on the theme themselves.
 
 - The theme is a `dark` class on `<html>`. Keep it there: semantic tokens resolve on `:root`, so a `.dark` class on a nested element does not switch them.
 - `color-scheme` follows the class (`light` on `:root`, `dark` on `.dark`), so scrollbars and native form controls match.

@@ -117,6 +117,11 @@ export const iconSlotClassName =
 export const nestedListContainerClassName =
   'sidebar-navigation-subtree relative pl-[var(--nav-bullet-gutter)]';
 
+export const activeBranchClassName = 'sidebar-navigation-active-branch';
+
+export const activeBranchPathClassName =
+  'sidebar-navigation-active-branch-path';
+
 export const nestedItemWrapperClassName = 'relative';
 
 export const nestedItemClassName = 'sidebar-navigation-subitem relative';
