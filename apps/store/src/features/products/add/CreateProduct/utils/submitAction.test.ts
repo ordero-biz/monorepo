@@ -267,6 +267,43 @@ describe('submitCreateProduct', () => {
     });
   });
 
+  it('falls back to formError when SKU conflict details do not match any submitted variant', async () => {
+    createProductGroupMock.mockResolvedValueOnce({
+      ok: false,
+      error: {
+        status: 409,
+        message: 'Product variant with this SKU already exists.',
+        code: 'PRODUCT_VARIANT_SKU_ALREADY_EXISTS',
+        details: { SKU: 'OTHER-SKU' },
+      },
+    });
+
+    await expect(
+      submitCreateProduct({
+        name: 'Running Shoes',
+        description: '',
+        category: { id: 2, name: 'Footwear', status: 'ACTIVE' },
+        status: 'DRAFT',
+        productVariants: [
+          {
+            attributeValueIds: [],
+            barcode: '111',
+            description: '',
+            name: 'V1',
+            sku: 'SHOE-1',
+            status: 'DRAFT',
+            unitOfMeasurement: pieceUnit,
+          },
+        ],
+      })
+    ).resolves.toEqual({
+      ok: false,
+      error: {
+        formError: 'A product variant with this SKU already exists',
+      },
+    });
+  });
+
   it('explains the conflict when a variant has several values of one attribute', async () => {
     createProductGroupMock.mockResolvedValue({
       ok: false,

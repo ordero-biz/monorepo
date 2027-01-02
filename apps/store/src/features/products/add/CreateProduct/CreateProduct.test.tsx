@@ -1445,6 +1445,53 @@ describe('Product creation', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('opens ProductDetailsEditor with inline error and no redundant toast on PRODUCT_NAME_ALREADY_EXISTS', async () => {
+    vi.mocked(createProductGroup).mockResolvedValueOnce({
+      ok: false,
+      error: {
+        status: 409,
+        message: 'Product with this name already exists.',
+        code: 'PRODUCT_NAME_ALREADY_EXISTS',
+        details: { name: 'Shirt' },
+      },
+    });
+    const user = userEvent.setup();
+    setup();
+    await user.type(
+      screen.getByRole('textbox', { name: 'Product name' }),
+      'Shirt'
+    );
+    await user.click(screen.getByRole('button', { name: 'Select category' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Unit of measurement' })
+    );
+    await user.click(screen.getByRole('button', { name: 'Review variants' }));
+    await screen.findByRole('form', { name: 'Product configuration' });
+    await user.type(
+      screen.getByRole('textbox', { name: 'SKU for variant 1' }),
+      'SHIRT-1'
+    );
+    await user.type(
+      screen.getByRole('textbox', { name: 'Barcode for variant 1' }),
+      '123456'
+    );
+    await user.click(screen.getByRole('button', { name: 'Create product' }));
+
+    const details = await screen.findByRole('region', {
+      name: 'Product details',
+    });
+    expect(
+      await within(details).findByText(
+        'A product with this name already exists'
+      )
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('dialog', {
+        name: 'A product with this name already exists',
+      })
+    ).not.toBeInTheDocument();
+  });
+
   it('updates shared details without regenerating variants and keeps invalid fields open', async () => {
     const user = userEvent.setup();
     setup();

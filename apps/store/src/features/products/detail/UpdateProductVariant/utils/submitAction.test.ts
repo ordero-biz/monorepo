@@ -106,4 +106,53 @@ describe('submitUpdateProductVariant', () => {
       },
     });
   });
+
+  it('maps barcode and attribute conflicts to their form fields without formError', async () => {
+    vi.mocked(updateProductVariant).mockResolvedValueOnce({
+      ok: false,
+      error: {
+        status: 409,
+        message: 'Product variant with this barcode already exists.',
+        code: 'PRODUCT_VARIANT_BARCODE_ALREADY_EXISTS',
+        details: { barcode: '5060891240014' },
+      },
+    });
+
+    await expect(
+      submitUpdateProductVariant({
+        submitData: { barcode: '5060891240014' },
+        variantId: 102,
+      })
+    ).resolves.toEqual({
+      ok: false,
+      error: {
+        fieldErrors: {
+          barcode: 'A product variant with this barcode already exists',
+        },
+      },
+    });
+
+    vi.mocked(updateProductVariant).mockResolvedValueOnce({
+      ok: false,
+      error: {
+        status: 409,
+        message: 'Conflict',
+        code: 'MULTIPLE_ATTRIBUTE_VALUES_FOR_SAME_ATTRIBUTE',
+      },
+    });
+
+    await expect(
+      submitUpdateProductVariant({
+        submitData: { attributeValueIds: [1, 2] },
+        variantId: 102,
+      })
+    ).resolves.toEqual({
+      ok: false,
+      error: {
+        fieldErrors: {
+          attributeValueIds: 'A variant can have only one value per attribute',
+        },
+      },
+    });
+  });
 });

@@ -6,6 +6,7 @@ import { splitMountedFormErrors } from '@/lib/utils/form/error/mapApiFormError';
 import { createProductVariantsCreationDefaultValues } from '../constants';
 import type { ProductVariantsCreationValues } from '../types';
 import { mapVariantErrors } from '../utils/entryCollection';
+import { getProductDetailsErrors } from '../utils/getProductDetailsErrors';
 import { submitCreateProduct } from '../utils/submitAction';
 import type { validateProductConfiguration } from '../utils/validations';
 
@@ -60,13 +61,23 @@ export const useCreateProductForm = ({
             ? API_ERROR_MESSAGES.VALIDATION_ERROR
             : undefined);
 
+        const productDetailsErrors = getProductDetailsErrors(
+          headerErrors as Record<string, string>
+        );
+        const remainingHeaderErrors = Object.fromEntries(
+          Object.entries(headerErrors as Record<string, string>).filter(
+            ([field]) => !(field in productDetailsErrors)
+          )
+        );
+
         const mountedHeaders = splitMountedFormErrors(formApi, {
-          ...(Object.keys(headerErrors).length > 0
-            ? { fieldErrors: headerErrors as Record<string, string> }
+          ...(Object.keys(remainingHeaderErrors).length > 0
+            ? { fieldErrors: remainingHeaderErrors }
             : {}),
           formError: initialFormError,
         });
         const fields = {
+          ...productDetailsErrors,
           ...(mountedHeaders.fieldErrors ?? {}),
           ...(variantErrors ? { productVariants: variantErrors } : {}),
         };
@@ -74,6 +85,10 @@ export const useCreateProductForm = ({
         formApi.setErrorMap({
           onSubmit: { fields },
         });
+
+        if (Object.keys(productDetailsErrors).length > 0) {
+          onFieldErrors?.(productDetailsErrors);
+        }
 
         if (mountedHeaders.formError) {
           addToast({
