@@ -1,6 +1,8 @@
 import { useToastManager } from '@ordero/ui';
 import { revalidateLogic, useForm } from '@tanstack/react-form';
+import { API_ERROR_MESSAGES } from '@/lib/constants/apiErrorCodes';
 import { getFieldErrorMessages } from '@/lib/utils/form/error/getFieldErrorMessages';
+import { splitMountedFormErrors } from '@/lib/utils/form/error/mapApiFormError';
 import { createProductVariantsCreationDefaultValues } from '../constants';
 import type { ProductVariantsCreationValues } from '../types';
 import { mapVariantErrors } from '../utils/entryCollection';
@@ -40,18 +42,42 @@ export const useCreateProductForm = ({
       const result = await submitCreateProduct(value);
 
       if (!result.ok) {
+        const mappedFields = mapVariantErrors(
+          formApi.state.values.productVariants,
+          (result.error.fieldErrors ?? {}) as Record<string, string>
+        );
+        const { productVariants: variantErrors, ...headerErrors } =
+          mappedFields;
+        const hasRawFieldErrors = Boolean(
+          result.error.fieldErrors &&
+            Object.keys(result.error.fieldErrors).length > 0
+        );
+        const hasMappedErrors =
+          Object.keys(headerErrors).length > 0 || Boolean(variantErrors);
+        const initialFormError =
+          result.error.formError ||
+          (hasRawFieldErrors && !hasMappedErrors
+            ? API_ERROR_MESSAGES.VALIDATION_ERROR
+            : undefined);
+
+        const mountedHeaders = splitMountedFormErrors(formApi, {
+          ...(Object.keys(headerErrors).length > 0
+            ? { fieldErrors: headerErrors as Record<string, string> }
+            : {}),
+          formError: initialFormError,
+        });
+        const fields = {
+          ...(mountedHeaders.fieldErrors ?? {}),
+          ...(variantErrors ? { productVariants: variantErrors } : {}),
+        };
+
         formApi.setErrorMap({
-          onSubmit: {
-            fields: mapVariantErrors(
-              value.productVariants,
-              result.error.fieldErrors ?? {}
-            ),
-          },
+          onSubmit: { fields },
         });
 
-        if (result.error.formError) {
+        if (mountedHeaders.formError) {
           addToast({
-            description: result.error.formError,
+            description: mountedHeaders.formError,
             type: 'error',
           });
         }

@@ -94,26 +94,35 @@ describe('submitCreateProduct', () => {
     });
   });
 
-  it('returns backend product field errors unchanged', async () => {
+  it('maps VALIDATION_ERROR field codes for product and variants without a redundant formError', async () => {
     createProductGroupMock.mockResolvedValue({
       ok: false,
       error: {
-        status: 422,
-        message: 'Product creation failed.',
-        fieldErrors: {
-          category: 'Category is required.',
-          description: 'Description is too long.',
-          name: 'Product name already exists.',
-          'productVariants[0].sku': 'SKU already exists.',
-          'productVariants[1].barcode': 'Barcode already exists.',
+        status: 400,
+        message: 'Bad Request',
+        code: 'VALIDATION_ERROR',
+        details: {
+          name: { code: 'PRODUCT_NAME_MUST_NOT_BE_BLANK' },
+          'productVariants[0].name': {
+            code: 'PRODUCT_VARIANT_NAME_MUST_NOT_BE_BLANK',
+          },
+          'productVariants[0].sku': {
+            code: 'PRODUCT_VARIANT_SKU_MUST_NOT_BE_BLANK',
+          },
+          'productVariants[0].barcode': {
+            code: 'PRODUCT_VARIANT_BARCODE_MUST_NOT_BE_BLANK',
+          },
+          'productVariants[0].unitOfMeasurementId': {
+            code: 'PRODUCT_VARIANT_UNIT_OF_MEASUREMENT_ID_CANNOT_BE_NULL',
+          },
         },
       },
     });
 
     await expect(
       submitCreateProduct({
-        name: 'Running Shoes',
-        description: 'Lightweight daily trainer',
+        name: '',
+        description: '',
         category: { id: 2, name: 'Footwear', status: 'ACTIVE' },
         status: 'DRAFT',
         productVariants: [],
@@ -122,13 +131,138 @@ describe('submitCreateProduct', () => {
       ok: false,
       error: {
         fieldErrors: {
-          category: 'Category is required.',
-          description: 'Description is too long.',
-          name: 'Product name already exists.',
-          'productVariants[0].sku': 'SKU already exists.',
-          'productVariants[1].barcode': 'Barcode already exists.',
+          name: 'Product name is required',
+          'productVariants[0].name': 'Product variant name is required',
+          'productVariants[0].sku': 'SKU is required',
+          'productVariants[0].barcode': 'Barcode is required',
+          'productVariants[0].unitOfMeasurementId':
+            'Unit of measurement is required',
         },
-        formError: 'Product creation failed.',
+      },
+    });
+  });
+
+  it('maps PRODUCT_NAME_ALREADY_EXISTS to name and SKU/barcode conflicts to matching variant rows', async () => {
+    createProductGroupMock.mockResolvedValueOnce({
+      ok: false,
+      error: {
+        status: 409,
+        message: 'Product with this name already exists.',
+        code: 'PRODUCT_NAME_ALREADY_EXISTS',
+        details: { name: 'Running Shoes' },
+      },
+    });
+
+    await expect(
+      submitCreateProduct({
+        name: 'Running Shoes',
+        description: '',
+        category: { id: 2, name: 'Footwear', status: 'ACTIVE' },
+        status: 'DRAFT',
+        productVariants: [],
+      })
+    ).resolves.toEqual({
+      ok: false,
+      error: {
+        fieldErrors: {
+          name: 'A product with this name already exists',
+        },
+      },
+    });
+
+    createProductGroupMock.mockResolvedValueOnce({
+      ok: false,
+      error: {
+        status: 409,
+        message: 'Product variant with this SKU already exists.',
+        code: 'PRODUCT_VARIANT_SKU_ALREADY_EXISTS',
+        details: { SKU: 'SHOE-1' },
+      },
+    });
+
+    await expect(
+      submitCreateProduct({
+        name: 'Running Shoes',
+        description: '',
+        category: { id: 2, name: 'Footwear', status: 'ACTIVE' },
+        status: 'DRAFT',
+        productVariants: [
+          {
+            attributeValueIds: [],
+            barcode: '111',
+            description: '',
+            name: 'V1',
+            sku: ' SHOE-1 ',
+            status: 'DRAFT',
+            unitOfMeasurement: pieceUnit,
+          },
+          {
+            attributeValueIds: [],
+            barcode: '222',
+            description: '',
+            name: 'V2',
+            sku: 'SHOE-1',
+            status: 'DRAFT',
+            unitOfMeasurement: pieceUnit,
+          },
+        ],
+      })
+    ).resolves.toEqual({
+      ok: false,
+      error: {
+        fieldErrors: {
+          'productVariants[0].sku':
+            'A product variant with this SKU already exists',
+          'productVariants[1].sku':
+            'A product variant with this SKU already exists',
+        },
+      },
+    });
+
+    createProductGroupMock.mockResolvedValueOnce({
+      ok: false,
+      error: {
+        status: 409,
+        message: 'Product variant with this barcode already exists.',
+        code: 'PRODUCT_VARIANT_BARCODE_ALREADY_EXISTS',
+        details: { barcode: '222' },
+      },
+    });
+
+    await expect(
+      submitCreateProduct({
+        name: 'Running Shoes',
+        description: '',
+        category: { id: 2, name: 'Footwear', status: 'ACTIVE' },
+        status: 'DRAFT',
+        productVariants: [
+          {
+            attributeValueIds: [],
+            barcode: '111',
+            description: '',
+            name: 'V1',
+            sku: 'SHOE-1',
+            status: 'DRAFT',
+            unitOfMeasurement: pieceUnit,
+          },
+          {
+            attributeValueIds: [],
+            barcode: ' 222 ',
+            description: '',
+            name: 'V2',
+            sku: 'SHOE-2',
+            status: 'DRAFT',
+            unitOfMeasurement: pieceUnit,
+          },
+        ],
+      })
+    ).resolves.toEqual({
+      ok: false,
+      error: {
+        fieldErrors: {
+          'productVariants[1].barcode':
+            'A product variant with this barcode already exists',
+        },
       },
     });
   });

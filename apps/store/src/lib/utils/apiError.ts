@@ -25,6 +25,7 @@ export const isVersionConflict = (
   result: ApiResult<unknown>,
   nonVersionConflictCodes?: ReadonlySet<string>
 ) =>
-  isApiConflict(result) &&
+  !result.ok &&
+  result.error.status === 409 &&
   result.error.code !== API_ERROR_CODES.DATA_INTEGRITY_VIOLATION &&
   !(result.error.code && nonVersionConflictCodes?.has(result.error.code));

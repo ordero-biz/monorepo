@@ -211,16 +211,15 @@ describe('ProductVariantsSection mutations', () => {
     });
   });
 
-  it('maps backend field errors into the inline variant editor on failure', async () => {
+  it('maps backend SKU conflict into the inline variant editor without a redundant toast', async () => {
     const user = userEvent.setup();
     vi.mocked(updateProductVariant).mockResolvedValue({
       ok: false,
       error: {
-        status: 422,
-        message: 'Validation failed',
-        fieldErrors: {
-          sku: 'SKU already exists',
-        },
+        status: 409,
+        message: 'Product variant with this SKU already exists.',
+        code: 'PRODUCT_VARIANT_SKU_ALREADY_EXISTS',
+        details: { SKU: 'DUP-SKU' },
       },
     });
 
@@ -232,7 +231,14 @@ describe('ProductVariantsSection mutations', () => {
     await user.type(skuInput, 'DUP-SKU');
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
 
-    expect(await screen.findByText('SKU already exists')).toBeVisible();
+    expect(
+      await screen.findByText('A product variant with this SKU already exists')
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('dialog', {
+        name: 'A product variant with this SKU already exists',
+      })
+    ).not.toBeInTheDocument();
   });
 
   it('disables Activate when the parent product is Draft and activates when parent is Active', async () => {
@@ -778,11 +784,10 @@ describe('ProductVariantsSection mutations', () => {
       .mockResolvedValueOnce({
         ok: false,
         error: {
-          status: 422,
-          message: 'Validation failed',
-          fieldErrors: {
-            '[0].sku': 'SKU already exists',
-          },
+          status: 409,
+          message: 'Product variant with this SKU already exists.',
+          code: 'PRODUCT_VARIANT_SKU_ALREADY_EXISTS',
+          details: { SKU: 'DUP-SKU' },
         },
       })
       .mockResolvedValueOnce({
@@ -852,7 +857,11 @@ describe('ProductVariantsSection mutations', () => {
       within(dialog).getByRole('button', { name: 'Create variant' })
     );
 
-    expect(await within(dialog).findByText('SKU already exists')).toBeVisible();
+    expect(
+      await within(dialog).findByText(
+        'A product variant with this SKU already exists'
+      )
+    ).toBeVisible();
     expect(dialog).toBeVisible();
 
     await user.click(

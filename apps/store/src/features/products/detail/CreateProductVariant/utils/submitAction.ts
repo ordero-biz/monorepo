@@ -2,8 +2,9 @@ import {
   type CreateProductVariantItemInput,
   createProductVariants,
 } from '@/lib/client/api/products';
+import { API_ERROR_CODES } from '@/lib/constants/apiErrorCodes';
 import { PRODUCT_STATUS } from '@/lib/domain/products/constants';
-import { getApiErrorMessage } from '@/lib/utils/apiError';
+import { mapApiFormError } from '@/lib/utils/form/error/mapApiFormError';
 import { normalizeOptionalText } from '@/lib/utils/form/normalizeOptionalText';
 import type { CreateProductVariantValues } from '../types';
 
@@ -12,8 +13,25 @@ type SubmitCreateProductVariantArgs = {
   values: CreateProductVariantValues;
 };
 
-const normalizeFieldErrorKey = (key: string) =>
-  key.replace(/^(?:variants|productVariants)?\[\d+\]\./, '');
+const CREATE_PRODUCT_VARIANT_CODE_MAP = {
+  [API_ERROR_CODES.MULTIPLE_ATTRIBUTE_VALUES_FOR_SAME_ATTRIBUTE]:
+    'attributeValueIds',
+  [API_ERROR_CODES.PRODUCT_VARIANT_BARCODE_ALREADY_EXISTS]: 'barcode',
+  [API_ERROR_CODES.PRODUCT_VARIANT_SKU_ALREADY_EXISTS]: 'sku',
+} as const;
+
+const mapCreateProductVariantWireField = (
+  wireField: string
+): keyof CreateProductVariantValues => {
+  const stripped = wireField.replace(
+    /^(?:request|variants|productVariants)?\[\d+\]\./,
+    ''
+  );
+
+  return (
+    stripped === 'unitOfMeasurementId' ? 'unitOfMeasurement' : stripped
+  ) as keyof CreateProductVariantValues;
+};
 
 const normalizeCreateProductVariantPayload = (
   values: CreateProductVariantValues
@@ -44,22 +62,12 @@ export const submitCreateProductVariant = async ({
   });
 
   if (!result.ok) {
-    const rawFieldErrors = result.error.fieldErrors;
-    const fieldErrors = rawFieldErrors
-      ? Object.fromEntries(
-          Object.entries(rawFieldErrors).map(([field, error]) => [
-            normalizeFieldErrorKey(field),
-            error,
-          ])
-        )
-      : undefined;
-
     return {
       ok: false as const,
-      error: {
-        fieldErrors,
-        formError: getApiErrorMessage(result.error),
-      },
+      error: mapApiFormError<keyof CreateProductVariantValues>(result.error, {
+        codeMap: CREATE_PRODUCT_VARIANT_CODE_MAP,
+        fieldNameMap: mapCreateProductVariantWireField,
+      }),
     };
   }
 

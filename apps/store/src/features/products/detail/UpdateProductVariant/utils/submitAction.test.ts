@@ -45,15 +45,50 @@ describe('submitUpdateProductVariant', () => {
     });
   });
 
-  it('returns fieldErrors and formError on failure', async () => {
+  it('maps VALIDATION_ERROR field codes and unitOfMeasurementId on failure', async () => {
     vi.mocked(updateProductVariant).mockResolvedValue({
       ok: false,
       error: {
-        status: 422,
-        message: 'Validation failed',
-        fieldErrors: {
-          sku: 'SKU already exists',
+        status: 400,
+        message: 'Bad Request',
+        code: 'VALIDATION_ERROR',
+        details: {
+          name: { code: 'PRODUCT_VARIANT_NAME_MUST_NOT_BE_BLANK' },
+          sku: { code: 'PRODUCT_VARIANT_SKU_MUST_NOT_BE_BLANK' },
+          barcode: { code: 'PRODUCT_VARIANT_BARCODE_MUST_NOT_BE_BLANK' },
+          unitOfMeasurementId: {
+            code: 'PRODUCT_VARIANT_UNIT_OF_MEASUREMENT_ID_CANNOT_BE_NULL',
+          },
         },
+      },
+    });
+
+    await expect(
+      submitUpdateProductVariant({
+        submitData: { name: '', sku: '', barcode: '' },
+        variantId: 102,
+      })
+    ).resolves.toEqual({
+      ok: false,
+      error: {
+        fieldErrors: {
+          barcode: 'Barcode is required',
+          name: 'Product variant name is required',
+          sku: 'SKU is required',
+          unitOfMeasurement: 'Unit of measurement is required',
+        },
+      },
+    });
+  });
+
+  it('maps PRODUCT_VARIANT_SKU_ALREADY_EXISTS to sku without formError', async () => {
+    vi.mocked(updateProductVariant).mockResolvedValue({
+      ok: false,
+      error: {
+        status: 409,
+        message: 'Product variant with this SKU already exists.',
+        code: 'PRODUCT_VARIANT_SKU_ALREADY_EXISTS',
+        details: { SKU: 'DUPLICATE' },
       },
     });
 
@@ -66,9 +101,8 @@ describe('submitUpdateProductVariant', () => {
       ok: false,
       error: {
         fieldErrors: {
-          sku: 'SKU already exists',
+          sku: 'A product variant with this SKU already exists',
         },
-        formError: 'Validation failed',
       },
     });
   });

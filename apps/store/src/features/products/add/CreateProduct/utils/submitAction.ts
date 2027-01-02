@@ -1,6 +1,56 @@
+import type { ApiError } from '@ordero/api-types';
 import { createProductGroup } from '@/lib/client/api/products';
-import { getApiErrorMessage } from '@/lib/utils/apiError';
-import type { ProductVariantsCreationValues } from '../types';
+import {
+  API_ERROR_CODES,
+  API_ERROR_MESSAGES,
+} from '@/lib/constants/apiErrorCodes';
+import {
+  type MappedFormApiError,
+  mapApiFormError,
+} from '@/lib/utils/form/error/mapApiFormError';
+import type {
+  CreateProductVariantValues,
+  ProductVariantsCreationValues,
+} from '../types';
+
+const CREATE_PRODUCT_CODE_MAP = {
+  [API_ERROR_CODES.PRODUCT_NAME_ALREADY_EXISTS]: 'name',
+} as const;
+
+const mapProductVariantConflictError = (
+  error: ApiError,
+  variants: readonly CreateProductVariantValues[]
+): MappedFormApiError | null => {
+  if (error.code === API_ERROR_CODES.PRODUCT_VARIANT_SKU_ALREADY_EXISTS) {
+    const rawSku = error.details?.SKU ?? error.details?.sku;
+    if (typeof rawSku !== 'string' || !rawSku.trim()) return null;
+    const conflictSku = rawSku.trim();
+    const fieldErrors: Record<string, string> = {};
+    variants.forEach((variant, index) => {
+      if (variant.sku.trim() === conflictSku) {
+        fieldErrors[`productVariants[${index}].sku`] =
+          API_ERROR_MESSAGES.PRODUCT_VARIANT_SKU_ALREADY_EXISTS;
+      }
+    });
+    return Object.keys(fieldErrors).length > 0 ? { fieldErrors } : null;
+  }
+
+  if (error.code === API_ERROR_CODES.PRODUCT_VARIANT_BARCODE_ALREADY_EXISTS) {
+    const rawBarcode = error.details?.barcode;
+    if (typeof rawBarcode !== 'string' || !rawBarcode.trim()) return null;
+    const conflictBarcode = rawBarcode.trim();
+    const fieldErrors: Record<string, string> = {};
+    variants.forEach((variant, index) => {
+      if (variant.barcode.trim() === conflictBarcode) {
+        fieldErrors[`productVariants[${index}].barcode`] =
+          API_ERROR_MESSAGES.PRODUCT_VARIANT_BARCODE_ALREADY_EXISTS;
+      }
+    });
+    return Object.keys(fieldErrors).length > 0 ? { fieldErrors } : null;
+  }
+
+  return null;
+};
 
 const getOptionalDescription = (value: string) => {
   const description = value.trim();
@@ -33,12 +83,13 @@ export const submitCreateProduct = async (
   const result = await createProductGroup(normalizedFormData);
 
   if (!result.ok) {
+    const mappedError =
+      mapProductVariantConflictError(result.error, value.productVariants) ??
+      mapApiFormError(result.error, { codeMap: CREATE_PRODUCT_CODE_MAP });
+
     return {
       ok: false,
-      error: {
-        fieldErrors: result.error.fieldErrors,
-        formError: getApiErrorMessage(result.error),
-      },
+      error: mappedError,
     } as const;
   }
 

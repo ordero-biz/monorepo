@@ -4,7 +4,7 @@ import {
 } from '@/lib/client/api/warehouses';
 import { API_ERROR_CODES } from '@/lib/constants/apiErrorCodes';
 import { mapApiFormError } from '@/lib/utils/form/error/mapApiFormError';
-import type { WarehouseFormValues } from '../../shared/validations';
+import type { WarehouseFormValues } from '../../../shared/validations';
 
 type UpdateWarehouseFieldName = keyof WarehouseFormValues;
 

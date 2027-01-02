@@ -26,8 +26,9 @@ export const variantCollection = createEditableCollection<
   },
   isBlank: (_entry: ReviewVariant) => false,
   validate: () => undefined,
-  mapField: (field) => field,
-  mapHeader: (path) => path,
+  mapField: (field) =>
+    field.replace(/^unitOfMeasurementId$/, 'unitOfMeasurement'),
+  mapHeader: (path) => path.replace(/^categoryId$/, 'category'),
 });
 
 export const mapVariantErrors = (
