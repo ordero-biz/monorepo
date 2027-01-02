@@ -1,4 +1,5 @@
 import { signIn } from '@/lib/client/api/auth';
+import { mapApiFormError } from '@/lib/utils/form/error/mapApiFormError';
 import type { SignInFormValues } from './validations';
 
 export const submitSignIn = async (value: SignInFormValues) => {
@@ -7,10 +8,7 @@ export const submitSignIn = async (value: SignInFormValues) => {
   if (!result.ok) {
     return {
       ok: false,
-      error: {
-        fieldErrors: result.error.fieldErrors,
-        formError: result.error.message,
-      },
+      error: mapApiFormError<keyof SignInFormValues>(result.error),
     } as const;
   }
 

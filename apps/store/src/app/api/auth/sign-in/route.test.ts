@@ -62,6 +62,48 @@ describe('POST /api/auth/sign-in', () => {
     expect(headers.get('cookie')).toBeNull();
   });
 
+  it('forwards RFC 9457 backend errors with code and details during sign-in', async () => {
+    fetchMock.mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          status: 400,
+          title: 'Bad Request',
+          code: 'VALIDATION_ERROR',
+          details: {
+            email: { code: 'INVALID_EMAIL_FORMAT' },
+          },
+        }),
+        {
+          status: 400,
+          statusText: 'Bad Request',
+          headers: { 'content-type': 'application/problem+json' },
+        }
+      )
+    );
+    const response = await signIn(
+      new NextRequest('http://localhost/api/auth/sign-in', {
+        body: JSON.stringify({
+          email: 'not-an-email',
+          password: '123',
+        }),
+        headers: {
+          'content-type': 'application/json',
+        },
+        method: 'POST',
+      })
+    );
+
+    expect(response.status).toBe(400);
+    await expect(getJson(response)).resolves.toStrictEqual({
+      status: 400,
+      message: 'Bad Request',
+      code: 'VALIDATION_ERROR',
+      details: {
+        email: { code: 'INVALID_EMAIL_FORMAT' },
+      },
+    });
+  });
+
   it('forwards backend errors during sign-in', async () => {
     fetchMock.mockResolvedValue(
       new Response(

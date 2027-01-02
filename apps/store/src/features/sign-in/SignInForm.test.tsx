@@ -114,14 +114,15 @@ describe('SignInForm', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('shows the backend email error for a valid rejected address on submit', async () => {
+  it('shows the backend email error without a redundant toast on VALIDATION_ERROR', async () => {
     signInMock.mockResolvedValue({
       ok: false,
       error: {
-        status: 422,
-        message: 'Sign-in failed.',
-        fieldErrors: {
-          email: 'Use a gmail.com email address.',
+        status: 400,
+        message: 'Bad Request',
+        code: 'VALIDATION_ERROR',
+        details: {
+          email: { code: 'INVALID_EMAIL_FORMAT' },
         },
       },
     });
@@ -135,10 +136,13 @@ describe('SignInForm', () => {
       email: 'admin@mail.com',
       password: '123456',
     });
-    expect(screen.getByText('Use a gmail.com email address.')).toBeVisible();
+    expect(screen.getByText('Enter a valid email address.')).toBeVisible();
     expect(emailField).toHaveAccessibleDescription(
-      'Use a gmail.com email address.'
+      'Enter a valid email address.'
     );
+    expect(
+      screen.queryByRole('dialog', { name: 'Bad Request' })
+    ).not.toBeInTheDocument();
     expect(passwordField).toHaveValue('123456');
   });
 
@@ -207,12 +211,13 @@ describe('SignInForm', () => {
     await screen.findByRole('button', { name: 'Sign in' });
   });
 
-  it('shows a toast when sign in fails with a form-level backend error', async () => {
+  it('shows a toast when sign in fails with EMPLOYEE_INVALID_CREDENTIALS', async () => {
     signInMock.mockResolvedValue({
       ok: false,
       error: {
         status: 401,
-        message: 'Invalid credentials.',
+        message: 'Invalid email or password.',
+        code: 'EMPLOYEE_INVALID_CREDENTIALS',
       },
     });
     const { emailField, passwordField, signInButton, user } = setupSignInForm();
@@ -222,7 +227,7 @@ describe('SignInForm', () => {
     await user.click(signInButton);
 
     expect(
-      await screen.findByRole('dialog', { name: 'Invalid credentials.' })
+      await screen.findByRole('dialog', { name: 'Invalid email or password.' })
     ).toBeVisible();
     expect(passwordField).toHaveValue('123456');
   });

@@ -1,6 +1,7 @@
 import { useToastManager } from '@ordero/ui';
 import { useForm } from '@tanstack/react-form';
 import type { AuthSession } from '@/lib/server/types';
+import { applyMountedFormErrors } from '@/lib/utils/form/error/mapApiFormError';
 import { signInDefaultValues } from '../constants';
 import { submitSignIn } from '../utils/submitAction';
 
@@ -16,19 +17,9 @@ export const useSignInForm = ({ onSignedIn }: UseSignInFormArgs) => {
       const result = await submitSignIn(value);
 
       if (!result.ok) {
-        formApi.setErrorMap({
-          onSubmit: {
-            fields: result.error.fieldErrors ?? {},
-          },
-        });
-
-        if (result.error.formError) {
-          addToast({
-            description: result.error.formError,
-            type: 'error',
-          });
-        }
-
+        applyMountedFormErrors(formApi, result.error, (description) =>
+          addToast({ description, type: 'error' })
+        );
         return;
       }
 
