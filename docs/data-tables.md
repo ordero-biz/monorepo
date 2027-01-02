@@ -387,8 +387,12 @@ When all details are collapsed, it skips the full row scan and uses the normal
 row count and positions. Mounted parents still need height measurement because
 wrapping and validation messages can resize them. Opening a detail computes
 the number of expanded rows before each parent in the final table order.
-The hook reuses those offsets while the row model, expansion state and
-resize callback stay the same.
+The hook stops checking expansion flags at the first open row and reuses
+offsets while the row model, expansion state and resize callback stay the same.
+With a stable row model and resize callback, only the toggled parent replaces
+its observer among rows that stay mounted. Rows entering or leaving the
+virtual range attach or release their own observers. Reordering the model
+rebinds measurements to the new indexes.
 
 By default, collapsed details unmount. Set `keepMounted: true` for editors that
 must retain field registration and local state while hidden. Only rows rendered

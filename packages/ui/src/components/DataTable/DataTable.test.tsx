@@ -75,7 +75,7 @@ const sortableData: InvoiceRow[] = [
   },
 ];
 
-const stubRowObserver = () => {
+const stubRowObserver = (disconnect = vi.fn()) => {
   const observes: ResizeObserverCallback[] = [];
   vi.stubGlobal(
     'ResizeObserver',
@@ -84,7 +84,7 @@ const stubRowObserver = () => {
         observes.push(callback);
       }
       observe() {}
-      disconnect() {}
+      disconnect = disconnect;
     }
   );
   onTestFinished(() => {
@@ -171,7 +171,8 @@ describe('DataTable', () => {
   });
 
   it('updates virtual row and footer positions when the last open detail closes', async () => {
-    stubRowObserver();
+    const disconnect = vi.fn();
+    const observes = stubRowObserver(disconnect);
     const user = userEvent.setup();
     setup({
       getRowId: (row) => row.id,
@@ -195,14 +196,62 @@ describe('DataTable', () => {
     const toggle = screen.getByRole('button', {
       name: 'Show details: INV-001',
     });
+    const initial = observes.length;
+    const disconnected = disconnect.mock.calls.length;
     await user.click(toggle);
+    expect(observes).toHaveLength(initial + 1);
+    expect(disconnect).toHaveBeenCalledTimes(disconnected + 1);
     expect(table).toHaveAttribute('aria-rowcount', '5');
     expect(second).toHaveAttribute('aria-rowindex', '4');
     expect(footer).toHaveAttribute('aria-rowindex', '5');
     await user.click(toggle);
+    expect(observes).toHaveLength(initial + 2);
+    expect(disconnect).toHaveBeenCalledTimes(disconnected + 2);
     expect(table).toHaveAttribute('aria-rowcount', '4');
     expect(second).toHaveAttribute('aria-rowindex', '3');
     expect(footer).toHaveAttribute('aria-rowindex', '4');
+  });
+
+  it('measures a moved detail at its new index and releases observers on unmount', () => {
+    const disconnect = vi.fn();
+    const observes = stubRowObserver(disconnect);
+    const resizeRow = vi.fn();
+    const props: DataTableProps<InvoiceRow> = {
+      ariaLabel: 'Invoices',
+      columns,
+      data,
+      getRowId: (row) => row.id,
+      rowDetails: {
+        getLabel: (row) => row.id,
+        render: (row) => row.status,
+        expandedRows: { 'INV-001': true },
+      },
+      rowVirtualization: {
+        measureRow: null,
+        resizeRow,
+        rows: [
+          { index: 0, spacerHeightBefore: 0 },
+          { index: 1, spacerHeightBefore: 0 },
+        ],
+      },
+    };
+    const { rerender, unmount } = render(<DataTable {...props} />);
+    const previous = observes.length;
+    rerender(<DataTable {...props} data={[...data].reverse()} />);
+    const detail = screen
+      .getByRole('region', { name: 'INV-001' })
+      .closest('tr');
+    if (!detail) throw Error('Missing detail row');
+    expect(detail).toHaveAttribute('data-detail-index', '1');
+    const height = vi.spyOn(detail, 'getBoundingClientRect');
+    for (const size of [90, 140]) {
+      height.mockReturnValue(new DOMRect(0, 0, 200, size));
+      for (const callback of observes.slice(previous))
+        callback([], {} as ResizeObserver);
+      expect(resizeRow).toHaveBeenCalledWith(1, size);
+    }
+    unmount();
+    expect(disconnect).toHaveBeenCalledTimes(observes.length);
   });
 
   it('counts offscreen details and measures an expanded row as one virtual item', () => {

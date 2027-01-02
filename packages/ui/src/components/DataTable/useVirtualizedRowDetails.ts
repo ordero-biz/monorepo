@@ -7,18 +7,48 @@ type ResizeRow = NonNullable<
   DataTableProps<unknown>['rowVirtualization']
 >['resizeRow'];
 
+const hasOpenDetails = (expandedRows: Record<string, boolean>) => {
+  for (const id in expandedRows) {
+    if (Object.hasOwn(expandedRows, id) && expandedRows[id]) return true;
+  }
+  return false;
+};
+
 export const useVirtualizedRowDetails = (
   rows: readonly { id: string }[],
   expandedRows: Record<string, boolean>,
   resizeRow: ResizeRow
-) =>
-  useMemo(() => {
+) => {
+  // Rebind when the row model changes (including sorting), but keep the same
+  // ref for every row whose own expansion state stays the same.
+  const refs = useMemo(() => {
     if (!resizeRow) return;
+    const measure =
+      (expanded: boolean) => (row: HTMLTableRowElement | null) => {
+        if (!row) return;
+        const index = Number(row.dataset.index);
+        if (!rows[index]) return;
+        const detail = expanded ? row.nextElementSibling : null;
+        const observer = new ResizeObserver(() => {
+          if (!row.isConnected) return;
+          resizeRow(
+            index,
+            row.getBoundingClientRect().height +
+              (detail?.getBoundingClientRect().height ?? 0)
+          );
+        });
+        observer.observe(row);
+        if (detail) observer.observe(detail);
+        return () => observer.disconnect();
+      };
+    return { collapsed: measure(false), expanded: measure(true) };
+  }, [resizeRow, rows]);
 
-    // Count expanded details even when the virtual range skips their parents.
-    // Collapsing a row can leave a false entry in the expansion state.
+  return useMemo(() => {
+    if (!refs) return;
+    // Offscreen details count as physical rows for accessible row positions.
     let detailsBefore: number[] | undefined;
-    if (Object.values(expandedRows).some(Boolean)) {
+    if (hasOpenDetails(expandedRows)) {
       detailsBefore = [0];
       for (const row of rows) {
         detailsBefore.push(
@@ -28,29 +58,11 @@ export const useVirtualizedRowDetails = (
       }
     }
 
-    // The virtualizer owns one item per parent, including its open details.
-    const measureGroup = (row: HTMLTableRowElement | null) => {
-      if (!row) return;
-      const index = Number(row.dataset.index);
-      const detail = expandedRows[rows[index].id]
-        ? row.nextElementSibling
-        : null;
-      const observer = new ResizeObserver(() => {
-        if (!row.isConnected) return;
-        resizeRow(
-          index,
-          row.getBoundingClientRect().height +
-            (detail?.getBoundingClientRect().height ?? 0)
-        );
-      });
-      observer.observe(row);
-      if (detail) observer.observe(detail);
-      return () => observer.disconnect();
-    };
-
     return {
       bodyRowCount: rows.length + (detailsBefore?.[rows.length] ?? 0),
       detailsBefore,
-      measureGroup,
+      getMeasureRef: (id: string) =>
+        expandedRows[id] ? refs.expanded : refs.collapsed,
     };
-  }, [resizeRow, rows, expandedRows]);
+  }, [refs, rows, expandedRows]);
+};

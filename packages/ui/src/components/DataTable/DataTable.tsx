@@ -431,7 +431,7 @@ export const DataTable = <TData,>({
                     ) : null}
                     <tr
                       ref={
-                        virtualDetails?.measureGroup ??
+                        virtualDetails?.getMeasureRef(row.id) ??
                         activeVirtualization?.measureRow
                       }
                       data-index={virtualRow?.index}
