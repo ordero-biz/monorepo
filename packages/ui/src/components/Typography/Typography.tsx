@@ -31,10 +31,10 @@ const colorClassNames: Record<TypographyColor, string> = {
   'text-secondary': 'text-[var(--text-secondary)]',
   'text-disabled': 'text-[var(--text-disabled)]',
   primary: 'text-primary',
-  secondary: 'text-[var(--secondary-main)]',
-  info: 'text-[var(--info-main)]',
-  success: 'text-[var(--success-main)]',
-  warning: 'text-[var(--warning-main)]',
+  secondary: 'text-swap-main-light-secondary',
+  info: 'text-swap-main-light-info',
+  success: 'text-swap-main-light-success',
+  warning: 'text-swap-main-light-warning',
   error: 'text-destructive',
 };
 

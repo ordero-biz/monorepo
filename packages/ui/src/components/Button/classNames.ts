@@ -103,7 +103,7 @@ export const buttonVariants = cva(
         color: 'secondary',
         variant: 'outlined',
         class:
-          'border-secondary-48 text-[var(--secondary-main)] hover:border-[var(--secondary-main)] hover:bg-secondary-8 disabled:border-grey-24 disabled:text-[var(--text-disabled)]',
+          'border-secondary-48 text-swap-main-light-secondary hover:border-[var(--secondary-main)] hover:bg-secondary-8 disabled:border-grey-24 disabled:text-[var(--text-disabled)]',
       },
       {
         color: 'info',
@@ -145,7 +145,7 @@ export const buttonVariants = cva(
         color: 'secondary',
         variant: 'text',
         class:
-          'text-[var(--secondary-main)] hover:bg-secondary-8 disabled:text-[var(--text-disabled)]',
+          'text-swap-main-light-secondary hover:bg-secondary-8 disabled:text-[var(--text-disabled)]',
       },
       {
         color: 'info',

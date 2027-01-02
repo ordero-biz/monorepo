@@ -33,7 +33,7 @@ export const AuthFormLayout = ({
         <Typography color="text-secondary" variant="body2">
           {footerPrompt}
         </Typography>
-        <Link className="text-[var(--primary-main)]" href={footerHref}>
+        <Link className="text-swap-main-light-primary" href={footerHref}>
           <Typography color="primary" variant="subtitle2">
             {footerLabel}
           </Typography>

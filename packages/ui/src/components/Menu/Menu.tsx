@@ -16,7 +16,7 @@ import type {
 } from './types';
 
 const popupClassName = cn(
-  'z-50 flex min-w-[var(--anchor-width)] flex-col gap-[var(--menu-list-spacing)] overflow-y-auto overscroll-contain rounded-[var(--radius)] border border-border bg-popover p-[var(--menu-list-p)] text-popover-foreground shadow-[var(--dropdown-x1)_var(--dropdown-y1)_var(--dropdown-blur1)_var(--dropdown-spread1)_var(--color-grey-16),var(--dropdown-x2)_var(--dropdown-y2)_var(--dropdown-blur2)_var(--dropdown-spread2)_var(--color-grey-20)] outline-none',
+  'z-50 flex min-w-[var(--anchor-width)] flex-col gap-[var(--menu-list-spacing)] overflow-y-auto overscroll-contain rounded-[var(--radius)] border border-border bg-popover p-[var(--menu-list-p)] text-popover-foreground shadow-[var(--dropdown-x1)_var(--dropdown-y1)_var(--dropdown-blur1)_var(--dropdown-spread1)_var(--color-shadow-16),var(--dropdown-x2)_var(--dropdown-y2)_var(--dropdown-blur2)_var(--dropdown-spread2)_var(--color-shadow-20)] outline-none',
   dropdownSurfaceClassName
 );
 
@@ -29,7 +29,7 @@ const menuItemVariants = cva(
         info: 'text-swap-dark-light-info',
         inherit: 'text-foreground',
         primary: 'text-swap-dark-light-primary',
-        secondary: 'text-[var(--secondary-main)]',
+        secondary: 'text-swap-main-light-secondary',
         success: 'text-swap-darker-lighter-success',
         warning: 'text-swap-darker-lighter-warning',
       },

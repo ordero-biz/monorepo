@@ -49,27 +49,27 @@ const iconButtonVariants = cva(
       {
         color: 'secondary',
         variant: 'text',
-        class: 'text-[var(--secondary-main)] hover:bg-secondary-8',
+        class: 'text-swap-main-light-secondary hover:bg-secondary-8',
       },
       {
         color: 'info',
         variant: 'text',
-        class: 'text-info-main hover:bg-info-8',
+        class: 'text-swap-main-light-info hover:bg-info-8',
       },
       {
         color: 'success',
         variant: 'text',
-        class: 'text-success-main hover:bg-success-8',
+        class: 'text-swap-main-light-success hover:bg-success-8',
       },
       {
         color: 'warning',
         variant: 'text',
-        class: 'text-warning-main hover:bg-warning-8',
+        class: 'text-swap-main-light-warning hover:bg-warning-8',
       },
       {
         color: 'error',
         variant: 'text',
-        class: 'text-error-main hover:bg-error-8',
+        class: 'text-swap-main-light-error hover:bg-error-8',
       },
       {
         color: 'default',
