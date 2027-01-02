@@ -17,39 +17,42 @@ const CREATE_PRODUCT_CODE_MAP = {
   [API_ERROR_CODES.PRODUCT_NAME_ALREADY_EXISTS]: 'name',
 } as const;
 
+const VARIANT_CONFLICT_CONFIG = {
+  [API_ERROR_CODES.PRODUCT_VARIANT_SKU_ALREADY_EXISTS]: {
+    field: 'sku',
+    getValue: (details: Record<string, unknown>) => details.SKU ?? details.sku,
+    message: API_ERROR_MESSAGES.PRODUCT_VARIANT_SKU_ALREADY_EXISTS,
+  },
+  [API_ERROR_CODES.PRODUCT_VARIANT_BARCODE_ALREADY_EXISTS]: {
+    field: 'barcode',
+    getValue: (details: Record<string, unknown>) => details.barcode,
+    message: API_ERROR_MESSAGES.PRODUCT_VARIANT_BARCODE_ALREADY_EXISTS,
+  },
+} as const;
+
 const mapProductVariantConflictError = (
   error: ApiError,
   variants: readonly CreateProductVariantValues[]
 ): MappedFormApiError | null => {
-  if (error.code === API_ERROR_CODES.PRODUCT_VARIANT_SKU_ALREADY_EXISTS) {
-    const rawSku = error.details?.SKU ?? error.details?.sku;
-    if (typeof rawSku !== 'string' || !rawSku.trim()) return null;
-    const conflictSku = rawSku.trim();
-    const fieldErrors: Record<string, string> = {};
-    variants.forEach((variant, index) => {
-      if (variant.sku.trim() === conflictSku) {
-        fieldErrors[`productVariants[${index}].sku`] =
-          API_ERROR_MESSAGES.PRODUCT_VARIANT_SKU_ALREADY_EXISTS;
-      }
-    });
-    return Object.keys(fieldErrors).length > 0 ? { fieldErrors } : null;
-  }
+  const config =
+    error.code && error.code in VARIANT_CONFLICT_CONFIG
+      ? VARIANT_CONFLICT_CONFIG[
+          error.code as keyof typeof VARIANT_CONFLICT_CONFIG
+        ]
+      : undefined;
+  const rawValue =
+    config && error.details ? config.getValue(error.details) : undefined;
+  if (!config || typeof rawValue !== 'string' || !rawValue.trim()) return null;
 
-  if (error.code === API_ERROR_CODES.PRODUCT_VARIANT_BARCODE_ALREADY_EXISTS) {
-    const rawBarcode = error.details?.barcode;
-    if (typeof rawBarcode !== 'string' || !rawBarcode.trim()) return null;
-    const conflictBarcode = rawBarcode.trim();
-    const fieldErrors: Record<string, string> = {};
-    variants.forEach((variant, index) => {
-      if (variant.barcode.trim() === conflictBarcode) {
-        fieldErrors[`productVariants[${index}].barcode`] =
-          API_ERROR_MESSAGES.PRODUCT_VARIANT_BARCODE_ALREADY_EXISTS;
-      }
-    });
-    return Object.keys(fieldErrors).length > 0 ? { fieldErrors } : null;
-  }
+  const conflictValue = rawValue.trim();
+  const fieldErrors: Record<string, string> = {};
+  variants.forEach((variant, index) => {
+    if (variant[config.field].trim() === conflictValue) {
+      fieldErrors[`productVariants[${index}].${config.field}`] = config.message;
+    }
+  });
 
-  return null;
+  return Object.keys(fieldErrors).length > 0 ? { fieldErrors } : null;
 };
 
 const getOptionalDescription = (value: string) => {
