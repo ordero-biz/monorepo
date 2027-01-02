@@ -195,13 +195,13 @@ export const API_FIELD_ERROR_MESSAGES: Record<ApiFieldErrorCode, string> = {
   [API_FIELD_ERROR_CODES.INVENTORY_LOSS_NUMBER_MUST_NOT_BE_BLANK]:
     'Loss number is required',
   [API_FIELD_ERROR_CODES.INVENTORY_LOSS_NUMBER_TOO_LONG]:
-    'Loss number must be 100 characters or fewer',
+    'Loss number must be at most 100 characters',
   [API_FIELD_ERROR_CODES.INVENTORY_LOSS_WAREHOUSE_ID_CANNOT_BE_NULL]:
     'Select a warehouse',
   [API_FIELD_ERROR_CODES.INVENTORY_SURPLUS_NUMBER_MUST_NOT_BE_BLANK]:
     'Surplus number is required',
   [API_FIELD_ERROR_CODES.INVENTORY_SURPLUS_NUMBER_TOO_LONG]:
-    'Surplus number must be 100 characters or fewer',
+    'Surplus number must be at most 100 characters',
   [API_FIELD_ERROR_CODES.INVENTORY_SURPLUS_WAREHOUSE_ID_CANNOT_BE_NULL]:
     'Select a warehouse',
   [API_FIELD_ERROR_CODES.PASSWORD_IS_REQUIRED]: 'Password is required.',
